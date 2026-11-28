@@ -22,6 +22,7 @@ import 'package:dpip/features/earthquake/data/live_activity_scenario_launcher.da
 import 'package:dpip/features/earthquake/data/eew_ml_max_source.dart';
 import 'package:dpip/features/earthquake/data/eew_realtime_source.dart';
 import 'package:dpip/features/earthquake/data/eew_repository_impl.dart';
+import 'package:dpip/features/earthquake/data/live_update_estimator.dart';
 import 'package:dpip/features/earthquake/data/ml_intensity_service.dart';
 import 'package:dpip/features/earthquake/data/monitor_demo.dart';
 import 'package:dpip/features/earthquake/data/rts_box_grid_source.dart';
@@ -80,6 +81,9 @@ List<SingleChildWidget> earthquakeProviders(SharedDeps deps) {
   // here and shared as a `Future` (mirrors `Future<TownBoundaries>` in
   // `core_providers.dart`) so a consumer just awaits it, no repeated I/O.
   final travelTimeTable = const SeismicTravelTimeSource().load();
+  // The Live Update's local estimate reads the same table in this isolate
+  // rather than loading its own (a push on a background engine does).
+  EewLiveUpdateEstimator.shareTable(travelTimeTable);
 
   // The iOS EEW Live Activity works out local shaking and the S-wave arrival
   // itself, on renders the app may not be running for: hand its widget the
