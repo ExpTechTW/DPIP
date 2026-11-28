@@ -39,6 +39,7 @@ jobs:
               - 'android/**'
               - 'assets/**'
               - 'lib/**'
+              - 'packages/**'
               - 'pubspec.yaml'
             # The JVM Widget suite's filter (`tool/dev/test_android.sh`), and
             # narrower than `android` for the reason `native` gives below: no
@@ -55,12 +56,16 @@ jobs:
             #     plugin the app module builds with come from, and a patch
             #     changes it as much as a bump does.
             #   - The script itself, the _lib.sh it sources, and this file.
+            #   - packages/, the app's own plugin packages: their Android
+            #     projects are compiled into the app module, and the suite
+            #     tests their classes from there.
             #
             # assets/ is not one of them. The township tables the Widget reads
             # are android/app/src/main/assets, generated from assets/, and
             # ci.yml fails a change to one that does not regenerate the other.
             unit_tests:
               - 'android/**'
+              - 'packages/**'
               - 'pubspec.yaml'
               - 'pubspec.lock'
               - 'mise.toml'
