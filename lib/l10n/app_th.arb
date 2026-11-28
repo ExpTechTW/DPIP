@@ -2358,5 +2358,15 @@
   "liveUpdateIntensityLevelSuffix": "",
   "liveUpdateIntensityLowerSuffix": "−",
   "liveUpdateIntensityUpperSuffix": "+",
-  "liveUpdateArrivalLabel": "การมาถึง"
+  "liveUpdateArrivalLabel": "การมาถึง",
+  "notifyVolumeMismatchTitle": "การแจ้งเตือนบางรายการยังใช้การตั้งค่าระดับเสียงจากเวอร์ชันเก่า",
+  "notifyVolumeMismatchSubtitle": "แตะเพื่อดูว่าเป็นรายการใดและวิธีเปลี่ยน",
+  "notifyVolumeMismatchCause": "หมวดหมู่การแจ้งเตือนเหล่านี้สร้างโดย DPIP เวอร์ชันเก่า และใช้ระดับเสียงต่างจากเวอร์ชันปัจจุบัน Android ไม่อนุญาตให้แอปเปลี่ยนหมวดหมู่การแจ้งเตือนที่สร้างไว้แล้ว การอัปเดต DPIP จึงเปลี่ยนไม่ได้",
+  "notifyVolumeMismatchChannel": "ตอนนี้ใช้{current} — เวอร์ชันนี้ใช้{expected}",
+  "notifyVolumeAlarm": "ระดับเสียงนาฬิกาปลุก",
+  "notifyVolumeNotification": "ระดับเสียงการแจ้งเตือน",
+  "notifyVolumeMismatchFix": "หากต้องการเปลี่ยน ให้ล้างพื้นที่เก็บข้อมูลของ DPIP จากหน้าข้อมูลแอป หรือถอนการติดตั้งแล้วติดตั้ง DPIP ใหม่",
+  "notifyVolumeMismatchWarning": "ทั้งสองวิธีจะลบการตั้งค่าทั้งหมดของ DPIP และคุณจะต้องตั้งค่าแอปใหม่อีกครั้ง",
+  "notifyVolumeMismatchOptional": "หากระดับเสียงตอนนี้ใช้ได้ดีอยู่แล้ว ก็ไม่ต้องทำอะไร",
+  "notifyVolumeMismatchOpenAppInfo": "เปิดข้อมูลแอป"
 }
