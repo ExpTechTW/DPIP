@@ -31,6 +31,8 @@ import 'package:dpip/core/network/notify_request_lane.dart';
 import 'package:dpip/core/network/region_selection.dart';
 import 'package:dpip/core/network/status_page_monitor.dart';
 import 'package:dpip/core/notifications/live_activity_registration.dart';
+import 'package:dpip/core/notifications/live_update/live_update_registration.dart';
+import 'package:dpip/core/notifications/notify_report_registration.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/core/notifications/notification_tap.dart';
 import 'package:dpip/core/notifications/notification_taps.dart';
@@ -259,7 +261,7 @@ void main() {
           order.add('location');
           return true;
         }),
-        liveActivity: liveActivity,
+        liveRegistration: liveActivity,
       );
       geo.permission = LocationPermission.whileInUse;
 
@@ -287,6 +289,67 @@ void main() {
       await tester.pump();
     },
   );
+
+  testWidgets(
+    'at launch the Live Update report waits for the location work too',
+    (tester) async {
+      final settings = SettingsStore.inMemory();
+      await settings.setString(SettingKeys.locale, 'en');
+      await settings.setString(
+        SettingKeys.pendingLocationReport,
+        '{"lat":25.03,"lng":121.56,"takenAt":1768435200000}',
+      );
+      final lane = NotifyRequestLane(spacing: Duration.zero);
+      final order = <String>[];
+      // Its first pass runs the moment it starts.
+      final liveUpdate = LiveUpdateRegistration(
+        settings: settings,
+        token: () => 'token-1',
+        registered: () => true,
+        capable: () async => true,
+        report: (token, enabled) => lane.run(
+          () async => order.add('live update'),
+          priority: NotifyRequestPriority.deferred,
+        ),
+      );
+      final deps = _deps(
+        settings,
+        lane: lane,
+        fix: () async {
+          await Future<void>.delayed(const Duration(seconds: 2));
+          return null;
+        },
+        onMoved: (fix) => lane.run(() async {
+          order.add('location');
+          return true;
+        }),
+        liveRegistration: liveUpdate,
+      );
+      geo.permission = LocationPermission.whileInUse;
+
+      await tester.pumpWidget(
+        DpipApp(
+          deps: deps,
+          providers: [
+            ...coreProviders(deps),
+            ...mapProviders(),
+            ChangeNotifierProvider<MapCameraHandoff>.value(
+              value: MapCameraHandoff(),
+            ),
+          ],
+        ),
+      );
+      await tester.pump();
+      await deps.onboarding.complete();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+
+      expect(order, ['location', 'live update']);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+    },
+  );
 }
 
 SharedDeps _deps(
@@ -295,7 +358,7 @@ SharedDeps _deps(
   NotifyRequestLane? lane,
   Future<GpsFix?> Function()? fix,
   Future<bool> Function(GpsFix fix)? onMoved,
-  LiveActivityRegistration? liveActivity,
+  NotifyReportRegistration? liveRegistration,
 }) {
   final regions = RegionSelection(settings);
   final mesh = FakeMeshService();
@@ -339,7 +402,7 @@ SharedDeps _deps(
     locationService: location,
     locationMode: locationMode,
     deviceLocationReporter: reporter,
-    liveActivityRegistration: liveActivity,
+    liveRegistration: liveRegistration,
     notifyLane: lane ?? NotifyRequestLane(),
     backgroundLocation: BackgroundLocationService(
       platform: 0,

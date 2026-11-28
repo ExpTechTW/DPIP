@@ -250,6 +250,19 @@ abstract final class SettingKeys {
     'notification.liveActivityReportedAtMs',
   );
 
+  /// SHA-256 of the last (push token, Live Update capability) pair the notify
+  /// backend answered with a 2xx — or refused for good. A hash, so the token
+  /// is not stored again. A pair that differs, or an answer older than six
+  /// hours, is pending. Android only. See `LiveUpdateRegistration`.
+  static const SettingKey<String> liveUpdateReportedHash = SettingKey<String>._(
+    'notification.liveUpdateReportedHash',
+  );
+
+  /// When that answer came (calibrated UTC millis).
+  static const SettingKey<int> liveUpdateReportedAtMs = SettingKey<int>._(
+    'notification.liveUpdateReportedAtMs',
+  );
+
   /// The radio `MeshLink` keeps reconnecting to (BLE id), and its name for
   /// display. Their presence *is* the intent to stay connected — removed by
   /// `MeshLink.detach()`, which is the only thing that stops reconnection.

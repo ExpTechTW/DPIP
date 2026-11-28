@@ -259,6 +259,23 @@ class LiveUpdateNotifierTest {
         assertNull(posted())
     }
 
+    /**
+     * The capability the app reports to the notify backend
+     * (`LiveUpdateRegistration`): 1 only while promotion is allowed and
+     * notifications are on; either off is 0. Read through `availability`.
+     */
+    @Test
+    fun capableOnlyWhilePromotedAndAllowed() {
+        assertEquals(LiveUpdateNotifier.Outcome.POSTED, notifier.availability())
+
+        promotable = false
+        assertEquals(LiveUpdateNotifier.Outcome.NOT_PROMOTABLE, notifier.availability())
+
+        promotable = true
+        shadowOf(manager).setNotificationsEnabled(false)
+        assertEquals(LiveUpdateNotifier.Outcome.DISABLED, notifier.availability())
+    }
+
     @Test
     fun nothingWhenPromotionIsOff() {
         promotable = false

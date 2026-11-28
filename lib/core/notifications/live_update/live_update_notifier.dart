@@ -81,6 +81,17 @@ class LiveUpdateNotifier {
   /// means it could. Draws nothing.
   Future<LiveUpdateOutcome> availability() => _call('availability');
 
+  /// Whether this device can show a Live Update, as the notify backend is
+  /// told (`LiveUpdateRegistration`): true when promoted notifications are
+  /// allowed for the app and notifications are on, false when either is off,
+  /// and null when the question does not apply — below Android 16, off
+  /// Android — or the channel could not answer.
+  Future<bool?> capable() async => switch (await availability()) {
+    LiveUpdateOutcome.posted => true,
+    LiveUpdateOutcome.disabled || LiveUpdateOutcome.notPromotable => false,
+    _ => null,
+  };
+
   /// Where the device is, as far as the app has stored it: the pinned
   /// township's point while a township is set by hand, else the last fix it
   /// reported (`LiveUpdateObserver.kt`). Null when there is none, off

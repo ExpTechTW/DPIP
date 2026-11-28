@@ -103,8 +103,13 @@ List<SingleChildWidget> coreProviders(SharedDeps deps) => [
   Provider<LiveActivityAuthorization>(
     create: (_) => LiveActivityAuthorization(),
   ),
+  // On Android the same slot holds the Live Update report, which those rows
+  // do not describe.
   Provider<LiveActivityRegistration?>.value(
-    value: deps.liveActivityRegistration,
+    value: switch (deps.liveRegistration) {
+      final LiveActivityRegistration registration => registration,
+      _ => null,
+    },
   ),
   Provider<SpeechService>(
     create: (_) => SystemSpeechService(),

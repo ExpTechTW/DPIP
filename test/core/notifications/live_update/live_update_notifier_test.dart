@@ -184,4 +184,35 @@ void main() {
       expect(await LiveUpdateNotifier(isAndroid: false).observer(), isNull);
     });
   });
+
+  group('capable', () {
+    test('posted is 1; notifications or promotion off is 0', () async {
+      for (final (answer, expected) in [
+        ('posted', true),
+        ('disabled', false),
+        ('notPromotable', false),
+      ]) {
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          expect(call.method, 'availability');
+          return answer;
+        });
+        expect(
+          await LiveUpdateNotifier(isAndroid: true).capable(),
+          expected,
+          reason: answer,
+        );
+      }
+    });
+
+    test('below Android 16, off Android, or no channel: no answer', () async {
+      messenger.setMockMethodCallHandler(
+        channel,
+        (call) async => 'unsupported',
+      );
+      expect(await LiveUpdateNotifier(isAndroid: true).capable(), isNull);
+      expect(await LiveUpdateNotifier(isAndroid: false).capable(), isNull);
+      messenger.setMockMethodCallHandler(channel, null);
+      expect(await LiveUpdateNotifier(isAndroid: true).capable(), isNull);
+    });
+  });
 }

@@ -17,6 +17,8 @@ import 'package:dpip/core/diagnostics/startup_report.dart';
 import 'package:dpip/core/geo/device_location_reporter.dart';
 import 'package:dpip/core/geo/device_registration.dart';
 import 'package:dpip/core/notifications/live_activity_registration.dart';
+import 'package:dpip/core/notifications/live_update/live_update_notifier.dart';
+import 'package:dpip/core/notifications/live_update/live_update_registration.dart';
 import 'package:dpip/core/platform/live_activity_tokens.dart';
 import 'package:dpip/core/geo/location_api.dart';
 import 'package:dpip/core/logging/log.dart';
@@ -50,6 +52,7 @@ import 'package:dpip/core/meshtastic/mesh_link.dart';
 import 'package:dpip/core/meshtastic/mesh_node_store.dart';
 import 'package:dpip/core/meshtastic/mesh_unread.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
+import 'package:dpip/core/notifications/notify_report_registration.dart';
 import 'package:dpip/core/permissions/permission_health.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/realtime/clock.dart';
@@ -397,21 +400,32 @@ Future<void> bootstrap() async {
   );
   // Late because they refer to each other: the registration reports through
   // the reporter, the reporter tells the registration about every 2xx, and
-  // the Live Activity report waits until the registration has one.
+  // the live report waits until the registration has one.
   late final DeviceRegistration deviceRegistration;
-  // iOS 18+: the Live Activity push-to-start token goes to the notify backend,
-  // through the same lane as everything else it rate-limits, behind any
-  // location report or registration (see [LiveActivityRegistration]). The
-  // backend refuses it until a location report has registered this push
-  // token, so it waits for that, and every accepted report gives it another
-  // chance — free when nothing changed.
-  final liveActivityRegistration = Platform.isIOS
+  // What this device can show beside the ordinary alert goes to the notify
+  // backend, through the same lane as everything else it rate-limits, behind
+  // any location report or registration (see [NotifyReportRegistration]):
+  // on iOS 18+ the Live Activity push-to-start token, on Android 16+ whether
+  // the Live Update can be shown — without which the backend never subscribes
+  // the device to the topics `lu` pushes go to. The backend refuses either
+  // until a location report has registered this push token, so it waits for
+  // that, and every accepted report gives it another chance — free when
+  // nothing changed.
+  final NotifyReportRegistration? liveRegistration = Platform.isIOS
       ? LiveActivityRegistration(
           settings: settings,
           token: () => notificationService.token,
           registered: () => deviceRegistration.registered,
           states: LiveActivityTokens.stream,
           report: NotifyApi(apiClient, notifyLane).reportLiveActivity,
+        )
+      : Platform.isAndroid
+      ? LiveUpdateRegistration(
+          settings: settings,
+          token: () => notificationService.token,
+          registered: () => deviceRegistration.registered,
+          capable: LiveUpdateNotifier().capable,
+          report: NotifyApi(apiClient, notifyLane).reportLiveUpdate,
         )
       : null;
   final deviceLocationReporter = DeviceLocationReporter(
@@ -422,10 +436,8 @@ Future<void> bootstrap() async {
     onReported: (fix) async {
       await deviceRegistration.recordSuccess();
       await backgroundLocation.recordReport(lat: fix.lat, lng: fix.lng);
-      final liveActivity = liveActivityRegistration;
-      if (liveActivity != null) {
-        unawaited(liveActivity.ensure('device registered'));
-      }
+      final live = liveRegistration;
+      if (live != null) unawaited(live.ensure('device registered'));
     },
     // A pending fix older than the background path's own last report is not
     // sent. Its own only: the record every path writes counts the 2xx above
@@ -539,7 +551,7 @@ Future<void> bootstrap() async {
     locationMode: locationMode,
     deviceLocationReporter: deviceLocationReporter,
     deviceRegistration: deviceRegistration,
-    liveActivityRegistration: liveActivityRegistration,
+    liveRegistration: liveRegistration,
     notifyLane: notifyLane,
     backgroundLocation: backgroundLocation,
     locationMonitor: locationMonitor,
