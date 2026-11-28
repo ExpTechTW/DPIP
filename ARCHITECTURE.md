@@ -553,7 +553,11 @@ natively (`liveupdate/LiveUpdateNotifier.kt`): one notification per source
 and event on a silent channel, nothing below Android 16 or with promotion
 turned off, a swiped one never brought back, a report older than the one on
 screen refused, and every report timed out with its event so an ongoing
-notification never outlives the earthquake. The native channel is not
+notification never outlives the earthquake. Android 16+ devices tell the
+backend whether they can show it (`LiveUpdateRegistration`, see api.md), or
+it never subscribes them to the topics `lu` pushes go to; that report shares
+the iOS Live Activity token report's machinery (`NotifyReportRegistration`).
+The native channel is not
 registered in MainActivity: a push for a terminated app runs on
 awesome_notifications_fcm's own background engine, which registers nothing
 but plugins, so `DpipApplication` hands it to the `dpip_engine_channels`
