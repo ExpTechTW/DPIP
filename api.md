@@ -394,6 +394,7 @@ App 的圖層選擇器為每個 channel 註冊一個獨立圖層（`satellite` �
 | `NotifyApi.getNotify` | `/api/v2/notify/{token}` | `coreExclusiveApi` |
 | `NotifyApi.setNotify` | `/api/v2/notify/{token}/{channel}/{status}` | `coreExclusiveApi` |
 | `NotifyApi.reportLiveActivity` | `/api/v2/notify/{token}/liveactivity/{pushToStartToken}/{0\|1}` | `coreExclusiveApi` |
+| `NotifyApi.reportLiveUpdate` | `/api/v2/notify/{token}/liveupdate/{0\|1}` | `coreExclusiveApi` |
 
 > **熱備援，不是多活。** 一區是 primary、另一區是 standby：寫入只落在 primary，
 > standby 對同一條路徑回 **`307`**（不是 301 —— 307 不會被當成永久導向快取）加
@@ -404,7 +405,7 @@ App 的圖層選擇器為每個 channel 註冊一個獨立圖層（`satellite` �
 > `maxRedirects: 5`），所以 tier 維持 `coreExclusiveApi`：沒有第二個 origin 可以
 > 換，只有一個指向 primary 的導向。
 
-這四條共用後端的**每 IP 限流**（同一個 IP 兩次至少隔 1 秒、每分鐘 20 次，被拒的不算），所以 App 的請求全部走同一條
+這五條共用後端的**每 IP 限流**（同一個 IP 兩次至少隔 1 秒、每分鐘 20 次，被拒的不算），所以 App 的請求全部走同一條
 `NotifyRequestLane`：一次只有一個在路上，下一個在前一個結束後至少隔 1.1 秒才出發；閒著的時候不等。
 
 `reportLiveActivity` 只在 iOS 18 以上送（`LiveActivityRegistration`）：Live Activity 的 push-to-start token 與系統的「即時動態」開關。
@@ -419,6 +420,18 @@ App 的圖層選擇器為每個 channel 註冊一個獨立圖層（`satellite` �
   其他 4xx 照後端的建議記下來，同一組值 6 小時內不再送。
 
 後端的完整規格在 notify-server-go 的 `docs/LIVE_ACTIVITY.md` §10–11。
+
+`reportLiveUpdate` 只在 Android 16 以上送（`LiveUpdateRegistration`）：這台裝置能不能顯示地震速報的 Live Update。
+`1`＝系統允許 App 的 promoted 通知（`canPostPromotedNotifications()`）而且通知權限開著，否則 `0`。
+後端照它把裝置現有的 GCM endpoint 訂上 `la-*` topic，`lu` 推播就是發到那裡；沒有這個回報，Android 一則都收不到。
+
+- **跟 `reportLiveActivity` 共用同一套**（`NotifyReportRegistration`）：（推播 token、`0`／`1`）跟上次 2xx 的不同或滿 6 小時才送；
+  lane 裡是 `deferred`，遵守 `holdDeferred`；還沒註冊不送，`401` 不記，等下一次位置回報成功；其他 4xx 記下來，6 小時內不再送。
+- **什麼時候問**：啟動、回到前景、位置回報成功之後。系統設定裡的開關只有回到 App 才可能改，所以回到前景就會發現。
+- **失敗**：逾時、5xx、408、429 只在 5 分鐘後重試一次，之後等下一次觸發。
+- **舊 server**：還沒部署這條路徑的 server 回錯誤、什麼都不改；App 6 小時後再問。
+
+後端的完整規格在 notify-server-go 的 `docs/LIVE_ACTIVITY.md` §12。
 
 ### 舊 server `api-1`（逐步淘汰中）
 
