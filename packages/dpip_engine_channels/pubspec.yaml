@@ -1,0 +1,24 @@
+# The app's own Android method channels, on every Flutter engine in the process.
+#
+# A channel registered in MainActivity.configureFlutterEngine exists only on the
+# activity's engine. A push that arrives while the app is not running is handled
+# on another one: awesome_notifications_fcm starts a background FlutterEngine of
+# its own for it, and that engine registers nothing but the plugins listed in the
+# generated plugin registrant. A plugin package is the only thing Flutter
+# registers on every engine, so this one exists to carry the app's channels
+# there. It holds no logic: the app module registers each channel's handler in
+# DpipApplication, and the plugin attaches whatever is registered.
+name: dpip_engine_channels
+description: Attaches the DPIP app's own Android method channels to every Flutter engine, background ones included.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.13.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.exptech.dpip.enginechannels
+        pluginClass: EngineChannelsPlugin

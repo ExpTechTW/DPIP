@@ -114,6 +114,11 @@ dependencies:
   # older versions stay in the package as the archive and are never compiled.
   dpip_release_highlights:
     path: release_highlights
+  # Android only, and no Dart: attaches the app's own method channels to every
+  # Flutter engine, including the background one a push for a terminated app is
+  # handled on — see packages/dpip_engine_channels/pubspec.yaml.
+  dpip_engine_channels:
+    path: packages/dpip_engine_channels
   # Direct dep: MeshtasticClientImpl's device map holds flutter_blue_plus's
   # BluetoothDevice (meshtastic_flutter doesn't re-export it).
   flutter_blue_plus: ^1.36.8

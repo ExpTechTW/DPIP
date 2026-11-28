@@ -1,0 +1,282 @@
+package com.exptech.dpip.liveupdate
+
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.graphics.Typeface
+import android.graphics.drawable.Icon
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import androidx.annotation.RequiresApi
+import com.exptech.dpip.R
+
+/**
+ * Posts the Android 16 Live Update for an earthquake early warning — a
+ * promoted ongoing notification **beside** the ordinary alert, never in its
+ * place.
+ *
+ * It is silent: its own channel has no sound or vibration and every report
+ * sets `setOnlyAlertOnce`, because the alert next to it already made the noise.
+ * Each source and event is one notification — later reports replace it, and a
+ * report older than one already drawn is refused. One the user swiped away
+ * stays away for the rest of its event.
+ *
+ * Android's rules for a promoted notification, all of which [build] keeps:
+ * BigTextStyle, ongoing, a content title, the promotion request, no
+ * `setColorized` and no custom views — and the app must declare
+ * `POST_PROMOTED_NOTIFICATIONS`. Nothing is posted below Android 16, or when
+ * the user has turned promotion off for the app.
+ *
+ * Every instant in the [LiveUpdateSpec] is already on the device clock. The
+ * one thing decided here is when the countdown has ended: at that moment the
+ * same report is drawn again with `抵達` in the chip. That redraw runs in this
+ * process; if the process is gone by then, the chip shows the system's
+ * negative count until the next report or the notification's own timeout.
+ */
+class LiveUpdateNotifier internal constructor(
+    private val context: Context,
+    private val store: LiveUpdateStore,
+    private val manager: NotificationManager,
+    private val now: () -> Long,
+    private val canPostPromoted: () -> Boolean,
+    private val handler: Handler,
+) {
+    /** What became of a [post], as the Dart side reads it. */
+    enum class Outcome(val wire: String) {
+        POSTED("posted"),
+
+        /** Below Android 16. */
+        UNSUPPORTED("unsupported"),
+
+        /** Notifications are off for the app. */
+        DISABLED("disabled"),
+
+        /** The user turned off promoted notifications for the app. */
+        NOT_PROMOTABLE("notPromotable"),
+
+        /** The user swiped this event's Live Update away. */
+        DISMISSED("dismissed"),
+
+        /** A later report of the same event was already drawn. */
+        OUTDATED("outdated"),
+
+        /** The event is over; drawing it would present it as current. */
+        EXPIRED("expired"),
+    }
+
+    /** The newest spec per key, for the redraw when its countdown ends. */
+    private val latest = mutableMapOf<String, LiveUpdateSpec>()
+
+    /** Whether a Live Update could be posted at all right now. */
+    fun availability(): Outcome = when {
+        Build.VERSION.SDK_INT < MIN_SDK -> Outcome.UNSUPPORTED
+        !manager.areNotificationsEnabled() -> Outcome.DISABLED
+        !canPostPromoted() -> Outcome.NOT_PROMOTABLE
+        else -> Outcome.POSTED
+    }
+
+    fun post(spec: LiveUpdateSpec): Outcome {
+        if (Build.VERSION.SDK_INT < MIN_SDK) return Outcome.UNSUPPORTED
+        val available = availability()
+        if (available != Outcome.POSTED) return available
+        val now = now()
+        if (spec.expiresAt <= now) return Outcome.EXPIRED
+        if (store.isDismissed(spec.key)) return Outcome.DISMISSED
+        if (!store.accept(spec.key, spec.serial)) return Outcome.OUTDATED
+
+        ensureChannel(spec)
+        manager.notify(TAG, notificationId(spec.key), build(spec, now))
+        scheduleArrival(spec, now)
+        return Outcome.POSTED
+    }
+
+    /** The user swiped [key] away: record it and drop its pending redraw. */
+    fun dismissed(key: String) {
+        store.markDismissed(key)
+        latest.remove(key)
+        handler.removeCallbacksAndMessages(key)
+    }
+
+    @RequiresApi(MIN_SDK)
+    private fun scheduleArrival(spec: LiveUpdateSpec, now: Long) {
+        latest[spec.key] = spec
+        handler.removeCallbacksAndMessages(spec.key)
+        val until = spec.countdownUntil ?: return
+        if (spec.chipText != null || until <= now) return
+        handler.postDelayed({
+            // Only the report still on screen is redrawn; post() re-checks the
+            // dismissal and the expiry, and accepts its own serial again.
+            val current = latest[spec.key]
+            if (current === spec) post(spec)
+        }, spec.key, until - now)
+    }
+
+    @RequiresApi(MIN_SDK)
+    private fun ensureChannel(spec: LiveUpdateSpec) {
+        // Creating an existing channel only updates its name and description,
+        // which is how a language change reaches it. Sound, vibration and
+        // importance stay whatever the user has made them.
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            spec.channelName,
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = spec.channelDescription
+            setSound(null, null)
+            enableVibration(false)
+            setShowBadge(false)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        }
+        manager.createNotificationChannel(channel)
+    }
+
+    @RequiresApi(MIN_SDK)
+    internal fun build(spec: LiveUpdateSpec, now: Long): Notification {
+        val builder = Notification.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_name)
+            .setContentTitle(spec.title)
+            .setContentText(spec.lines.first())
+            .setSubText(spec.subText)
+            .setStyle(Notification.BigTextStyle().bigText(bigText(spec)))
+            .setLargeIcon(Icon.createWithBitmap(LiveUpdateIcon.draw(spec.tile, iconSize())))
+            .setColor(spec.accent)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setContentIntent(openApp())
+            .setDeleteIntent(LiveUpdateDismissReceiver.intent(context, spec.key))
+            .setTimeoutAfter((spec.expiresAt - now).coerceAtLeast(1))
+            // Notification.Builder#setRequestPromotedOngoing arrives in API
+            // 36.1; on 36 the request is this extra, which is exactly what
+            // that setter and NotificationCompat's write.
+            .addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true) })
+
+        val until = spec.countdownUntil
+        when {
+            spec.chipText != null ->
+                builder.setShortCriticalText(spec.chipText).setShowWhen(false)
+
+            until != null && until > now ->
+                builder.setWhen(until)
+                    .setShowWhen(true)
+                    .setUsesChronometer(true)
+                    .setChronometerCountDown(true)
+
+            else ->
+                builder.setShortCriticalText(spec.arrivedText).setShowWhen(false)
+        }
+        return builder.build()
+    }
+
+    /** The lines as sent — four for TREM, two for CWA; the second bold, its ■ in the maximum estimate's colour. */
+    private fun bigText(spec: LiveUpdateSpec): CharSequence {
+        val text = SpannableStringBuilder()
+        spec.lines.forEachIndexed { index, line ->
+            if (index > 0) text.append('\n')
+            val start = text.length
+            text.append(line)
+            if (index == 1) {
+                text.setSpan(
+                    StyleSpan(Typeface.BOLD),
+                    start,
+                    text.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+                val marker = line.indexOf(LiveUpdateSpec.MAX_MARKER)
+                if (marker >= 0) {
+                    text.setSpan(
+                        ForegroundColorSpan(spec.maxMarkerColor),
+                        start + marker,
+                        start + marker + 1,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                    )
+                }
+            }
+        }
+        return text
+    }
+
+    private fun iconSize(): Int =
+        context.resources.getDimensionPixelSize(android.R.dimen.notification_large_icon_width)
+
+    private fun openApp(): PendingIntent? {
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: return null
+        launch.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+        return PendingIntent.getActivity(
+            context,
+            0,
+            launch,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+    }
+
+    companion object {
+        /** Android 16, where promoted notifications begin. */
+        const val MIN_SDK = 36
+
+        const val CHANNEL_ID = "eew_live_update"
+
+        /**
+         * Every Live Update is posted under this tag, so its id can never
+         * collide with — and replace — a notification awesome_notifications
+         * posted, whatever the two ids are.
+         */
+        const val TAG = "dpip.live_update"
+
+        const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
+
+        // Holds the application context only (see [shared]), which lives as
+        // long as the process does.
+        @SuppressLint("StaticFieldLeak")
+        @Volatile
+        private var shared: LiveUpdateNotifier? = null
+
+        /**
+         * The process's one notifier. Every engine's channel posts through it,
+         * so a redraw scheduled from one engine sees the report another posted.
+         */
+        fun shared(context: Context): LiveUpdateNotifier =
+            shared ?: synchronized(this) {
+                shared ?: create(context.applicationContext).also { shared = it }
+            }
+
+        /** Forgets [shared], so a test's notifier is built on that test's context. */
+        internal fun resetForTest() {
+            shared = null
+        }
+
+        private fun create(context: Context): LiveUpdateNotifier {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            return LiveUpdateNotifier(
+                context = context,
+                store = LiveUpdateStore(context),
+                manager = manager,
+                now = System::currentTimeMillis,
+                canPostPromoted = {
+                    Build.VERSION.SDK_INT >= MIN_SDK && manager.canPostPromotedNotifications()
+                },
+                handler = Handler(Looper.getMainLooper()),
+            )
+        }
+
+        /** A stable positive id per key: 32-bit FNV-1a over its UTF-8, masked. */
+        fun notificationId(key: String): Int {
+            var hash = 0x811C9DC5.toInt()
+            for (byte in key.toByteArray(Charsets.UTF_8)) {
+                hash = (hash xor (byte.toInt() and 0xFF)) * 0x01000193
+            }
+            return hash and 0x7FFFFFFF
+        }
+    }
+}

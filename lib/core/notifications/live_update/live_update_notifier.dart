@@ -1,0 +1,160 @@
+/// The way from a decided [LiveUpdatePresentation] to the native notifier
+/// that posts it (`LiveUpdateChannel.kt`).
+///
+/// The channel is attached to every engine, the background one a push for a
+/// terminated app runs on included — see `DpipApplication.kt`. Android only:
+/// elsewhere every call answers [LiveUpdateOutcome.unsupported] without
+/// touching a platform channel.
+library;
+
+import 'dart:io';
+
+import 'package:dpip/core/logging/log.dart';
+import 'package:dpip/core/models/lat_lng.dart';
+import 'package:dpip/core/notifications/live_update/live_update_presentation.dart';
+import 'package:flutter/services.dart';
+
+/// What became of a Live Update, as the native side reports it.
+enum LiveUpdateOutcome {
+  /// Drawn, or redrawn in place.
+  posted('posted'),
+
+  /// Not Android, or below Android 16.
+  unsupported('unsupported'),
+
+  /// Notifications are off for the app.
+  disabled('disabled'),
+
+  /// The user turned promoted notifications off for the app.
+  notPromotable('notPromotable'),
+
+  /// The user swiped this event's Live Update away.
+  dismissed('dismissed'),
+
+  /// A later report of the same event was already drawn.
+  outdated('outdated'),
+
+  /// The event is over; drawing it would present it as current.
+  expired('expired'),
+
+  /// The push's `liveUpdate` field could not be read. Never from native code.
+  unreadable('unreadable'),
+
+  /// The call itself failed.
+  failed('failed');
+
+  const LiveUpdateOutcome(this.wire);
+
+  /// The word the native side answers with.
+  final String wire;
+
+  static LiveUpdateOutcome fromWire(String? wire) => values.firstWhere(
+    (outcome) => outcome.wire == wire,
+    orElse: () => failed,
+  );
+}
+
+/// Posts Live Updates through the native notifier.
+class LiveUpdateNotifier {
+  LiveUpdateNotifier({MethodChannel? channel, bool? isAndroid})
+    : _channel = channel ?? const MethodChannel(channelName),
+      _isAndroid = isAndroid ?? Platform.isAndroid;
+
+  /// The name `LiveUpdateChannel.NAME` registers.
+  static const String channelName = 'com.exptech.dpip/live_update';
+
+  final MethodChannel _channel;
+  final bool _isAndroid;
+
+  /// Draws [presentation]. [clockOffset] is calibrated minus device time
+  /// (`AppTime.calibratedTimeOffset`): the system counts the chronometer down
+  /// against the device clock, so every instant crosses over on that clock.
+  Future<LiveUpdateOutcome> post(
+    LiveUpdatePresentation presentation, {
+    required Duration clockOffset,
+  }) => _call(
+    'post',
+    liveUpdateArguments(presentation, clockOffset: clockOffset),
+  );
+
+  /// Whether a Live Update could be drawn right now; [LiveUpdateOutcome.posted]
+  /// means it could. Draws nothing.
+  Future<LiveUpdateOutcome> availability() => _call('availability');
+
+  /// Where the device is, as far as the app has stored it: the pinned
+  /// township's point while a township is set by hand, else the last fix it
+  /// reported (`LiveUpdateObserver.kt`). Null when there is none, off
+  /// Android, or when the channel is missing.
+  ///
+  /// Native, because these are the stores every path writes — the foreground
+  /// app, the background reporter and the heartbeat — and the only ones a
+  /// terminated app's background engine can read without opening Flutter's
+  /// database or asking for a fix.
+  Future<LatLng?> observer() async {
+    if (!_isAndroid) return null;
+    try {
+      final point = await _channel.invokeMapMethod<String, Object?>('observer');
+      final lat = point?['lat'];
+      final lng = point?['lng'];
+      if (lat is! double || lng is! double) return null;
+      return LatLng(lat, lng);
+    } on PlatformException catch (error, stackTrace) {
+      Log.handle(error, stackTrace, 'live update: observer');
+    } on MissingPluginException {
+      Log.warning('live update: no native channel on this engine');
+    }
+    return null;
+  }
+
+  Future<LiveUpdateOutcome> _call(String method, [Object? arguments]) async {
+    if (!_isAndroid) return LiveUpdateOutcome.unsupported;
+    try {
+      return LiveUpdateOutcome.fromWire(
+        await _channel.invokeMethod<String>(method, arguments),
+      );
+    } on PlatformException catch (error, stackTrace) {
+      Log.handle(error, stackTrace, 'live update: $method');
+    } on MissingPluginException {
+      Log.warning('live update: no native channel on this engine');
+    }
+    return LiveUpdateOutcome.failed;
+  }
+}
+
+/// [presentation] as `LiveUpdateSpec.fromArguments` reads it, its instants
+/// moved onto the device clock by [clockOffset].
+Map<String, Object?> liveUpdateArguments(
+  LiveUpdatePresentation presentation, {
+  required Duration clockOffset,
+}) {
+  int onDevice(DateTime calibrated) =>
+      calibrated.millisecondsSinceEpoch - clockOffset.inMilliseconds;
+  final tile = presentation.tile;
+  final chip = presentation.chip;
+  return {
+    'key': presentation.key,
+    'serial': presentation.serial,
+    'title': presentation.title,
+    'subText': presentation.subText,
+    'lines': presentation.lines,
+    'accent': presentation.accent,
+    'maxMarkerColor': presentation.maxMarkerColor,
+    'tile': {
+      'digit': tile.digit,
+      'suffix': tile.suffix,
+      'background': tile.background,
+      'foreground': tile.foreground,
+      'ringed': tile.ringed,
+    },
+    ...switch (chip) {
+      LiveUpdateCountdown(:final arrival, :final arrivedText) => {
+        'countdownUntil': onDevice(arrival),
+        'arrivedText': arrivedText,
+      },
+      LiveUpdateChipText(:final text) => {'chipText': text},
+    },
+    'expiresAt': onDevice(presentation.expiresAt),
+    'channelName': presentation.channelName,
+    'channelDescription': presentation.channelDescription,
+  };
+}
