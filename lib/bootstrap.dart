@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kDebugMode, kReleaseMode;
 
 import 'package:dpip/app/app.dart';
+import 'package:dpip/app/push/push_entry.dart';
 import 'package:dpip/app/router/app_router.dart' show onboardingRefresh;
 import 'package:dpip/app/router/route_gates.dart' show routeGateRefresh;
 import 'package:dpip/core/di/core_providers.dart';
@@ -345,7 +346,10 @@ Future<void> bootstrap() async {
   // slow FCM registration must never gate launch. The token is only consumed
   // by device-location reports, which fire after GPS permission, so it lands
   // long before it is needed.
-  final notificationService = NotificationService(settings);
+  final notificationService = NotificationService(
+    settings,
+    silentDataHandler: onPushData,
+  );
   unawaited(_initNotifications(notificationService));
 
   // Location: the township directory (centroids) backs Home region labels and

@@ -43,12 +43,24 @@ class NotificationService {
     this._settings, {
     ForegroundEewAnnouncementGate? foregroundEewGate,
     NotificationSettingsLink? settingsLink,
+    Future<void> Function(FcmSilentData)? silentDataHandler,
   }) : foregroundEewGate = foregroundEewGate ?? ForegroundEewAnnouncementGate(),
-       settingsLink = settingsLink ?? NotificationSettingsLink() {
+       settingsLink = settingsLink ?? NotificationSettingsLink(),
+       _silentDataHandler = silentDataHandler ?? onFcmSilentData {
     _foregroundEewGate = this.foregroundEewGate;
   }
 
   final SettingsStore _settings;
+
+  /// What every data push is handed to, on whichever engine it arrives —
+  /// [onFcmSilentData] unless the app wires one that reads a push of its own
+  /// kind first (`app/push/push_entry.dart`, for the Android Live Update).
+  ///
+  /// Must be a top-level or static function marked
+  /// `@pragma('vm:entry-point')`: awesome_notifications_fcm stores it as a
+  /// callback handle and calls it on a background engine of its own when the
+  /// app is not running.
+  final Future<void> Function(FcmSilentData) _silentDataHandler;
 
   /// The link back into the app from iOS Settings → DPIP → Notifications.
   /// Requested here, alongside the permission it depends on; routed by the
@@ -483,7 +495,7 @@ class NotificationService {
     await AwesomeNotificationsFcm().initialize(
       onFcmTokenHandle: (token) => _storeToken(token, isApns: false),
       onNativeTokenHandle: (token) => _storeToken(token, isApns: true),
-      onFcmSilentDataHandle: onFcmSilentData,
+      onFcmSilentDataHandle: _silentDataHandler,
       debug: kDebugMode,
     );
     unawaited(
