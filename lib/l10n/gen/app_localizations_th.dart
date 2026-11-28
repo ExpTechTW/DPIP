@@ -4211,4 +4211,101 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get eventUntranslatedNotice =>
       'เนื้อหานี้ยังไม่ได้แปลเป็นภาษาของคุณ จึงแสดงต้นฉบับภาษาจีนไว้ก่อน';
+
+  @override
+  String get liveUpdateChannelName => 'อัปเดตสดการเตือนแผ่นดินไหวล่วงหน้า';
+
+  @override
+  String get liveUpdateChannelDescription =>
+      'แสดงรายงานล่าสุดและการนับถอยหลังก่อนแรงสั่นมาถึงไว้ในแถบสถานะ โดยไม่มีเสียง';
+
+  @override
+  String get liveUpdateKindWarning => 'การเตือนแผ่นดินไหวฉุกเฉิน';
+
+  @override
+  String get liveUpdateKindForecast => 'การเตือนแผ่นดินไหวล่วงหน้า';
+
+  @override
+  String get liveUpdateKindCancelled => 'รายงานยกเลิก';
+
+  @override
+  String liveUpdateSerialFinal(int serial) {
+    return '#$serial (ฉบับสุดท้าย)';
+  }
+
+  @override
+  String liveUpdateSerialCancelled(int serial) {
+    return '#$serial (ยกเลิก)';
+  }
+
+  @override
+  String get liveUpdateSourceCwa => 'CWA';
+
+  @override
+  String get liveUpdatePrecisionUsable => 'ความแม่นยำใช้ได้';
+
+  @override
+  String get liveUpdatePrecisionLow => 'ความแม่นยำต่ำ';
+
+  @override
+  String get liveUpdatePrecisionAssumed => 'จุดศูนย์กลางสมมติ';
+
+  @override
+  String get liveUpdateNoSourceParameters =>
+      'ไม่มีการประมาณค่าพารามิเตอร์ของแหล่งกำเนิด';
+
+  @override
+  String get liveUpdateLocalRealtime => 'ตำแหน่งนี้ · เรียลไทม์';
+
+  @override
+  String get liveUpdateMaxEstimate => 'สูงสุดที่คาด';
+
+  @override
+  String get liveUpdateArrived => 'มาถึงแล้ว';
+
+  @override
+  String get liveUpdateCancelledChip => 'ยกเลิก';
+
+  @override
+  String get liveUpdateNotProvided => 'ไม่มี';
+
+  @override
+  String get liveUpdateNoteCancelled =>
+      'การเตือนแผ่นดินไหวฉุกเฉินเมื่อสักครู่ถูกยกเลิกแล้ว';
+
+  @override
+  String get liveUpdateNoteFinal => 'โปรดติดตามข้อมูลต่อจากนี้';
+
+  @override
+  String get liveUpdateNoteSevere =>
+      'การเตือนพิเศษของการเตือนแผ่นดินไหวฉุกเฉิน โปรดระวังความปลอดภัยของตนเอง';
+
+  @override
+  String get liveUpdateNoteFirstAlert =>
+      'มีการออกการเตือนแผ่นดินไหวฉุกเฉินแล้ว โปรดระวังแรงสั่นสะเทือนรุนแรง';
+
+  @override
+  String liveUpdateNoteNsspe(String intensity) {
+    return 'ตรวจพบความเร่งสูง จึงประมาณความรุนแรงไว้ที่ $intensity';
+  }
+
+  @override
+  String get liveUpdateNoteDirect =>
+      'ความรุนแรงที่ประมาณโดยตรงจากข้อมูลเรียลไทม์';
+
+  @override
+  String get liveUpdateNoteLowPrecision =>
+      'ใช้สถานีตรวจวัดเพียงจำนวนจำกัด ความแม่นยำของจุดศูนย์กลางอาจต่ำ';
+
+  @override
+  String get liveUpdateDisclaimer => 'ผลสุดท้ายให้ยึดตามที่ CWA ประกาศ';
+
+  @override
+  String get liveUpdateIntensityLevelSuffix => '';
+
+  @override
+  String get liveUpdateIntensityLowerSuffix => '−';
+
+  @override
+  String get liveUpdateIntensityUpperSuffix => '+';
 }

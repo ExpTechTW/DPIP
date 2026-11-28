@@ -247,9 +247,12 @@ abstract final class IntensityColors {
   /// For a colour-vision *picker* only, which has to paint each option under
   /// *its own* setting: [discrete] has already applied the one currently in
   /// force, and correcting that again daltonises an already-daltonised colour —
-  /// so the swatches drift as soon as any setting but "standard" is on. Never
-  /// render with this anywhere else; everything the app draws comes from
-  /// [discrete].
+  /// so the swatches drift as soon as any setting but "standard" is on.
+  ///
+  /// And for the Android Live Update, which the OS draws from a push handled
+  /// in a background isolate that never loads the setting — one event must
+  /// not change colour with whether the app happened to be open. Never render
+  /// with this anywhere else; everything the app draws comes from [discrete].
   static Color published(int level) => _base[level.clamp(0, 9)];
 
   /// The published CWA scale, untransformed. The one source of these values.

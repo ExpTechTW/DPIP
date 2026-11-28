@@ -4088,4 +4088,94 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get eventUntranslatedNotice => '呢則仲未翻譯做你用緊嘅語言，暫時顯示中文原文。';
+
+  @override
+  String get liveUpdateChannelName => '地震速報即時動態';
+
+  @override
+  String get liveUpdateChannelDescription => '喺狀態列持續顯示最新一報同震波抵達倒數，唔會響。';
+
+  @override
+  String get liveUpdateKindWarning => '緊急地震速報';
+
+  @override
+  String get liveUpdateKindForecast => '地震速報';
+
+  @override
+  String get liveUpdateKindCancelled => '取消報';
+
+  @override
+  String liveUpdateSerialFinal(int serial) {
+    return '#$serial(最終)';
+  }
+
+  @override
+  String liveUpdateSerialCancelled(int serial) {
+    return '#$serial(取消)';
+  }
+
+  @override
+  String get liveUpdateSourceCwa => '氣象署';
+
+  @override
+  String get liveUpdatePrecisionUsable => '精度可用';
+
+  @override
+  String get liveUpdatePrecisionLow => '精度低';
+
+  @override
+  String get liveUpdatePrecisionAssumed => '假定震源';
+
+  @override
+  String get liveUpdateNoSourceParameters => '無震源參數推定';
+
+  @override
+  String get liveUpdateLocalRealtime => '所在地・即時';
+
+  @override
+  String get liveUpdateMaxEstimate => '最大預估';
+
+  @override
+  String get liveUpdateArrived => '抵達';
+
+  @override
+  String get liveUpdateCancelledChip => '取消';
+
+  @override
+  String get liveUpdateNotProvided => '未提供';
+
+  @override
+  String get liveUpdateNoteCancelled => '啱啱嘅緊急地震速報已經取消咗';
+
+  @override
+  String get liveUpdateNoteFinal => '請留意之後嘅資訊。';
+
+  @override
+  String get liveUpdateNoteSevere => '緊急地震速報嘅特別警報，請注意自身安全。';
+
+  @override
+  String get liveUpdateNoteFirstAlert => '緊急地震速報已經發布，請提防強烈震動。';
+
+  @override
+  String liveUpdateNoteNsspe(String intensity) {
+    return '因為偵測到較大嘅加速度，所以預估震度 $intensity。';
+  }
+
+  @override
+  String get liveUpdateNoteDirect => '根據即時數據直接估算嘅預估震度。';
+
+  @override
+  String get liveUpdateNoteLowPrecision => '只用咗有限數量嘅觀測點，地震震央嘅精度可能較低。';
+
+  @override
+  String get liveUpdateDisclaimer => '最終結果應以氣象署發布嘅內容為準';
+
+  @override
+  String get liveUpdateIntensityLevelSuffix => '級';
+
+  @override
+  String get liveUpdateIntensityLowerSuffix => '弱';
+
+  @override
+  String get liveUpdateIntensityUpperSuffix => '強';
 }

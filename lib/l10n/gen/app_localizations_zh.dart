@@ -4088,6 +4088,96 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get eventUntranslatedNotice => '這則還沒有翻譯成你使用的語言，先顯示中文原文。';
+
+  @override
+  String get liveUpdateChannelName => '地震速報即時動態';
+
+  @override
+  String get liveUpdateChannelDescription => '在狀態列持續顯示最新一報與震波抵達倒數，不會發出聲音。';
+
+  @override
+  String get liveUpdateKindWarning => '緊急地震速報';
+
+  @override
+  String get liveUpdateKindForecast => '地震速報';
+
+  @override
+  String get liveUpdateKindCancelled => '取消報';
+
+  @override
+  String liveUpdateSerialFinal(int serial) {
+    return '#$serial(最終)';
+  }
+
+  @override
+  String liveUpdateSerialCancelled(int serial) {
+    return '#$serial(取消)';
+  }
+
+  @override
+  String get liveUpdateSourceCwa => '氣象署';
+
+  @override
+  String get liveUpdatePrecisionUsable => '精度可用';
+
+  @override
+  String get liveUpdatePrecisionLow => '精度低';
+
+  @override
+  String get liveUpdatePrecisionAssumed => '假定震源';
+
+  @override
+  String get liveUpdateNoSourceParameters => '無震源參數推定';
+
+  @override
+  String get liveUpdateLocalRealtime => '所在地・即時';
+
+  @override
+  String get liveUpdateMaxEstimate => '最大預估';
+
+  @override
+  String get liveUpdateArrived => '抵達';
+
+  @override
+  String get liveUpdateCancelledChip => '取消';
+
+  @override
+  String get liveUpdateNotProvided => '未提供';
+
+  @override
+  String get liveUpdateNoteCancelled => '剛剛的緊急地震速報已被取消';
+
+  @override
+  String get liveUpdateNoteFinal => '請注意今後的資訊。';
+
+  @override
+  String get liveUpdateNoteSevere => '緊急地震速報的特別警報，請注意自身安全。';
+
+  @override
+  String get liveUpdateNoteFirstAlert => '緊急地震速報已發布，請警惕強烈震動。';
+
+  @override
+  String liveUpdateNoteNsspe(String intensity) {
+    return '因檢測到較大的加速度，故預估震度 $intensity。';
+  }
+
+  @override
+  String get liveUpdateNoteDirect => '根據即時數據，直接估算的預估震度。';
+
+  @override
+  String get liveUpdateNoteLowPrecision => '僅使用了有限數量的觀測點，地震震央的精度可能較低。';
+
+  @override
+  String get liveUpdateDisclaimer => '最終結果應以氣象署發布之內容為準';
+
+  @override
+  String get liveUpdateIntensityLevelSuffix => '級';
+
+  @override
+  String get liveUpdateIntensityLowerSuffix => '弱';
+
+  @override
+  String get liveUpdateIntensityUpperSuffix => '強';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -8170,6 +8260,96 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get eventUntranslatedNotice => '这则还没有翻译成你使用的语言，先显示中文原文。';
+
+  @override
+  String get liveUpdateChannelName => '地震预警实时动态';
+
+  @override
+  String get liveUpdateChannelDescription => '在状态栏持续显示最新一报与震波抵达倒计时，不会发出声音。';
+
+  @override
+  String get liveUpdateKindWarning => '紧急地震预警';
+
+  @override
+  String get liveUpdateKindForecast => '地震预警';
+
+  @override
+  String get liveUpdateKindCancelled => '取消报';
+
+  @override
+  String liveUpdateSerialFinal(int serial) {
+    return '#$serial(最终)';
+  }
+
+  @override
+  String liveUpdateSerialCancelled(int serial) {
+    return '#$serial(取消)';
+  }
+
+  @override
+  String get liveUpdateSourceCwa => '气象署';
+
+  @override
+  String get liveUpdatePrecisionUsable => '精度可用';
+
+  @override
+  String get liveUpdatePrecisionLow => '精度低';
+
+  @override
+  String get liveUpdatePrecisionAssumed => '假定震源';
+
+  @override
+  String get liveUpdateNoSourceParameters => '无震源参数推定';
+
+  @override
+  String get liveUpdateLocalRealtime => '所在地・实时';
+
+  @override
+  String get liveUpdateMaxEstimate => '最大预估';
+
+  @override
+  String get liveUpdateArrived => '抵达';
+
+  @override
+  String get liveUpdateCancelledChip => '取消';
+
+  @override
+  String get liveUpdateNotProvided => '未提供';
+
+  @override
+  String get liveUpdateNoteCancelled => '刚刚的紧急地震预警已被取消';
+
+  @override
+  String get liveUpdateNoteFinal => '请注意今后的信息。';
+
+  @override
+  String get liveUpdateNoteSevere => '紧急地震预警的特别警报，请注意自身安全。';
+
+  @override
+  String get liveUpdateNoteFirstAlert => '紧急地震预警已发布，请警惕强烈震动。';
+
+  @override
+  String liveUpdateNoteNsspe(String intensity) {
+    return '因检测到较大的加速度，故预估震度 $intensity。';
+  }
+
+  @override
+  String get liveUpdateNoteDirect => '根据实时数据，直接估算的预估震度。';
+
+  @override
+  String get liveUpdateNoteLowPrecision => '仅使用了有限数量的观测点，地震震中的精度可能较低。';
+
+  @override
+  String get liveUpdateDisclaimer => '最终结果应以气象署发布的内容为准';
+
+  @override
+  String get liveUpdateIntensityLevelSuffix => '级';
+
+  @override
+  String get liveUpdateIntensityLowerSuffix => '弱';
+
+  @override
+  String get liveUpdateIntensityUpperSuffix => '强';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -12253,6 +12433,96 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get eventUntranslatedNotice => '這則還沒有翻譯成你使用的語言，先顯示中文原文。';
+
+  @override
+  String get liveUpdateChannelName => '地震速報即時動態';
+
+  @override
+  String get liveUpdateChannelDescription => '在狀態列持續顯示最新一報與震波抵達倒數，不會發出聲音。';
+
+  @override
+  String get liveUpdateKindWarning => '緊急地震速報';
+
+  @override
+  String get liveUpdateKindForecast => '地震速報';
+
+  @override
+  String get liveUpdateKindCancelled => '取消報';
+
+  @override
+  String liveUpdateSerialFinal(int serial) {
+    return '#$serial(最終)';
+  }
+
+  @override
+  String liveUpdateSerialCancelled(int serial) {
+    return '#$serial(取消)';
+  }
+
+  @override
+  String get liveUpdateSourceCwa => '氣象署';
+
+  @override
+  String get liveUpdatePrecisionUsable => '精度可用';
+
+  @override
+  String get liveUpdatePrecisionLow => '精度低';
+
+  @override
+  String get liveUpdatePrecisionAssumed => '假定震源';
+
+  @override
+  String get liveUpdateNoSourceParameters => '無震源參數推定';
+
+  @override
+  String get liveUpdateLocalRealtime => '所在地・即時';
+
+  @override
+  String get liveUpdateMaxEstimate => '最大預估';
+
+  @override
+  String get liveUpdateArrived => '抵達';
+
+  @override
+  String get liveUpdateCancelledChip => '取消';
+
+  @override
+  String get liveUpdateNotProvided => '未提供';
+
+  @override
+  String get liveUpdateNoteCancelled => '剛剛的緊急地震速報已被取消';
+
+  @override
+  String get liveUpdateNoteFinal => '請注意今後的資訊。';
+
+  @override
+  String get liveUpdateNoteSevere => '緊急地震速報的特別警報，請注意自身安全。';
+
+  @override
+  String get liveUpdateNoteFirstAlert => '緊急地震速報已發布，請警惕強烈震動。';
+
+  @override
+  String liveUpdateNoteNsspe(String intensity) {
+    return '因檢測到較大的加速度，故預估震度 $intensity。';
+  }
+
+  @override
+  String get liveUpdateNoteDirect => '根據即時數據，直接估算的預估震度。';
+
+  @override
+  String get liveUpdateNoteLowPrecision => '僅使用了有限數量的觀測點，地震震央的精度可能較低。';
+
+  @override
+  String get liveUpdateDisclaimer => '最終結果應以氣象署發布之內容為準';
+
+  @override
+  String get liveUpdateIntensityLevelSuffix => '級';
+
+  @override
+  String get liveUpdateIntensityLowerSuffix => '弱';
+
+  @override
+  String get liveUpdateIntensityUpperSuffix => '強';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -16336,4 +16606,94 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get eventUntranslatedNotice => '這則還沒有翻譯成你使用的語言，先顯示中文原文。';
+
+  @override
+  String get liveUpdateChannelName => '地震速報即時動態';
+
+  @override
+  String get liveUpdateChannelDescription => '在狀態列持續顯示最新一報與震波抵達倒數，不會發出聲音。';
+
+  @override
+  String get liveUpdateKindWarning => '緊急地震速報';
+
+  @override
+  String get liveUpdateKindForecast => '地震速報';
+
+  @override
+  String get liveUpdateKindCancelled => '取消報';
+
+  @override
+  String liveUpdateSerialFinal(int serial) {
+    return '#$serial(最終)';
+  }
+
+  @override
+  String liveUpdateSerialCancelled(int serial) {
+    return '#$serial(取消)';
+  }
+
+  @override
+  String get liveUpdateSourceCwa => '氣象署';
+
+  @override
+  String get liveUpdatePrecisionUsable => '精度可用';
+
+  @override
+  String get liveUpdatePrecisionLow => '精度低';
+
+  @override
+  String get liveUpdatePrecisionAssumed => '假定震源';
+
+  @override
+  String get liveUpdateNoSourceParameters => '無震源參數推定';
+
+  @override
+  String get liveUpdateLocalRealtime => '所在地・即時';
+
+  @override
+  String get liveUpdateMaxEstimate => '最大預估';
+
+  @override
+  String get liveUpdateArrived => '抵達';
+
+  @override
+  String get liveUpdateCancelledChip => '取消';
+
+  @override
+  String get liveUpdateNotProvided => '未提供';
+
+  @override
+  String get liveUpdateNoteCancelled => '剛剛的緊急地震速報已被取消';
+
+  @override
+  String get liveUpdateNoteFinal => '請注意今後的資訊。';
+
+  @override
+  String get liveUpdateNoteSevere => '緊急地震速報的特別警報，請注意自身安全。';
+
+  @override
+  String get liveUpdateNoteFirstAlert => '緊急地震速報已發布，請警惕強烈震動。';
+
+  @override
+  String liveUpdateNoteNsspe(String intensity) {
+    return '因檢測到較大的加速度，故預估震度 $intensity。';
+  }
+
+  @override
+  String get liveUpdateNoteDirect => '根據即時數據，直接估算的預估震度。';
+
+  @override
+  String get liveUpdateNoteLowPrecision => '僅使用了有限數量的觀測點，地震震央的精度可能較低。';
+
+  @override
+  String get liveUpdateDisclaimer => '最終結果應以氣象署發布之內容為準';
+
+  @override
+  String get liveUpdateIntensityLevelSuffix => '級';
+
+  @override
+  String get liveUpdateIntensityLowerSuffix => '弱';
+
+  @override
+  String get liveUpdateIntensityUpperSuffix => '強';
 }

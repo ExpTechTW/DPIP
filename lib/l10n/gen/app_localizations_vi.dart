@@ -4222,4 +4222,101 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get eventUntranslatedNotice =>
       'Nội dung này chưa được dịch sang ngôn ngữ của bạn nên đang hiển thị bản gốc tiếng Trung.';
+
+  @override
+  String get liveUpdateChannelName =>
+      'Cập nhật trực tiếp cảnh báo sớm động đất';
+
+  @override
+  String get liveUpdateChannelDescription =>
+      'Luôn hiển thị bản tin mới nhất và đếm ngược đến khi rung lắc tới trên thanh trạng thái, không phát âm thanh.';
+
+  @override
+  String get liveUpdateKindWarning => 'Cảnh báo động đất khẩn cấp';
+
+  @override
+  String get liveUpdateKindForecast => 'Cảnh báo sớm động đất';
+
+  @override
+  String get liveUpdateKindCancelled => 'Bản tin hủy';
+
+  @override
+  String liveUpdateSerialFinal(int serial) {
+    return '#$serial (cuối)';
+  }
+
+  @override
+  String liveUpdateSerialCancelled(int serial) {
+    return '#$serial (hủy)';
+  }
+
+  @override
+  String get liveUpdateSourceCwa => 'CWA';
+
+  @override
+  String get liveUpdatePrecisionUsable => 'Độ chính xác dùng được';
+
+  @override
+  String get liveUpdatePrecisionLow => 'Độ chính xác thấp';
+
+  @override
+  String get liveUpdatePrecisionAssumed => 'Tâm chấn giả định';
+
+  @override
+  String get liveUpdateNoSourceParameters => 'Chưa ước tính thông số nguồn';
+
+  @override
+  String get liveUpdateLocalRealtime => 'Tại đây · trực tiếp';
+
+  @override
+  String get liveUpdateMaxEstimate => 'Ước tính tối đa';
+
+  @override
+  String get liveUpdateArrived => 'Đã đến';
+
+  @override
+  String get liveUpdateCancelledChip => 'Đã hủy';
+
+  @override
+  String get liveUpdateNotProvided => 'Không có';
+
+  @override
+  String get liveUpdateNoteCancelled =>
+      'Cảnh báo động đất khẩn cấp vừa rồi đã bị hủy';
+
+  @override
+  String get liveUpdateNoteFinal => 'Hãy chú ý các thông tin tiếp theo.';
+
+  @override
+  String get liveUpdateNoteSevere =>
+      'Cảnh báo đặc biệt của cảnh báo động đất khẩn cấp, hãy chú ý an toàn bản thân.';
+
+  @override
+  String get liveUpdateNoteFirstAlert =>
+      'Cảnh báo động đất khẩn cấp đã được phát, hãy cảnh giác với rung lắc mạnh.';
+
+  @override
+  String liveUpdateNoteNsspe(String intensity) {
+    return 'Do phát hiện gia tốc lớn nên cường độ ước tính là $intensity.';
+  }
+
+  @override
+  String get liveUpdateNoteDirect =>
+      'Cường độ ước tính trực tiếp từ dữ liệu thời gian thực.';
+
+  @override
+  String get liveUpdateNoteLowPrecision =>
+      'Chỉ sử dụng một số ít trạm quan trắc, độ chính xác của tâm chấn có thể thấp.';
+
+  @override
+  String get liveUpdateDisclaimer => 'Kết quả cuối cùng theo công bố của CWA';
+
+  @override
+  String get liveUpdateIntensityLevelSuffix => '';
+
+  @override
+  String get liveUpdateIntensityLowerSuffix => '−';
+
+  @override
+  String get liveUpdateIntensityUpperSuffix => '+';
 }

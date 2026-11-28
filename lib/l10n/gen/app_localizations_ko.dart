@@ -4125,4 +4125,96 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get eventUntranslatedNotice => '아직 사용 중인 언어로 번역되지 않아 중국어 원문을 표시합니다.';
+
+  @override
+  String get liveUpdateChannelName => '지진 조기경보 실시간 업데이트';
+
+  @override
+  String get liveUpdateChannelDescription =>
+      '최신 보고와 흔들림 도달까지의 카운트다운을 상태 표시줄에 계속 표시합니다. 소리는 나지 않습니다.';
+
+  @override
+  String get liveUpdateKindWarning => '긴급 지진 경보';
+
+  @override
+  String get liveUpdateKindForecast => '지진 조기경보';
+
+  @override
+  String get liveUpdateKindCancelled => '취소 보고';
+
+  @override
+  String liveUpdateSerialFinal(int serial) {
+    return '#$serial(최종)';
+  }
+
+  @override
+  String liveUpdateSerialCancelled(int serial) {
+    return '#$serial(취소)';
+  }
+
+  @override
+  String get liveUpdateSourceCwa => '기상서';
+
+  @override
+  String get liveUpdatePrecisionUsable => '정밀도 양호';
+
+  @override
+  String get liveUpdatePrecisionLow => '정밀도 낮음';
+
+  @override
+  String get liveUpdatePrecisionAssumed => '가정 진원';
+
+  @override
+  String get liveUpdateNoSourceParameters => '진원 요소 추정 없음';
+
+  @override
+  String get liveUpdateLocalRealtime => '현재 위치·실시간';
+
+  @override
+  String get liveUpdateMaxEstimate => '최대 예상';
+
+  @override
+  String get liveUpdateArrived => '도달';
+
+  @override
+  String get liveUpdateCancelledChip => '취소';
+
+  @override
+  String get liveUpdateNotProvided => '미제공';
+
+  @override
+  String get liveUpdateNoteCancelled => '방금 발표된 긴급 지진 경보가 취소되었습니다';
+
+  @override
+  String get liveUpdateNoteFinal => '앞으로의 정보에 주의하십시오.';
+
+  @override
+  String get liveUpdateNoteSevere => '긴급 지진 경보의 특별 경보입니다. 자신의 안전에 주의하십시오.';
+
+  @override
+  String get liveUpdateNoteFirstAlert => '긴급 지진 경보가 발표되었습니다. 강한 흔들림에 경계하십시오.';
+
+  @override
+  String liveUpdateNoteNsspe(String intensity) {
+    return '큰 가속도가 감지되어 예상 진도를 $intensity(으)로 추정합니다.';
+  }
+
+  @override
+  String get liveUpdateNoteDirect => '실시간 데이터로 직접 추정한 예상 진도입니다.';
+
+  @override
+  String get liveUpdateNoteLowPrecision =>
+      '제한된 수의 관측점만 사용되어 진앙의 정밀도가 낮을 수 있습니다.';
+
+  @override
+  String get liveUpdateDisclaimer => '최종 결과는 기상서 발표 내용을 기준으로 합니다';
+
+  @override
+  String get liveUpdateIntensityLevelSuffix => '';
+
+  @override
+  String get liveUpdateIntensityLowerSuffix => '약';
+
+  @override
+  String get liveUpdateIntensityUpperSuffix => '강';
 }

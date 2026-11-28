@@ -4232,4 +4232,102 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get eventUntranslatedNotice =>
       'Ini belum diterjemahkan ke bahasa Anda, jadi ditampilkan dalam bahasa Mandarin aslinya.';
+
+  @override
+  String get liveUpdateChannelName =>
+      'Pembaruan langsung peringatan dini gempa';
+
+  @override
+  String get liveUpdateChannelDescription =>
+      'Terus menampilkan laporan terbaru dan hitung mundur hingga guncangan tiba di bilah status, tanpa suara.';
+
+  @override
+  String get liveUpdateKindWarning => 'Peringatan gempa darurat';
+
+  @override
+  String get liveUpdateKindForecast => 'Peringatan dini gempa';
+
+  @override
+  String get liveUpdateKindCancelled => 'Laporan pembatalan';
+
+  @override
+  String liveUpdateSerialFinal(int serial) {
+    return '#$serial (akhir)';
+  }
+
+  @override
+  String liveUpdateSerialCancelled(int serial) {
+    return '#$serial (batal)';
+  }
+
+  @override
+  String get liveUpdateSourceCwa => 'CWA';
+
+  @override
+  String get liveUpdatePrecisionUsable => 'Presisi memadai';
+
+  @override
+  String get liveUpdatePrecisionLow => 'Presisi rendah';
+
+  @override
+  String get liveUpdatePrecisionAssumed => 'Episentrum asumsi';
+
+  @override
+  String get liveUpdateNoSourceParameters =>
+      'Parameter sumber belum diperkirakan';
+
+  @override
+  String get liveUpdateLocalRealtime => 'Di sini · langsung';
+
+  @override
+  String get liveUpdateMaxEstimate => 'Perkiraan maksimum';
+
+  @override
+  String get liveUpdateArrived => 'Tiba';
+
+  @override
+  String get liveUpdateCancelledChip => 'Batal';
+
+  @override
+  String get liveUpdateNotProvided => 'Tidak ada';
+
+  @override
+  String get liveUpdateNoteCancelled =>
+      'Peringatan gempa darurat barusan telah dibatalkan';
+
+  @override
+  String get liveUpdateNoteFinal => 'Perhatikan informasi selanjutnya.';
+
+  @override
+  String get liveUpdateNoteSevere =>
+      'Peringatan khusus gempa darurat, utamakan keselamatan diri.';
+
+  @override
+  String get liveUpdateNoteFirstAlert =>
+      'Peringatan gempa darurat telah dikeluarkan, waspadai guncangan kuat.';
+
+  @override
+  String liveUpdateNoteNsspe(String intensity) {
+    return 'Percepatan besar terdeteksi, sehingga intensitas diperkirakan $intensity.';
+  }
+
+  @override
+  String get liveUpdateNoteDirect =>
+      'Intensitas diperkirakan langsung dari data waktu nyata.';
+
+  @override
+  String get liveUpdateNoteLowPrecision =>
+      'Hanya sedikit stasiun pengamatan yang digunakan, sehingga presisi episentrum mungkin rendah.';
+
+  @override
+  String get liveUpdateDisclaimer => 'Hasil akhir mengikuti yang diumumkan CWA';
+
+  @override
+  String get liveUpdateIntensityLevelSuffix => '';
+
+  @override
+  String get liveUpdateIntensityLowerSuffix => '−';
+
+  @override
+  String get liveUpdateIntensityUpperSuffix => '+';
 }
