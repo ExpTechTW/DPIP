@@ -7811,6 +7811,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This hasn\'t been translated into your language yet, so it\'s shown in the original Chinese.'**
   String get eventUntranslatedNotice;
+
+  /// Android notification channel name for the silent, ongoing earthquake early warning Live Update (Android 16) shown next to the ordinary alert
+  ///
+  /// In en, this message translates to:
+  /// **'Live earthquake early warning'**
+  String get liveUpdateChannelName;
+
+  /// Android notification channel description for the earthquake early warning Live Update
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps the latest report and the countdown to the shaking in the status bar, silently.'**
+  String get liveUpdateChannelDescription;
+
+  /// Live Update title: the report is an alert-level (alert = 1) earthquake early warning, 緊急地震速報. Followed by the report number
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency earthquake alert'**
+  String get liveUpdateKindWarning;
+
+  /// Live Update title: the report is an ordinary (alert = 0) earthquake early warning, 地震速報. Followed by the report number
+  ///
+  /// In en, this message translates to:
+  /// **'Earthquake early warning'**
+  String get liveUpdateKindForecast;
+
+  /// Live Update title: the issuing agency cancelled the warning, 取消報. Followed by the report number
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation'**
+  String get liveUpdateKindCancelled;
+
+  /// Live Update title: number of the agency's last report for the event, e.g. #6(最終)
+  ///
+  /// In en, this message translates to:
+  /// **'#{serial} (final)'**
+  String liveUpdateSerialFinal(int serial);
+
+  /// Live Update title: number of the report that cancelled the event, e.g. #2(取消)
+  ///
+  /// In en, this message translates to:
+  /// **'#{serial} (cancelled)'**
+  String liveUpdateSerialCancelled(int serial);
+
+  /// Live Update header: short name of Taiwan's Central Weather Administration as the source of the report
+  ///
+  /// In en, this message translates to:
+  /// **'CWA'**
+  String get liveUpdateSourceCwa;
+
+  /// Live Update header: TREM's epicentre is precise enough to use (confidence code 3–4)
+  ///
+  /// In en, this message translates to:
+  /// **'Usable precision'**
+  String get liveUpdatePrecisionUsable;
+
+  /// Live Update header: TREM's epicentre has low precision (confidence code 1–2)
+  ///
+  /// In en, this message translates to:
+  /// **'Low precision'**
+  String get liveUpdatePrecisionLow;
+
+  /// Live Update header: TREM gave no source parameters, so the epicentre is an assumed placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Assumed epicentre'**
+  String get liveUpdatePrecisionAssumed;
+
+  /// Live Update text, in place of the epicentre: the report carries no estimated source parameters (magnitude 1.0 placeholder)
+  ///
+  /// In en, this message translates to:
+  /// **'No source parameters estimated'**
+  String get liveUpdateNoSourceParameters;
+
+  /// Live Update text: the intensity at the user's location comes from real-time observation of their own township, not only the model; replaces 'Estimated at my location'
+  ///
+  /// In en, this message translates to:
+  /// **'Here · live'**
+  String get liveUpdateLocalRealtime;
+
+  /// Live Update text: label before the highest estimated intensity anywhere
+  ///
+  /// In en, this message translates to:
+  /// **'Max estimate'**
+  String get liveUpdateMaxEstimate;
+
+  /// Live Update status-bar chip once the countdown to the shaking has ended. Keep very short (about 7 characters)
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived'**
+  String get liveUpdateArrived;
+
+  /// Live Update status-bar chip for a cancelled warning. Keep very short (about 7 characters)
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get liveUpdateCancelledChip;
+
+  /// Live Update status-bar chip when there is no arrival countdown because the report has no source parameters. Keep very short
+  ///
+  /// In en, this message translates to:
+  /// **'N/A'**
+  String get liveUpdateNotProvided;
+
+  /// Live Update note on a cancelled TREM warning (trem-monitor's wording)
+  ///
+  /// In en, this message translates to:
+  /// **'The emergency earthquake alert just issued has been cancelled'**
+  String get liveUpdateNoteCancelled;
+
+  /// Live Update note on the last report of an alert-level TREM warning (trem-monitor's wording)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch for further information.'**
+  String get liveUpdateNoteFinal;
+
+  /// Live Update note when TREM estimates intensity 6- (6弱) or higher anywhere (trem-monitor's wording)
+  ///
+  /// In en, this message translates to:
+  /// **'Special warning: severe shaking is expected. Protect yourself.'**
+  String get liveUpdateNoteSevere;
+
+  /// Live Update note on the first alert-level report of a TREM event (trem-monitor's wording)
+  ///
+  /// In en, this message translates to:
+  /// **'An emergency earthquake alert has been issued. Be alert for strong shaking.'**
+  String get liveUpdateNoteFirstAlert;
+
+  /// Live Update note when real-time observation (NSSPE) exceeds the model's estimate (trem-monitor's wording)
+  ///
+  /// In en, this message translates to:
+  /// **'Strong acceleration was detected, so the estimate is intensity {intensity}.'**
+  String liveUpdateNoteNsspe(String intensity);
+
+  /// Live Update note when the estimate comes straight from real-time data (trem-monitor's wording)
+  ///
+  /// In en, this message translates to:
+  /// **'Intensity estimated directly from real-time data.'**
+  String get liveUpdateNoteDirect;
+
+  /// Live Update note when TREM's epicentre is imprecise and there is no intensity estimate yet (trem-monitor's wording)
+  ///
+  /// In en, this message translates to:
+  /// **'Only a few stations were used, so the epicentre may be imprecise.'**
+  String get liveUpdateNoteLowPrecision;
+
+  /// Live Update disclaimer on every TREM report
+  ///
+  /// In en, this message translates to:
+  /// **'Final results are those published by the CWA'**
+  String get liveUpdateDisclaimer;
+
+  /// Written after an intensity level 0–4 or 7 (e.g. Chinese 4級). Empty where the language writes the bare number
+  ///
+  /// In en, this message translates to:
+  /// **''**
+  String get liveUpdateIntensityLevelSuffix;
+
+  /// Written after 5 or 6 for the lower half of the level (5弱 = 5−)
+  ///
+  /// In en, this message translates to:
+  /// **'−'**
+  String get liveUpdateIntensityLowerSuffix;
+
+  /// Written after 5 or 6 for the upper half of the level (5強 = 5+)
+  ///
+  /// In en, this message translates to:
+  /// **'+'**
+  String get liveUpdateIntensityUpperSuffix;
 }
 
 class _AppLocalizationsDelegate

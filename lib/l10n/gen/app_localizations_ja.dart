@@ -4121,4 +4121,96 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get eventUntranslatedNotice => 'まだお使いの言語に翻訳されていないため、中国語の原文を表示しています。';
+
+  @override
+  String get liveUpdateChannelName => '緊急地震速報ライブアップデート';
+
+  @override
+  String get liveUpdateChannelDescription =>
+      '最新の報と揺れが届くまでのカウントダウンをステータスバーに表示し続けます。音は鳴りません。';
+
+  @override
+  String get liveUpdateKindWarning => '緊急地震速報';
+
+  @override
+  String get liveUpdateKindForecast => '地震速報';
+
+  @override
+  String get liveUpdateKindCancelled => '取消報';
+
+  @override
+  String liveUpdateSerialFinal(int serial) {
+    return '#$serial(最終)';
+  }
+
+  @override
+  String liveUpdateSerialCancelled(int serial) {
+    return '#$serial(取消)';
+  }
+
+  @override
+  String get liveUpdateSourceCwa => '気象署';
+
+  @override
+  String get liveUpdatePrecisionUsable => '精度良好';
+
+  @override
+  String get liveUpdatePrecisionLow => '精度低';
+
+  @override
+  String get liveUpdatePrecisionAssumed => '仮定震源';
+
+  @override
+  String get liveUpdateNoSourceParameters => '震源要素の推定なし';
+
+  @override
+  String get liveUpdateLocalRealtime => '現在地・リアルタイム';
+
+  @override
+  String get liveUpdateMaxEstimate => '最大予想';
+
+  @override
+  String get liveUpdateArrived => '到達';
+
+  @override
+  String get liveUpdateCancelledChip => '取消';
+
+  @override
+  String get liveUpdateNotProvided => '提供なし';
+
+  @override
+  String get liveUpdateNoteCancelled => '先ほどの緊急地震速報は取り消されました';
+
+  @override
+  String get liveUpdateNoteFinal => '今後の情報に注意してください。';
+
+  @override
+  String get liveUpdateNoteSevere => '緊急地震速報の特別警報です。身の安全を確保してください。';
+
+  @override
+  String get liveUpdateNoteFirstAlert => '緊急地震速報が発表されました。強い揺れに警戒してください。';
+
+  @override
+  String liveUpdateNoteNsspe(String intensity) {
+    return '大きな加速度を検知したため、予想震度を$intensityとしています。';
+  }
+
+  @override
+  String get liveUpdateNoteDirect => 'リアルタイムのデータから直接推定した予想震度です。';
+
+  @override
+  String get liveUpdateNoteLowPrecision =>
+      '限られた数の観測点のみを使用しているため、震源の精度が低い可能性があります。';
+
+  @override
+  String get liveUpdateDisclaimer => '最終的な結果は気象署の発表内容をご確認ください';
+
+  @override
+  String get liveUpdateIntensityLevelSuffix => '';
+
+  @override
+  String get liveUpdateIntensityLowerSuffix => '弱';
+
+  @override
+  String get liveUpdateIntensityUpperSuffix => '強';
 }

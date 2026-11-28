@@ -4220,4 +4220,101 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get eventUntranslatedNotice =>
       'This hasn\'t been translated into your language yet, so it\'s shown in the original Chinese.';
+
+  @override
+  String get liveUpdateChannelName => 'Live earthquake early warning';
+
+  @override
+  String get liveUpdateChannelDescription =>
+      'Keeps the latest report and the countdown to the shaking in the status bar, silently.';
+
+  @override
+  String get liveUpdateKindWarning => 'Emergency earthquake alert';
+
+  @override
+  String get liveUpdateKindForecast => 'Earthquake early warning';
+
+  @override
+  String get liveUpdateKindCancelled => 'Cancellation';
+
+  @override
+  String liveUpdateSerialFinal(int serial) {
+    return '#$serial (final)';
+  }
+
+  @override
+  String liveUpdateSerialCancelled(int serial) {
+    return '#$serial (cancelled)';
+  }
+
+  @override
+  String get liveUpdateSourceCwa => 'CWA';
+
+  @override
+  String get liveUpdatePrecisionUsable => 'Usable precision';
+
+  @override
+  String get liveUpdatePrecisionLow => 'Low precision';
+
+  @override
+  String get liveUpdatePrecisionAssumed => 'Assumed epicentre';
+
+  @override
+  String get liveUpdateNoSourceParameters => 'No source parameters estimated';
+
+  @override
+  String get liveUpdateLocalRealtime => 'Here · live';
+
+  @override
+  String get liveUpdateMaxEstimate => 'Max estimate';
+
+  @override
+  String get liveUpdateArrived => 'Arrived';
+
+  @override
+  String get liveUpdateCancelledChip => 'Cancelled';
+
+  @override
+  String get liveUpdateNotProvided => 'N/A';
+
+  @override
+  String get liveUpdateNoteCancelled =>
+      'The emergency earthquake alert just issued has been cancelled';
+
+  @override
+  String get liveUpdateNoteFinal => 'Watch for further information.';
+
+  @override
+  String get liveUpdateNoteSevere =>
+      'Special warning: severe shaking is expected. Protect yourself.';
+
+  @override
+  String get liveUpdateNoteFirstAlert =>
+      'An emergency earthquake alert has been issued. Be alert for strong shaking.';
+
+  @override
+  String liveUpdateNoteNsspe(String intensity) {
+    return 'Strong acceleration was detected, so the estimate is intensity $intensity.';
+  }
+
+  @override
+  String get liveUpdateNoteDirect =>
+      'Intensity estimated directly from real-time data.';
+
+  @override
+  String get liveUpdateNoteLowPrecision =>
+      'Only a few stations were used, so the epicentre may be imprecise.';
+
+  @override
+  String get liveUpdateDisclaimer =>
+      'Final results are those published by the CWA';
+
+  @override
+  String get liveUpdateIntensityLevelSuffix => '';
+
+  @override
+  String get liveUpdateIntensityLowerSuffix => '−';
+
+  @override
+  String get liveUpdateIntensityUpperSuffix => '+';
 }

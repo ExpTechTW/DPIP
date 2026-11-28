@@ -4246,4 +4246,103 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get eventUntranslatedNotice =>
       'Hindi pa ito naisasalin sa iyong wika, kaya ipinapakita ang orihinal na Chinese.';
+
+  @override
+  String get liveUpdateChannelName =>
+      'Live na update ng maagang babala sa lindol';
+
+  @override
+  String get liveUpdateChannelDescription =>
+      'Ipinapakita sa status bar ang pinakabagong ulat at ang countdown bago dumating ang pagyanig, nang walang tunog.';
+
+  @override
+  String get liveUpdateKindWarning => 'Emergency na alerto sa lindol';
+
+  @override
+  String get liveUpdateKindForecast => 'Maagang babala sa lindol';
+
+  @override
+  String get liveUpdateKindCancelled => 'Ulat ng pagkansela';
+
+  @override
+  String liveUpdateSerialFinal(int serial) {
+    return '#$serial (huli)';
+  }
+
+  @override
+  String liveUpdateSerialCancelled(int serial) {
+    return '#$serial (kinansela)';
+  }
+
+  @override
+  String get liveUpdateSourceCwa => 'CWA';
+
+  @override
+  String get liveUpdatePrecisionUsable => 'Sapat ang katumpakan';
+
+  @override
+  String get liveUpdatePrecisionLow => 'Mababa ang katumpakan';
+
+  @override
+  String get liveUpdatePrecisionAssumed => 'Ipinapalagay na episentro';
+
+  @override
+  String get liveUpdateNoSourceParameters =>
+      'Walang tantiya ng source parameter';
+
+  @override
+  String get liveUpdateLocalRealtime => 'Dito · live';
+
+  @override
+  String get liveUpdateMaxEstimate => 'Pinakamataas na tantiya';
+
+  @override
+  String get liveUpdateArrived => 'Dumating';
+
+  @override
+  String get liveUpdateCancelledChip => 'Kinansela';
+
+  @override
+  String get liveUpdateNotProvided => 'Wala';
+
+  @override
+  String get liveUpdateNoteCancelled =>
+      'Kinansela ang emergency na alerto sa lindol kanina';
+
+  @override
+  String get liveUpdateNoteFinal => 'Abangan ang mga susunod na impormasyon.';
+
+  @override
+  String get liveUpdateNoteSevere =>
+      'Espesyal na babala ng emergency na alerto sa lindol, ingatan ang sarili.';
+
+  @override
+  String get liveUpdateNoteFirstAlert =>
+      'Naglabas ng emergency na alerto sa lindol, mag-ingat sa malakas na pagyanig.';
+
+  @override
+  String liveUpdateNoteNsspe(String intensity) {
+    return 'May natukoy na malakas na acceleration, kaya tinatayang intensity $intensity.';
+  }
+
+  @override
+  String get liveUpdateNoteDirect =>
+      'Intensity na direktang tinantiya mula sa real-time na datos.';
+
+  @override
+  String get liveUpdateNoteLowPrecision =>
+      'Kaunting istasyon lang ang ginamit, kaya maaaring mababa ang katumpakan ng episentro.';
+
+  @override
+  String get liveUpdateDisclaimer =>
+      'Ang huling resulta ay ang inilabas ng CWA';
+
+  @override
+  String get liveUpdateIntensityLevelSuffix => '';
+
+  @override
+  String get liveUpdateIntensityLowerSuffix => '−';
+
+  @override
+  String get liveUpdateIntensityUpperSuffix => '+';
 }
