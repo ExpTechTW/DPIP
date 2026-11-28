@@ -138,4 +138,25 @@ void main() {
       ]);
     },
   );
+
+  test('reportLiveUpdate sends /{token}/liveupdate/{0|1}', () async {
+    final adapter = _RecordingAdapter(body: '', status: 204);
+    final api = NotifyApi(
+      ApiClient(Dio()..httpClientAdapter = adapter, regions),
+      lane,
+    );
+
+    await api.reportLiveUpdate('push-token-1', true);
+    await api.reportLiveUpdate('push-token-1', false);
+
+    expect(adapter.urls, [
+      'https://api.core-tnn1.exptech.dev/api/v2/notify/push-token-1/liveupdate/1',
+      'https://api.core-tnn1.exptech.dev/api/v2/notify/push-token-1/liveupdate/0',
+    ]);
+    // Behind any location report or settings request waiting with it.
+    expect(lane.priorities, [
+      NotifyRequestPriority.deferred,
+      NotifyRequestPriority.deferred,
+    ]);
+  });
 }

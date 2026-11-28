@@ -71,4 +71,22 @@ class NotifyApi {
       '${enabled ? 1 : 0}',
     );
   }, priority: NotifyRequestPriority.deferred);
+
+  /// Tells the backend whether this Android device can show the earthquake
+  /// early warning Live Update, so it subscribes the device's existing GCM
+  /// endpoint to the `la-*` topics the `lu` pushes go to (notify-server-go
+  /// `docs/LIVE_ACTIVITY.md` §12). Throws a `DioException` on a non-2xx
+  /// answer: 401 for a device no location report has registered, 400 for a
+  /// bad value or a device that is not Android.
+  ///
+  /// [NotifyRequestPriority.deferred], like [reportLiveActivity].
+  ///
+  /// `GET https://api.core-tnn1.exptech.dev/api/v2/notify/{token}/liveupdate/{0|1}`
+  Future<void> reportLiveUpdate(String token, bool enabled) =>
+      _lane.run(() async {
+        await _client.get(
+          ApiTier.coreExclusiveApi,
+          '${ApiPaths.notify}$token/liveupdate/${enabled ? 1 : 0}',
+        );
+      }, priority: NotifyRequestPriority.deferred);
 }
