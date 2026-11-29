@@ -117,6 +117,27 @@ void main() {
     expect(vectors, hasLength(10));
   });
 
+  /// iOS starts a Live Activity only while the app is in front, and the user
+  /// leaves for the Lock Screen soon after the tap: every start comes inside
+  /// the first moments; after that only updates and ends, which work from
+  /// the background.
+  test('every activity starts while the app is still in front', () {
+    for (final plan in [
+      ...plans(),
+      ...plans(observer: _hualien),
+      ...plans(observer: _hualien, withTable: false),
+    ]) {
+      for (final action in plan.actions) {
+        if (action.kind != LiveActivityActionKind.start) continue;
+        expect(
+          action.at,
+          lessThanOrEqualTo(liveActivityForegroundWindow),
+          reason: '${plan.id.name} ${action.eventId}',
+        );
+      }
+    }
+  });
+
   test('a scenario starts, ends, and runs about half a minute', () {
     for (final plan in [
       ...plans(),
@@ -267,7 +288,10 @@ void main() {
       );
       final secondStart = plan.actions[1].at;
       final firstEnd = plan.actions[4].at;
+      expect(secondStart, const Duration(milliseconds: 1500));
       expect(firstEnd, greaterThan(secondStart));
+      // The first is gone before the second's arrival: 1/1 comes first.
+      expect(plan.actions[6].at, greaterThan(firstEnd));
       expect(plan.actions[3].staleAt, _now.add(plan.actions[3].at));
       expect(plan.actions[6].staleAt, _now.add(plan.actions[6].at));
     }
