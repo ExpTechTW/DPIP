@@ -50,9 +50,10 @@ enum LiveActivityEnding {
 
   /// Two earthquakes from the same source in this township at once (§9.5):
   /// [LiveActivityScenario.reports] is each one's report. The first starts
-  /// alone (no 「1/2」); the second starts as 2/2 and the first becomes 1/2;
-  /// the first reaches its arrival and ends, and the second, now the only
-  /// one, becomes plain again (1/1) and runs to its own arrival.
+  /// alone (no 「1/2」); a moment later, while the app is still in front,
+  /// the second starts as 2/2 and the first becomes 1/2; the first reaches
+  /// its arrival and ends, and the second, now the only one, becomes plain
+  /// again (1/1) and runs to its own arrival.
   twoQuakes,
 }
 
@@ -214,6 +215,13 @@ final class LiveActivityPlan {
   Duration get duration => actions.last.at + dismissAfter;
 }
 
+/// Every activity a scenario starts, it starts within this long of the tap
+/// that plays it: iOS starts a Live Activity only for an app in front
+/// (`Activity.request` from the background fails with `visibility`; only a
+/// push can start one there), and the user leaves for the Lock Screen soon
+/// after tapping. Updates and ends work from the background.
+const liveActivityForegroundWindow = Duration(seconds: 2);
+
 /// Time between two reports of a scenario.
 const _reportGap = Duration(seconds: 6);
 
@@ -368,13 +376,14 @@ LiveActivityPlan planLiveActivityScenario(
 /// | at | first quake | second quake |
 /// |---|---|---|
 /// | 0 s | starts, alone | |
-/// | 6 s | 1/2 | starts, 2/2 |
-/// | its arrival (15 s) | 抵達 | |
-/// | 4 s later | ends | 1/1, alone again |
-/// | its arrival (21 s) | | 抵達 |
+/// | 1.5 s | 1/2 | starts, 2/2 |
+/// | its arrival (12 s) | 抵達 | |
+/// | 3 s later | ends | 1/1, alone again |
+/// | its arrival (18.5 s) | | 抵達 |
 /// | 5 s later | | ends |
 ///
-/// Each countdown starts at 14–15 s, as every scenario's does.
+/// Both start inside [liveActivityForegroundWindow]; after that everything
+/// is an update or an end. Each countdown starts at 12–17 s.
 LiveActivityPlan _planTwoQuakes(
   LiveActivityScenario scenario, {
   required DateTime now,
@@ -382,17 +391,21 @@ LiveActivityPlan _planTwoQuakes(
   SeismicTravelTimeTable? table,
 }) {
   final [firstReport, secondReport] = scenario.reports;
-  const secondAt = _reportGap;
+  const secondAt = Duration(milliseconds: 1500);
+  // The first arrives early enough to end before the second arrives.
+  const firstCountdown = Duration(seconds: 12);
+  const secondCountdown = Duration(seconds: 17);
+  const firstLingers = Duration(seconds: 3);
   final first = _timing(
     firstReport,
-    countdownEnds: _countdown,
+    countdownEnds: firstCountdown,
     now: now,
     observer: observer,
     table: table,
   );
   final second = _timing(
     secondReport,
-    countdownEnds: secondAt + _countdown,
+    countdownEnds: secondAt + secondCountdown,
     now: now,
     observer: observer,
     table: table,
@@ -410,10 +423,10 @@ LiveActivityPlan _planTwoQuakes(
   );
   // Without an observer there is no arrival to compute: the arrival steps
   // come when the countdown would have ended, stale from then on.
-  var firstArrivalAt = first.arrivalAt ?? _countdown;
+  var firstArrivalAt = first.arrivalAt ?? firstCountdown;
   if (firstArrivalAt < secondAt) firstArrivalAt = secondAt;
-  final firstEndAt = firstArrivalAt + const Duration(seconds: 4);
-  var secondArrivalAt = second.arrivalAt ?? secondAt + _countdown;
+  final firstEndAt = firstArrivalAt + firstLingers;
+  var secondArrivalAt = second.arrivalAt ?? secondAt + secondCountdown;
   if (secondArrivalAt < firstEndAt) secondArrivalAt = firstEndAt;
   final secondEndAt = secondArrivalAt + _settle;
 
