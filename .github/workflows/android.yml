@@ -117,9 +117,13 @@ jobs:
           fi
 
       # The jobs `build` runs, as its matrix: the JVM Widget suite on
-      # `unit_tests`, and lint with the APK on `android`, neither on a push
-      # release.yml builds. An empty list skips `build`, which `Android` reads
-      # as passing.
+      # `unit_tests`, as three shards, and lint with the APK on `android`,
+      # none on a push release.yml builds. An empty list skips `build`, which
+      # `Android` reads as passing.
+      #
+      # Three, because android/app/build.gradle.kts defines three
+      # (`testShardCount`), and refuses any other count, so the two cannot
+      # drift apart unnoticed.
       - name: Which Android jobs run
         id: plan
         env:
@@ -129,16 +133,18 @@ jobs:
         run: |
           planned=()
           if [[ $RELEASE != true && $UNIT_TESTS == true ]]; then
-            planned+=('{"name": "Android unit tests", "task": "test"}')
+            for shard in 1/3 2/3 3/3; do
+              planned+=("{\"name\": \"Android unit tests ($shard)\", \"task\": \"test\", \"shard\": \"$shard\"}")
+            done
           fi
           if [[ $RELEASE != true && $ANDROID == true ]]; then
             planned+=('{"name": "Android lint and release APK", "task": "apk"}')
           fi
           echo "jobs=[$(IFS=,; echo "${planned[*]}")]" | tee -a "$GITHUB_OUTPUT"
 
-  # The unit tests on one runner, lint and the release APK on another. In one
-  # job the three ran one after another, 22, 1.5 and 3 minutes, and the job
-  # took 31.5; side by side the slower sets the time. Lint and the APK share a
+  # The unit tests on three runners, lint and the release APK on a fourth. In
+  # one job they ran one after another, 22, 1.5 and 3 minutes, and the job
+  # took 31.5; side by side the slowest sets the time. Lint and the APK share a
   # runner because together they take about as long as the tests do, and the
   # organisation's 20 concurrent jobs are shared by every workflow. Each job
   # pays for its own checkout, toolchain and Gradle start, which is what the
@@ -224,8 +230,9 @@ jobs:
       # SDK level the suite runs on, 90-200 MB each. Robolectric fetches them
       # itself, at test time, into ~/.m2/repository — not through Gradle, so
       # setup-java's Gradle cache never sees them, and every run downloaded
-      # about 420 MB from Maven Central, which answers a busy runner pool with
-      # HTTP 429.
+      # them from Maven Central (620 MB for 26, 31, 35 and 36), which answers
+      # a busy runner pool with HTTP 429. Each shard fetches only the levels
+      # its own classes run on.
       #
       # Keyed on exactly what decides those jars: the Robolectric version,
       # which pins one runtime build per level, and the levels themselves —
@@ -253,6 +260,7 @@ jobs:
             exit 1
           fi
           echo "key=$RUNNER_OS-robolectric-$version-sdk-$sdks" | tee -a "$GITHUB_OUTPUT"
+          echo "levels=$(tr '-' '\n' <<<"$sdks" | wc -l)" | tee -a "$GITHUB_OUTPUT"
 
       - name: Restore Robolectric runtimes
         id: robolectric-cache
@@ -266,9 +274,14 @@ jobs:
       # is Dart, and none of it compiles a line of the native policy. Before
       # this step existed, a change to the Widget's JSON decoding, ordering or
       # presentation could ship with every other check green.
+      #
+      # One shard of it: `testShardMatrices` in android/app/build.gradle.kts
+      # says how the classes are split, and why no test can fall between them.
       - name: Run native Widget unit tests
         if: matrix.task == 'test'
-        run: bash tool/dev/test_android.sh
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: bash tool/dev/test_android.sh "-Pdpip.testShard=$SHARD"
 
       # Lint reads the merged manifest and resources, which the unit tests
       # cannot: a receiver without `exported`, an API-31 attribute on a minSdk-26
@@ -316,8 +329,26 @@ jobs:
 
       # Last, and from `main` only (see the top of this file). A step that
       # failed above skips it, as the post step of actions/cache did.
-      - name: Save Robolectric runtimes
+      #
+      # And only from a shard that holds every runtime the key names. A shard
+      # fetches only the levels its own classes run on, and an entry saved
+      # from one that ran on two of four levels would be restored, under the
+      # full key, by every run after it, which would then fetch the other two
+      # again each time.
+      - name: Does this shard hold every Robolectric runtime
+        id: robolectric-complete
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.task == 'test' && steps.robolectric-cache.outputs.cache-hit != 'true'
+        env:
+          LEVELS: ${{ steps.robolectric.outputs.levels }}
+        run: |
+          held="$(find ~/.m2/repository/org/robolectric/android-all-instrumented -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l)"
+          echo "$held of $LEVELS runtimes"
+          if ((held >= LEVELS)); then
+            echo "complete=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save Robolectric runtimes
+        if: steps.robolectric-complete.outputs.complete == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository/org/robolectric
