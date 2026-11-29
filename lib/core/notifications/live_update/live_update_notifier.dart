@@ -95,6 +95,22 @@ class LiveUpdateNotifier {
     }
   }
 
+  /// Opens the system page that turns the Live Update off or back on — the
+  /// most specific one the device has (`LiveUpdateSettings.kt`) — and answers
+  /// which: `promotion`, `channel`, `notifications`, `appDetails`, or `none`
+  /// when nothing opened (off Android, below Android 16, or no channel).
+  Future<String> openSettings() async {
+    if (!_isAndroid) return 'none';
+    try {
+      return await _channel.invokeMethod<String>('openSettings') ?? 'none';
+    } on PlatformException catch (error, stackTrace) {
+      Log.handle(error, stackTrace, 'live update: openSettings');
+    } on MissingPluginException {
+      Log.warning('live update: no native channel on this engine');
+    }
+    return 'none';
+  }
+
   /// Whether a Live Update could be drawn right now; [LiveUpdateOutcome.posted]
   /// means it could. Draws nothing.
   Future<LiveUpdateOutcome> availability() => _call('availability');
