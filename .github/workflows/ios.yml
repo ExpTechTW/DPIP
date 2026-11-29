@@ -142,8 +142,10 @@ jobs:
 
   # Builds the app and runs ios/RunnerTests. Not the required check by itself:
   # the `iOS` job at the end of this file is, and it reads this job's result.
-  # The build runs on `ios`; the simulator and the suite only on
-  # `runner_tests`, and the job is green with those steps skipped.
+  # The job runs on `ios`; the simulator and the suite only on `runner_tests`,
+  # and the job is green with those steps skipped. A pull request builds the
+  # app once — for the suite's simulator, or for a device when the suite does
+  # not run; a push to `main` also makes the device IPA (see that step).
   ios_build:
     name: iOS build
     needs: changes
@@ -338,7 +340,21 @@ jobs:
           path: ${{ runner.temp }}/ios-test-diagnostics/
           retention-days: 7
 
+      # The device build and its IPA: on a push to `main` always, and on a pull
+      # request only when RunnerTests did not run. A pull request that ran the
+      # suite has already compiled the whole app, Dart included, for the
+      # simulator, and a second build for a device took ~6 minutes to report
+      # nothing new. Nothing takes its artifact from a pull request either:
+      # release.yml builds and signs its own after the merge. A pull request
+      # that skipped the suite (lib/- or assets/-only) still builds here, so
+      # every change on an `ios` path is compiled for iOS once.
+      #
+      # The check that the device app links the vendored report renderer rides
+      # on this build, so a pull request that ran the suite skips it as well.
+      # A push to `main` still runs it here, and release.yml verifies the signed
+      # archive before anything ships.
       - name: Build iOS App and create IPA
+        if: github.event_name == 'push' || needs.changes.outputs.runner_tests != 'true'
         run: |
           bash tool/dev/build.sh ios --debug
           link_map="$(find "$HOME/Library/Developer/Xcode/DerivedData" \
@@ -350,6 +366,7 @@ jobs:
           zip -qr DPIP.ipa Payload
 
       - name: Upload Artifacts
+        if: github.event_name == 'push' || needs.changes.outputs.runner_tests != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: DPIP-iOS
