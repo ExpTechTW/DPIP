@@ -4,6 +4,7 @@ import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/api_exception.dart';
 import 'package:dpip/features/changelog/domain/store_update_repository.dart';
+import 'package:dpip/features/changelog/domain/update_destination.dart';
 import 'package:flutter/services.dart';
 
 class StoreUpdateRepositoryImpl implements StoreUpdateRepository {
@@ -21,14 +22,14 @@ class StoreUpdateRepositoryImpl implements StoreUpdateRepository {
         }
         final raw = await _client.getAbsolute(
           'https://itunes.apple.com/lookup',
-          query: {'id': '6468026362', 'country': country.toLowerCase()},
+          query: {'id': '$appStoreId', 'country': country.toLowerCase()},
         );
         // Apple's lookup sometimes uses text/javascript rather than JSON.
         final body = raw is String ? jsonDecode(raw) : raw;
         if (body is! Map || body['results'] is! List) return null;
         for (final item in body['results'] as List) {
           if (item is! Map ||
-              item['trackId'] != 6468026362 ||
+              item['trackId'] != appStoreId ||
               item['bundleId'] != bundleId) {
             continue;
           }
