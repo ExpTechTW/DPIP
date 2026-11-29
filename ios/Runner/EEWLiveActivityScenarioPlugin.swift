@@ -21,21 +21,21 @@ public final class EEWLiveActivityScenarioPlugin: NSObject, FlutterPlugin {
         guard #available(iOS 16.1, *) else { return result(false) }
         let arguments = call.arguments as? [String: Any] ?? [:]
         let d = arguments["d"] as? String
+        let eventId = arguments["eventId"] as? String
         let staleAt = (arguments["staleAt"] as? Int).map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) }
         Task { @MainActor in
-            let scenario = EEWScenarioActivity.shared
+            let scenarios = EEWScenarioActivity.shared
             switch call.method {
             case "start":
-                guard let d, let provider = arguments["provider"] as? String,
-                      let eventId = arguments["eventId"] as? String else { return result(false) }
-                result(await scenario.start(provider: provider, eventId: eventId, d: d, staleAt: staleAt))
+                guard let d, let eventId, let provider = arguments["provider"] as? String else { return result(false) }
+                result(await scenarios.start(provider: provider, eventId: eventId, d: d, staleAt: staleAt))
             case "update":
-                guard let d else { return result(false) }
-                result(await scenario.update(d: d, staleAt: staleAt))
+                guard let d, let eventId else { return result(false) }
+                result(await scenarios.update(eventId: eventId, d: d, staleAt: staleAt))
             case "end":
-                guard let d else { return result(false) }
+                guard let d, let eventId else { return result(false) }
                 let dismissAfter = TimeInterval(arguments["dismissAfterMs"] as? Int ?? 0) / 1000
-                await scenario.end(d: d, dismissAfter: dismissAfter)
+                await scenarios.end(eventId: eventId, d: d, dismissAfter: dismissAfter)
                 result(true)
             default:
                 result(FlutterMethodNotImplemented)
@@ -44,30 +44,113 @@ public final class EEWLiveActivityScenarioPlugin: NSObject, FlutterPlugin {
     }
 }
 
-/// The one scenario activity, and the background time that lets it finish.
+/// The scenario activities playing now, by eventId, and the background time
+/// that lets them finish.
 ///
 /// A scenario takes about half a minute and is usually watched on the Lock
-/// Screen, so the app keeps running in the background until it ends. When
-/// iOS takes the background time back first, the activity is ended at once:
-/// a test earthquake must never be left on the Lock Screen.
+/// Screen, so the app keeps running in the background while any of its
+/// activities is up; a scenario of several quakes has several at once. When
+/// iOS takes the background time back first, every one is ended at once: a
+/// test earthquake must never be left on the Lock Screen. The time goes back
+/// when the last one ends.
 @available(iOS 16.1, *)
 @MainActor
 final class EEWScenarioActivity {
-    static let shared = EEWScenarioActivity()
+    static let shared = EEWScenarioActivity(driver: EEWScenarioActivityKit())
 
     /// Every scenario's eventId starts with this, and no real push's does.
     nonisolated static let eventIdPrefix = "test-"
 
-    private var activity: Activity<EEWActivityAttributes>?
-    private var finishBackgroundTime: (() -> Void)?
+    private let driver: EEWScenarioDriver
+    /// The driver's handle for each scenario activity, by eventId.
+    private var running: [String: String] = [:]
+    private var giveBackTime: (() -> Void)?
 
+    init(driver: EEWScenarioDriver) {
+        self.driver = driver
+    }
+
+    /// The eventIds playing now.
+    var eventIds: Set<String> { Set(running.keys) }
+
+    /// Starts [eventId]'s activity; the others carry on. Another start for
+    /// an eventId already playing replaces that one.
     func start(provider: String, eventId: String, d: String, staleAt: Date?) async -> Bool {
-        await endNow()
-        guard eventId.hasPrefix(Self.eventIdPrefix), ActivityAuthorizationInfo().areActivitiesEnabled else {
+        guard eventId.hasPrefix(Self.eventIdPrefix), driver.activitiesEnabled else { return false }
+        if let old = running.removeValue(forKey: eventId) { await driver.end(old, d: nil, dismissAfter: 0) }
+        guard let handle = driver.request(provider: provider, eventId: eventId, d: d, staleAt: staleAt) else {
+            releaseTimeIfIdle()
             return false
         }
+        running[eventId] = handle
+        holdTime()
+        return true
+    }
+
+    /// False once [eventId]'s activity is gone: never started, dismissed, or
+    /// ended when the background time ran out.
+    func update(eventId: String, d: String, staleAt: Date?) async -> Bool {
+        guard let handle = running[eventId] else { return false }
+        return await driver.update(handle, d: d, staleAt: staleAt)
+    }
+
+    func end(eventId: String, d: String, dismissAfter: TimeInterval) async {
+        defer { releaseTimeIfIdle() }
+        guard let handle = running.removeValue(forKey: eventId) else { return }
+        await driver.end(handle, d: d, dismissAfter: dismissAfter)
+    }
+
+    private func holdTime() {
+        guard giveBackTime == nil else { return }
+        giveBackTime = driver.holdBackgroundTime { [weak self] in
+            // Out of time: take every one down, then hand the time back
+            // before iOS ends the app for overstaying.
+            guard let self else { return }
+            let handles = Array(self.running.values)
+            self.running = [:]
+            for handle in handles { Task { await self.driver.end(handle, d: nil, dismissAfter: 0) } }
+            self.releaseTimeIfIdle()
+        }
+    }
+
+    private func releaseTimeIfIdle() {
+        guard running.isEmpty else { return }
+        giveBackTime?()
+        giveBackTime = nil
+    }
+}
+
+/// What `EEWScenarioActivity` needs from the system: ActivityKit and UIKit's
+/// background time in the app, a fake in tests.
+@available(iOS 16.1, *)
+@MainActor
+protocol EEWScenarioDriver: AnyObject {
+    var activitiesEnabled: Bool { get }
+    /// Requests an activity showing [d]; its handle, or nil when the system
+    /// refuses.
+    func request(provider: String, eventId: String, d: String, staleAt: Date?) -> String?
+    /// False when the activity no longer takes updates.
+    func update(_ handle: String, d: String, staleAt: Date?) async -> Bool
+    /// Ends it showing [d] (the last content when nil), removed
+    /// [dismissAfter] later (at once when 0).
+    func end(_ handle: String, d: String?, dismissAfter: TimeInterval) async
+    /// Keeps the app running in the background; [expired] runs if iOS takes
+    /// the time back first. Returns what gives it back.
+    func holdBackgroundTime(expired: @escaping @MainActor () -> Void) -> () -> Void
+}
+
+/// The real thing: ActivityKit activities, handed out by their id.
+@available(iOS 16.1, *)
+@MainActor
+final class EEWScenarioActivityKit: EEWScenarioDriver {
+    private var activities: [String: Activity<EEWActivityAttributes>] = [:]
+
+    var activitiesEnabled: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
+
+    func request(provider: String, eventId: String, d: String, staleAt: Date?) -> String? {
         let attributes = EEWActivityAttributes(provider: provider, eventId: eventId)
         let state = EEWActivityAttributes.ContentState(d: d)
+        let activity: Activity<EEWActivityAttributes>
         do {
             if #available(iOS 16.2, *) {
                 activity = try Activity.request(
@@ -76,18 +159,15 @@ final class EEWScenarioActivity {
                 activity = try Activity.request(attributes: attributes, contentState: state, pushType: nil)
             }
         } catch {
-            return false
+            return nil
         }
-        beginBackgroundTime()
-        return true
+        activities[activity.id] = activity
+        return activity.id
     }
 
-    /// False once the activity is gone: dismissed, or ended when the
-    /// background time ran out.
-    func update(d: String, staleAt: Date?) async -> Bool {
-        guard let activity, activity.activityState == .active || Self.isStale(activity.activityState) else {
-            return false
-        }
+    func update(_ handle: String, d: String, staleAt: Date?) async -> Bool {
+        guard let activity = activities[handle], activity.activityState == .active || Self.isStale(activity.activityState)
+        else { return false }
         let state = EEWActivityAttributes.ContentState(d: d)
         if #available(iOS 16.2, *) {
             await activity.update(ActivityContent(state: state, staleDate: staleAt))
@@ -97,56 +177,33 @@ final class EEWScenarioActivity {
         return true
     }
 
-    func end(d: String, dismissAfter: TimeInterval) async {
-        defer { finishBackground() }
-        guard let activity else { return }
-        self.activity = nil
-        let state = EEWActivityAttributes.ContentState(d: d)
+    func end(_ handle: String, d: String?, dismissAfter: TimeInterval) async {
+        guard let activity = activities.removeValue(forKey: handle) else { return }
+        let state = d.map { EEWActivityAttributes.ContentState(d: $0) }
         let policy: ActivityUIDismissalPolicy = dismissAfter > 0
             ? .after(Date().addingTimeInterval(dismissAfter)) : .immediate
         if #available(iOS 16.2, *) {
-            await activity.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: policy)
+            await activity.end(state.map { ActivityContent(state: $0, staleDate: nil) }, dismissalPolicy: policy)
         } else {
             await activity.end(using: state, dismissalPolicy: policy)
         }
     }
 
-    private func endNow() async {
-        defer { finishBackground() }
-        guard let activity else { return }
-        self.activity = nil
-        await Self.endImmediately(activity)
-    }
-
-    private func beginBackgroundTime() {
-        finishBackground()
+    func holdBackgroundTime(expired: @escaping @MainActor () -> Void) -> () -> Void {
         let application = UIApplication.shared
         var identifier = UIBackgroundTaskIdentifier.invalid
-        identifier = application.beginBackgroundTask(withName: "EEWLiveActivityScenario") { [weak self] in
-            // Out of time: take the activity down, then hand the time back
-            // before iOS ends the app for overstaying.
+        let giveBack = {
+            guard identifier != .invalid else { return }
+            application.endBackgroundTask(identifier)
+            identifier = .invalid
+        }
+        identifier = application.beginBackgroundTask(withName: "EEWLiveActivityScenario") {
             MainActor.assumeIsolated {
-                let activity = self?.activity
-                self?.activity = nil
-                if let activity { Task { await Self.endImmediately(activity) } }
-                self?.finishBackground()
+                expired()
+                giveBack()
             }
         }
-        guard identifier != .invalid else { return }
-        finishBackgroundTime = { application.endBackgroundTask(identifier) }
-    }
-
-    private func finishBackground() {
-        finishBackgroundTime?()
-        finishBackgroundTime = nil
-    }
-
-    private static func endImmediately(_ activity: Activity<EEWActivityAttributes>) async {
-        if #available(iOS 16.2, *) {
-            await activity.end(nil, dismissalPolicy: .immediate)
-        } else {
-            await activity.end(using: nil, dismissalPolicy: .immediate)
-        }
+        return giveBack
     }
 
     private static func isStale(_ state: ActivityState) -> Bool {

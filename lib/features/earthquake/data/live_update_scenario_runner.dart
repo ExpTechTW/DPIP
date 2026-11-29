@@ -38,6 +38,9 @@ Future<LiveActivityScenarioLauncher?> liveUpdateScenarioLauncher({
 /// estimate and the native `ts` ordering all run as they do for a push, only
 /// with no server and nothing received.
 ///
+/// Each scenario earthquake is its own event, and so its own notification
+/// (keyed by source and eventId), with its own rising `ts`.
+///
 /// Times are on the app's calibrated clock, as a real push's are: plan the
 /// scenario with `AppTime.utc` too, and the countdown lands where the plan
 /// put it. The scenario's `staleAt` is not needed here — the notification
@@ -56,10 +59,9 @@ final class AndroidLiveUpdateRunner implements LiveActivityRunner {
   final DateTime Function() _now;
 
   LiveUpdateSource? _source;
-  String? _eventId;
 
-  /// The last `ts` sent for this scenario's event.
-  int _ts = 0;
+  /// The last `ts` sent for each of this scenario's events.
+  final _ts = <String, int>{};
 
   @override
   LiveActivityPlatform get platform => LiveActivityPlatform.android;
@@ -75,48 +77,44 @@ final class AndroidLiveUpdateRunner implements LiveActivityRunner {
       LiveActivitySource.cwa => LiveUpdateSource.cwa,
       LiveActivitySource.trem => LiveUpdateSource.trem,
     };
-    _eventId = eventId;
-    _ts = 0;
-    return _send(LiveUpdateAction.update, d);
+    _ts[eventId] = 0;
+    return _send(eventId, LiveUpdateAction.update, d);
   }
 
   @override
-  Future<bool> update(String d, {DateTime? staleAt}) =>
-      _send(LiveUpdateAction.update, d);
+  Future<bool> update(String eventId, String d, {DateTime? staleAt}) =>
+      _send(eventId, LiveUpdateAction.update, d);
 
   /// Sends the end, which removes the notification a few seconds later
   /// (`liveUpdateEndLinger`, the same for a real end); a scenario cut short
   /// ([dismissAfter] zero) takes it down at once.
   @override
-  Future<void> end(String d, {required Duration dismissAfter}) async {
-    final key = _key;
-    await _send(LiveUpdateAction.end, d);
-    if (key != null && dismissAfter <= Duration.zero) {
-      await _notifier.cancel(key);
+  Future<void> end(
+    String eventId,
+    String d, {
+    required Duration dismissAfter,
+  }) async {
+    final source = _source;
+    await _send(eventId, LiveUpdateAction.end, d);
+    _ts.remove(eventId);
+    if (source != null && dismissAfter <= Duration.zero) {
+      await _notifier.cancel(liveUpdateKey(source, eventId));
     }
   }
 
-  String? get _key => switch ((_source, _eventId)) {
-    (final source?, final eventId?) => liveUpdateKey(source, eventId),
-    _ => null,
-  };
-
-  Future<bool> _send(LiveUpdateAction action, String d) async {
+  Future<bool> _send(String eventId, LiveUpdateAction action, String d) async {
     final source = _source;
-    final eventId = _eventId;
-    if (source == null || eventId == null) return false;
+    final last = _ts[eventId];
+    if (source == null || last == null) return false;
     final now = _now();
     // Strictly increasing per event, as the sender's is: two steps inside
     // one second still keep their order.
-    _ts = math.max(
+    final ts = _ts[eventId] = math.max(
       now.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond,
-      _ts + 1,
+      last + 1,
     );
     final outcome = await handleLiveUpdatePush(
-      {
-        LiveUpdatePush.dataKey:
-            '${source.code}|$eventId|${action.code}|$_ts|$d',
-      },
+      {LiveUpdatePush.dataKey: '${source.code}|$eventId|${action.code}|$ts|$d'},
       estimator: _estimator,
       notifier: _notifier,
       now: now,

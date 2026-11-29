@@ -56,9 +56,9 @@ void main() {
     expect(live.platform, LiveActivityPlatform.android);
     expect(await live.start(LiveActivitySource.cwa, 'test-x', d), isTrue);
     // Two steps inside the same second still go out in order.
-    expect(await live.update(d), isTrue);
+    expect(await live.update('test-x', d), isTrue);
     clock = _start.add(const Duration(seconds: 6));
-    await live.end(d, dismissAfter: const Duration(seconds: 4));
+    await live.end('test-x', d, dismissAfter: const Duration(seconds: 4));
 
     final sent = posts();
     expect(sent.map((p) => p['key']), everyElement('cwa:test-x'));
@@ -75,7 +75,7 @@ void main() {
         '花蓮縣近海（測試）|5.8|20|4|4||0';
 
     await live.start(LiveActivitySource.trem, 'test-y', d);
-    await live.end(d, dismissAfter: Duration.zero);
+    await live.end('test-y', d, dismissAfter: Duration.zero);
 
     expect(calls.last.method, 'cancel');
     expect(calls.last.arguments, 'trem:test-y');
@@ -98,8 +98,54 @@ void main() {
     await live.start(LiveActivitySource.cwa, 'test-w', d);
 
     outcome = 'dismissed';
-    expect(await live.update(d), isFalse);
+    expect(await live.update('test-w', d), isFalse);
   });
+
+  test(
+    'two quakes at once are two notifications, each with its own ts',
+    () async {
+      final live = runner();
+      String d(int index, int count) =>
+          '1|3|0|${_start.millisecondsSinceEpoch ~/ 1000}|23.95|121.71|'
+          '花蓮縣近海（測試）|5.8|20|4|4||0|$index|$count';
+
+      expect(
+        await live.start(LiveActivitySource.trem, 'test-a', d(1, 1)),
+        isTrue,
+      );
+      expect(
+        await live.start(LiveActivitySource.trem, 'test-b', d(2, 2)),
+        isTrue,
+      );
+      expect(await live.update('test-a', d(1, 2)), isTrue);
+      clock = _start.add(const Duration(seconds: 6));
+      await live.end('test-a', d(1, 2), dismissAfter: Duration.zero);
+      expect(await live.update('test-b', d(1, 1)), isTrue);
+      // An event never started, or already ended, is not sent.
+      expect(await live.update('test-a', d(1, 1)), isFalse);
+      expect(await live.update('test-c', d(1, 1)), isFalse);
+
+      final sent = posts();
+      expect(sent.map((p) => p['key']), [
+        'trem:test-a',
+        'trem:test-b',
+        'trem:test-a',
+        'trem:test-a',
+        'trem:test-b',
+      ]);
+      expect(sent.map((p) => p['ts']), [
+        1795888108,
+        1795888108,
+        1795888109,
+        1795888114,
+        1795888114,
+      ]);
+      expect(calls.last.method, 'post');
+      expect(calls.where((c) => c.method == 'cancel').map((c) => c.arguments), [
+        'trem:test-a',
+      ]);
+    },
+  );
 
   group('offered only where a Live Update can ever be drawn', () {
     Future<LiveActivityScenarioLauncher?> offered(

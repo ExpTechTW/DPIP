@@ -19,8 +19,11 @@ final class EEWScenarioStringsTests: XCTestCase {
         for scenario in scenarios {
             let id = try XCTUnwrap(scenario["id"] as? String)
             let provider = try XCTUnwrap(scenario["provider"] as? String)
-            let eventId = try XCTUnwrap(scenario["eventId"] as? String)
-            XCTAssertTrue(eventId.hasPrefix(Runner.EEWScenarioActivity.eventIdPrefix), id)
+            let eventIds = try XCTUnwrap(scenario["eventIds"] as? [String])
+            XCTAssertFalse(eventIds.isEmpty, id)
+            for eventId in eventIds {
+                XCTAssertTrue(eventId.hasPrefix(Runner.EEWScenarioActivity.eventIdPrefix), id)
+            }
             let reports = try XCTUnwrap(scenario["d"] as? [String])
             XCTAssertFalse(reports.isEmpty, id)
             for d in reports {
@@ -34,5 +37,116 @@ final class EEWScenarioStringsTests: XCTestCase {
                 }
             }
         }
+    }
+}
+
+/// Several scenario activities at once (a scenario of two quakes), on a fake
+/// ActivityKit: each start, update and end touches its own eventId only, and
+/// the background time is held while any is up and given back after the last.
+@available(iOS 16.1, *)
+@MainActor
+final class EEWScenarioActivityTests: XCTestCase {
+    private final class FakeDriver: EEWScenarioDriver {
+        var activitiesEnabled = true
+        var refuse = false
+        private var next = 0
+        /// Handle → what it shows; removed when ended.
+        private(set) var shown: [String: String] = [:]
+        private(set) var ended: [(handle: String, d: String?, dismissAfter: TimeInterval)] = []
+        private(set) var holds = 0
+        private(set) var givenBack = 0
+        var expire: (@MainActor () -> Void)?
+
+        func request(provider: String, eventId: String, d: String, staleAt: Date?) -> String? {
+            guard !refuse else { return nil }
+            next += 1
+            let handle = "\(eventId)#\(next)"
+            shown[handle] = d
+            return handle
+        }
+
+        func update(_ handle: String, d: String, staleAt: Date?) async -> Bool {
+            guard shown[handle] != nil else { return false }
+            shown[handle] = d
+            return true
+        }
+
+        func end(_ handle: String, d: String?, dismissAfter: TimeInterval) async {
+            shown[handle] = nil
+            ended.append((handle, d, dismissAfter))
+        }
+
+        func holdBackgroundTime(expired: @escaping @MainActor () -> Void) -> () -> Void {
+            holds += 1
+            expire = expired
+            return { [weak self] in self?.givenBack += 1 }
+        }
+    }
+
+    func testEachQuakeIsItsOwnActivity() async {
+        let driver = FakeDriver()
+        let scenarios = EEWScenarioActivity(driver: driver)
+        let started = await scenarios.start(provider: "trem", eventId: "test-two-a", d: "a 1/1", staleAt: nil)
+        XCTAssertTrue(started)
+        let startedSecond = await scenarios.start(provider: "trem", eventId: "test-two-b", d: "b 2/2", staleAt: nil)
+        XCTAssertTrue(startedSecond)
+        let updated = await scenarios.update(eventId: "test-two-a", d: "a 1/2", staleAt: nil)
+        XCTAssertTrue(updated)
+        XCTAssertEqual(Set(driver.shown.values), ["a 1/2", "b 2/2"])
+        XCTAssertEqual(scenarios.eventIds, ["test-two-a", "test-two-b"])
+
+        await scenarios.end(eventId: "test-two-a", d: "a 1/2", dismissAfter: 4)
+        XCTAssertEqual(driver.ended.map(\.d), ["a 1/2"])
+        let updatedOther = await scenarios.update(eventId: "test-two-b", d: "b 1/1", staleAt: nil)
+        XCTAssertTrue(updatedOther)
+        let updatedEnded = await scenarios.update(eventId: "test-two-a", d: "a again", staleAt: nil)
+        XCTAssertFalse(updatedEnded)
+        XCTAssertEqual(Array(driver.shown.values), ["b 1/1"])
+        // One hold for both, still held while the second is up.
+        XCTAssertEqual(driver.holds, 1)
+        XCTAssertEqual(driver.givenBack, 0)
+
+        await scenarios.end(eventId: "test-two-b", d: "b 1/1", dismissAfter: 4)
+        XCTAssertEqual(driver.givenBack, 1)
+        XCTAssertTrue(scenarios.eventIds.isEmpty)
+    }
+
+    func testRunningOutOfBackgroundTimeEndsEveryOne() async {
+        let driver = FakeDriver()
+        let scenarios = EEWScenarioActivity(driver: driver)
+        _ = await scenarios.start(provider: "trem", eventId: "test-two-a", d: "a", staleAt: nil)
+        _ = await scenarios.start(provider: "trem", eventId: "test-two-b", d: "b", staleAt: nil)
+        driver.expire?()
+        for _ in 0..<10 { await Task.yield() }
+        XCTAssertTrue(driver.shown.isEmpty)
+        XCTAssertEqual(driver.ended.count, 2)
+        XCTAssertTrue(driver.ended.allSatisfy { $0.dismissAfter == 0 })
+        XCTAssertTrue(scenarios.eventIds.isEmpty)
+        XCTAssertEqual(driver.givenBack, 1)
+        let updated = await scenarios.update(eventId: "test-two-b", d: "b", staleAt: nil)
+        XCTAssertFalse(updated)
+    }
+
+    /// Only a test eventId plays; a refused start keeps nothing; a start for
+    /// an eventId already up replaces it.
+    func testOnlyTestEventsAndOneActivityPerEvent() async {
+        let driver = FakeDriver()
+        let scenarios = EEWScenarioActivity(driver: driver)
+        let real = await scenarios.start(provider: "trem", eventId: "1150000123", d: "x", staleAt: nil)
+        XCTAssertFalse(real)
+        driver.refuse = true
+        let refused = await scenarios.start(provider: "trem", eventId: "test-a", d: "x", staleAt: nil)
+        XCTAssertFalse(refused)
+        XCTAssertEqual(driver.holds, 0)
+        driver.refuse = false
+        driver.activitiesEnabled = false
+        let off = await scenarios.start(provider: "trem", eventId: "test-a", d: "x", staleAt: nil)
+        XCTAssertFalse(off)
+        driver.activitiesEnabled = true
+        _ = await scenarios.start(provider: "trem", eventId: "test-a", d: "first", staleAt: nil)
+        _ = await scenarios.start(provider: "trem", eventId: "test-a", d: "again", staleAt: nil)
+        XCTAssertEqual(Array(driver.shown.values), ["again"])
+        XCTAssertEqual(driver.ended.count, 1)
+        XCTAssertEqual(driver.holds, 1)
     }
 }

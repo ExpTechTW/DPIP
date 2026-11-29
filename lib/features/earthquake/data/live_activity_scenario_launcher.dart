@@ -54,9 +54,9 @@ final class DeviceLiveActivityScenarioLauncher
 }
 
 /// The iOS runner: `ios/Runner/EEWLiveActivityScenarioPlugin.swift`, which
-/// requests, updates and ends the Live Activity with ActivityKit, keeps the
-/// app alive in the background until the scenario ends, and ends the
-/// activity if it cannot.
+/// requests, updates and ends each Live Activity with ActivityKit by its
+/// eventId, keeps the app alive in the background while any is up, and ends
+/// them all if it cannot.
 final class IosLiveActivityRunner implements LiveActivityRunner {
   const IosLiveActivityRunner({MethodChannel? channel})
     : _channel =
@@ -82,12 +82,21 @@ final class IosLiveActivityRunner implements LiveActivityRunner {
   });
 
   @override
-  Future<bool> update(String d, {DateTime? staleAt}) =>
-      _call('update', {'d': d, 'staleAt': staleAt?.millisecondsSinceEpoch});
+  Future<bool> update(String eventId, String d, {DateTime? staleAt}) => _call(
+    'update',
+    {'eventId': eventId, 'd': d, 'staleAt': staleAt?.millisecondsSinceEpoch},
+  );
 
   @override
-  Future<void> end(String d, {required Duration dismissAfter}) =>
-      _call('end', {'d': d, 'dismissAfterMs': dismissAfter.inMilliseconds});
+  Future<void> end(
+    String eventId,
+    String d, {
+    required Duration dismissAfter,
+  }) => _call('end', {
+    'eventId': eventId,
+    'd': d,
+    'dismissAfterMs': dismissAfter.inMilliseconds,
+  });
 
   Future<bool> _call(String method, Map<String, Object?> arguments) async {
     try {
