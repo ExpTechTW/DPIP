@@ -189,6 +189,9 @@ class AppLocalizationsYue extends AppLocalizations {
   }
 
   @override
+  String get updateAvailableStoreBody => '商店有新嘅更新可以下載。';
+
+  @override
   String get updateSkip => '略過此次';
 
   @override

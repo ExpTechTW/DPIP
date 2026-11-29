@@ -194,6 +194,10 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get updateAvailableStoreBody =>
+      'มีอัปเดตใหม่พร้อมให้ดาวน์โหลดในสโตร์แล้ว';
+
+  @override
   String get updateSkip => 'ข้ามครั้งนี้';
 
   @override

@@ -1,0 +1,254 @@
+import 'package:dpip/core/platform/install_source.dart';
+import 'package:dpip/features/changelog/domain/store_update_check.dart';
+import 'package:dpip/features/changelog/domain/store_update_repository.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final now = DateTime.utc(2026, 8, 20, 12);
+  final released = now.subtract(const Duration(hours: 1));
+
+  StoreUpdate? check(
+    StoreUpdate? update, {
+    InstallSource source = InstallSource.appStore,
+    String currentVersion = '26.3',
+    int currentBuild = 100,
+    String? promptedVersion,
+    int promptedBuild = 0,
+  }) => findStoreUpdate(
+    update: update,
+    source: source,
+    currentVersion: currentVersion,
+    currentBuild: currentBuild,
+    now: now,
+    promptedVersion: promptedVersion,
+    promptedBuild: promptedBuild,
+  );
+
+  group('App Store update', () {
+    test('a missing response stays silent', () {
+      expect(check(null), isNull);
+    });
+
+    test('offers the same update at the exact one-hour boundary', () {
+      final update = StoreUpdate(version: '26.4', releasedAt: released);
+      expect(check(update), same(update));
+    });
+
+    test('offers an update older than one hour', () {
+      final update = StoreUpdate(
+        version: '26.4',
+        releasedAt: now.subtract(const Duration(days: 1)),
+      );
+      expect(check(update), same(update));
+    });
+
+    test('waits when the release is only 59 minutes 59 seconds old', () {
+      expect(
+        check(
+          StoreUpdate(
+            version: '26.4',
+            releasedAt: now.subtract(const Duration(minutes: 59, seconds: 59)),
+          ),
+        ),
+        isNull,
+      );
+    });
+
+    test('rejects a future release time', () {
+      expect(
+        check(
+          StoreUpdate(
+            version: '26.4',
+            releasedAt: now.add(const Duration(seconds: 1)),
+          ),
+        ),
+        isNull,
+      );
+    });
+
+    test('requires a release time', () {
+      expect(check(StoreUpdate(version: '26.4')), isNull);
+    });
+
+    test('requires a store version', () {
+      expect(check(StoreUpdate(releasedAt: released)), isNull);
+    });
+
+    for (final version in [
+      '',
+      'v26.4',
+      '26w34a',
+      '26.4-beta',
+      '26.4+1',
+      '26..4',
+      '26.4.',
+      '-26.4',
+      '26.4junk',
+    ]) {
+      test('rejects malformed store version "$version"', () {
+        expect(
+          check(StoreUpdate(version: version, releasedAt: released)),
+          isNull,
+        );
+      });
+
+      test('rejects malformed current version "$version"', () {
+        expect(
+          check(
+            StoreUpdate(version: '26.4', releasedAt: released),
+            currentVersion: version,
+          ),
+          isNull,
+        );
+      });
+    }
+
+    for (final current in ['26.4', '26.4.0', '26.5', '27.0']) {
+      test('does not offer 26.4 over current version $current', () {
+        expect(
+          check(
+            StoreUpdate(version: '26.4', releasedAt: released),
+            currentVersion: current,
+          ),
+          isNull,
+        );
+      });
+    }
+
+    test('normalizes the offered version as well as the installed version', () {
+      expect(
+        check(
+          StoreUpdate(version: '26.4.0', releasedAt: released),
+          currentVersion: '26.4',
+        ),
+        isNull,
+      );
+    });
+
+    test('compares numeric components rather than lexical ordering', () {
+      final update = StoreUpdate(version: '26.10', releasedAt: released);
+      expect(check(update, currentVersion: '26.9'), same(update));
+    });
+
+    for (final prompted in ['26.4', '26.4.0', '26.5']) {
+      test('does not repeat a normalized or newer prompt $prompted', () {
+        expect(
+          check(
+            StoreUpdate(version: '26.4', releasedAt: released),
+            promptedVersion: prompted,
+          ),
+          isNull,
+        );
+      });
+    }
+
+    test('offers a version newer than the previous prompt', () {
+      final update = StoreUpdate(version: '26.4', releasedAt: released);
+      expect(check(update, promptedVersion: '26.3.0'), same(update));
+    });
+
+    test('does not confuse the Apple version with a build ordinal', () {
+      final update = StoreUpdate(
+        version: '26.4',
+        buildCode: 1,
+        releasedAt: released,
+      );
+      expect(
+        check(update, currentBuild: 426000100, promptedBuild: 426000101),
+        same(update),
+      );
+    });
+  });
+
+  group('Google Play update', () {
+    test('offers a newer build without a version or release timestamp', () {
+      final update = StoreUpdate(buildCode: 101);
+      expect(check(update, source: InstallSource.playStore), same(update));
+    });
+
+    test('a missing response stays silent', () {
+      expect(check(null, source: InstallSource.playStore), isNull);
+    });
+
+    for (final build in <int?>[null, -1, 0, 99, 100]) {
+      test('rejects missing, nonpositive or non-newer build $build', () {
+        expect(
+          check(StoreUpdate(buildCode: build), source: InstallSource.playStore),
+          isNull,
+        );
+      });
+    }
+
+    for (final prompted in [101, 102]) {
+      test('does not repeat a build already prompted at $prompted', () {
+        expect(
+          check(
+            StoreUpdate(buildCode: 101),
+            source: InstallSource.playStore,
+            promptedBuild: prompted,
+          ),
+          isNull,
+        );
+      });
+    }
+
+    test('offers a build newer than both installed and prompted builds', () {
+      final update = StoreUpdate(buildCode: 102);
+      expect(
+        check(update, source: InstallSource.playStore, promptedBuild: 101),
+        same(update),
+      );
+    });
+
+    test(
+      'requires a positive store build even with a negative current build',
+      () {
+        expect(
+          check(
+            StoreUpdate(buildCode: 0),
+            source: InstallSource.playStore,
+            currentBuild: -1,
+          ),
+          isNull,
+        );
+      },
+    );
+
+    test(
+      'does not use display versions or release age to rank Play builds',
+      () {
+        final update = StoreUpdate(
+          version: 'invalid',
+          buildCode: 101,
+          releasedAt: now.add(const Duration(hours: 1)),
+        );
+        expect(
+          check(
+            update,
+            source: InstallSource.playStore,
+            currentVersion: 'invalid',
+            promptedVersion: '99.0',
+          ),
+          same(update),
+        );
+      },
+    );
+  });
+
+  for (final source in [
+    InstallSource.testFlight,
+    InstallSource.development,
+    InstallSource.github,
+    InstallSource.unknown,
+  ]) {
+    test('${source.name} does not receive store update prompts', () {
+      expect(
+        check(
+          StoreUpdate(version: '26.4', buildCode: 101, releasedAt: released),
+          source: source,
+        ),
+        isNull,
+      );
+    });
+  }
+}

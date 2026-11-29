@@ -7,6 +7,7 @@
 library;
 
 import 'package:dpip/core/settings/locale_config.dart';
+import 'package:dpip/features/changelog/domain/store_update_repository.dart';
 
 import 'dart:typed_data';
 
@@ -28,6 +29,22 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
+
+class _FakeStoreRepository implements StoreUpdateRepository {
+  _FakeStoreRepository({this.available = true});
+  final bool available;
+
+  @override
+  Future<Result<StoreUpdate?>> appStore({required String bundleId}) async => Ok(
+    available
+        ? StoreUpdate(version: '3.2.1', releasedAt: DateTime.utc(2020))
+        : null,
+  );
+
+  @override
+  Future<Result<StoreUpdate?>> playStore() async =>
+      Ok(available ? const StoreUpdate(buildCode: 1010) : null);
+}
 
 class _FakeRepository implements ChangelogRepository {
   _FakeRepository(this.notes);
@@ -69,6 +86,7 @@ Future<SettingsStore> _pump(
   InstallSource source = InstallSource.appStore,
   SettingsStore? settings,
   ChangelogRepository? repository,
+  StoreUpdateRepository? storeRepository,
   List<String>? visited,
 }) async {
   PackageInfo.setMockInitialValues(
@@ -86,6 +104,9 @@ Future<SettingsStore> _pump(
     MultiProvider(
       providers: [
         Provider<SettingsStore>.value(value: store),
+        Provider<StoreUpdateRepository>.value(
+          value: storeRepository ?? _FakeStoreRepository(),
+        ),
         Provider<ChangelogRepository>.value(
           value: repository ?? _FakeRepository(_releases),
         ),
@@ -128,6 +149,39 @@ void main() {
   // offered and the failure would look like a broken prompt.
   setUp(() => AppBuild.debugSet(label: '3.2.0', code: _currentBuild));
 
+  testWidgets('GitHub alone cannot trigger an App Store update', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      version: '3.2.0',
+      storeRepository: _FakeStoreRepository(available: false),
+    );
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('Play availability does not depend on GitHub notes', (
+    tester,
+  ) async {
+    final settings = await _pump(
+      tester,
+      version: '3.2.0',
+      source: InstallSource.playStore,
+      repository: _ThrowingRepository(),
+    );
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(settings.getInt(SettingKeys.updatePromptedBuild), 1010);
+    await tester.tap(find.text('Skip this one'));
+    await tester.pumpAndSettle();
+    await _pump(
+      tester,
+      version: '3.2.0',
+      source: InstallSource.playStore,
+      settings: settings,
+    );
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
   testWidgets('names the new version and offers all three ways out', (
     tester,
   ) async {
@@ -161,7 +215,9 @@ void main() {
     expect(store.width, greaterThan(skip.width + changes.width));
   });
 
-  testWidgets('a TestFlight build is sent to TestFlight', (tester) async {
+  testWidgets('TestFlight delegates update notifications to TestFlight', (
+    tester,
+  ) async {
     await _pump(
       tester,
       version: '3.9.9',
@@ -172,8 +228,8 @@ void main() {
       ]),
     );
 
-    expect(find.text('Version v3.9.91 is out.'), findsOneWidget);
-    expect(find.text('TestFlight'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('TestFlight'), findsNothing);
     expect(find.text('App Store'), findsNothing);
   });
 
@@ -192,7 +248,7 @@ void main() {
     final store = await _pump(tester, version: '3.2.0');
     expect(
       store.getString(SettingKeys.updatePromptedVersion),
-      'v3.2.1',
+      '3.2.1',
       reason: 'recorded when shown, not when acted on',
     );
     await tester.tap(find.text('Skip this one'));
@@ -213,13 +269,23 @@ void main() {
   });
 
   testWidgets('a failed check is silent, not an error', (tester) async {
-    await _pump(tester, version: '3.2.0', repository: _FailingRepository());
+    await _pump(
+      tester,
+      version: '3.2.0',
+      source: InstallSource.github,
+      repository: _FailingRepository(),
+    );
     expect(find.byType(AlertDialog), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('a check that throws is swallowed the same way', (tester) async {
-    await _pump(tester, version: '3.2.0', repository: _ThrowingRepository());
+    await _pump(
+      tester,
+      version: '3.2.0',
+      source: InstallSource.github,
+      repository: _ThrowingRepository(),
+    );
     expect(find.byType(AlertDialog), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -228,6 +294,7 @@ void main() {
     await _pump(
       tester,
       version: '3.2.0',
+      source: InstallSource.github,
       repository: _FakeRepository([_note('3.2.2', pre: false, build: 1030)]),
     );
     expect(find.text('Version v3.2.2 is out.'), findsOneWidget);

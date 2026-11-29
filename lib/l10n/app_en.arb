@@ -225,6 +225,10 @@
       }
     }
   },
+  "updateAvailableStoreBody": "A new update is available in the store.",
+  "@updateAvailableStoreBody": {
+    "description": "Update dialog body when the store provides an update without a display version"
+  },
   "updateSkip": "Skip this one",
   "updateViewChangelog": "View changes",
   "updateOpenAppStore": "App Store",

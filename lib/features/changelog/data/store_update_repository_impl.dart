@@ -1,0 +1,54 @@
+import 'dart:convert';
+
+import 'package:dpip/core/error/result.dart';
+import 'package:dpip/core/network/api_client.dart';
+import 'package:dpip/core/network/api_exception.dart';
+import 'package:dpip/features/changelog/domain/store_update_repository.dart';
+import 'package:flutter/services.dart';
+
+class StoreUpdateRepositoryImpl implements StoreUpdateRepository {
+  const StoreUpdateRepositoryImpl(this._client);
+
+  final ApiClient _client;
+  static const _channel = MethodChannel('com.exptech.dpip/store_update');
+
+  @override
+  Future<Result<StoreUpdate?>> appStore({required String bundleId}) =>
+      guardResult(() async {
+        final country = await _channel.invokeMethod<String>('getStoreCountry');
+        if (country == null || !RegExp(r'^[A-Za-z]{2}$').hasMatch(country)) {
+          return null;
+        }
+        final raw = await _client.getAbsolute(
+          'https://itunes.apple.com/lookup',
+          query: {'id': '6468026362', 'country': country.toLowerCase()},
+        );
+        // Apple's lookup sometimes uses text/javascript rather than JSON.
+        final body = raw is String ? jsonDecode(raw) : raw;
+        if (body is! Map || body['results'] is! List) return null;
+        for (final item in body['results'] as List) {
+          if (item is! Map ||
+              item['trackId'] != 6468026362 ||
+              item['bundleId'] != bundleId) {
+            continue;
+          }
+          final version = item['version'];
+          final date = item['currentVersionReleaseDate'];
+          if (version is! String || date is! String) return null;
+          return StoreUpdate(
+            version: version,
+            releasedAt: DateTime.tryParse(date),
+          );
+        }
+        return null;
+      });
+
+  @override
+  Future<Result<StoreUpdate?>> playStore() => guardResult(() async {
+    final result = await _channel.invokeMapMethod<String, dynamic>(
+      'getAvailableUpdate',
+    );
+    final code = result?['versionCode'];
+    return code is int && code > 0 ? StoreUpdate(buildCode: code) : null;
+  });
+}

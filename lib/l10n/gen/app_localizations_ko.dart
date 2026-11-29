@@ -192,6 +192,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get updateAvailableStoreBody => '스토어에서 새 업데이트를 사용할 수 있습니다.';
+
+  @override
   String get updateSkip => '이번은 건너뛰기';
 
   @override

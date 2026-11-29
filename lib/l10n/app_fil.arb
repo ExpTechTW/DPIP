@@ -73,6 +73,7 @@
   "mapLegendCollapse": "Itago ang alamat",
   "updateAvailableTitle": "May bagong bersyon",
   "updateAvailableBody": "Available na ang bersyon {version}.",
+  "updateAvailableStoreBody": "May bagong update na available sa store.",
   "updateSkip": "Laktawan muna",
   "updateViewChangelog": "Tingnan ang mga pagbabago",
   "updateOpenAppStore": "App Store",

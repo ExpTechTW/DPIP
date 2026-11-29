@@ -1,0 +1,48 @@
+import 'package:dpip/core/platform/install_source.dart';
+import 'package:dpip/features/changelog/domain/app_version.dart';
+import 'package:dpip/features/changelog/domain/store_update_repository.dart';
+
+StoreUpdate? findStoreUpdate({
+  required StoreUpdate? update,
+  required InstallSource source,
+  required String currentVersion,
+  required int currentBuild,
+  required DateTime now,
+  String? promptedVersion,
+  int promptedBuild = 0,
+}) {
+  if (update == null) return null;
+  if (source == InstallSource.playStore) {
+    final code = update.buildCode;
+    return code != null &&
+            code > 0 &&
+            code > currentBuild &&
+            code > promptedBuild
+        ? update
+        : null;
+  }
+  if (source != InstallSource.appStore) return null;
+  final releasedAt = update.releasedAt;
+  if (releasedAt == null ||
+      now.difference(releasedAt) < const Duration(hours: 1)) {
+    return null;
+  }
+  final version = _storeVersion(update.version);
+  final current = _storeVersion(currentVersion);
+  if (version == null || current == null || !(version > current)) return null;
+  // Older GitHub-driven prompts persisted tags with a leading v.
+  final prompted = _storeVersion(
+    promptedVersion?.startsWith('v') == true
+        ? promptedVersion!.substring(1)
+        : promptedVersion,
+  );
+  if (prompted != null && !(version > prompted)) return null;
+  return update;
+}
+
+AppVersion? _storeVersion(String? value) {
+  if (value == null) return null;
+  // Store versions are numeric; never interpret a snapshot label as a train.
+  if (!RegExp(r'^\d+(?:\.\d+)*$').hasMatch(value)) return null;
+  return AppVersion.tryParse(value);
+}

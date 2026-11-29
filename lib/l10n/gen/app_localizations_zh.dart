@@ -189,6 +189,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get updateAvailableStoreBody => '商店已有新的更新可供下載。';
+
+  @override
   String get updateSkip => '略過此次';
 
   @override
@@ -4370,6 +4373,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String updateAvailableBody(String version) {
     return '新版本 $version 已发布。';
   }
+
+  @override
+  String get updateAvailableStoreBody => '商店已有新的更新可供下载。';
 
   @override
   String get updateSkip => '略过此次';
@@ -8554,6 +8560,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   }
 
   @override
+  String get updateAvailableStoreBody => '商店已有新的更新可供下載。';
+
+  @override
   String get updateSkip => '略過此次';
 
   @override
@@ -12735,6 +12744,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String updateAvailableBody(String version) {
     return '新版本 $version 已發布。';
   }
+
+  @override
+  String get updateAvailableStoreBody => '商店已有新的更新可供下載。';
 
   @override
   String get updateSkip => '略過此次';

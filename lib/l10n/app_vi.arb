@@ -73,6 +73,7 @@
   "mapLegendCollapse": "Ẩn chú giải",
   "updateAvailableTitle": "Đã có bản mới",
   "updateAvailableBody": "Phiên bản {version} đã phát hành.",
+  "updateAvailableStoreBody": "Có bản cập nhật mới trên cửa hàng ứng dụng.",
   "updateSkip": "Bỏ qua lần này",
   "updateViewChangelog": "Xem thay đổi",
   "updateOpenAppStore": "App Store",

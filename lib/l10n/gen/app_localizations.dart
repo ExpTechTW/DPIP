@@ -450,6 +450,12 @@ abstract class AppLocalizations {
   /// **'Version {version} is out.'**
   String updateAvailableBody(String version);
 
+  /// Update dialog body when the store provides an update without a display version
+  ///
+  /// In en, this message translates to:
+  /// **'A new update is available in the store.'**
+  String get updateAvailableStoreBody;
+
   /// No description provided for @updateSkip.
   ///
   /// In en, this message translates to:

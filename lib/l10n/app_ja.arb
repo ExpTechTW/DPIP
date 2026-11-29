@@ -73,6 +73,7 @@
   "mapLegendCollapse": "凡例を閉じる",
   "updateAvailableTitle": "新しいバージョン",
   "updateAvailableBody": "バージョン {version} が公開されました。",
+  "updateAvailableStoreBody": "ストアで新しいアップデートが利用できます。",
   "updateSkip": "今回はスキップ",
   "updateViewChangelog": "内容を見る",
   "updateOpenAppStore": "App Store",

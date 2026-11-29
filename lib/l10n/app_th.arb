@@ -73,6 +73,7 @@
   "mapLegendCollapse": "ซ่อนคำอธิบาย",
   "updateAvailableTitle": "มีเวอร์ชันใหม่",
   "updateAvailableBody": "เวอร์ชัน {version} พร้อมใช้งานแล้ว",
+  "updateAvailableStoreBody": "มีอัปเดตใหม่พร้อมให้ดาวน์โหลดในสโตร์แล้ว",
   "updateSkip": "ข้ามครั้งนี้",
   "updateViewChangelog": "ดูรายละเอียด",
   "updateOpenAppStore": "App Store",
