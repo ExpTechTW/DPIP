@@ -1,0 +1,325 @@
+/// The notification test page's scripted earthquakes. They must speak the
+/// real push format (the Swift parser reads the fixture this writes), cover
+/// every shared vector, mark every epicentre as a test, and finish in about
+/// half a minute with a visible countdown.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dpip/core/models/lat_lng.dart';
+import 'package:dpip/features/earthquake/domain/eew.dart';
+import 'package:dpip/features/earthquake/domain/eew_local_estimate.dart';
+import 'package:dpip/features/earthquake/domain/live_activity_scenarios.dart';
+import 'package:dpip/features/earthquake/domain/seismic_travel_time.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Three seconds after the shared vectors' origin, so a scenario planned with
+/// no observer carries the vectors' own origin.
+final _now = DateTime.fromMillisecondsSinceEpoch(1795888108000, isUtc: true);
+
+/// 花蓮縣花蓮市's centroid, the vectors' location.
+const _hualien = LatLng(23.9820651, 121.6067705);
+
+const _fixture = 'test/fixtures/live_activity/scenario_strings.json';
+
+void main() {
+  late SeismicTravelTimeTable table;
+
+  setUpAll(() {
+    final file = [
+      'assets/travel_time.json.Z',
+      'assets/travel_time.json.gz',
+    ].map(File.new).firstWhere((file) => file.existsSync());
+    final json = jsonDecode(
+      utf8.decode(gzip.decode(file.readAsBytesSync())),
+    ) as Map<String, dynamic>;
+    table = SeismicTravelTimeTable({
+      for (final entry in json.entries)
+        int.parse(entry.key): [
+          for (final row in entry.value as List)
+            (
+              p: ((row as Map)['P'] as num).toDouble(),
+              r: (row['R'] as num).toDouble(),
+              s: (row['S'] as num).toDouble(),
+            ),
+        ],
+    });
+  });
+
+  List<LiveActivityPlan> plans({LatLng? observer, bool withTable = true}) => [
+    for (final scenario in liveActivityScenarios)
+      planLiveActivityScenario(
+        scenario,
+        now: _now,
+        observer: observer,
+        table: withTable ? table : null,
+      ),
+  ];
+
+  test('one scenario per id, in the page order', () {
+    expect(
+      liveActivityScenarios.map((s) => s.id),
+      LiveActivityScenarioId.values,
+    );
+  });
+
+  test('every string is the push format, with a marked epicentre', () {
+    for (final plan in [...plans(), ...plans(observer: _hualien)]) {
+      for (final action in plan.actions) {
+        final fields = action.d.split('|');
+        expect(fields.first, '1', reason: action.d);
+        expect(
+          fields,
+          hasLength(plan.source == LiveActivitySource.trem ? 13 : 10),
+          reason: action.d,
+        );
+        expect(int.tryParse(fields[3]), isNotNull, reason: action.d);
+        expect(action.d, isNot(contains(liveActivityOriginField)));
+        if (fields[6].isNotEmpty) {
+          expect(fields[6], endsWith(liveActivityTestMarker));
+          expect(
+            fields[6].indexOf(liveActivityTestMarker),
+            fields[6].length - liveActivityTestMarker.length,
+            reason: 'marked once',
+          );
+        }
+      }
+      expect(plan.eventId, startsWith('test-'));
+    }
+  });
+
+  test('every shared vector appears in a scenario', () {
+    final vectors =
+        jsonDecode(
+              File('test/fixtures/live_activity/payload_vectors.json')
+                  .readAsStringSync(),
+            )['vectors']
+            as List;
+    final played = {
+      for (final plan in plans())
+        for (final action in plan.actions)
+          action.d.replaceAll(liveActivityTestMarker, ''),
+    };
+    for (final vector in vectors.cast<Map<String, dynamic>>()) {
+      expect(played, contains(vector['d']), reason: '${vector['name']}');
+    }
+    expect(vectors, hasLength(9));
+  });
+
+  test('a scenario starts, ends, and runs about half a minute', () {
+    for (final plan in [
+      ...plans(),
+      ...plans(observer: _hualien),
+      ...plans(observer: _hualien, withTable: false),
+    ]) {
+      final actions = plan.actions;
+      expect(actions.first.kind, LiveActivityActionKind.start);
+      expect(actions.first.at, Duration.zero);
+      expect(actions.last.kind, LiveActivityActionKind.end);
+      expect(
+        actions.where((a) => a.kind == LiveActivityActionKind.start),
+        hasLength(1),
+      );
+      for (var i = 1; i < actions.length; i++) {
+        expect(actions[i].at >= actions[i - 1].at, isTrue);
+      }
+      expect(plan.duration, lessThanOrEqualTo(const Duration(seconds: 34)));
+      expect(plan.duration, greaterThanOrEqualTo(const Duration(seconds: 12)));
+    }
+  });
+
+  /// The S wave from 臺東縣近海 takes 37.7 s to reach 花蓮市: the origin
+  /// moves back so the countdown ends 15 s after the report appears.
+  test('a far arrival moves the origin back into a short countdown', () {
+    final scenario = liveActivityScenarios.firstWhere(
+      (s) => s.id == LiveActivityScenarioId.tremLocalOverride,
+    );
+    final plan = planLiveActivityScenario(
+      scenario,
+      now: _now,
+      observer: _hualien,
+      table: table,
+    );
+    final origin = int.parse(plan.actions.first.d.split('|')[3]);
+    final arrival = DateTime.fromMillisecondsSinceEpoch(
+      origin * 1000 + 37716,
+      isUtc: true,
+    );
+    final countdown = arrival.difference(_now);
+    expect(countdown.inMilliseconds, inInclusiveRange(10000, 20000));
+    expect(plan.actions.first.staleAt, arrival);
+    final arriving = plan.actions[plan.actions.length - 2];
+    expect(arriving.at, countdown);
+    expect(arriving.staleAt, _now.add(countdown));
+  });
+
+  /// The bug this guards: the widget counted 1:23 down for 臺東縣近海
+  /// because the plan had assumed no observer. Wherever the stored position
+  /// is — on the epicentre, across the island, on an outlying island — the
+  /// widget's own estimate for it reaches zero 10–20 s after the countdown
+  /// first shows.
+  test('every countdown starts at 10–20 s wherever the observer is', () {
+    const observers = <String, LatLng>{
+      '花蓮市': _hualien,
+      '臺北市': LatLng(25.0329694, 121.5654177),
+      '臺東市': LatLng(22.7583, 121.1444),
+      '高雄市': LatLng(22.6273, 120.3014),
+      '恆春鎮': LatLng(22.0039, 120.7437),
+      '蘭嶼鄉': LatLng(22.0447, 121.5486),
+      '金門縣': LatLng(24.4329, 118.3171),
+      '連江縣': LatLng(26.1597, 119.9517),
+    };
+    for (final scenario in liveActivityScenarios) {
+      final epicentres = {
+        for (final report in scenario.reports)
+          if (report.split('|')[4].isNotEmpty)
+            report.split('|')[6]: LatLng(
+              double.parse(report.split('|')[4]),
+              double.parse(report.split('|')[5]),
+            ),
+      };
+      for (final MapEntry(key: place, value: observer) in {
+        ...observers,
+        ...epicentres,
+      }.entries) {
+        final plan = planLiveActivityScenario(
+          scenario,
+          now: _now,
+          observer: observer,
+          table: table,
+        );
+        final first = plan.actions.firstWhere(
+          (action) => _widgetArrival(action.d, observer, table) != null,
+        );
+        final arrival = _widgetArrival(first.d, observer, table)!;
+        final countdown = arrival.difference(_now.add(first.at));
+        expect(
+          countdown.inMilliseconds,
+          inInclusiveRange(10000, 20000),
+          reason: '${scenario.id.name} at $place: $countdown',
+        );
+      }
+    }
+  });
+
+  test('a near arrival moves the origin after now to keep the countdown', () {
+    final scenario = liveActivityScenarios.firstWhere(
+      (s) => s.id == LiveActivityScenarioId.cwaReports,
+    );
+    final plan = planLiveActivityScenario(
+      scenario,
+      now: _now,
+      observer: const LatLng(23.95, 121.71),
+      table: table,
+    );
+    final origin = int.parse(plan.actions.first.d.split('|')[3]);
+    expect(origin * 1000, greaterThan(_now.millisecondsSinceEpoch));
+    final countdown = plan.actions.first.staleAt!.difference(_now);
+    expect(countdown.inMilliseconds, inInclusiveRange(14000, 15000));
+  });
+
+  test('without an observer, the arrival is the stale-date', () {
+    for (final plan in plans()) {
+      expect(plan.actions.first.d.split('|')[3], '1795888105');
+      for (final action in plan.actions.take(plan.actions.length - 1)) {
+        final arriving = action.staleAt != null;
+        if (arriving) expect(action.staleAt, _now.add(action.at));
+      }
+    }
+  });
+
+  test('the final report comes after the arrival; a cancel comes early', () {
+    final final_ = planLiveActivityScenario(
+      liveActivityScenarios.firstWhere(
+        (s) => s.id == LiveActivityScenarioId.tremFinal,
+      ),
+      now: _now,
+      observer: _hualien,
+      table: table,
+    );
+    final arrival = final_.actions.first.staleAt!;
+    final finalReport = final_.actions[1];
+    expect(finalReport.d.split('|')[2], '3');
+    expect(_now.add(finalReport.at).isAfter(arrival), isTrue);
+
+    final cancel = planLiveActivityScenario(
+      liveActivityScenarios.firstWhere(
+        (s) => s.id == LiveActivityScenarioId.tremCancel,
+      ),
+      now: _now,
+    );
+    expect(cancel.actions.map((a) => a.kind), [
+      LiveActivityActionKind.start,
+      LiveActivityActionKind.update,
+      LiveActivityActionKind.end,
+    ]);
+    expect(cancel.actions[1].d.split('|')[2], '4');
+  });
+
+  /// The strings the Swift test parses with the production parser
+  /// (`EEWScenarioStringsTests`). Regenerate with
+  /// `tool/dev/test.sh --update-goldens <this file>`.
+  test('the Swift fixture is these scenarios', () {
+    final expected =
+        '${const JsonEncoder.withIndent('  ').convert({
+          'about': 'Generated by test/features/earthquake/domain/live_activity_scenarios_test.dart from lib/features/earthquake/domain/live_activity_scenarios.dart (no observer, origin 1795888105). Do not edit by hand.',
+          'scenarios': [
+            for (final plan in plans()) {
+                'id': plan.id.name,
+                'provider': plan.source.provider,
+                'eventId': plan.eventId,
+                'd': [for (final action in plan.actions) action.d],
+              },
+          ],
+        })}\n';
+    final file = File(_fixture);
+    if (autoUpdateGoldenFiles) file.writeAsStringSync(expected);
+    expect(file.readAsStringSync(), expected);
+  });
+}
+
+/// When the widget puts the S-wave arrival for [d] at [observer]: the origin
+/// in [d] plus the app's own travel time; null with no source parameters.
+DateTime? _widgetArrival(
+  String d,
+  LatLng observer,
+  SeismicTravelTimeTable table,
+) {
+  final fields = d.split('|');
+  final lat = double.tryParse(fields[4]);
+  final lng = double.tryParse(fields[5]);
+  final magnitude = double.tryParse(fields[7]);
+  final depth = double.tryParse(fields[8]);
+  if (lat == null ||
+      lng == null ||
+      magnitude == null ||
+      magnitude == 1.0 ||
+      depth == null) {
+    return null;
+  }
+  final estimate = estimateLocalShaking(
+    Eew(
+      agency: 'test',
+      id: 'test',
+      serial: 1,
+      status: 0,
+      isFinal: false,
+      info: EewInfo(
+        time: 0,
+        longitude: lng,
+        latitude: lat,
+        depth: depth,
+        magnitude: magnitude,
+        location: '',
+        max: 0,
+      ),
+    ),
+    observer,
+    table: table,
+  );
+  return DateTime.fromMillisecondsSinceEpoch(
+    int.parse(fields[3]) * 1000,
+    isUtc: true,
+  ).add(estimate.sArrival);
+}

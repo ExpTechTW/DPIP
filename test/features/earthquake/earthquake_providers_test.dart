@@ -353,7 +353,7 @@ void main() {
     );
 
     final widgets = earthquakeProviders(deps);
-    expect(widgets, hasLength(14));
+    expect(widgets, hasLength(15));
 
     await tester.pumpWidget(
       MultiProvider(providers: widgets, child: const SizedBox.shrink()),

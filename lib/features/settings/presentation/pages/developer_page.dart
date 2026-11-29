@@ -19,8 +19,10 @@ import 'package:dpip/core/diagnostics/diagnostics_report.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/network/etag_cache_store.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
+import 'package:dpip/core/notifications/live_activity_registration.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/core/platform/background_location.dart';
+import 'package:dpip/core/platform/live_activity_authorization.dart';
 import 'package:dpip/core/storage/app_database.dart';
 import 'package:dpip/core/settings/experimental_settings.dart';
 import 'package:dpip/core/storage/app_storage_scan.dart';
@@ -75,6 +77,8 @@ class _DeveloperPageState extends State<DeveloperPage> {
       backgroundLocation: context.read<BackgroundLocationService>(),
       etagCache: context.read<EtagCacheStore?>(),
       networkUsage: context.read<NetworkUsageStore?>(),
+      liveActivities: context.read<LiveActivityAuthorization>(),
+      liveActivityRegistration: context.read<LiveActivityRegistration?>(),
     );
     final report = await collector.collect();
     if (!mounted) return;
@@ -224,8 +228,14 @@ class _DeveloperPageState extends State<DeveloperPage> {
   /// Labels omitted from the clipboard dump (still shown on screen).
   /// Labels that get their own copy button — long push tokens are the one
   /// case worth lifting out of a diagnostics screenshot on their own; every
-  /// other row is still covered by "Copy all".
-  static const _individuallyCopyableLabels = {'FCM token', 'APNs token'};
+  /// other row is still covered by "Copy all". The Live Activity token is
+  /// left out of "Copy all" (`diagnosticsSensitiveLabels`), so its button is
+  /// the only way to copy it.
+  static const _individuallyCopyableLabels = {
+    'FCM token',
+    'APNs token',
+    'Live Activity token',
+  };
 
   Future<void> _copy(String value) async {
     await Clipboard.setData(ClipboardData(text: value));

@@ -7,6 +7,7 @@ import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/permissions/permission_health.dart';
 import 'package:dpip/core/platform/background_location.dart';
 import 'package:dpip/core/platform/device_sensors.dart';
+import 'package:dpip/core/platform/live_activity_authorization.dart';
 import 'package:dpip/core/geo/town_boundaries.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/astro/tle_store.dart';
@@ -27,6 +28,7 @@ import 'package:dpip/core/network/etag_cache_store.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
 import 'package:dpip/core/network/region_selection.dart';
 import 'package:dpip/core/network/status_page_monitor.dart';
+import 'package:dpip/core/notifications/live_activity_registration.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/core/realtime/realtime_service.dart';
 import 'package:dpip/core/settings/default_map_layer_controller.dart';
@@ -96,6 +98,14 @@ List<SingleChildWidget> coreProviders(SharedDeps deps) => [
   ChangeNotifierProvider<PermissionHealth>.value(value: deps.permissionHealth),
   Provider<RealtimeService>.value(value: deps.realtimeService),
   Provider<NotificationService>.value(value: deps.notificationService),
+  // The Developer page's Live Activity rows: the switch and token, and how
+  // the last report went.
+  Provider<LiveActivityAuthorization>(
+    create: (_) => LiveActivityAuthorization(),
+  ),
+  Provider<LiveActivityRegistration?>.value(
+    value: deps.liveActivityRegistration,
+  ),
   Provider<SpeechService>(
     create: (_) => SystemSpeechService(),
     dispose: (_, speech) => speech.dispose(),

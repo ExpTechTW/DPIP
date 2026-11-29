@@ -3204,6 +3204,37 @@ class AppLocalizationsKo extends AppLocalizations {
   String get notifyTestFailed => '테스트 알림을 보내지 못했습니다.';
 
   @override
+  String get notifyTestLiveActivityIos => '실시간 현황';
+
+  @override
+  String get notifyTestLiveActivityAndroid => 'Live Update';
+
+  @override
+  String get notifyTestLiveActivityHint =>
+      '탭하면 약 30초 동안 테스트 지진을 재생합니다. 잠금 화면이나 Dynamic Island에서 확인하세요. 진앙에 「（測試）」가 표시됩니다.';
+
+  @override
+  String get notifyTestScenarioCwaReports => '기상서 지진속보';
+
+  @override
+  String get notifyTestScenarioCwaUpgrade => '기상서 긴급지진속보로 격상';
+
+  @override
+  String get notifyTestScenarioTremPrecision => 'TREM 정밀도 향상';
+
+  @override
+  String get notifyTestScenarioTremLocalOverride => 'TREM 실시간 데이터로 현위치 추정';
+
+  @override
+  String get notifyTestScenarioTremNoSource => 'TREM 진원 요소 추정 없음';
+
+  @override
+  String get notifyTestScenarioTremFinal => 'TREM 강진에서 최종보까지';
+
+  @override
+  String get notifyTestScenarioTremCancel => 'TREM 취소보';
+
+  @override
   String get moreBugReports => '보고된 버그';
 
   @override

@@ -3281,6 +3281,39 @@ class AppLocalizationsId extends AppLocalizations {
   String get notifyTestFailed => 'Tidak dapat mengirim notifikasi uji.';
 
   @override
+  String get notifyTestLiveActivityIos => 'Aktivitas Langsung';
+
+  @override
+  String get notifyTestLiveActivityAndroid => 'Live Update';
+
+  @override
+  String get notifyTestLiveActivityHint =>
+      'Ketuk untuk memutar gempa uji sekitar 30 detik, lalu lihat Layar Terkunci atau Dynamic Island. Episentrumnya ditandai 「（測試）」.';
+
+  @override
+  String get notifyTestScenarioCwaReports => 'CWA peringatan dini';
+
+  @override
+  String get notifyTestScenarioCwaUpgrade => 'CWA dinaikkan menjadi peringatan';
+
+  @override
+  String get notifyTestScenarioTremPrecision => 'TREM presisi membaik';
+
+  @override
+  String get notifyTestScenarioTremLocalOverride =>
+      'TREM intensitas lokal dari data langsung';
+
+  @override
+  String get notifyTestScenarioTremNoSource => 'TREM tanpa parameter sumber';
+
+  @override
+  String get notifyTestScenarioTremFinal =>
+      'TREM gempa kuat hingga laporan akhir';
+
+  @override
+  String get notifyTestScenarioTremCancel => 'TREM pembatalan';
+
+  @override
   String get moreBugReports => 'Bug yang dilaporkan';
 
   @override

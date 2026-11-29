@@ -9,8 +9,10 @@ import 'dart:io';
 
 import 'package:dpip/core/network/etag_cache_store.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
+import 'package:dpip/core/notifications/live_activity_registration.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/core/platform/background_location.dart';
+import 'package:dpip/core/platform/live_activity_authorization.dart';
 import 'package:dpip/core/settings/experimental_settings.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/core/storage/app_database.dart';
@@ -226,6 +228,7 @@ void main() {
           Provider<EtagCacheStore?>.value(value: null),
           Provider<NetworkUsageStore?>.value(value: null),
           Provider<MapTileCache?>.value(value: null),
+          ..._noLiveActivities,
           ChangeNotifierProvider.value(value: ExperimentalSettings(store)),
         ],
         child: MaterialApp(
@@ -297,6 +300,7 @@ void main() {
           Provider<EtagCacheStore?>.value(value: etag),
           Provider<NetworkUsageStore?>.value(value: usage),
           Provider<MapTileCache?>.value(value: MapTileCache(etag)),
+          ..._noLiveActivities,
           ChangeNotifierProvider.value(value: ExperimentalSettings(store)),
         ],
         child: MaterialApp(
@@ -331,6 +335,142 @@ void main() {
     expect(find.text('Copied to clipboard'), findsOneWidget);
   });
 
+  group('Live Activity rows', () {
+    Widget page(LiveActivityAuthorization liveActivities) {
+      final store = SettingsStore.inMemory();
+      return MultiProvider(
+        providers: [
+          Provider(create: (_) => NotificationService(store)),
+          Provider.value(value: const AppDatabase(durable: null, cache: null)),
+          Provider(
+            create: (_) => BackgroundLocationService(
+              platform: 0,
+              version: '1',
+              channel: _bg,
+            ),
+          ),
+          Provider<EtagCacheStore?>.value(value: null),
+          Provider<NetworkUsageStore?>.value(value: null),
+          Provider<MapTileCache?>.value(value: null),
+          Provider<LiveActivityAuthorization>.value(value: liveActivities),
+          Provider<LiveActivityRegistration?>.value(value: null),
+          ChangeNotifierProvider.value(value: ExperimentalSettings(store)),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const DeveloperPage(),
+        ),
+      );
+    }
+
+    /// What the clipboard was last given.
+    String? clipboard;
+
+    setUp(() {
+      clipboard = null;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboard = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      });
+    });
+
+    tearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+
+    testWidgets(
+      'iOS 18+: the switch, the token with its own copy button, the report; '
+      'Copy all leaves the token out',
+      (tester) async {
+        tester.view.physicalSize = _tall;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          page(_LiveActivities(enabled: true, token: 'feedbeef01')),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(find.text('Live Activity'), findsOneWidget);
+        expect(find.text('Live Activities'), findsOneWidget);
+        expect(find.text('on'), findsOneWidget);
+        expect(find.text('Live Activity token'), findsOneWidget);
+        expect(find.text('feedbeef01'), findsOneWidget);
+        expect(find.text('Live Activity report'), findsOneWidget);
+        expect(find.text('never'), findsWidgets);
+
+        final tokenRow = find.ancestor(
+          of: find.text('Live Activity token'),
+          matching: find.byType(ListTile),
+        );
+        await tester.tap(
+          find.descendant(of: tokenRow, matching: find.byTooltip('Copy')),
+        );
+        await tester.pump();
+        expect(clipboard, 'feedbeef01');
+
+        await tester.tap(find.byIcon(Icons.copy_all_outlined));
+        await tester.pump();
+        expect(clipboard, contains('[Live Activity]'));
+        expect(clipboard, contains('Live Activities: on'));
+        expect(clipboard, isNot(contains('feedbeef01')));
+        expect(clipboard, isNot(contains('Live Activity token')));
+      },
+    );
+
+    testWidgets('no token yet reads as a dash, with nothing to copy', (
+      tester,
+    ) async {
+      tester.view.physicalSize = _tall;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(page(_LiveActivities(enabled: false)));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text('off'), findsOneWidget);
+      final tokenRow = find.ancestor(
+        of: find.text('Live Activity token'),
+        matching: find.byType(ListTile),
+      );
+      expect(
+        find.descendant(of: tokenRow, matching: find.text('—')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: tokenRow, matching: find.byTooltip('Copy')),
+        findsNothing,
+      );
+    });
+
+    testWidgets(
+      'below iOS 18, and off iOS, there is no Live Activity section',
+      (tester) async {
+        tester.view.physicalSize = _tall;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          page(_LiveActivities(enabled: null, token: 'feedbeef01')),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('Live Activity token'), findsNothing);
+        expect(find.text('feedbeef01'), findsNothing);
+
+        await tester.pumpWidget(page(LiveActivityAuthorization()));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('Live Activity token'), findsNothing);
+      },
+    );
+  });
+
   testWidgets('a cache clear and a track clear that throw stay on the page', (
     tester,
   ) async {
@@ -351,6 +491,7 @@ void main() {
           Provider<EtagCacheStore?>.value(value: _ThrowingCache(db)),
           Provider<NetworkUsageStore?>.value(value: null),
           Provider<MapTileCache?>.value(value: null),
+          ..._noLiveActivities,
           ChangeNotifierProvider.value(value: ExperimentalSettings(store)),
         ],
         child: MaterialApp(
@@ -382,6 +523,30 @@ void main() {
     expect(find.text('Cache cleared'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+/// The host is not iOS: the real authorization reads null, so there is no
+/// Live Activity section.
+final _noLiveActivities = [
+  Provider<LiveActivityAuthorization>.value(value: LiveActivityAuthorization()),
+  Provider<LiveActivityRegistration?>.value(value: null),
+];
+
+/// The iOS 18+ answers, on the host.
+class _LiveActivities extends LiveActivityAuthorization {
+  _LiveActivities({required this.enabled, this.token});
+
+  final bool? enabled;
+  final String? token;
+
+  @override
+  bool get applies => true;
+
+  @override
+  Future<bool?> isEnabled() async => enabled;
+
+  @override
+  Future<String?> pushToStartToken() async => token;
 }
 
 class _ThrowingCache extends EtagCacheStore {
@@ -419,6 +584,7 @@ Widget _unlockApp(
     Provider<EtagCacheStore?>.value(value: null),
     Provider<NetworkUsageStore?>.value(value: null),
     Provider<MapTileCache?>.value(value: null),
+    ..._noLiveActivities,
     ChangeNotifierProvider.value(value: experimental),
   ],
   child: MaterialApp(

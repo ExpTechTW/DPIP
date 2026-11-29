@@ -60,6 +60,31 @@ void main() {
     expect(await _OnIos().isEnabled(), isNull);
   });
 
+  test('the push-to-start token is read on demand, never off-iOS', () async {
+    final methods = <String>[];
+    String? token = 'ab01';
+    answer((call) {
+      methods.add(call.method);
+      return token;
+    });
+
+    expect(await _OnIos().pushToStartToken(), 'ab01');
+    token = null;
+    expect(await _OnIos().pushToStartToken(), isNull);
+    expect(methods, ['pushToStartToken', 'pushToStartToken']);
+
+    expect(
+      await LiveActivityAuthorization(_channel).pushToStartToken(),
+      isNull,
+    );
+    expect(methods, hasLength(2));
+
+    answer((_) => throw PlatformException(code: 'boom'));
+    expect(await _OnIos().pushToStartToken(), isNull);
+    messenger.setMockMethodCallHandler(_channel, null);
+    expect(await _OnIos().pushToStartToken(), isNull);
+  });
+
   test('a failed or missing channel is unknown, not off', () async {
     answer((_) => throw PlatformException(code: 'boom'));
     expect(await _OnIos().isEnabled(), isNull);

@@ -18,10 +18,13 @@ import 'package:dpip/core/geo/location_track.dart';
 import 'package:dpip/core/build_info.g.dart';
 import 'package:dpip/core/network/etag_cache_store.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
+import 'package:dpip/core/notifications/live_activity_registration.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/core/platform/background_execution.dart';
 import 'package:dpip/core/platform/background_location.dart';
 import 'package:dpip/core/platform/device_info.dart';
+import 'package:dpip/core/platform/live_activity_authorization.dart';
+import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/platform/unused_app_restrictions.dart';
 import 'package:dpip/core/storage/app_database.dart';
 import 'package:dpip/core/storage/app_storage_scan.dart';
@@ -54,7 +57,10 @@ typedef DiagnosticsReport = ({
 /// One list owns the policy so the confirmation copy and the upload path cannot
 /// drift. Without consent these labels stay visible but their values become the
 /// literal `null`, making the omission unambiguous to whoever reads the dump.
-const Set<String> diagnosticsSensitiveLabels = {'Centred on'};
+const Set<String> diagnosticsSensitiveLabels = {
+  'Centred on',
+  'Live Activity token',
+};
 
 /// The sections as the text that gets pasted.
 ///
@@ -237,6 +243,26 @@ String _wakes(Map<String, Object?> d) {
   return parts.isEmpty ? 'never woken' : parts.join(' · ');
 }
 
+/// The last Live Activity token report: this run's, with how it ended, or
+/// failing that when the backend last answered in an earlier run.
+String _liveActivityReport(LiveActivityRegistration? registration) {
+  final now = AppTime.utc;
+  final last = registration?.lastReport;
+  if (last != null) {
+    final outcome = switch (last.outcome) {
+      LiveActivityReportOutcome.accepted => 'accepted (2xx)',
+      LiveActivityReportOutcome.unregistered => 'not registered (401)',
+      LiveActivityReportOutcome.rejected => 'rejected (${last.status})',
+      LiveActivityReportOutcome.failed =>
+        'failed (${last.status ?? 'no answer'})',
+    };
+    return '${_age(now.difference(last.at))} ago · $outcome';
+  }
+  final answered = registration?.lastAnsweredAt;
+  if (answered == null) return 'never';
+  return '${_age(now.difference(answered))} ago · answered (earlier run)';
+}
+
 String _age(Duration d) {
   if (d.inMinutes < 1) return 'moments';
   if (d.inHours < 1) return '${d.inMinutes} min';
@@ -286,6 +312,8 @@ class DiagnosticsCollector {
     required this.backgroundLocation,
     this.etagCache,
     this.networkUsage,
+    this.liveActivities,
+    this.liveActivityRegistration,
   });
 
   final NotificationService notifications;
@@ -296,6 +324,12 @@ class DiagnosticsCollector {
   /// read as dashes rather than zeroes.
   final EtagCacheStore? etagCache;
   final NetworkUsageStore? networkUsage;
+
+  /// The Live Activity switch and push-to-start token, and the registration
+  /// that reports them. Without them, or where the switch reads null (Android,
+  /// iOS 17 and earlier), there is no Live Activity section.
+  final LiveActivityAuthorization? liveActivities;
+  final LiveActivityRegistration? liveActivityRegistration;
 
   /// One pass over every source. Sequential on purpose: these are cheap reads
   /// that each touch a different subsystem, and running them together only
@@ -336,6 +370,10 @@ class DiagnosticsCollector {
     // look reassuring and be exactly the bug.
     final fcmToken = Platform.isAndroid ? notifications.token : null;
     final apnsToken = Platform.isIOS ? notifications.token : null;
+    final liveActivitiesOn = await liveActivities?.isEnabled();
+    final liveActivityToken = liveActivitiesOn == null
+        ? null
+        : await liveActivities?.pushToStartToken();
 
     final sections = <DiagnosticsSection>[
       (
@@ -384,6 +422,20 @@ class DiagnosticsCollector {
           if (Platform.isIOS) (label: 'APNs token', value: apnsToken),
         ],
       ),
+      // iOS 18 and later. The token is what a test push-to-start is sent to,
+      // and the report row says whether the backend has it.
+      if (liveActivitiesOn != null)
+        (
+          title: 'Live Activity',
+          fields: [
+            (label: 'Live Activities', value: liveActivitiesOn ? 'on' : 'off'),
+            (label: 'Live Activity token', value: liveActivityToken),
+            (
+              label: 'Live Activity report',
+              value: _liveActivityReport(liveActivityRegistration),
+            ),
+          ],
+        ),
       // Whether the app is still being told where the device is while it is
       // closed — which is what decides whether a disaster alert reaches the
       // right township. Every value here comes from the platform rather than

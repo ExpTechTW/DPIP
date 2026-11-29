@@ -3293,6 +3293,39 @@ class AppLocalizationsFil extends AppLocalizations {
       'Hindi naipadala ang pansubok na notipikasyon.';
 
   @override
+  String get notifyTestLiveActivityIos => 'Mga Live Activity';
+
+  @override
+  String get notifyTestLiveActivityAndroid => 'Live Update';
+
+  @override
+  String get notifyTestLiveActivityHint =>
+      'I-tap para magpatugtog ng pansubok na lindol nang mga 30 segundo, saka tingnan sa Lock Screen o Dynamic Island. May markang 「（測試）」 ang episentro.';
+
+  @override
+  String get notifyTestScenarioCwaReports => 'CWA maagang babala';
+
+  @override
+  String get notifyTestScenarioCwaUpgrade => 'CWA itinaas sa alerto';
+
+  @override
+  String get notifyTestScenarioTremPrecision => 'TREM bumuti ang katumpakan';
+
+  @override
+  String get notifyTestScenarioTremLocalOverride =>
+      'TREM lokal na intensity mula sa live na datos';
+
+  @override
+  String get notifyTestScenarioTremNoSource => 'TREM walang source parameter';
+
+  @override
+  String get notifyTestScenarioTremFinal =>
+      'TREM malakas na lindol hanggang huling ulat';
+
+  @override
+  String get notifyTestScenarioTremCancel => 'TREM pagkansela';
+
+  @override
   String get moreBugReports => 'Mga naulat na bug';
 
   @override

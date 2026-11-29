@@ -3275,6 +3275,39 @@ class AppLocalizationsVi extends AppLocalizations {
   String get notifyTestFailed => 'Không gửi được thông báo thử.';
 
   @override
+  String get notifyTestLiveActivityIos => 'Hoạt động trực tiếp';
+
+  @override
+  String get notifyTestLiveActivityAndroid => 'Live Update';
+
+  @override
+  String get notifyTestLiveActivityHint =>
+      'Chạm để phát một trận động đất thử trong khoảng 30 giây, rồi xem trên Màn hình khóa hoặc Dynamic Island. Tâm chấn được đánh dấu 「（測試）」.';
+
+  @override
+  String get notifyTestScenarioCwaReports => 'CWA cảnh báo sớm';
+
+  @override
+  String get notifyTestScenarioCwaUpgrade => 'CWA nâng lên cảnh báo khẩn';
+
+  @override
+  String get notifyTestScenarioTremPrecision => 'TREM độ chính xác tăng';
+
+  @override
+  String get notifyTestScenarioTremLocalOverride =>
+      'TREM cường độ tại chỗ từ dữ liệu trực tiếp';
+
+  @override
+  String get notifyTestScenarioTremNoSource => 'TREM không có tham số nguồn';
+
+  @override
+  String get notifyTestScenarioTremFinal =>
+      'TREM động đất mạnh đến báo cáo cuối';
+
+  @override
+  String get notifyTestScenarioTremCancel => 'TREM hủy bỏ';
+
+  @override
   String get moreBugReports => 'Lỗi đã báo cáo';
 
   @override
