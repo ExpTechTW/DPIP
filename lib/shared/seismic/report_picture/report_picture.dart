@@ -45,6 +45,11 @@ final class ReportPicture {
   );
 
   static const _maxInputBytes = 1024 * 1024;
+
+  /// The bundled fonts, in the order the renderer takes them, each with the
+  /// SHA-256 of the approved eq-report-pic package's copy.
+  @visibleForTesting
+  static const fontAssets = _fontAssets;
   static const _fontAssets = [
     (
       'mplus-2p-bold.ttf',
@@ -69,6 +74,19 @@ final class ReportPicture {
   )
   _render;
   final void Function() _release;
+
+  /// Whether a renderer in this process was created from fonts that hashed to
+  /// [_fontAssets].
+  ///
+  /// The fonts are ~13.8 MB, and SHA-256 over that in Dart is a stall a
+  /// low-end phone shows. So the hash runs once per process, and in the worker
+  /// that creates the renderer, over the exact bytes that renderer is given.
+  /// Later opens read the same assets again without hashing them: the asset
+  /// bundle is part of the installed package, read-only and fixed for the life
+  /// of the process (an update replaces the process), so what they read is
+  /// byte for byte what was verified. Keeping the verified copies instead
+  /// would hold 13.8 MB for the rest of the session to save a read.
+  static bool _fontsVerified = false;
 
   /// Formal Story support advertised by the loaded native renderer.
   final bool supportsProductionStory9By16;
@@ -106,18 +124,18 @@ final class ReportPicture {
 
     try {
       final fonts = <Uint8List>[];
-      for (final (name, hash) in _fontAssets) {
+      for (final (name, _) in _fontAssets) {
         final data = await rootBundle.load('assets/fonts/report/$name');
-        final bytes = data.buffer.asUint8List(
-          data.offsetInBytes,
-          data.lengthInBytes,
+        fonts.add(
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
         );
-        if (sha256.convert(bytes).toString() != hash) {
-          throw StateError('Unexpected report font bytes: $name');
-        }
-        fonts.add(bytes);
       }
-      final address = await _createRenderer(fonts, schema);
+      final address = await _createRenderer(
+        fonts,
+        schema,
+        verify: _fontsVerified ? null : _fontAssets,
+      );
+      _fontsVerified = true;
       return Ok(
         ReportPicture._(
           (schema, input, mode, theme, format) =>
@@ -263,11 +281,34 @@ EqReportPicBindings _workerBindings(_ShareSchema schema) {
 
 // Top-level isolate entry points capture only sendable inputs. The handle
 // stays process-local. Only ReportPicture.dispose frees it.
-Future<int> _createRenderer(List<Uint8List> fonts, _ShareSchema schema) =>
-    Isolate.run(
-      () => EqReportPic.create(_workerBindings(schema), fonts).address,
-      debugName: 'report-picture-create',
+//
+// [verify] is checked here, off the UI isolate, against the same bytes the
+// renderer is then created from.
+Future<int> _createRenderer(
+  List<Uint8List> fonts,
+  _ShareSchema schema, {
+  required List<(String, String)>? verify,
+}) => Isolate.run(() {
+  if (verify != null) verifyReportFonts(fonts, verify);
+  return EqReportPic.create(_workerBindings(schema), fonts).address;
+}, debugName: 'report-picture-create');
+
+/// Throws unless [fonts] are, in order, the files [expected] names by their
+/// SHA-256.
+@visibleForTesting
+void verifyReportFonts(List<Uint8List> fonts, List<(String, String)> expected) {
+  if (fonts.length != expected.length) {
+    throw StateError(
+      'Expected ${expected.length} report fonts, got ${fonts.length}',
     );
+  }
+  for (var i = 0; i < fonts.length; i++) {
+    final (name, hash) = expected[i];
+    if (sha256.convert(fonts[i]).toString() != hash) {
+      throw StateError('Unexpected report font bytes: $name');
+    }
+  }
+}
 
 Future<Uint8List> _renderInIsolate(
   int address,

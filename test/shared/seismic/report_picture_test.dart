@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:ffi';
-import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/shared/seismic/report_picture/eq_report_pic_bindings.dart';
 import 'package:dpip/shared/seismic/report_picture/report_picture.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Matcher _failure(ReportPictureFailureReason reason, {int? nativeStatus}) =>
@@ -18,6 +19,47 @@ Matcher _failure(ReportPictureFailureReason reason, {int? nativeStatus}) =>
         );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('report fonts', () {
+    test('the bundled fonts are the approved ones, in order', () async {
+      final fonts = [
+        for (final (name, _) in ReportPicture.fontAssets)
+          (await rootBundle.load('assets/fonts/report/$name')).buffer
+              .asUint8List(),
+      ];
+      expect(
+        () => verifyReportFonts(fonts, ReportPicture.fontAssets),
+        returnsNormally,
+      );
+    });
+
+    test('a changed byte, a missing font or a reordering is refused', () {
+      final a = Uint8List.fromList([1, 2, 3]);
+      final b = Uint8List.fromList([4, 5, 6]);
+      final expected = [
+        ('a.ttf', sha256.convert(a).toString()),
+        ('b.ttf', sha256.convert(b).toString()),
+      ];
+      expect(() => verifyReportFonts([a, b], expected), returnsNormally);
+      expect(
+        () => verifyReportFonts([
+          a,
+          Uint8List.fromList([4, 5, 7]),
+        ], expected),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('b.ttf'),
+          ),
+        ),
+      );
+      expect(() => verifyReportFonts([b, a], expected), throwsStateError);
+      expect(() => verifyReportFonts([a], expected), throwsStateError);
+    });
+  });
+
   test('preserves the native coverage failure and diagnostic', () async {
     final picture = ReportPicture.forTesting(
       (_, _, _, _) async => throw EqShareRenderException(
