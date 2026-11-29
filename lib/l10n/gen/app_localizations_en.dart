@@ -1033,6 +1033,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'The native renderer does not support this format.';
 
   @override
+  String get reportShareCoverageTitle => 'Outside supported map coverage';
+
+  @override
+  String get reportShareCoverageMessage =>
+      'The map extent of this earthquake report is outside the supported area. You can still share earthquake information using the information card.';
+
+  @override
+  String get reportShareSwitchToInformationCard =>
+      'Switch to 4:5 information card';
+
+  @override
   String get reportShareTimeout => 'Creating the image timed out. Try again.';
 
   @override

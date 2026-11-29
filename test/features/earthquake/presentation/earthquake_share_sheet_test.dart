@@ -133,6 +133,172 @@ void main() {
     expect(canSave(tester), isTrue);
   }
 
+  testWidgets('Story visibility follows native capability', (tester) async {
+    for (final supported in [false, true]) {
+      await tester.pumpWidget(
+        dialog(
+          open: () async => Ok(
+            ReportPicture.forTesting(
+              (_, _, _, _) async => lightPng,
+              () {},
+              supportsProductionStory9By16: supported,
+            ),
+          ),
+        ),
+      );
+      await waitForImage(tester);
+      expect(
+        find.widgetWithText(ChoiceChip, '9:16'),
+        supported ? findsOneWidget : findsNothing,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
+  for (final (format, label) in [
+    (EqShareFormat.landscape16By9, '16:9'),
+    (EqShareFormat.story9By16, '9:16'),
+  ]) {
+    testWidgets('$label coverage failure requires explicit fallback', (
+      tester,
+    ) async {
+      final saver = _Saver();
+      final requests = <(EqShareFormat, EqTheme)>[];
+      await tester.pumpWidget(
+        dialog(
+          saver: saver,
+          open: () async => Ok(
+            ReportPicture.forTesting(
+              (json, mode, theme, requested) async {
+                expect(json, input.bytes);
+                requests.add((requested, theme));
+                if (requested != EqShareFormat.information4By5) {
+                  throw const ReportPictureFailure(
+                    ReportPictureFailureReason
+                        .basemapCoverageOutsideVerifiedRegion,
+                    'basemap_coverage_outside_verified_region',
+                    nativeStatus: -3,
+                  );
+                }
+                return theme == EqTheme.dark ? darkPng : lightPng;
+              },
+              () {},
+              supportsProductionStory9By16: true,
+            ),
+          ),
+        ),
+      );
+      await waitForImage(tester);
+
+      final choice = find.widgetWithText(ChoiceChip, label);
+      await tester.tap(choice);
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.reportShareCoverageTitle), findsOneWidget);
+      expect(find.text(l10n.reportShareCoverageMessage), findsOneWidget);
+      expect(tester.widget<ChoiceChip>(choice).selected, isTrue);
+      expect(find.byType(RawImage), findsNothing);
+      expect(canSave(tester), isFalse);
+      expect(retry, findsNothing);
+      expect(requests.last, (format, EqTheme.light));
+
+      // A different theme forces a fresh information-card render later.
+      final dark = find.text(l10n.themeDark);
+      await tester.ensureVisible(dark);
+      await tester.tap(dark);
+      await tester.pumpAndSettle();
+
+      for (final label in [l10n.reportShareCopy, l10n.reportShareSave]) {
+        final button = find.ancestor(
+          of: find.text(label),
+          matching: find.bySubtype<OutlinedButton>(),
+        );
+        expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
+      }
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.ancestor(
+                of: shareButton,
+                matching: find.bySubtype<FilledButton>(),
+              ),
+            )
+            .onPressed,
+        isNull,
+      );
+
+      final fallback = find.text(l10n.reportShareSwitchToInformationCard);
+      expect(fallback, findsOneWidget);
+      await tester.ensureVisible(fallback);
+      await tester.tap(fallback);
+      await waitForImage(tester);
+
+      expect(find.text(l10n.reportShareCoverageTitle), findsNothing);
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '4:5'))
+            .selected,
+        isTrue,
+      );
+      await tester.tap(save);
+      await tester.pump();
+      expect(saver.saved, darkPng);
+
+      expect(requests, [
+        (EqShareFormat.information4By5, EqTheme.light),
+        (format, EqTheme.light),
+        (format, EqTheme.dark),
+        (EqShareFormat.information4By5, EqTheme.dark),
+      ]);
+    });
+  }
+
+  testWidgets('a late coverage failure cannot replace the current card', (
+    tester,
+  ) async {
+    final pending = Completer<Uint8List>();
+    final requests = <EqShareFormat>[];
+
+    await tester.pumpWidget(
+      dialog(
+        open: () async => Ok(
+          ReportPicture.forTesting(
+            (_, _, _, format) async {
+              requests.add(format);
+              return format == EqShareFormat.information4By5
+                  ? lightPng
+                  : pending.future;
+            },
+            () {},
+            supportsProductionStory9By16: true,
+          ),
+        ),
+      ),
+    );
+    await waitForImage(tester);
+    await tester.tap(find.widgetWithText(ChoiceChip, '9:16'));
+    await tester.pump();
+    expect(requests.last, EqShareFormat.story9By16);
+    expect(canSave(tester), isFalse);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, '4:5'));
+    await waitForImage(tester);
+
+    pending.completeError(
+      const ReportPictureFailure(
+        ReportPictureFailureReason.basemapCoverageOutsideVerifiedRegion,
+        'basemap_coverage_outside_verified_region',
+        nativeStatus: -3,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.reportShareCoverageTitle), findsNothing);
+    expect(canSave(tester), isTrue);
+    expect(await previewPixel(tester), 0xFFFFFFFF);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('both themes export the identical bytes shown in the preview', (
     tester,
   ) async {
@@ -280,7 +446,7 @@ void main() {
     await select('4:5');
     expect(await previewPixel(tester), 0x000000FF);
     final darkCard = preview(tester);
-    await tester.tap(find.text(l10n.themeLight));
+    await tester.tap(find.widgetWithText(ChoiceChip, l10n.themeLight));
     await tester.pump();
     expect(preview(tester), same(darkCard));
     expect(find.byType(CircularProgressIndicator), findsNothing);
@@ -319,7 +485,7 @@ void main() {
     );
     await tester.tap(find.text(l10n.themeDark));
     await tester.pump();
-    await tester.tap(find.text(l10n.themeLight));
+    await tester.tap(find.widgetWithText(ChoiceChip, l10n.themeLight));
     await tester.pump();
     expect(requests, [EqTheme.light]);
     expect(canSave(tester), isFalse);
@@ -359,7 +525,7 @@ void main() {
       expect(rendered, hasLength(2));
       await tester.pumpWidget(dialog(evidence: Ok(revision), open: open));
       await waitForImage(tester);
-      await tester.tap(find.text(l10n.themeLight));
+      await tester.tap(find.widgetWithText(ChoiceChip, l10n.themeLight));
       await waitForImage(tester);
       expect(rendered.map((render) => render.$1), [
         EqTheme.light,
@@ -416,15 +582,13 @@ void main() {
               (_, _, theme, _) async =>
                   theme == EqTheme.dark ? darkPng : lightPng,
               () {},
+              supportsProductionStory9By16: true,
             ),
           ),
         ),
       );
       await waitForImage(tester);
-      expect(
-        find.text('9:16'),
-        reportPictureStoryQa ? findsOneWidget : findsNothing,
-      );
+      expect(find.text('9:16'), findsOneWidget);
       final card = find.widgetWithText(ChoiceChip, '4:5');
       expect(
         tester.getSemantics(card).flagsCollection.isSelected,

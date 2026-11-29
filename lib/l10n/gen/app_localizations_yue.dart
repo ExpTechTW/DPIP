@@ -1001,6 +1001,16 @@ class AppLocalizationsYue extends AppLocalizations {
   String get reportShareRendererIncompatible => '原生函式庫唔支援呢個格式。';
 
   @override
+  String get reportShareCoverageTitle => '超出地圖支援範圍';
+
+  @override
+  String get reportShareCoverageMessage =>
+      '呢份地震報告嘅地圖範圍超出目前支援區域，你仍然可以用資訊卡分享地震資訊。';
+
+  @override
+  String get reportShareSwitchToInformationCard => '切換至 4:5 資訊卡';
+
+  @override
   String get reportShareTimeout => '製作分享圖片逾時，請再試。';
 
   @override

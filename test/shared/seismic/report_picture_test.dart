@@ -18,6 +18,34 @@ Matcher _failure(ReportPictureFailureReason reason, {int? nativeStatus}) =>
         );
 
 void main() {
+  test('preserves the native coverage failure and diagnostic', () async {
+    final picture = ReportPicture.forTesting(
+      (_, _, _, _) async => throw EqShareRenderException(
+        'basemap_coverage_outside_verified_region',
+        EqShareRenderError.basemapCoverageOutsideVerifiedRegion,
+        nativeStatus: -3,
+      ),
+      () {},
+    );
+    addTearDown(picture.dispose);
+
+    final result = await picture.renderSharePngV3(
+      Uint8List.fromList([1]),
+      format: EqShareFormat.story9By16,
+    );
+    expect(
+      result.failureOrNull,
+      _failure(
+        ReportPictureFailureReason.basemapCoverageOutsideVerifiedRegion,
+        nativeStatus: -3,
+      ),
+    );
+    expect(
+      result.failureOrNull!.message,
+      'basemap_coverage_outside_verified_region',
+    );
+  });
+
   test('distinguishes loader failure from an incompatible loaded image', () {
     final missing = probeReportPictureBindings(
       const Err(UnexpectedFailure('image not found')),

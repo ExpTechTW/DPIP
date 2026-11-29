@@ -120,6 +120,7 @@ final class WidgetSnapshotFailure extends Failure {
 }
 
 enum ReportPictureFailureReason {
+  basemapCoverageOutsideVerifiedRegion,
   unavailable,
   unsupportedAbi,
   invalidInput,

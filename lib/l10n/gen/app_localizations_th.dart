@@ -1028,6 +1028,16 @@ class AppLocalizationsTh extends AppLocalizations {
   String get reportShareRendererIncompatible => 'ตัวเรนเดอร์ไม่รองรับรูปแบบนี้';
 
   @override
+  String get reportShareCoverageTitle => 'อยู่นอกพื้นที่ที่แผนที่รองรับ';
+
+  @override
+  String get reportShareCoverageMessage =>
+      'ขอบเขตแผนที่ของรายงานแผ่นดินไหวนี้อยู่นอกพื้นที่ที่รองรับ คุณยังสามารถแชร์ข้อมูลแผ่นดินไหวผ่านการ์ดข้อมูลได้';
+
+  @override
+  String get reportShareSwitchToInformationCard => 'เปลี่ยนเป็นการ์ดข้อมูล 4:5';
+
+  @override
   String get reportShareTimeout => 'หมดเวลาสร้างภาพ โปรดลองอีกครั้ง';
 
   @override

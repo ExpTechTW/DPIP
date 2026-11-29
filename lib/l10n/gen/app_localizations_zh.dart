@@ -1001,6 +1001,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reportShareRendererIncompatible => '原生函式庫不支援此格式。';
 
   @override
+  String get reportShareCoverageTitle => '超出地圖支援範圍';
+
+  @override
+  String get reportShareCoverageMessage => '此地震報告的地圖範圍超出目前支援區域，你仍可使用資訊卡分享地震資訊。';
+
+  @override
+  String get reportShareSwitchToInformationCard => '切換至 4:5 資訊卡';
+
+  @override
   String get reportShareTimeout => '產生分享圖逾時，請重試。';
 
   @override
@@ -5310,6 +5319,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get reportShareRendererIncompatible => '原生函数库不支持此格式。';
+
+  @override
+  String get reportShareCoverageTitle => '超出地图支持范围';
+
+  @override
+  String get reportShareCoverageMessage => '此地震报告的地图范围超出目前支持区域，你仍可使用信息卡分享地震信息。';
+
+  @override
+  String get reportShareSwitchToInformationCard => '切换至 4:5 信息卡';
 
   @override
   String get reportShareTimeout => '生成分享图片超时，请重试。';
@@ -9622,6 +9640,15 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get reportShareRendererIncompatible => '原生函式庫不支援此格式。';
 
   @override
+  String get reportShareCoverageTitle => '超出地圖支援範圍';
+
+  @override
+  String get reportShareCoverageMessage => '此地震報告的地圖範圍超出目前支援區域，你仍可使用資訊卡分享地震資訊。';
+
+  @override
+  String get reportShareSwitchToInformationCard => '切換至 4:5 資訊卡';
+
+  @override
   String get reportShareTimeout => '製作分享圖片逾時，請重試。';
 
   @override
@@ -13931,6 +13958,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get reportShareRendererIncompatible => '原生函式庫不支援此格式。';
+
+  @override
+  String get reportShareCoverageTitle => '超出地圖支援範圍';
+
+  @override
+  String get reportShareCoverageMessage => '此地震報告的地圖範圍超出目前支援區域，你仍可使用資訊卡分享地震資訊。';
+
+  @override
+  String get reportShareSwitchToInformationCard => '切換至 4:5 資訊卡';
 
   @override
   String get reportShareTimeout => '產生分享圖逾時，請重試。';

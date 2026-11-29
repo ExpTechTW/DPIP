@@ -1041,6 +1041,17 @@ class AppLocalizationsFil extends AppLocalizations {
       'Hindi suportado ng native renderer ang format na ito.';
 
   @override
+  String get reportShareCoverageTitle => 'Labas sa saklaw ng mapa';
+
+  @override
+  String get reportShareCoverageMessage =>
+      'Ang saklaw ng mapa ng ulat ng lindol na ito ay nasa labas ng suportadong lugar. Maaari mo pa ring ibahagi ang impormasyon gamit ang information card.';
+
+  @override
+  String get reportShareSwitchToInformationCard =>
+      'Lumipat sa 4:5 information card';
+
+  @override
   String get reportShareTimeout =>
       'Naubos ang oras sa paggawa ng larawan. Subukan ulit.';
 

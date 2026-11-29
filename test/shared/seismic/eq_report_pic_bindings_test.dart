@@ -105,7 +105,7 @@ void main() {
           'eqr_render_share_png_v3',
         ),
         ('v3-production', true, EqShareFormat.story9By16, 'profile'),
-        ('v3-production', false, EqShareFormat.story9By16, 'QA'),
+        ('v3-production', false, EqShareFormat.story9By16, 'bit 10'),
         ('v3-qa', false, EqShareFormat.landscape16By9, 'profile'),
         (
           'v3-missing-qa-symbol',
@@ -113,7 +113,14 @@ void main() {
           EqShareFormat.story9By16,
           'eqr_qa_render_story_png_v2',
         ),
-        ('v3-reserved-story', false, EqShareFormat.landscape16By9, 'bit 10'),
+        (
+          'v3-formal-missing-symbol',
+          false,
+          EqShareFormat.story9By16,
+          'eqr_render_share_png_v3',
+        ),
+        ('v3-formal-qa', false, EqShareFormat.story9By16, 'profile'),
+        ('v3-formal-production', true, EqShareFormat.story9By16, 'profile'),
       ]) {
         test('v3 rejects $variant for ${format.name} (qa: $qa)', () {
           final renderer = EqReportPic.create(
@@ -152,9 +159,17 @@ void main() {
         ('v3-production', false, EqShareFormat.landscape16By9),
         ('v3-production', false, EqShareFormat.information4By5),
         ('v3-qa', true, EqShareFormat.story9By16),
+        ('v3-missing-qa-symbol', true, EqShareFormat.landscape16By9),
+        ('v3-missing-qa-symbol', true, EqShareFormat.information4By5),
+        ('v3-formal-missing-qa-symbol', true, EqShareFormat.story9By16),
+        ('v3-formal-without-qa-symbols', true, EqShareFormat.story9By16),
+        for (final format in EqShareFormat.values) ...[
+          ('v3-formal-production', false, format),
+          ('v3-formal-qa', true, format),
+        ],
       ]) {
         test(
-          '${format.name} uses its versioned options ABI without fallback',
+          '$variant ${format.name} uses its versioned options ABI without fallback',
           () {
             final library = _library(variant);
             final renderer = EqReportPic.create(
@@ -177,7 +192,20 @@ void main() {
               mode: EqMapMode.towns,
               theme: EqTheme.dark,
             );
+            final v3Calls = library
+                .lookupFunction<Uint32 Function(), int Function()>(
+                  'fixture_v3_calls',
+                );
+            final qaCalls = library
+                .lookupFunction<Uint32 Function(), int Function()>(
+                  'fixture_qa_v3_calls',
+                );
+            final beforeV3 = v3Calls();
+            final beforeQa = qaCalls();
             final png = render(4);
+            final legacyQa = variant == 'v3-qa';
+            expect(v3Calls() - beforeV3, legacyQa ? 0 : 1);
+            expect(qaCalls() - beforeQa, legacyQa ? 1 : 0);
             expect(outstanding(), 0);
             expect(
               () => render(2),
@@ -201,6 +229,55 @@ void main() {
             expect(png, [4, 2, 1]);
           },
         );
+      }
+
+      for (final (variant, qa) in [
+        ('v3-formal-production', false),
+        ('v3-formal-qa', true),
+      ]) {
+        test('$variant classifies coverage errors without fallback', () {
+          final bindings = EqReportPicBindings(_library(variant), storyQa: qa);
+          expect(bindings.supportsProductionStory9By16, isTrue);
+          final renderer = EqReportPic.create(bindings, [
+            Uint8List.fromList([7]),
+          ]);
+          addTearDown(renderer.dispose);
+
+          Uint8List render(int byte, EqShareFormat format) =>
+              renderer.renderSharePngV3(
+                Uint8List.fromList([byte]),
+                format: format,
+                mode: EqMapMode.towns,
+                theme: EqTheme.dark,
+              );
+
+          for (final format in [
+            EqShareFormat.landscape16By9,
+            EqShareFormat.story9By16,
+          ]) {
+            for (final (byte, reason, status) in [
+              (
+                253,
+                EqShareRenderError.basemapCoverageOutsideVerifiedRegion,
+                -3,
+              ),
+              (252, EqShareRenderError.unsupportedFeature, -3),
+              (251, EqShareRenderError.unsupportedVersion, -2),
+            ]) {
+              expect(
+                () => render(byte, format),
+                throwsA(
+                  isA<EqShareRenderException>()
+                      .having((e) => e.reason, 'reason', reason)
+                      .having((e) => e.nativeStatus, 'status', status),
+                ),
+              );
+            }
+          }
+
+          expect(render(253, EqShareFormat.information4By5), [253, 2, 1]);
+          expect(render(4, EqShareFormat.story9By16), [4, 2, 1]);
+        });
       }
 
       test('Story QA uses format 3 and frees the native PNG', () {

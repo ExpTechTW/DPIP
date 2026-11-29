@@ -1009,6 +1009,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get reportShareRendererIncompatible => 'ネイティブレンダラーがこの形式に対応していません。';
 
   @override
+  String get reportShareCoverageTitle => '地図の対応範囲外';
+
+  @override
+  String get reportShareCoverageMessage =>
+      'この地震情報の地図範囲は現在の対応範囲外です。情報カードで地震情報を共有できます。';
+
+  @override
+  String get reportShareSwitchToInformationCard => '4:5 の情報カードに切り替える';
+
+  @override
   String get reportShareTimeout => '画像の作成がタイムアウトしました。もう一度お試しください。';
 
   @override

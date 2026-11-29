@@ -89,8 +89,13 @@ Future<String> _smoke() async {
     }
     _check(
       abi == 0x00010004 &&
-          capabilities == (reportPictureStoryQa ? 0x1b1f : 0xb1f),
+          capabilities == (reportPictureStoryQa ? 0x1f1f : 0xf1f),
       'Unexpected native ABI or capabilities: $abi/$capabilities',
+    );
+
+    _check(
+      picture.supportsProductionStory9By16,
+      'Missing formal 9:16 capability',
     );
 
     final (bytes, sourceEvidence) = _loadFixture();
@@ -169,14 +174,13 @@ Future<String> _smoke() async {
           bytes,
           format: alternate,
         );
-        if (alternate == EqShareFormat.story9By16 && !reportPictureStoryQa) {
-          _requireFailure(
-            rendered,
-            ReportPictureFailureReason.unsupportedFeature,
-          );
-        } else {
-          await _checkPng(_requireValue(rendered), EqTheme.light, alternate);
-        }
+        await _checkPng(_requireValue(rendered), EqTheme.light, alternate);
+        final alternateDark = await reopened.renderSharePngV3(
+          bytes,
+          theme: EqTheme.dark,
+          format: alternate,
+        );
+        await _checkPng(_requireValue(alternateDark), EqTheme.dark, alternate);
       }
       dark = _requireValue(
         await reopened.renderSharePngV3(

@@ -1031,6 +1031,17 @@ class AppLocalizationsVi extends AppLocalizations {
       'Trình kết xuất không hỗ trợ định dạng này.';
 
   @override
+  String get reportShareCoverageTitle => 'Ngoài phạm vi hỗ trợ của bản đồ';
+
+  @override
+  String get reportShareCoverageMessage =>
+      'Phạm vi bản đồ của báo cáo động đất này nằm ngoài khu vực được hỗ trợ. Bạn vẫn có thể chia sẻ thông tin động đất bằng thẻ thông tin.';
+
+  @override
+  String get reportShareSwitchToInformationCard =>
+      'Chuyển sang thẻ thông tin 4:5';
+
+  @override
   String get reportShareTimeout =>
       'Đã hết thời gian tạo ảnh. Vui lòng thử lại.';
 

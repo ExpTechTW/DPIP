@@ -4,21 +4,25 @@ source "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"
 cd "$(repo_root)"
 
 usage() {
-  printf '用法：%s <Flutter device ID> [--smoke | --smoke-4x5 | --smoke-story | --smoke-matrix | --allow-missing-native]\n' "$0" >&2
+  printf '用法：%s <Flutter device ID> [--smoke | --smoke-4x5 | --smoke-story | --smoke-matrix | --allow-missing-native] [--qa]\n' "$0" >&2
   exit 2
 }
 
 device="${1:-}"
 option="${2:-}"
-[[ $# -le 2 && -n $device && $device != -* ]] || usage
+[[ $# -le 3 && -n $device && $device != -* ]] || usage
 profile=production
+if [[ $# -eq 3 ]]; then
+  [[ $3 == --qa && $option != --allow-missing-native ]] || usage
+  profile=qa
+fi
 smoke_format=landscape16By9
 case "$option" in
   '') target=report_picture_preview ;;
   --smoke) target=report_picture_smoke ;;
   --smoke-4x5) target=report_picture_smoke; smoke_format=information4By5 ;;
-  --smoke-story) target=report_picture_smoke; smoke_format=story9By16; profile=qa ;;
-  --smoke-matrix) target=report_picture_matrix; profile=qa ;;
+  --smoke-story) target=report_picture_smoke; smoke_format=story9By16 ;;
+  --smoke-matrix) target=report_picture_matrix ;;
   --allow-missing-native) target=report_picture_preview ;;
   *) usage ;;
 esac

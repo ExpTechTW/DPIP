@@ -1009,6 +1009,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reportShareRendererIncompatible => '네이티브 렌더러에서 이 형식을 지원하지 않습니다.';
 
   @override
+  String get reportShareCoverageTitle => '지도 지원 범위 밖';
+
+  @override
+  String get reportShareCoverageMessage =>
+      '이 지진 보고서의 지도 범위는 현재 지원 영역을 벗어납니다. 정보 카드로 지진 정보를 공유할 수 있습니다.';
+
+  @override
+  String get reportShareSwitchToInformationCard => '4:5 정보 카드로 전환';
+
+  @override
   String get reportShareTimeout => '이미지를 만드는 시간이 초과되었습니다. 다시 시도해 주세요.';
 
   @override
