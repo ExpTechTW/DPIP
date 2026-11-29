@@ -61,6 +61,11 @@ enum EEWPresentation {
         let foreground: EEWRGB
         /// `activityBackgroundTint`.
         let tint: EEWRGB
+        let lightTint: EEWRGB
+
+        func tint(for scheme: ColorScheme) -> EEWRGB {
+            scheme == .dark ? tint : lightTint
+        }
     }
 
     static func kind(for payload: EEWPayload) -> Kind {
@@ -82,16 +87,16 @@ enum EEWPresentation {
     static func style(for payload: EEWPayload) -> Style {
         switch kind(for: payload) {
         case .cancelled:
-            return Style(background: 0x48484A, foreground: 0xE5E5EA, tint: 0x1C1C1E)
+            return Style(background: 0x48484A, foreground: 0xE5E5EA, tint: 0x1C1C1E, lightTint: 0xF2F2F7)
         case .emergency:
-            return Style(background: 0xFF0000, foreground: .white, tint: 0x3A0808)
+            return Style(background: 0xFF0000, foreground: .white, tint: 0x3A0808, lightTint: 0xFDE8E8)
         case .standard where payload.source == .cwa:
-            return Style(background: 0xFFAA00, foreground: .black, tint: 0x211B04)
+            return Style(background: 0xFFAA00, foreground: .black, tint: 0x211B04, lightTint: 0xFFF4D6)
         case .standard where precision(for: payload) == .usable:
-            return Style(background: 0xFFC800, foreground: .black, tint: 0x211B04)
+            return Style(background: 0xFFC800, foreground: .black, tint: 0x211B04, lightTint: 0xFFF4D6)
         case .standard:
             // 精度低, 假定震源, and a TREM report with no rk at all.
-            return Style(background: 0x003264, foreground: .white, tint: 0x07162A)
+            return Style(background: 0x003264, foreground: .white, tint: 0x07162A, lightTint: 0xE6F0FA)
         }
     }
 

@@ -153,7 +153,12 @@ final class EEWContentStateTests: XCTestCase {
             let style = EEWPresentation.style(for: payload)
             XCTAssertEqual(style.background.hex, background, d)
             XCTAssertEqual(style.foreground.hex, foreground, d)
-            XCTAssertEqual(style.tint.hex, tint, d)
+            XCTAssertEqual(style.tint(for: .dark).hex, tint, d)
+            let lightTints: [UInt32: UInt32] = [
+                0x3A0808: 0xFDE8E8, 0x211B04: 0xFFF4D6,
+                0x07162A: 0xE6F0FA, 0x1C1C1E: 0xF2F2F7,
+            ]
+            XCTAssertEqual(style.tint(for: .light).hex, lightTints[tint], d)
             XCTAssertEqual(strings.kind(EEWPresentation.kind(for: payload)), kind, d)
         }
     }
