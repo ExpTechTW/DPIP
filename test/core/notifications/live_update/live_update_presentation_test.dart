@@ -15,6 +15,9 @@ final _zh = lookupAppLocalizations(const Locale('zh', 'TW'));
 
 /// 2026-11-29 01:48:25 Taipei.
 const _origin = 1795888105;
+
+/// Any push's `ts`: ordering is decided natively, not here.
+const _ts = 1795888115;
 final _originTime = DateTime.fromMillisecondsSinceEpoch(
   _origin * 1000,
   isUtc: true,
@@ -37,13 +40,13 @@ LiveUpdatePush _trem({
   String localNsspe = '0',
   String action = 'u',
 }) => LiveUpdatePush.parse(
-  't|1|$action|1|$serial|$flags|$_origin|$lat|$lng|$loc|$mag|$depth|$rk|$max|'
+  't|1|$action|$_ts|1|$serial|$flags|$_origin|$lat|$lng|$loc|$mag|$depth|$rk|$max|'
   '$firstAlert|$localNsspe',
 )!;
 
 LiveUpdatePush _cwa({int flags = 0, String max = '5', String action = 'u'}) =>
     LiveUpdatePush.parse(
-      'c|2|$action|1|2|$flags|$_origin|23.95|121.71|花蓮縣近海|6.6|10|$max',
+      'c|2|$action|$_ts|1|2|$flags|$_origin|23.95|121.71|花蓮縣近海|6.6|10|$max',
     )!;
 
 LiveUpdateLocalEstimate _local(int level, {int seconds = 20}) =>
@@ -455,7 +458,7 @@ void main() {
     test('TREM alarm, the local township overridden by NSSPE', () {
       final p = _present(
         LiveUpdatePush.parse(
-          't|1|u|1|3|9|$_origin|22.78|121.38|臺東縣近海|6.2|20|4|5|2|5',
+          't|1|u|$_ts|1|3|9|$_origin|22.78|121.38|臺東縣近海|6.2|20|4|5|2|5',
         )!,
         local: _local(3, seconds: 8),
       );
@@ -467,7 +470,7 @@ void main() {
     test('TREM placeholder: no source parameters', () {
       final p = _present(
         LiveUpdatePush.parse(
-          't|1|u|1|1|8|$_origin|23.99|121.60|花蓮縣|1.0|10|2|3||3',
+          't|1|u|$_ts|1|1|8|$_origin|23.99|121.60|花蓮縣|1.0|10|2|3||3',
         )!,
       );
       expect(p.title, '地震速報 #1');
@@ -477,7 +480,7 @@ void main() {
 
     test('TREM cancel', () {
       final p = _present(
-        LiveUpdatePush.parse('t|1|e|1|2|4|$_origin|||||||||0')!,
+        LiveUpdatePush.parse('t|1|e|$_ts|1|2|4|$_origin|||||||||0')!,
       );
       expect(p.title, '取消報 #2(取消)');
       expect(p.metrics.subText, 'TREM');

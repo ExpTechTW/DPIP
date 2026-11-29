@@ -44,7 +44,10 @@ void main() {
       final args = liveUpdateArguments(p, clockOffset: Duration.zero);
 
       expect(args['key'], 'trem:e1');
-      expect(args['serial'], 3);
+      final vector = payloadVectors.firstWhere(
+        (v) => v['name'] == 'trem-local-nsspe',
+      );
+      expect(args['ts'], (vector['luPrefix'] as Map)['ts']);
       expect(args['title'], '緊急地震速報 #3');
       expect(args['subText'], 'TREM · 精度可用');
       expect(args['lines'], p.lines);

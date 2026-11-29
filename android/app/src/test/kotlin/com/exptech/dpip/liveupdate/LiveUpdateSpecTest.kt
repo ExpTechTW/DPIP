@@ -18,7 +18,7 @@ class LiveUpdateSpecTest {
         assertNotNull(spec)
         spec!!
         assertEquals("trem:1785069391", spec.key)
-        assertEquals(3, spec.serial)
+        assertEquals(1_795_918_651L, spec.ts)
         assertEquals("緊急地震速報 #3", spec.title)
         assertEquals("TREM · 精度可用", spec.subText)
         assertEquals(4, spec.lines.size)
@@ -72,9 +72,12 @@ class LiveUpdateSpecTest {
     }
 
     @Test
-    fun acceptsSmallNumbersAsInteger() {
-        val spec = LiveUpdateSpec.fromArguments(arguments() + ("serial" to Integer.valueOf(7)))
-        assertEquals(7, spec?.serial)
+    fun readsTsAsIntegerOrLong() {
+        // Unix seconds fit an Integer until 2038, and arrive as Long after.
+        val now = LiveUpdateSpec.fromArguments(arguments() + ("ts" to Integer.valueOf(1_795_918_651)))
+        assertEquals(1_795_918_651L, now?.ts)
+        val later = LiveUpdateSpec.fromArguments(arguments() + ("ts" to 2_200_000_000L))
+        assertEquals(2_200_000_000L, later?.ts)
     }
 
     @Test
@@ -87,7 +90,7 @@ class LiveUpdateSpecTest {
 
     @Test
     fun refusesWhatCannotBeDrawn() {
-        for (missing in listOf("key", "serial", "title", "subText", "lines", "accent", "tile", "expiresAt", "channelName")) {
+        for (missing in listOf("key", "ts", "title", "subText", "lines", "accent", "tile", "expiresAt", "channelName")) {
             assertNull(missing, LiveUpdateSpec.fromArguments(arguments() - missing))
         }
         // A countdown with no word for its end, and no chip either.
@@ -112,7 +115,7 @@ class LiveUpdateSpecTest {
     companion object {
         fun arguments(): Map<String, Any?> = mapOf(
             "key" to "trem:1785069391",
-            "serial" to 3,
+            "ts" to 1_795_918_651,
             "title" to "緊急地震速報 #3",
             "subText" to "TREM · 精度可用",
             "lines" to listOf(

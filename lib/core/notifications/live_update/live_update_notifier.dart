@@ -31,13 +31,14 @@ enum LiveUpdateOutcome {
   /// The user swiped this event's Live Update away.
   dismissed('dismissed'),
 
-  /// A later report of the same event was already drawn.
+  /// A push of the same event with a `ts` at least as late was already
+  /// applied, so this one was dropped.
   outdated('outdated'),
 
   /// The event is over; drawing it would present it as current.
   expired('expired'),
 
-  /// The push's `liveUpdate` field could not be read. Never from native code.
+  /// The push's `lu` field could not be read. Never from native code.
   unreadable('unreadable'),
 
   /// The call itself failed.
@@ -144,7 +145,7 @@ Map<String, Object?> liveUpdateArguments(
   final chip = presentation.chip;
   return {
     'key': presentation.key,
-    'serial': presentation.serial,
+    'ts': presentation.ts,
     'title': presentation.title,
     'subText': presentation.subText,
     'lines': presentation.lines,

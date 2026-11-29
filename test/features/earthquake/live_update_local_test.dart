@@ -61,13 +61,15 @@ void main() {
   });
 
   test('a report without an epicentre has nothing to estimate', () {
-    final cancel = LiveUpdatePush.parse('t|1|e|1|2|4|1795888105|||||||||0')!;
+    final cancel = LiveUpdatePush.parse(
+      't|1|e|1795888115|1|2|4|1795888105|||||||||0',
+    )!;
     expect(liveUpdateLocalEstimate(cancel.report, _observer), isNull);
   });
 
   group('the estimator', () {
     final push = LiveUpdatePush.parse(
-      'c|1|u|1|2|1|1795888105|23.95|121.71|花蓮縣近海|6.6|10|5',
+      'c|1|u|1795888115|1|2|1|1795888105|23.95|121.71|花蓮縣近海|6.6|10|5',
     )!;
 
     test('estimates at the stored position over the table', () async {

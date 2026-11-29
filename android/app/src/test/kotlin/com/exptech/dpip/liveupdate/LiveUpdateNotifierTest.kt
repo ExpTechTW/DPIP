@@ -22,6 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Duration
+import kotlin.random.Random
 
 /**
  * The notification Android is handed, on Android 16.
@@ -48,27 +49,34 @@ class LiveUpdateNotifierTest {
         context.getSharedPreferences(LiveUpdateStore.PREFS, Context.MODE_PRIVATE)
             .edit().clear().commit()
         manager = context.getSystemService(NotificationManager::class.java)
-        notifier = LiveUpdateNotifier(
-            context = context,
-            store = LiveUpdateStore(context) { clock },
-            manager = manager,
-            now = { clock },
-            canPostPromoted = { promotable },
-            handler = Handler(Looper.getMainLooper()),
-        )
+        notifier = freshNotifier()
     }
+
+    /**
+     * A notifier over a store read from the preferences again: what a new
+     * process — or the other engine — starts with.
+     */
+    private fun freshNotifier() = LiveUpdateNotifier(
+        context = context,
+        store = LiveUpdateStore(context) { clock },
+        manager = manager,
+        now = { clock },
+        canPostPromoted = { promotable },
+        handler = Handler(Looper.getMainLooper()),
+    )
 
     private fun spec(
         key: String = "trem:1",
-        serial: Int = 3,
+        ts: Long = TS,
+        title: String = "緊急地震速報 #3",
         countdownUntil: Long? = NOW + 20_000,
         chipText: String? = null,
         expiresAt: Long = NOW + 240_000,
         metrics: LiveUpdateSpec.Metrics? = METRICS,
     ) = LiveUpdateSpec(
         key = key,
-        serial = serial,
-        title = "緊急地震速報 #3",
+        ts = ts,
+        title = title,
         subText = "TREM · 精度可用",
         lines = listOf(
             "臺東縣近海 · M6.2 · 20 km · 01:48:25",
@@ -230,30 +238,154 @@ class LiveUpdateNotifierTest {
 
     @Test
     fun theSameEventReplacesItsNotificationAndSourcesStayApart() {
-        notifier.post(spec(key = "trem:1", serial = 1))
-        notifier.post(spec(key = "trem:1", serial = 2))
-        notifier.post(spec(key = "cwa:1", serial = 1))
+        notifier.post(spec(key = "trem:1", ts = TS))
+        notifier.post(spec(key = "trem:1", ts = TS + 1))
+        notifier.post(spec(key = "cwa:1", ts = TS))
 
         assertEquals(2, shadowOf(manager).allNotifications.size)
         assertNotNull(posted("trem:1"))
         assertNotNull(posted("cwa:1"))
     }
 
-    @Test
-    fun refusesAReportOlderThanOneAlreadyDrawn() {
-        notifier.post(spec(serial = 4))
+    /** An end: no countdown, the 結束 chip, gone shortly. */
+    private fun end(ts: Long, key: String = "trem:1") =
+        spec(key = key, ts = ts, countdownUntil = null, chipText = "結束", expiresAt = clock + 5_000)
 
-        assertEquals(LiveUpdateNotifier.Outcome.OUTDATED, notifier.post(spec(serial = 3)))
-        assertEquals(LiveUpdateNotifier.Outcome.POSTED, notifier.post(spec(serial = 4)))
+    @Test
+    fun dropsAnUpdateOlderThanOneAppliedInAnotherProcess() {
+        assertEquals(LiveUpdateNotifier.Outcome.POSTED, notifier.post(spec(ts = TS + 10)))
+
+        val restarted = freshNotifier()
+        assertEquals(LiveUpdateNotifier.Outcome.OUTDATED, restarted.post(spec(ts = TS + 5)))
+        assertEquals(LiveUpdateNotifier.Outcome.POSTED, restarted.post(spec(ts = TS + 11)))
+    }
+
+    @Test
+    fun theSamePushTwiceIsDroppedTheSecondTime() {
+        assertEquals(LiveUpdateNotifier.Outcome.POSTED, notifier.post(spec(ts = TS)))
+
+        assertEquals(LiveUpdateNotifier.Outcome.OUTDATED, notifier.post(spec(ts = TS)))
+        assertEquals(LiveUpdateNotifier.Outcome.OUTDATED, freshNotifier().post(spec(ts = TS)))
+    }
+
+    @Test
+    fun anUpdateSentBeforeTheEndStaysDroppedAfterIt() {
+        notifier.post(spec(ts = TS))
+        assertEquals(LiveUpdateNotifier.Outcome.POSTED, notifier.post(end(ts = TS + 20)))
+
+        val restarted = freshNotifier()
+        assertEquals(LiveUpdateNotifier.Outcome.OUTDATED, restarted.post(spec(ts = TS + 10)))
+        assertEquals("結束", posted()!!.shortCriticalText)
+    }
+
+    @Test
+    fun aRestartSentAfterTheEndIsDrawn() {
+        notifier.post(spec(ts = TS))
+        notifier.post(end(ts = TS + 20))
+
+        val restarted = freshNotifier()
+        assertEquals(LiveUpdateNotifier.Outcome.POSTED, restarted.post(spec(ts = TS + 30)))
+        assertNull(posted()!!.shortCriticalText)
+    }
+
+    @Test
+    fun eachEventKeepsItsOwnOrder() {
+        notifier.post(spec(key = "trem:1", ts = TS + 50))
+        notifier.post(end(key = "cwa:1", ts = TS + 50))
+
+        val restarted = freshNotifier()
+        assertEquals(LiveUpdateNotifier.Outcome.POSTED, restarted.post(spec(key = "trem:2", ts = TS)))
+        assertEquals(LiveUpdateNotifier.Outcome.POSTED, restarted.post(spec(key = "cwa:2", ts = TS)))
+        assertEquals(LiveUpdateNotifier.Outcome.OUTDATED, restarted.post(spec(key = "trem:1", ts = TS + 49)))
+        assertEquals(LiveUpdateNotifier.Outcome.OUTDATED, restarted.post(spec(key = "cwa:1", ts = TS + 49)))
+        assertEquals(LiveUpdateNotifier.Outcome.POSTED, restarted.post(spec(key = "trem:1", ts = TS + 51)))
+    }
+
+    /**
+     * The server's rehearsal criteria, applied in arrival order: an event's
+     * screen ends on the newest push sent, and once its end is applied nothing
+     * of that event is drawn again. Each run shuffles the arrival of five
+     * updates and the end of one event among four updates of a second, and
+     * replaces the notifier — a new process — at a different point, or not
+     * at all. The clock moves a second per arrival, so the arrival redraws a
+     * countdown schedules fire in between.
+     */
+    @Test
+    fun inAnyArrivalOrderTheScreenEndsOnTheNewestAndNothingFollowsTheEnd() {
+        repeat(120) { run ->
+            val ended = "trem:a$run"
+            val live = "cwa:b$run"
+            val endTs = TS + 6
+            val pushes = (1..5).map { ended to TS + it } + (ended to endTs) +
+                (2..5).map { live to TS + it }
+            val arrivals = pushes.shuffled(Random(run))
+            val reloadAt = run % (arrivals.size + 1)
+
+            clock = NOW
+            var current = freshNotifier()
+            val applied = mutableMapOf<String, Long>()
+            arrivals.forEachIndexed { index, (key, ts) ->
+                if (index == reloadAt) current = freshNotifier()
+                val title = "$key ts $ts"
+                val push = if (key == ended && ts == endTs) {
+                    end(key = key, ts = ts).copy(title = title, expiresAt = NOW + 240_000)
+                } else {
+                    spec(key = key, ts = ts, title = title, countdownUntil = clock + 1_500)
+                }
+                val outcome = current.post(push)
+
+                // Applied only when newer than everything of its event so far:
+                // after the end, nothing of that event is.
+                val newest = ts > (applied[key] ?: Long.MIN_VALUE)
+                val at = "run $run, arrival $index ($title)"
+                assertEquals(
+                    at,
+                    if (newest) LiveUpdateNotifier.Outcome.POSTED else LiveUpdateNotifier.Outcome.OUTDATED,
+                    outcome,
+                )
+                if (newest) applied[key] = ts
+                // After each arrival, and the redraws that come due before the
+                // next: on screen is always the newest push to have arrived.
+                clock += 1_000
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+                for ((other, newestTs) in applied) {
+                    assertEquals(at, "$other ts $newestTs", titleOf(other))
+                }
+            }
+
+            // Every redraw due, from either notifier: the end is still what
+            // its event shows, and the live event its newest update.
+            clock += 30_000
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(30))
+            assertEquals("run $run", "$ended ts $endTs", titleOf(ended))
+            assertEquals("run $run", "$live ts ${TS + 5}", titleOf(live))
+        }
+    }
+
+    private fun titleOf(key: String): String? =
+        posted(key)?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+
+    @Test
+    fun theOrderIsForgottenOnlyAfterTheRetention() {
+        notifier.post(spec(key = "trem:1", ts = TS + 50))
+
+        clock = NOW + LiveUpdateStore.RETENTION_MS - 1
+        freshNotifier().post(spec(key = "trem:2", ts = TS, expiresAt = clock + 240_000))
+        assertEquals(TS + 50, LiveUpdateStore(context) { clock }.lastApplied("trem:1"))
+
+        clock = NOW + LiveUpdateStore.RETENTION_MS + 1
+        freshNotifier().post(spec(key = "trem:3", ts = TS, expiresAt = clock + 240_000))
+        assertNull(LiveUpdateStore(context) { clock }.lastApplied("trem:1"))
     }
 
     @Test
     fun neverBringsBackOneTheUserSwipedAway() {
-        notifier.post(spec(serial = 1))
+        notifier.post(spec(ts = TS))
         notifier.dismissed("trem:1")
         manager.cancelAll()
 
-        assertEquals(LiveUpdateNotifier.Outcome.DISMISSED, notifier.post(spec(serial = 2)))
+        assertEquals(LiveUpdateNotifier.Outcome.DISMISSED, notifier.post(spec(ts = TS + 1)))
+        assertEquals(LiveUpdateNotifier.Outcome.DISMISSED, freshNotifier().post(spec(ts = TS + 2)))
         assertNull(posted())
         // Another event is not affected.
         assertEquals(LiveUpdateNotifier.Outcome.POSTED, notifier.post(spec(key = "trem:2")))
@@ -261,7 +393,7 @@ class LiveUpdateNotifierTest {
 
     @Test
     fun theDismissalSurvivesTheProcess() {
-        notifier.post(spec(serial = 1))
+        notifier.post(spec(ts = TS))
         LiveUpdateDismissReceiver().onReceive(
             context,
             android.content.Intent(LiveUpdateDismissReceiver.ACTION_DISMISSED)
@@ -324,8 +456,19 @@ class LiveUpdateNotifierTest {
 
     @Test
     fun aNewerReportCancelsTheOldRedraw() {
-        notifier.post(spec(serial = 1, countdownUntil = NOW + 20_000))
-        notifier.post(spec(serial = 2, countdownUntil = null, chipText = "取消"))
+        notifier.post(spec(ts = TS, countdownUntil = NOW + 20_000))
+        notifier.post(spec(ts = TS + 1, countdownUntil = null, chipText = "取消"))
+
+        clock = NOW + 20_000
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(20))
+
+        assertEquals("取消", posted()!!.shortCriticalText)
+    }
+
+    @Test
+    fun aNewerPushInTheOtherEngineStopsTheRedraw() {
+        notifier.post(spec(ts = TS, countdownUntil = NOW + 20_000))
+        freshNotifier().post(spec(ts = TS + 1, countdownUntil = null, chipText = "取消"))
 
         clock = NOW + 20_000
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(20))
@@ -359,6 +502,9 @@ class LiveUpdateNotifierTest {
 
     companion object {
         const val NOW = 1_785_069_391_000L
+
+        /** A push's `ts`, unix seconds. */
+        const val TS = 1_785_069_392L
 
         val METRICS = LiveUpdateSpec.Metrics(
             subText = "TREM · 精度可用 · 臺東縣近海 M6.2",

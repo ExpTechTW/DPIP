@@ -12,7 +12,11 @@ package com.exptech.dpip.liveupdate
 data class LiveUpdateSpec(
     /** `trem:<event id>` — one notification per source and event. */
     val key: String,
-    val serial: Int,
+    /**
+     * The push's `ts`, unix seconds: the sender's order for this event's
+     * pushes, which [LiveUpdateStore] keeps per [key].
+     */
+    val ts: Long,
     val title: String,
     val subText: String,
     /** The expanded text: four lines for TREM, two for CWA (no note, no disclaimer). */
@@ -83,7 +87,7 @@ data class LiveUpdateSpec(
             if (lines.isEmpty()) return null
             return LiveUpdateSpec(
                 key = map.string("key") ?: return null,
-                serial = map.long("serial")?.toInt() ?: return null,
+                ts = map.long("ts") ?: return null,
                 title = map.string("title") ?: return null,
                 subText = map.string("subText") ?: return null,
                 lines = lines,

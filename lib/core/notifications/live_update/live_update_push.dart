@@ -65,9 +65,11 @@ Future<LiveUpdateOutcome?> handleLiveUpdatePush(
         clockOffset: clockOffset ?? AppTime.calibratedTimeOffset,
       );
     }
+    // `outdated` is a push whose ts was not after the last one applied for its
+    // event — dropped, and logged here with the ts that lost.
     Log.info(
-      'live update: ${presentation.key} #${push.report.serial} '
-      '${push.action.code} → ${outcome.wire}',
+      'live update: ${presentation.key} ts ${push.ts} '
+      '#${push.report.serial} ${push.action.code} → ${outcome.wire}',
     );
     return outcome;
   } catch (error, stackTrace) {
