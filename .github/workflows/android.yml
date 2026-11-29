@@ -177,10 +177,12 @@ jobs:
       - name: Install the Android platform the app compiles against
         run: bash tool/internal/android_platform.sh
 
-      - name: Install dependencies and run build_runner
-        run: |
-          bash tool/dev/deps.sh
-          bash tool/dev/codegen.sh
+      # No build_runner. The generated code is committed, ci.yml fails a pull
+      # request whose copy is stale, and release.yml builds the committed copy
+      # without regenerating it. Regenerating here could only ever build
+      # something other than what ships, and it cost 47 s a run.
+      - name: Install dependencies
+        run: bash tool/dev/deps.sh
 
       # Robolectric's Android runtimes: an android-all-instrumented jar per
       # SDK level the suite runs on, 90-200 MB each. Robolectric fetches them
