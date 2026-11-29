@@ -3265,6 +3265,40 @@ class AppLocalizationsTh extends AppLocalizations {
   String get notifyTestFailed => 'ส่งการแจ้งเตือนทดสอบไม่สำเร็จ';
 
   @override
+  String get notifyTestLiveActivityIos => 'กิจกรรมสด';
+
+  @override
+  String get notifyTestLiveActivityAndroid => 'Live Update';
+
+  @override
+  String get notifyTestLiveActivityHint =>
+      'แตะเพื่อเล่นแผ่นดินไหวทดสอบประมาณ 30 วินาที แล้วดูที่หน้าจอล็อกหรือ Dynamic Island จุดศูนย์กลางจะมีเครื่องหมาย 「（測試）」';
+
+  @override
+  String get notifyTestScenarioCwaReports => 'CWA แจ้งเตือนล่วงหน้า';
+
+  @override
+  String get notifyTestScenarioCwaUpgrade => 'CWA ยกระดับเป็นการเตือนภัย';
+
+  @override
+  String get notifyTestScenarioTremPrecision => 'TREM ความแม่นยำดีขึ้น';
+
+  @override
+  String get notifyTestScenarioTremLocalOverride =>
+      'TREM ความรุนแรงในพื้นที่จากข้อมูลสด';
+
+  @override
+  String get notifyTestScenarioTremNoSource =>
+      'TREM ไม่มีพารามิเตอร์แหล่งกำเนิด';
+
+  @override
+  String get notifyTestScenarioTremFinal =>
+      'TREM แผ่นดินไหวรุนแรงจนถึงรายงานสุดท้าย';
+
+  @override
+  String get notifyTestScenarioTremCancel => 'TREM ยกเลิก';
+
+  @override
   String get moreBugReports => 'บั๊กที่รายงานแล้ว';
 
   @override

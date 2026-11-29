@@ -26,6 +26,29 @@ import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 
+/// How a report ended: what the Developer page shows.
+enum LiveActivityReportOutcome {
+  /// A 2xx.
+  accepted,
+
+  /// 401: the backend has no record of this push token yet.
+  unregistered,
+
+  /// Another 4xx, other than 408 and 429: refused, not to be sent again.
+  rejected,
+
+  /// No answer, a 5xx, 408 or 429: retried.
+  failed,
+}
+
+/// One report: when it was made, how it ended, and the HTTP status when there
+/// was one.
+typedef LiveActivityReportResult = ({
+  DateTime at,
+  LiveActivityReportOutcome outcome,
+  int? status,
+});
+
 /// Sends one report; throws a [DioException] on a non-2xx answer.
 typedef LiveActivityReport = Future<void> Function(
   String token,
@@ -95,6 +118,21 @@ class LiveActivityRegistration {
 
   StreamSubscription<LiveActivityState>? _subscription;
   LiveActivityState? _state;
+  LiveActivityReportResult? _lastReport;
+
+  /// The last report this run made, or null before the first. Not stored: a
+  /// report from an earlier run is only known by [lastAnsweredAt].
+  LiveActivityReportResult? get lastReport => _lastReport;
+
+  /// When the backend last answered for good — a 2xx, or a refusal not to be
+  /// sent again — in this run or an earlier one.
+  DateTime? get lastAnsweredAt {
+    final at = _settings.getInt(SettingKeys.liveActivityReportedAtMs);
+    return at == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(at, isUtc: true);
+  }
+
   Future<void>? _running;
   String? _again;
   Timer? _retry;
@@ -153,11 +191,17 @@ class LiveActivityRegistration {
 
       try {
         await _report(token, pushToStart, state.enabled);
+        _lastReport = (
+          at: now,
+          outcome: LiveActivityReportOutcome.accepted,
+          status: null,
+        );
         await _remember(fingerprint, now);
         _failures = 0;
         Log.info('live activity: reported ($reason)');
       } on DioException catch (error) {
         final status = error.response?.statusCode;
+        _lastReport = (at: now, outcome: _outcome(status), status: status);
         if (status == 401) {
           // Registered here, unknown there: the next report the backend
           // accepts triggers another pass.
@@ -191,6 +235,18 @@ class LiveActivityRegistration {
     } catch (error, stackTrace) {
       Log.handle(error, stackTrace, 'live activity registration');
     }
+  }
+
+  static LiveActivityReportOutcome _outcome(int? status) {
+    if (status == 401) return LiveActivityReportOutcome.unregistered;
+    if (status != null &&
+        status >= 400 &&
+        status < 500 &&
+        status != 408 &&
+        status != 429) {
+      return LiveActivityReportOutcome.rejected;
+    }
+    return LiveActivityReportOutcome.failed;
   }
 
   Duration _backoff() {

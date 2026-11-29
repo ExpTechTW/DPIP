@@ -3204,6 +3204,37 @@ class AppLocalizationsJa extends AppLocalizations {
   String get notifyTestFailed => 'テスト通知を送信できませんでした。';
 
   @override
+  String get notifyTestLiveActivityIos => 'ライブアクティビティ';
+
+  @override
+  String get notifyTestLiveActivityAndroid => 'Live Update';
+
+  @override
+  String get notifyTestLiveActivityHint =>
+      'タップすると約30秒のテスト地震を再生します。ロック画面またはダイナミックアイランドで確認してください。震央には「（測試）」と表示されます。';
+
+  @override
+  String get notifyTestScenarioCwaReports => '気象署 地震速報';
+
+  @override
+  String get notifyTestScenarioCwaUpgrade => '気象署 緊急地震速報への切り替え';
+
+  @override
+  String get notifyTestScenarioTremPrecision => 'TREM 精度の向上';
+
+  @override
+  String get notifyTestScenarioTremLocalOverride => 'TREM 現在地をリアルタイムデータで推定';
+
+  @override
+  String get notifyTestScenarioTremNoSource => 'TREM 震源要素の推定なし';
+
+  @override
+  String get notifyTestScenarioTremFinal => 'TREM 強い地震から最終報まで';
+
+  @override
+  String get notifyTestScenarioTremCancel => 'TREM 取消報';
+
+  @override
   String get moreBugReports => '報告済みのバグ';
 
   @override

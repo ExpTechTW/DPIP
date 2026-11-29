@@ -15,6 +15,12 @@ import UserNotifications
     // Before launch finishes, as BGTaskScheduler requires — a background
     // launch for the heartbeat's own task has to find its handler here.
     ReportHeartbeat.shared.launch()
+    // Here too: a push that starts a Live Activity wakes the app in the
+    // background, and the update at the S-wave arrival has to be scheduled
+    // before that time runs out — Flutter may never start.
+    if #available(iOS 16.2, *) {
+      EEWArrivalUpdater.shared.launch()
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -73,6 +79,14 @@ import UserNotifications
     NativeLogPlugin.register(with: registry.registrar(forPlugin: "NativeLogPlugin")!)
     NotificationSettingsLinkPlugin.register(
       with: registry.registrar(forPlugin: "NotificationSettingsLinkPlugin")!)
+    EEWLiveActivityDataPlugin.register(
+      with: registry.registrar(forPlugin: "EEWLiveActivityDataPlugin")!)
+    EEWLiveActivityScenarioPlugin.register(
+      with: registry.registrar(forPlugin: "EEWLiveActivityScenarioPlugin")!)
+    // A missed `end` push leaves an old EEW on the Lock Screen; end it now.
+    if #available(iOS 16.1, *) {
+      Task { await EEWLiveActivityJanitor.endExpired() }
+    }
 
     // Re-post the launch notification the plugins just missed.
     //

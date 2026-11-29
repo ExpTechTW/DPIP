@@ -10,6 +10,8 @@ import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/notifications/notification_channels.dart';
 import 'package:dpip/core/notifications/notification_samples.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
+import 'package:dpip/features/earthquake/domain/live_activity_scenario_player.dart';
+import 'package:dpip/features/earthquake/domain/live_activity_scenarios.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/widgets/loading_view.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
@@ -34,6 +36,11 @@ import 'package:provider/provider.dart';
 /// Reachable even when the settings page behind it has no push token, and
 /// deliberately so: a device that cannot be reached by push is exactly the
 /// device whose owner wants to know whether notifications work at all.
+///
+/// Where the platform can show one, a last group plays scripted earthquakes as
+/// a Live Activity (iOS) or Live Update (Android): one tap runs a whole
+/// scenario, start to end, generated on the device with no server and no
+/// push, its epicentre marked as a test.
 class NotificationTestPage extends StatefulWidget {
   const NotificationTestPage({super.key});
 
@@ -56,6 +63,9 @@ class _NotificationTestPageState extends State<NotificationTestPage> {
   /// The channel currently in its cooldown, if any.
   String? _cooling;
   Timer? _cooldownTimer;
+
+  /// The Live Activity scenario playing now, if any; one at a time.
+  LiveActivityScenarioId? _playing;
 
   @override
   void initState() {
@@ -95,6 +105,22 @@ class _NotificationTestPageState extends State<NotificationTestPage> {
 
     final sent = await notifications.showTest(channelKey);
     if (sent || !mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.notifyTestFailed)));
+  }
+
+  Future<void> _play(
+    LiveActivityScenarioLauncher launcher,
+    LiveActivityScenario scenario,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _playing = scenario.id);
+    final played = await launcher.play(scenario);
+    if (!mounted) return;
+    setState(() => _playing = null);
+    if (played) return;
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(l10n.notifyTestFailed)));
@@ -157,10 +183,54 @@ class _NotificationTestPageState extends State<NotificationTestPage> {
                       onFire: () => _fire(channel.channelKey!),
                     ),
                 ],
+                // Only where the platform has one to show. A Live Activity
+                // does not need the notification grant, so it is not gated
+                // on it.
+                if (context.read<LiveActivityScenarioLauncher?>()
+                    case final launcher?) ...[
+                  SectionHeader(switch (launcher.platform) {
+                    LiveActivityPlatform.ios => l10n.notifyTestLiveActivityIos,
+                    LiveActivityPlatform.android =>
+                      l10n.notifyTestLiveActivityAndroid,
+                  }),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                    child: Text(
+                      l10n.notifyTestLiveActivityHint,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  for (final scenario in liveActivityScenarios)
+                    _ScenarioRow(
+                      title: _scenarioName(scenario.id, l10n),
+                      playing: _playing == scenario.id,
+                      enabled: _playing == null,
+                      onPlay: () => _play(launcher, scenario),
+                    ),
+                ],
               ],
             ),
     );
   }
+
+  static String _scenarioName(
+    LiveActivityScenarioId id,
+    AppLocalizations l10n,
+  ) => switch (id) {
+    LiveActivityScenarioId.cwaReports => l10n.notifyTestScenarioCwaReports,
+    LiveActivityScenarioId.cwaUpgrade => l10n.notifyTestScenarioCwaUpgrade,
+    LiveActivityScenarioId.tremPrecision =>
+      l10n.notifyTestScenarioTremPrecision,
+    LiveActivityScenarioId.tremLocalOverride =>
+      l10n.notifyTestScenarioTremLocalOverride,
+    LiveActivityScenarioId.tremNoSource => l10n.notifyTestScenarioTremNoSource,
+    LiveActivityScenarioId.tremFinal => l10n.notifyTestScenarioTremFinal,
+    LiveActivityScenarioId.tremCancel => l10n.notifyTestScenarioTremCancel,
+  };
 
   /// The testable channels, grouped in catalogue order.
   ///
@@ -272,6 +342,37 @@ class _ChannelRow extends StatelessWidget {
     NotificationBehaviour.sounds => l10n.notifyTestBehaviourSounds,
     NotificationBehaviour.silent => l10n.notifyTestBehaviourSilent,
   };
+}
+
+/// One scenario: a tap plays all of it; the row spins until it has ended.
+class _ScenarioRow extends StatelessWidget {
+  const _ScenarioRow({
+    required this.title,
+    required this.playing,
+    required this.enabled,
+    required this.onPlay,
+  });
+
+  final String title;
+  final bool playing;
+  final bool enabled;
+  final VoidCallback onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: const Icon(Icons.timer_outlined),
+      title: Text(title),
+      trailing: playing
+          ? const InlineLoading(size: 20)
+          : Icon(
+              Icons.play_circle_outline,
+              color: enabled ? Theme.of(context).colorScheme.primary : null,
+            ),
+      enabled: enabled,
+      onTap: onPlay,
+    );
+  }
 }
 
 enum _NoticeTone { info, problem }

@@ -6126,6 +6126,66 @@ abstract class AppLocalizations {
   /// **'Couldn\'t send the test notification.'**
   String get notifyTestFailed;
 
+  /// Test-page group of scripted earthquakes shown as an iOS Live Activity (Apple's name for the feature)
+  ///
+  /// In en, this message translates to:
+  /// **'Live Activities'**
+  String get notifyTestLiveActivityIos;
+
+  /// Test-page group of scripted earthquakes shown as an Android Live Update (Android's name for the feature)
+  ///
+  /// In en, this message translates to:
+  /// **'Live Update'**
+  String get notifyTestLiveActivityAndroid;
+
+  /// Explains the Live Activity scenario rows: a test plays for about 30 seconds and its epicentre is marked as a test
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to play a test earthquake for about 30 seconds, then look at the Lock Screen or the Dynamic Island. Its epicenter is marked 「（測試）」 (test).'**
+  String get notifyTestLiveActivityHint;
+
+  /// Scenario: a Central Weather Administration early warning with two reports, then the arrival
+  ///
+  /// In en, this message translates to:
+  /// **'CWA early warning'**
+  String get notifyTestScenarioCwaReports;
+
+  /// Scenario: a Central Weather Administration early warning upgraded to an emergency alert
+  ///
+  /// In en, this message translates to:
+  /// **'CWA warning upgraded to an alert'**
+  String get notifyTestScenarioCwaUpgrade;
+
+  /// Scenario: a TREM early warning whose precision improves from low to usable
+  ///
+  /// In en, this message translates to:
+  /// **'TREM precision improves'**
+  String get notifyTestScenarioTremPrecision;
+
+  /// Scenario: a TREM early warning where live readings for the user's township exceed the estimate
+  ///
+  /// In en, this message translates to:
+  /// **'TREM local intensity from live data'**
+  String get notifyTestScenarioTremLocalOverride;
+
+  /// Scenario: a TREM early warning that starts without source parameters (no magnitude or depth yet)
+  ///
+  /// In en, this message translates to:
+  /// **'TREM without source parameters'**
+  String get notifyTestScenarioTremNoSource;
+
+  /// Scenario: a strong TREM early warning through to its final report
+  ///
+  /// In en, this message translates to:
+  /// **'TREM strong quake to final report'**
+  String get notifyTestScenarioTremFinal;
+
+  /// Scenario: a TREM early warning that is cancelled
+  ///
+  /// In en, this message translates to:
+  /// **'TREM cancellation'**
+  String get notifyTestScenarioTremCancel;
+
   /// Title of the read-only reported-bugs screen and its More-tab entry
   ///
   /// In en, this message translates to:

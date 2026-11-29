@@ -132,6 +132,65 @@ void main() {
     expect(stored, isNot(contains('push-token-a')));
   });
 
+  test('the last report and how it ended are kept for the Developer page', () {
+    fakeAsync((async) {
+      expect(registration.lastReport, isNull);
+      expect(registration.lastAnsweredAt, isNull);
+      registration.start();
+
+      failures.add(_status(401));
+      states.add((token: 'aa', enabled: true));
+      async.flushMicrotasks();
+      expect(registration.lastReport, (
+        at: now,
+        outcome: LiveActivityReportOutcome.unregistered,
+        status: 401,
+      ));
+      expect(registration.lastAnsweredAt, isNull);
+
+      failures.add(_status(503));
+      now = now.add(const Duration(minutes: 1));
+      unawaited(registration.ensure('resume'));
+      async.flushMicrotasks();
+      expect(registration.lastReport, (
+        at: now,
+        outcome: LiveActivityReportOutcome.failed,
+        status: 503,
+      ));
+
+      failures.add(DioException(requestOptions: RequestOptions(path: '/')));
+      now = now.add(const Duration(minutes: 1));
+      unawaited(registration.ensure('resume'));
+      async.flushMicrotasks();
+      expect(
+        registration.lastReport?.outcome,
+        LiveActivityReportOutcome.failed,
+      );
+      expect(registration.lastReport?.status, isNull);
+
+      now = now.add(const Duration(minutes: 1));
+      unawaited(registration.ensure('resume'));
+      async.flushMicrotasks();
+      expect(registration.lastReport, (
+        at: now,
+        outcome: LiveActivityReportOutcome.accepted,
+        status: null,
+      ));
+      expect(registration.lastAnsweredAt, now);
+
+      failures.add(_status(409));
+      now = now.add(const Duration(minutes: 1));
+      states.add((token: 'bb', enabled: true));
+      async.flushMicrotasks();
+      expect(registration.lastReport, (
+        at: now,
+        outcome: LiveActivityReportOutcome.rejected,
+        status: 409,
+      ));
+      expect(registration.lastAnsweredAt, now);
+    });
+  });
+
   test('401 is not remembered: the next trigger reports again', () async {
     failures.add(_status(401));
     registration.start();

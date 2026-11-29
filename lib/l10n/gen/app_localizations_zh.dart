@@ -3186,6 +3186,37 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notifyTestFailed => '無法發送測試通知。';
 
   @override
+  String get notifyTestLiveActivityIos => '即時動態';
+
+  @override
+  String get notifyTestLiveActivityAndroid => 'Live Update';
+
+  @override
+  String get notifyTestLiveActivityHint =>
+      '點一下播放約 30 秒的測試地震，到鎖定畫面或動態島查看；震央會標示「（測試）」。';
+
+  @override
+  String get notifyTestScenarioCwaReports => '氣象署地震速報';
+
+  @override
+  String get notifyTestScenarioCwaUpgrade => '氣象署升級為緊急地震速報';
+
+  @override
+  String get notifyTestScenarioTremPrecision => 'TREM 精度提升';
+
+  @override
+  String get notifyTestScenarioTremLocalOverride => 'TREM 所在地以即時資料估算';
+
+  @override
+  String get notifyTestScenarioTremNoSource => 'TREM 無震源參數推定';
+
+  @override
+  String get notifyTestScenarioTremFinal => 'TREM 強震到最終報';
+
+  @override
+  String get notifyTestScenarioTremCancel => 'TREM 取消報';
+
+  @override
   String get moreBugReports => '已回报的错误';
 
   @override
@@ -7236,6 +7267,37 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get notifyTestFailed => '无法发送测试通知。';
+
+  @override
+  String get notifyTestLiveActivityIos => '实时活动';
+
+  @override
+  String get notifyTestLiveActivityAndroid => 'Live Update';
+
+  @override
+  String get notifyTestLiveActivityHint =>
+      '点一下播放约 30 秒的测试地震，到锁定画面或灵动岛查看；震央会标示「（測試）」。';
+
+  @override
+  String get notifyTestScenarioCwaReports => '气象署地震速报';
+
+  @override
+  String get notifyTestScenarioCwaUpgrade => '气象署升级为紧急地震速报';
+
+  @override
+  String get notifyTestScenarioTremPrecision => 'TREM 精度提升';
+
+  @override
+  String get notifyTestScenarioTremLocalOverride => 'TREM 所在地以实时数据估算';
+
+  @override
+  String get notifyTestScenarioTremNoSource => 'TREM 无震源参数推定';
+
+  @override
+  String get notifyTestScenarioTremFinal => 'TREM 强震到最终报';
+
+  @override
+  String get notifyTestScenarioTremCancel => 'TREM 取消报';
 
   @override
   String get moreBugReports => '已回报的错误';
@@ -11289,6 +11351,37 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get notifyTestFailed => '無法發送測試通知。';
 
   @override
+  String get notifyTestLiveActivityIos => '即時動態';
+
+  @override
+  String get notifyTestLiveActivityAndroid => 'Live Update';
+
+  @override
+  String get notifyTestLiveActivityHint =>
+      '點一下播放約 30 秒的測試地震，到鎖定畫面或動態島查看；震央會標示「（測試）」。';
+
+  @override
+  String get notifyTestScenarioCwaReports => '氣象署地震速報';
+
+  @override
+  String get notifyTestScenarioCwaUpgrade => '氣象署升級為緊急地震速報';
+
+  @override
+  String get notifyTestScenarioTremPrecision => 'TREM 精度提升';
+
+  @override
+  String get notifyTestScenarioTremLocalOverride => 'TREM 所在地以即時資料估算';
+
+  @override
+  String get notifyTestScenarioTremNoSource => 'TREM 無震源參數推定';
+
+  @override
+  String get notifyTestScenarioTremFinal => 'TREM 強震到最終報';
+
+  @override
+  String get notifyTestScenarioTremCancel => 'TREM 取消報';
+
+  @override
   String get moreBugReports => '已回報的錯誤';
 
   @override
@@ -15339,6 +15432,37 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get notifyTestFailed => '無法發送測試通知。';
+
+  @override
+  String get notifyTestLiveActivityIos => '即時動態';
+
+  @override
+  String get notifyTestLiveActivityAndroid => 'Live Update';
+
+  @override
+  String get notifyTestLiveActivityHint =>
+      '點一下播放約 30 秒的測試地震，到鎖定畫面或動態島查看；震央會標示「（測試）」。';
+
+  @override
+  String get notifyTestScenarioCwaReports => '氣象署地震速報';
+
+  @override
+  String get notifyTestScenarioCwaUpgrade => '氣象署升級為緊急地震速報';
+
+  @override
+  String get notifyTestScenarioTremPrecision => 'TREM 精度提升';
+
+  @override
+  String get notifyTestScenarioTremLocalOverride => 'TREM 所在地以即時資料估算';
+
+  @override
+  String get notifyTestScenarioTremNoSource => 'TREM 無震源參數推定';
+
+  @override
+  String get notifyTestScenarioTremFinal => 'TREM 強震到最終報';
+
+  @override
+  String get notifyTestScenarioTremCancel => 'TREM 取消報';
 
   @override
   String get moreBugReports => '已回報的錯誤';

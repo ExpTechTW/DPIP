@@ -3275,6 +3275,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifyTestFailed => 'Couldn\'t send the test notification.';
 
   @override
+  String get notifyTestLiveActivityIos => 'Live Activities';
+
+  @override
+  String get notifyTestLiveActivityAndroid => 'Live Update';
+
+  @override
+  String get notifyTestLiveActivityHint =>
+      'Tap to play a test earthquake for about 30 seconds, then look at the Lock Screen or the Dynamic Island. Its epicenter is marked 「（測試）」 (test).';
+
+  @override
+  String get notifyTestScenarioCwaReports => 'CWA early warning';
+
+  @override
+  String get notifyTestScenarioCwaUpgrade => 'CWA warning upgraded to an alert';
+
+  @override
+  String get notifyTestScenarioTremPrecision => 'TREM precision improves';
+
+  @override
+  String get notifyTestScenarioTremLocalOverride =>
+      'TREM local intensity from live data';
+
+  @override
+  String get notifyTestScenarioTremNoSource => 'TREM without source parameters';
+
+  @override
+  String get notifyTestScenarioTremFinal => 'TREM strong quake to final report';
+
+  @override
+  String get notifyTestScenarioTremCancel => 'TREM cancellation';
+
+  @override
   String get moreBugReports => 'Bug reports';
 
   @override

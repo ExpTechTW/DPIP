@@ -1,0 +1,811 @@
+import SwiftUI
+import WidgetKit
+
+/// One report, resolved for display: what every EEW Live Activity view reads.
+/// Shared with the app so the native tests can lay the views out.
+@available(iOS 16.1, *)
+struct EEWActivityReport {
+    let payload: EEWPayload
+    let estimate: EEWLocalShaking.Estimate?
+    let isStale: Bool
+    let now: Date
+    let strings: EEWStrings
+
+    init(
+        payload: EEWPayload, estimate: EEWLocalShaking.Estimate?, isStale: Bool, now: Date = .now,
+        strings: EEWStrings = .main
+    ) {
+        self.payload = payload
+        self.estimate = estimate
+        self.isStale = isStale
+        self.now = now
+        self.strings = strings
+    }
+
+    /// Parses `d` and estimates for [observer] with [table]; nil when `d` is
+    /// a format version this build does not understand, which is not shown.
+    init?(
+        provider: String, d: String, observer: EEWLocalShaking.Point?, table: EEWSWaveTable?,
+        isStale: Bool, now: Date = .now, strings: EEWStrings = .main
+    ) {
+        guard let payload = EEWPayload(d, provider: provider) else { return nil }
+        self.init(
+            payload: payload,
+            estimate: EEWPresentation.localEstimate(for: payload, observer: observer, table: table),
+            isStale: isStale, now: now, strings: strings)
+    }
+
+    var source: EEWPayload.Source { payload.source }
+    var kind: EEWPresentation.Kind { EEWPresentation.kind(for: payload) }
+    var style: EEWPresentation.Style { EEWPresentation.style(for: payload) }
+    var precision: EEWPresentation.Precision? { EEWPresentation.precision(for: payload) }
+    var localIntensity: Int? { EEWPresentation.localIntensity(for: payload, estimate: estimate) }
+    var localIsLive: Bool { EEWPresentation.localIsLive(for: payload) }
+    var maxIntensity: Int? { EEWPresentation.maxIntensity(for: payload) }
+    var arrivalDate: Date? { EEWPresentation.arrivalDate(for: payload, estimate: estimate) }
+    var arrival: EEWPresentation.Arrival {
+        EEWPresentation.arrival(for: payload, estimate: estimate, isStale: isStale, now: now)
+    }
+    var note: EEWPresentation.Note? { EEWPresentation.note(for: payload, estimate: estimate) }
+    var showsDisclaimer: Bool { EEWPresentation.showsDisclaimer(payload) }
+
+    var kindText: String { strings.kind(kind) }
+    var reportNumber: String { strings.reportNumber(payload) }
+    var sourceText: String { strings.source(source) }
+    var originTime: String { EEWStrings.originTime(payload.origin) }
+    var epicenter: String { strings.epicenter(payload) }
+    var magnitude: String { strings.magnitude(payload) }
+    var depth: String { strings.depth(payload) }
+    var localLabel: String { strings.localLabel(live: localIsLive) }
+    var arrivalLabel: String { strings.arrivalLabel(arrival) }
+    var maxEstimate: String { strings.maxEstimate(maxIntensity) }
+    var noteText: String? { note.map(strings.note) }
+}
+
+/// Type and the few greys every presentation shares, from the design canvas.
+@available(iOS 16.1, *)
+enum EEWActivityStyle {
+    static let secondary = EEWRGB(integerLiteral: 0xAEAEB2).color
+    static let tertiary = EEWRGB(integerLiteral: 0xC7C7CC).color
+    static let quiet = EEWRGB(integerLiteral: 0x8E8E93).color
+    static let noteText = EEWRGB(integerLiteral: 0xE5E5EA).color
+
+    static func rounded(_ size: CGFloat, _ weight: Font.Weight = .heavy) -> Font {
+        .system(size: size, weight: weight, design: .rounded)
+    }
+}
+
+// MARK: - Pieces
+
+/// The intensity block: a fixed square in the intensity colour, the level
+/// large and 級/弱/強 small. A township in the nsspe list gets a white ring,
+/// separated from the block by a gap of whatever lies behind it. It never
+/// flashes — a Live Activity cannot animate continuously, and a ring is
+/// readable at a glance.
+@available(iOS 16.1, *)
+struct EEWIntensityBlock: View {
+    struct Metrics {
+        let side: CGFloat
+        /// nil: concentric with the container (`ContainerRelativeShape`).
+        let radius: CGFloat?
+        let digit: CGFloat
+        let unit: CGFloat
+        let ringGap: CGFloat
+        let ringWidth: CGFloat
+
+        static let lockScreen = Metrics(side: 56, radius: 14, digit: 32, unit: 13, ringGap: 2, ringWidth: 2.5)
+        /// In the expanded Island the corner is not a number: the block uses
+        /// `ContainerRelativeShape`, concentric with the Island's own corner
+        /// (HIG: match a nearby container's radius instead of hard-coding one).
+        static let expanded = Metrics(
+            side: 48, radius: nil, digit: 28, unit: 12, ringGap: 2, ringWidth: 2)
+    }
+
+    let ordinal: Int?
+    let live: Bool
+    let metrics: Metrics
+    let strings: EEWStrings
+
+    var body: some View {
+        let label = strings.intensity(ordinal)
+        let parts = Self.split(label)
+        // 級/弱/強 are drawn small; English's −/+ would sink to a dot at that
+        // size, so a symbol suffix keeps the number's size.
+        let symbolSuffix = !parts.suffix.isEmpty && parts.suffix.allSatisfy(\.isMathSymbol)
+        HStack(alignment: .lastTextBaseline, spacing: 1) {
+            if !parts.prefix.isEmpty { Text(verbatim: parts.prefix).font(.system(size: metrics.unit, weight: .bold)) }
+            Text(verbatim: symbolSuffix ? parts.number + parts.suffix : parts.number)
+                .font(EEWActivityStyle.rounded(metrics.digit))
+            if !parts.suffix.isEmpty && !symbolSuffix {
+                Text(verbatim: parts.suffix).font(.system(size: metrics.unit, weight: .bold))
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .foregroundStyle(EEWIntensityColor.foreground(for: ordinal).color)
+        .frame(width: metrics.side, height: metrics.side)
+        .background {
+            if let radius = metrics.radius {
+                RoundedRectangle(cornerRadius: radius, style: .continuous).fill(EEWIntensityColor.color(for: ordinal))
+            } else {
+                ContainerRelativeShape().fill(EEWIntensityColor.color(for: ordinal))
+            }
+        }
+        .modifier(EEWLiveRing(live: live, radius: metrics.radius, gap: metrics.ringGap, width: metrics.ringWidth))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: strings.spokenIntensity(ordinal)))
+    }
+
+    /// "5弱" → ("", "5", "弱"); "Level 5" would be ("Level ", "5", ""). The
+    /// number is drawn large whatever the language puts around it.
+    static func split(_ label: String) -> (prefix: String, number: String, suffix: String) {
+        guard let start = label.firstIndex(where: \.isNumber) else { return ("", label, "") }
+        let end = label[start...].firstIndex(where: { !$0.isNumber }) ?? label.endIndex
+        return (String(label[..<start]), String(label[start..<end]), String(label[end...]))
+    }
+}
+
+/// The nsspe ring, drawn outside the block so it never moves the layout.
+@available(iOS 16.1, *)
+struct EEWLiveRing: ViewModifier {
+    let live: Bool
+    /// nil: the block is concentric with its container, and so is the ring.
+    let radius: CGFloat?
+    let gap: CGFloat
+    let width: CGFloat
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if live {
+                let outset = gap + width / 2
+                Group {
+                    if let radius {
+                        RoundedRectangle(cornerRadius: radius + outset, style: .continuous)
+                            .stroke(Color.white, lineWidth: width)
+                    } else {
+                        ContainerRelativeShape().stroke(Color.white, lineWidth: width)
+                    }
+                }
+                .padding(-outset)
+                .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+@available(iOS 16.1, *)
+struct EEWKindBadge: View {
+    let report: EEWActivityReport
+    var size: CGFloat = 11
+
+    var body: some View {
+        let style = report.style
+        Text(verbatim: report.kindText)
+            .font(.system(size: size, weight: .heavy))
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 6)
+            .frame(height: size + 5)
+            .foregroundStyle(style.foreground.color)
+            .background(style.background.color, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+    }
+}
+
+/// ■ 最大預估 5弱 — a small square, not a second intensity block, so it is
+/// never mistaken for the user's own intensity.
+@available(iOS 16.1, *)
+struct EEWMaxEstimate: View {
+    let report: EEWActivityReport
+    var square: CGFloat = 8
+
+    var body: some View {
+        HStack(spacing: 5) {
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                .fill(EEWIntensityColor.color(for: report.maxIntensity))
+                .frame(width: square, height: square)
+                .accessibilityHidden(true)
+            Text(verbatim: report.maxEstimate)
+                .lineLimit(1)
+        }
+        .font(.system(size: 11))
+        .foregroundStyle(EEWActivityStyle.tertiary)
+    }
+}
+
+/// The countdown to the ETA: m:ss (「1:23」) when drawn with more than 59 s
+/// left, whole seconds with a small unit (「45 秒」, 「45 s」) when drawn with
+/// less (iOS 18 and later; m:ss before). Both are system timers that stop at
+/// zero (`EEWCountdownFormat`); reaching zero is not arrival (see
+/// `EEWPresentation.arrival`).
+///
+/// Never truncated: the slot is as wide as the wider of 「8:88」 and
+/// 「888 秒」, whichever format it holds, and fixed-size — a region too narrow
+/// for it must give it room or choose something else, never cut it.
+@available(iOS 16.1, *)
+struct EEWCountdown: View {
+    struct Metrics {
+        let digits: CGFloat
+        let unit: CGFloat
+
+        static let lockScreen = Metrics(digits: 34, unit: 15)
+        static let expanded = Metrics(digits: 30, unit: 14)
+        static let compact = Metrics(digits: 14, unit: 10)
+        static let minimal = Metrics(digits: 11, unit: 8)
+
+        func scaled(_ scale: CGFloat) -> Metrics { Metrics(digits: digits * scale, unit: unit * scale) }
+
+        var spacing: CGFloat { digits * 0.06 }
+    }
+
+    let arrival: Date
+    /// The render's own now: where the count starts.
+    let now: Date
+    let metrics: Metrics
+    let unit: String
+
+    @Environment(\.eewCountdownFrozenAt) private var frozenAt
+
+    var body: some View {
+        let format = EEWCountdownFormat(arrival: arrival, now: now)
+        ZStack {
+            // The slot: the wider of both formats, at their widest.
+            withUnit(Text(verbatim: EEWCountdownFormat.secondsSample).monospacedDigit())
+            Text(verbatim: EEWPresentation.islandTimerSample(arrival: arrival, now: now))
+                .font(EEWActivityStyle.rounded(metrics.digits))
+                .monospacedDigit()
+        }
+        .hidden()
+        .overlay(alignment: .trailing) {
+            switch format {
+            case .seconds:
+                if #available(iOS 18.0, *) {
+                    withUnit(
+                        EEWCountdownDigits(
+                            text: format.text(locale: EEWCountdownFormat.digitsLocale, frozenAt: frozenAt),
+                            sample: EEWCountdownFormat.secondsSample))
+                }
+            case .minutes:
+                // Live time text takes all the width it is offered in a widget
+                // host; give it exactly the slot and align it to the right.
+                GeometryReader { geometry in
+                    format.text(locale: .autoupdatingCurrent, frozenAt: frozenAt)
+                        .font(EEWActivityStyle.rounded(metrics.digits))
+                        .monospacedDigit()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: geometry.size.width, height: geometry.size.height, alignment: .trailing)
+                }
+            }
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(eew: "eew.label.arrival"))
+        .accessibilityValue(format.text(locale: .autoupdatingCurrent, frozenAt: frozenAt))
+    }
+
+    /// Big digits, then the small unit.
+    private func withUnit(_ digits: some View) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: metrics.spacing) {
+            digits
+                .font(EEWActivityStyle.rounded(metrics.digits))
+            Text(verbatim: unit)
+                .font(.system(size: metrics.unit, weight: .bold))
+        }
+        .fixedSize()
+    }
+}
+
+/// The digits of the system's 「45秒」, without its 秒.
+///
+/// No system style gives bare live digits (`EEWCountdownFormat`), so the
+/// whole Japanese text is drawn right-aligned in a box as wide as
+/// 「888秒」 and cut off at the width of 「888」: what is left is the number,
+/// right-aligned. Japanese is fixed for this text alone because its unit is
+/// one glyph with no space before it; the unit the reader sees is the
+/// catalog's, drawn small next to it.
+@available(iOS 18.0, *)
+struct EEWCountdownDigits: View {
+    static let unit = "秒"
+
+    let text: Text
+    let sample: String
+
+    var body: some View {
+        Text(verbatim: sample)
+            .monospacedDigit()
+            .hidden()
+            .overlay(alignment: .leading) {
+                Text(verbatim: sample + Self.unit)
+                    .monospacedDigit()
+                    .hidden()
+                    .overlay {
+                        // Live time text takes all the width it is offered in
+                        // a widget host; give it exactly the box and align
+                        // its glyphs to the right edge.
+                        GeometryReader { geometry in
+                            text
+                                .monospacedDigit()
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: geometry.size.width, height: geometry.size.height, alignment: .trailing)
+                        }
+                    }
+                    .fixedSize()
+            }
+            .clipShape(EEWHorizontalClip())
+            .environment(\.locale, EEWCountdownFormat.digitsLocale)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Clips at the left and right edges only: glyphs may overhang their line box
+/// vertically.
+struct EEWHorizontalClip: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path(rect.insetBy(dx: 0, dy: -rect.height))
+    }
+}
+
+private struct EEWCountdownFrozenAtKey: EnvironmentKey {
+    static let defaultValue: Date? = nil
+}
+
+extension EnvironmentValues {
+    /// Draws the seconds countdown as it reads at this instant instead of on
+    /// the live clock; m:ss is the system timer and always live. Previews and
+    /// tests only; a Live Activity never sets it.
+    var eewCountdownFrozenAt: Date? {
+        get { self[EEWCountdownFrozenAtKey.self] }
+        set { self[EEWCountdownFrozenAtKey.self] = newValue }
+    }
+}
+
+/// What sits under 震波預計抵達: the countdown, the expected time (a final
+/// report), 抵達, 未提供 or 取消.
+@available(iOS 16.1, *)
+struct EEWArrivalSlot: View {
+    struct Metrics {
+        let countdown: EEWCountdown.Metrics
+        let arrived: CGFloat
+        let text: CGFloat
+
+        static let lockScreen = Metrics(countdown: .lockScreen, arrived: 24, text: 20)
+        static let expanded = Metrics(countdown: .expanded, arrived: 20, text: 15)
+    }
+
+    let report: EEWActivityReport
+    let metrics: Metrics
+
+    var body: some View {
+        switch report.arrival {
+        case .countdown(let arrival):
+            EEWCountdown(
+                arrival: arrival, now: report.now, metrics: metrics.countdown, unit: report.strings.secondsUnit)
+                .foregroundStyle(.white)
+        case .expected:
+            // A clock time, not a count: nothing draws this card again.
+            Text(verbatim: report.strings.slot(report.arrival) ?? "")
+                .font(.system(size: metrics.text, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        case .arrived:
+            HStack(spacing: 6) {
+                Image(systemName: "checkmark")
+                    .font(.system(size: metrics.arrived * 0.75, weight: .heavy))
+                    .accessibilityHidden(true)
+                Text(verbatim: report.strings.slot(.arrived) ?? "")
+                    .font(.system(size: metrics.arrived, weight: .heavy))
+            }
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+        case .unavailable, .cancelled:
+            Text(verbatim: report.strings.slot(report.arrival) ?? "")
+                .font(.system(size: metrics.text, weight: .bold))
+                .foregroundStyle(EEWActivityStyle.tertiary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+    }
+}
+
+// MARK: - Lock Screen
+
+/// The Lock Screen (and StandBy) card. Everything has a fixed place:
+///
+///     [kind] #3 01:48:25                    ● 精度可用 | 氣象署
+///     所在地預估 │ 震源               │ 震波預計抵達
+///     [ 5弱 ]   │ 花蓮縣近海          │       21 秒
+///               │ M5.8 20 km         │
+///               │ ■ 最大預估 5弱      │
+///     note (TREM)
+///     TREM · 最終結果應以氣象署發布之內容為準
+///
+/// It stays under the system's 160 pt height limit, so the sizes are fixed
+/// rather than Dynamic Type: a card that grew would be cut off instead.
+@available(iOS 16.1, *)
+struct EEWLockScreenView: View {
+    let report: EEWActivityReport
+
+    static let tableSpacing: CGFloat = 12
+    static let localColumn: CGFloat = 72
+    static let arrivalColumn: CGFloat = 92
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            titleRow
+            table
+            if report.showsDisclaimer {
+                VStack(alignment: .leading, spacing: 2) {
+                    // The line is kept even without a note, so the disclaimer
+                    // never moves.
+                    Text(verbatim: report.noteText ?? " ")
+                        .font(.system(size: 12))
+                        .foregroundStyle(EEWActivityStyle.noteText)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(height: 16)
+                        .accessibilityHidden(report.noteText == nil)
+                    Text(verbatim: "TREM · " + report.strings.disclaimer)
+                        .font(.system(size: 11))
+                        .foregroundStyle(EEWActivityStyle.quiet)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(height: 14)
+                }
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .foregroundStyle(.white)
+    }
+
+    private var titleRow: some View {
+        HStack(spacing: 6) {
+            EEWKindBadge(report: report)
+            Text(verbatim: report.reportNumber)
+                .font(.system(size: 12, weight: .bold))
+                .monospacedDigit()
+            Text(verbatim: report.originTime)
+                .font(.system(size: 12))
+                .monospacedDigit()
+                .foregroundStyle(EEWActivityStyle.secondary)
+            Spacer(minLength: 4)
+            EEWHeaderTrailing(report: report)
+        }
+        .lineLimit(1)
+        .frame(height: 16)
+    }
+
+    private var table: some View {
+        HStack(alignment: .top, spacing: Self.tableSpacing) {
+            VStack(spacing: 6) {
+                label(report.localLabel, live: report.localIsLive)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                EEWIntensityBlock(
+                    ordinal: report.localIntensity, live: report.localIsLive, metrics: .lockScreen,
+                    strings: report.strings)
+            }
+            .frame(width: Self.localColumn)
+            .accessibilityElement(children: .combine)
+
+            VStack(alignment: .leading, spacing: 6) {
+                label(report.strings.sourceLabel, live: false)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: report.epicenter)
+                        .font(.system(size: 15, weight: .semibold))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Spacer(minLength: 0)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(verbatim: report.magnitude)
+                            .font(EEWActivityStyle.rounded(19))
+                        Text(verbatim: report.depth)
+                            .font(.system(size: 12))
+                            .foregroundStyle(EEWActivityStyle.secondary)
+                    }
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    Spacer(minLength: 0)
+                    EEWMaxEstimate(report: report)
+                }
+                .frame(height: EEWIntensityBlock.Metrics.lockScreen.side)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+
+            VStack(alignment: .trailing, spacing: 6) {
+                label(report.arrivalLabel, live: false)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                EEWArrivalSlot(report: report, metrics: .lockScreen)
+                    .frame(
+                        width: Self.arrivalColumn, height: EEWIntensityBlock.Metrics.lockScreen.side,
+                        alignment: .trailing)
+            }
+            .frame(width: Self.arrivalColumn)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func label(_ text: String, live: Bool) -> some View {
+        Text(verbatim: text)
+            .font(.system(size: 11, weight: live ? .bold : .regular))
+            .foregroundStyle(live ? Color.white : EEWActivityStyle.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(height: 13)
+    }
+}
+
+/// Right of the title: 氣象署 for CWA, the precision dot and text for TREM.
+@available(iOS 16.1, *)
+struct EEWHeaderTrailing: View {
+    let report: EEWActivityReport
+
+    var body: some View {
+        HStack(spacing: 5) {
+            if let precision = report.precision {
+                Circle()
+                    .fill(EEWPresentation.precisionDot(precision).color)
+                    .frame(width: 7, height: 7)
+                    .accessibilityHidden(true)
+                Text(verbatim: report.strings.precision(precision))
+            } else if report.source == .cwa {
+                Text(verbatim: report.sourceText)
+            }
+        }
+        .font(.system(size: 11))
+        .foregroundStyle(EEWActivityStyle.secondary)
+        .lineLimit(1)
+    }
+}
+
+// MARK: - Dynamic Island
+
+/// The expanded Island's geometry, shared by the widget and the corner check
+/// in the tests.
+enum EEWIslandExpandedLayout {
+    /// The even content margin on every side of the expanded Island.
+    static let margin: CGFloat = 20
+    /// Space around the intensity block for the nsspe ring drawn outside it.
+    static let ringRoom: CGFloat = 4
+    /// The leading block's row: the block and its ring room.
+    static let blockRow: CGFloat = 48 + 2 * ringRoom
+}
+
+/// Expanded, leading: the intensity block, its corner concentric with the
+/// Island's, with room around it for the nsspe ring.
+@available(iOS 16.1, *)
+struct EEWIslandExpandedLeading: View {
+    let report: EEWActivityReport
+
+    var body: some View {
+        EEWIntensityBlock(
+            ordinal: report.localIntensity, live: report.localIsLive, metrics: .expanded, strings: report.strings)
+            // Room for the nsspe ring, which is drawn outside.
+            .padding(EEWIslandExpandedLayout.ringRoom)
+            .accessibilityLabel(Text(verbatim: report.localLabel))
+            .accessibilityValue(Text(verbatim: report.strings.spokenIntensity(report.localIntensity)))
+    }
+}
+
+/// Expanded, centre: the epicentre over `M6.6 · 10 km · #3`.
+@available(iOS 16.1, *)
+struct EEWIslandExpandedCenter: View {
+    let report: EEWActivityReport
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: report.epicenter)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
+                .truncationMode(.tail)
+            Text("\(Text(verbatim: report.magnitude).fontWeight(.bold).foregroundColor(.white))\(Text(verbatim: " · \(report.depth) · \(report.reportNumber)"))")
+                .font(.system(size: 12))
+                .monospacedDigit()
+                .foregroundStyle(EEWActivityStyle.secondary)
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Expanded, bottom: kind · source · time · ■ 最大預估, and the TREM
+/// disclaimer, both centred and inset.
+///
+/// The expanded Island's bottom corners are its largest curve. A row pushed
+/// flush to either side runs into it, so the row sits in the middle with an
+/// extra inset on both sides (HIG: content snug inside a margin concentric
+/// with the outer edge, even margins on both sides).
+@available(iOS 16.1, *)
+struct EEWIslandExpandedBottom: View {
+    let report: EEWActivityReport
+
+    /// Clear of the bottom corners, on top of the region's own margin.
+    static let inset: CGFloat = 16
+
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                EEWKindBadge(report: report, size: 10)
+                Text(verbatim: "\(report.sourceText) · \(report.originTime) ·")
+                    .font(.system(size: 11))
+                    .monospacedDigit()
+                    .foregroundStyle(EEWActivityStyle.quiet)
+                EEWMaxEstimate(report: report, square: 7)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            if report.showsDisclaimer {
+                Text(verbatim: report.strings.disclaimer)
+                    .font(.system(size: 10))
+                    .foregroundStyle(EEWActivityStyle.quiet)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .center)
+        .padding(.horizontal, Self.inset)
+    }
+}
+
+/// Expanded, trailing: the countdown at 30 pt, or 抵達 / 未提供 / 取消.
+@available(iOS 16.1, *)
+struct EEWIslandExpandedArrival: View {
+    let report: EEWActivityReport
+
+    var body: some View {
+        EEWArrivalSlot(report: report, metrics: .expanded)
+            // Centred on the leading block, and inset from the edge as much
+            // as the block is: the top-right corner curves in as tightly as
+            // the top-left, and a countdown pushed into it would poke into
+            // the curve.
+            .frame(minHeight: EEWIslandExpandedLayout.blockRow)
+            .padding(.horizontal, EEWIslandExpandedLayout.ringRoom)
+            // The countdown is fixed-size: the centre gives way (its
+            // epicentre truncates by design), never the number.
+            .layoutPriority(1)
+    }
+}
+
+/// Compact, leading: the intensity block and the source. The fitting view
+/// drops the source, then shrinks the block, before anything is clipped.
+@available(iOS 16.1, *)
+struct EEWIslandCompactLeading: View {
+    let report: EEWActivityReport
+
+    var body: some View {
+        EEWIslandWidthReader { limited in
+            EEWIslandIntensityPresentation(
+                intensity: report.localIntensity, live: report.localIsLive, limitedInWidth: limited
+            ) {
+                Text(verbatim: report.strings.compactIntensity(report.localIntensity))
+            } source: {
+                Text(verbatim: report.sourceText)
+                    .font(.system(size: 10, weight: .heavy))
+                    .foregroundStyle(EEWActivityStyle.tertiary)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: report.localLabel))
+        .accessibilityValue(Text(verbatim: report.strings.spokenIntensity(report.localIntensity)))
+        .accessibilityHint(Text(verbatim: report.sourceText))
+    }
+}
+
+/// Compact, trailing: the countdown, the expected time, 抵達, 未提供 or 取消,
+/// then the same a size smaller; a symbol only when even that does not fit.
+@available(iOS 16.1, *)
+struct EEWIslandCompactTrailing: View {
+    let report: EEWActivityReport
+
+    var body: some View {
+        EEWIslandWidthReader { limited in
+            EEWIslandFittingView(limitedInWidth: limited) {
+                slot(scale: 1)
+            } compact: {
+                slot(scale: 0.8)
+            } fallback: {
+                EEWIslandArrivalSymbol(report: report)
+            }
+        }
+    }
+
+    // Sizes go in here rather than on the candidate: an inner font wins over
+    // an outer one, so `.font` on a finished slot would not shrink it.
+    @ViewBuilder private func slot(scale: CGFloat) -> some View {
+        switch report.arrival {
+        case .countdown(let arrival):
+            EEWCountdown(
+                arrival: arrival, now: report.now, metrics: EEWCountdown.Metrics.compact.scaled(scale),
+                unit: report.strings.secondsUnit)
+                .foregroundStyle(.white)
+        case .expected:
+            Text(verbatim: report.strings.slot(report.arrival) ?? "")
+                .font(.system(size: 13 * scale, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .accessibilityLabel(Text(verbatim: report.arrivalLabel))
+        case .arrived:
+            HStack(spacing: 3) {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 11 * scale, weight: .heavy))
+                    .accessibilityHidden(true)
+                Text(verbatim: report.strings.slot(.arrived) ?? "")
+            }
+            .font(.system(size: 13 * scale, weight: .heavy))
+            .foregroundStyle(.white)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text(verbatim: report.arrivalLabel))
+        case .unavailable, .cancelled:
+            Text(verbatim: report.strings.slot(report.arrival) ?? "")
+                .font(.system(size: 13 * scale, weight: .bold))
+                .foregroundStyle(EEWActivityStyle.tertiary)
+                .accessibilityLabel(Text(verbatim: report.arrivalLabel))
+                .accessibilityValue(Text(verbatim: report.strings.slot(report.arrival) ?? ""))
+        }
+    }
+}
+
+@available(iOS 16.1, *)
+struct EEWIslandArrivalSymbol: View {
+    let report: EEWActivityReport
+
+    var body: some View {
+        Image(systemName: EEWPresentation.islandArrivalSymbol(for: report.arrival))
+            .resizable()
+            .scaledToFit()
+            .frame(maxWidth: 14, maxHeight: 14)
+            .foregroundStyle(.white)
+            // The visible slot may only fit a symbol; VoiceOver still gets
+            // the live countdown or the state, never a guessed arrival.
+            .accessibilityRepresentation {
+                switch report.arrival {
+                case .countdown(let arrival):
+                    EEWCountdown(
+                        arrival: arrival, now: report.now, metrics: .compact, unit: report.strings.secondsUnit)
+                case .expected, .arrived, .unavailable, .cancelled:
+                    Text(verbatim: report.strings.slot(report.arrival) ?? "")
+                        .accessibilityLabel(Text(verbatim: report.arrivalLabel))
+                }
+            }
+    }
+}
+
+/// Minimal: the intensity block and the countdown, then the countdown alone,
+/// then a symbol.
+@available(iOS 16.1, *)
+struct EEWIslandMinimal: View {
+    let report: EEWActivityReport
+
+    var body: some View {
+        EEWIslandWidthReader { limited in
+            EEWIslandFittingView(limitedInWidth: limited) {
+                HStack(spacing: 4) {
+                    EEWIslandIntensityBadge(intensity: report.localIntensity, live: report.localIsLive, dense: true) {
+                        Text(verbatim: report.strings.compactIntensity(report.localIntensity))
+                    }
+                    arrival
+                }
+            } compact: {
+                arrival
+            } fallback: {
+                EEWIslandArrivalSymbol(report: report)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var arrival: some View {
+        switch report.arrival {
+        case .countdown(let arrival):
+            EEWCountdown(arrival: arrival, now: report.now, metrics: .minimal, unit: report.strings.secondsUnit)
+                .foregroundStyle(.white)
+        case .expected, .arrived, .unavailable, .cancelled:
+            EEWIslandArrivalSymbol(report: report)
+        }
+    }
+}

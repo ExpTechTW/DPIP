@@ -3186,6 +3186,37 @@ class AppLocalizationsYue extends AppLocalizations {
   String get notifyTestFailed => '無法發送測試通知。';
 
   @override
+  String get notifyTestLiveActivityIos => '即時動態';
+
+  @override
+  String get notifyTestLiveActivityAndroid => 'Live Update';
+
+  @override
+  String get notifyTestLiveActivityHint =>
+      '點一下播放約 30 秒的測試地震，到鎖定畫面或動態島查看；震央會標示「（測試）」。';
+
+  @override
+  String get notifyTestScenarioCwaReports => '氣象署地震速報';
+
+  @override
+  String get notifyTestScenarioCwaUpgrade => '氣象署升級為緊急地震速報';
+
+  @override
+  String get notifyTestScenarioTremPrecision => 'TREM 精度提升';
+
+  @override
+  String get notifyTestScenarioTremLocalOverride => 'TREM 所在地以即時資料估算';
+
+  @override
+  String get notifyTestScenarioTremNoSource => 'TREM 無震源參數推定';
+
+  @override
+  String get notifyTestScenarioTremFinal => 'TREM 強震到最終報';
+
+  @override
+  String get notifyTestScenarioTremCancel => 'TREM 取消報';
+
+  @override
   String get moreBugReports => '已回報嘅錯誤';
 
   @override

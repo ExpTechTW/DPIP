@@ -22,7 +22,8 @@ import Flutter
 ///
 /// Beside the stream sits a one-shot MethodChannel,
 /// `com.exptech.dpip/live_activity_authorization`, whose `isEnabled` answers
-/// the same switch for the permission page (`PermissionHealth`). It is a
+/// the same switch for the permission page (`PermissionHealth`), and whose
+/// `pushToStartToken` hands the Developer page the token to copy. It is a
 /// channel of its own because the event stream is single-subscription and
 /// already has its one listener: a second one would take it over.
 public class LiveActivityTokenPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
@@ -45,14 +46,24 @@ public class LiveActivityTokenPlugin: NSObject, FlutterPlugin, FlutterStreamHand
 
   /// `isEnabled` → `Bool` on iOS 18 and later, `nil` below it: "does not
   /// apply", not "off", the same line the event stream draws by sending
-  /// nothing there.
+  /// nothing there. `pushToStartToken` → lowercase hex, or `nil` below iOS 18
+  /// and before iOS has issued one.
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
     case "isEnabled":
       result(LiveActivityTokenPlugin.activitiesEnabled())
+    case "pushToStartToken":
+      result(pushToStartToken())
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  /// The token the stream last saw — it may have come only through
+  /// `pushToStartTokenUpdates` — else the one the system has now.
+  private func pushToStartToken() -> String? {
+    guard #available(iOS 18.0, *) else { return nil }
+    return token ?? Activity<EEWActivityAttributes>.pushToStartToken.map(LiveActivityTokenPlugin.hex)
   }
 
   static func activitiesEnabled() -> Bool? {

@@ -4046,6 +4046,46 @@
   "@notifyTestFailed": {
     "description": "Snackbar shown when the test notification could not be posted"
   },
+  "notifyTestLiveActivityIos": "Live Activities",
+  "@notifyTestLiveActivityIos": {
+    "description": "Test-page group of scripted earthquakes shown as an iOS Live Activity (Apple's name for the feature)"
+  },
+  "notifyTestLiveActivityAndroid": "Live Update",
+  "@notifyTestLiveActivityAndroid": {
+    "description": "Test-page group of scripted earthquakes shown as an Android Live Update (Android's name for the feature)"
+  },
+  "notifyTestLiveActivityHint": "Tap to play a test earthquake for about 30 seconds, then look at the Lock Screen or the Dynamic Island. Its epicenter is marked 「（測試）」 (test).",
+  "@notifyTestLiveActivityHint": {
+    "description": "Explains the Live Activity scenario rows: a test plays for about 30 seconds and its epicentre is marked as a test"
+  },
+  "notifyTestScenarioCwaReports": "CWA early warning",
+  "@notifyTestScenarioCwaReports": {
+    "description": "Scenario: a Central Weather Administration early warning with two reports, then the arrival"
+  },
+  "notifyTestScenarioCwaUpgrade": "CWA warning upgraded to an alert",
+  "@notifyTestScenarioCwaUpgrade": {
+    "description": "Scenario: a Central Weather Administration early warning upgraded to an emergency alert"
+  },
+  "notifyTestScenarioTremPrecision": "TREM precision improves",
+  "@notifyTestScenarioTremPrecision": {
+    "description": "Scenario: a TREM early warning whose precision improves from low to usable"
+  },
+  "notifyTestScenarioTremLocalOverride": "TREM local intensity from live data",
+  "@notifyTestScenarioTremLocalOverride": {
+    "description": "Scenario: a TREM early warning where live readings for the user's township exceed the estimate"
+  },
+  "notifyTestScenarioTremNoSource": "TREM without source parameters",
+  "@notifyTestScenarioTremNoSource": {
+    "description": "Scenario: a TREM early warning that starts without source parameters (no magnitude or depth yet)"
+  },
+  "notifyTestScenarioTremFinal": "TREM strong quake to final report",
+  "@notifyTestScenarioTremFinal": {
+    "description": "Scenario: a strong TREM early warning through to its final report"
+  },
+  "notifyTestScenarioTremCancel": "TREM cancellation",
+  "@notifyTestScenarioTremCancel": {
+    "description": "Scenario: a TREM early warning that is cancelled"
+  },
   "moreBugReports": "Bug reports",
   "bugTrackerEmpty": "No reported bugs yet",
   "@moreBugReports": {

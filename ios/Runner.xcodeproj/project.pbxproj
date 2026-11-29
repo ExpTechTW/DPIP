@@ -123,6 +123,20 @@
 		FA189DB6B5D2AEDE6B6F84EC /* ForecastClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A4C17303E0719AE3C5AA97C /* ForecastClient.swift */; };
 		EEA400000000000000000001 /* Shared/EEWIslandLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA400000000000000000003 /* Shared/EEWIslandLayout.swift */; };
 		EEA400000000000000000002 /* Shared/EEWIslandLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA400000000000000000003 /* Shared/EEWIslandLayout.swift */; };
+		EEA500000000000000000001 /* Shared/EEWActivityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA500000000000000000003 /* Shared/EEWActivityViews.swift */; };
+		EEA500000000000000000002 /* Shared/EEWActivityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA500000000000000000003 /* Shared/EEWActivityViews.swift */; };
+		EEA600000000000000000001 /* EEWContentStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA600000000000000000002 /* EEWContentStateTests.swift */; };
+		EEA700000000000000000001 /* Shared/EEWPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA700000000000000000003 /* Shared/EEWPayload.swift */; };
+		EEA700000000000000000002 /* Shared/EEWPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA700000000000000000003 /* Shared/EEWPayload.swift */; };
+		EEA800000000000000000001 /* Shared/EEWLocalEstimate.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA800000000000000000003 /* Shared/EEWLocalEstimate.swift */; };
+		EEA800000000000000000002 /* Shared/EEWLocalEstimate.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA800000000000000000003 /* Shared/EEWLocalEstimate.swift */; };
+		EEA900000000000000000001 /* EEWLiveActivityDataPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA900000000000000000002 /* EEWLiveActivityDataPlugin.swift */; };
+		EEA900000000000000000003 /* EEWLiveActivityJanitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA900000000000000000004 /* EEWLiveActivityJanitor.swift */; };
+		EEA900000000000000000005 /* EEWLiveActivityScenarioPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA900000000000000000006 /* EEWLiveActivityScenarioPlugin.swift */; };
+		EEAB00000000000000000001 /* EEWScenarioStringsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEAB00000000000000000002 /* EEWScenarioStringsTests.swift */; };
+		EEAC00000000000000000001 /* EEWArrivalUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEAC00000000000000000002 /* EEWArrivalUpdater.swift */; };
+		EEAC00000000000000000003 /* EEWArrivalUpdaterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEAC00000000000000000004 /* EEWArrivalUpdaterTests.swift */; };
+		EEAA00000000000000000001 /* EEWLocalEstimateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEAA00000000000000000002 /* EEWLocalEstimateTests.swift */; };
 		LR0S00000000000000000002 /* LocationReportSender.swift in Sources */ = {isa = PBXBuildFile; fileRef = LR0S00000000000000000001 /* LocationReportSender.swift */; };
 		LR0S00000000000000000004 /* LocationReportSenderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LR0S00000000000000000003 /* LocationReportSenderTests.swift */; };
 		RH0B00000000000000000002 /* ReportHeartbeat.swift in Sources */ = {isa = PBXBuildFile; fileRef = RH0B00000000000000000001 /* ReportHeartbeat.swift */; };
@@ -328,6 +342,17 @@
 		F9BCED8E5498E9FD7A454E8F /* info.aiff */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = audio.aiff; path = Sounds/info.aiff; sourceTree = "<group>"; };
 		FD769D73A7C4BE3619C1F9FB /* report.aiff */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = audio.aiff; path = Sounds/report.aiff; sourceTree = "<group>"; };
 		EEA400000000000000000003 /* Shared/EEWIslandLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/EEWIslandLayout.swift; sourceTree = "<group>"; };
+		EEA500000000000000000003 /* Shared/EEWActivityViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/EEWActivityViews.swift; sourceTree = "<group>"; };
+		EEA600000000000000000002 /* EEWContentStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EEWContentStateTests.swift; sourceTree = "<group>"; };
+		EEA700000000000000000003 /* Shared/EEWPayload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/EEWPayload.swift; sourceTree = "<group>"; };
+		EEA800000000000000000003 /* Shared/EEWLocalEstimate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/EEWLocalEstimate.swift; sourceTree = "<group>"; };
+		EEA900000000000000000002 /* EEWLiveActivityDataPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EEWLiveActivityDataPlugin.swift; sourceTree = "<group>"; };
+		EEA900000000000000000004 /* EEWLiveActivityJanitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EEWLiveActivityJanitor.swift; sourceTree = "<group>"; };
+		EEA900000000000000000006 /* EEWLiveActivityScenarioPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EEWLiveActivityScenarioPlugin.swift; sourceTree = "<group>"; };
+		EEAB00000000000000000002 /* EEWScenarioStringsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EEWScenarioStringsTests.swift; sourceTree = "<group>"; };
+		EEAC00000000000000000002 /* EEWArrivalUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EEWArrivalUpdater.swift; sourceTree = "<group>"; };
+		EEAC00000000000000000004 /* EEWArrivalUpdaterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EEWArrivalUpdaterTests.swift; sourceTree = "<group>"; };
+		EEAA00000000000000000002 /* EEWLocalEstimateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EEWLocalEstimateTests.swift; sourceTree = "<group>"; };
 		LR0S00000000000000000001 /* LocationReportSender.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationReportSender.swift; sourceTree = "<group>"; };
 		LR0S00000000000000000003 /* LocationReportSenderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationReportSenderTests.swift; sourceTree = "<group>"; };
 		RH0B00000000000000000001 /* ReportHeartbeat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportHeartbeat.swift; sourceTree = "<group>"; };
@@ -369,6 +394,9 @@
 				CurrentWeatherSnapshotAddress.swift,
 				CurrentWeatherSnapshotStorage.swift,
 				EEWActivityAttributes.swift,
+				EEWActivityViews.swift,
+				EEWLocalEstimate.swift,
+				EEWPayload.swift,
 				EEWPresentation.swift,
 				EEWIslandLayout.swift,
 				ForecastSnapshotLocation.swift,
@@ -458,6 +486,9 @@
 			membershipExceptions = (
 				CurrentWeatherSnapshotStorage.swift,
 				EEWActivityAttributes.swift,
+				EEWActivityViews.swift,
+				EEWLocalEstimate.swift,
+				EEWPayload.swift,
 				EEWPresentation.swift,
 				EEWIslandLayout.swift,
 			);
@@ -621,6 +652,10 @@
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
 				EEA200000000000000000005 /* EEWPresentationTests.swift */,
+				EEA600000000000000000002 /* EEWContentStateTests.swift */,
+				EEAA00000000000000000002 /* EEWLocalEstimateTests.swift */,
+				EEAB00000000000000000002 /* EEWScenarioStringsTests.swift */,
+				EEAC00000000000000000004 /* EEWArrivalUpdaterTests.swift */,
 				28A000000000000000000001 /* WidgetSNTPClientTests.swift */,
 				28A000000000000000000002 /* WidgetServerClockTests.swift */,
 				4F1000000000000000000001 /* WidgetCurrentLocationClientTests.swift */,
@@ -670,6 +705,9 @@
 				EEA100000000000000000003 /* Shared/EEWActivityAttributes.swift */,
 				EEA200000000000000000003 /* Shared/EEWPresentation.swift */,
 				EEA400000000000000000003 /* Shared/EEWIslandLayout.swift */,
+				EEA500000000000000000003 /* Shared/EEWActivityViews.swift */,
+				EEA700000000000000000003 /* Shared/EEWPayload.swift */,
+				EEA800000000000000000003 /* Shared/EEWLocalEstimate.swift */,
 				272EFB373057247600B78F5D /* DPIPWidgetsExtension.entitlements */,
 				9740EEB11CF90186004384FC /* Flutter */,
 				97C146F01CF9000F007C117D /* Runner */,
@@ -717,6 +755,10 @@
 				AA0000000000000000000G01 /* LocationTrackStore.swift */,
 				AA0000000000000000000F01 /* ApnsTokenPlugin.swift */,
 				AB0000000000000000000A01 /* LiveActivityTokenPlugin.swift */,
+				EEA900000000000000000002 /* EEWLiveActivityDataPlugin.swift */,
+				EEA900000000000000000004 /* EEWLiveActivityJanitor.swift */,
+				EEA900000000000000000006 /* EEWLiveActivityScenarioPlugin.swift */,
+				EEAC00000000000000000002 /* EEWArrivalUpdater.swift */,
 				AA0000000000000000000D01 /* DeviceInfoPlugin.swift */,
 				NL0G00000000000000000001 /* NativeLogPlugin.swift */,
 				IMSV00000000000000000001 /* ImageSaverPlugin.swift */,
@@ -1149,6 +1191,9 @@
 				EEA100000000000000000002 /* Shared/EEWActivityAttributes.swift in Sources */,
 				EEA200000000000000000002 /* Shared/EEWPresentation.swift in Sources */,
 				EEA400000000000000000002 /* Shared/EEWIslandLayout.swift in Sources */,
+				EEA500000000000000000002 /* Shared/EEWActivityViews.swift in Sources */,
+				EEA700000000000000000002 /* Shared/EEWPayload.swift in Sources */,
+				EEA800000000000000000002 /* Shared/EEWLocalEstimate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1172,6 +1217,10 @@
 				4F5000000000000000000002 /* CurrentWeatherWidgetTestFixtures.swift in Sources */,
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
 				EEA200000000000000000004 /* EEWPresentationTests.swift in Sources */,
+				EEA600000000000000000001 /* EEWContentStateTests.swift in Sources */,
+				EEAA00000000000000000001 /* EEWLocalEstimateTests.swift in Sources */,
+				EEAB00000000000000000001 /* EEWScenarioStringsTests.swift in Sources */,
+				EEAC00000000000000000003 /* EEWArrivalUpdaterTests.swift in Sources */,
 				D91A00000000000000000011 /* CurrentWeatherWidgetTests.swift in Sources */,
 				D91A00000000000000000012 /* CurrentWeatherWidgetSnapshot.swift in Sources */,
 				27CACC80305C67530046F79C /* WidgetLocationCatalogTests.swift in Sources */,
@@ -1254,6 +1303,13 @@
 			files = (
 				EEA200000000000000000001 /* Shared/EEWPresentation.swift in Sources */,
 				EEA400000000000000000001 /* Shared/EEWIslandLayout.swift in Sources */,
+				EEA500000000000000000001 /* Shared/EEWActivityViews.swift in Sources */,
+				EEA700000000000000000001 /* Shared/EEWPayload.swift in Sources */,
+				EEA800000000000000000001 /* Shared/EEWLocalEstimate.swift in Sources */,
+				EEA900000000000000000001 /* EEWLiveActivityDataPlugin.swift in Sources */,
+				EEA900000000000000000003 /* EEWLiveActivityJanitor.swift in Sources */,
+				EEA900000000000000000005 /* EEWLiveActivityScenarioPlugin.swift in Sources */,
+				EEAC00000000000000000001 /* EEWArrivalUpdater.swift in Sources */,
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				AA0000000000000000000C02 /* CompassPlugin.swift in Sources */,
 				ACCE10000000000000000002 /* AccelerometerPlugin.swift in Sources */,

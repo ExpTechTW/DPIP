@@ -1,9 +1,10 @@
-/// Whether Live Activities are switched on for DPIP, read once on demand.
+/// Whether Live Activities are switched on for DPIP, and the push-to-start
+/// token, read once on demand.
 ///
-/// The same switch also arrives on `LiveActivityTokens.stream`, but that stream
-/// is single-subscription and `LiveActivityRegistration` is its listener, so
-/// the permission page asks here instead (`LiveActivityTokenPlugin`'s
-/// `isEnabled`).
+/// Both also arrive on `LiveActivityTokens.stream`, but that stream is
+/// single-subscription and `LiveActivityRegistration` is its listener, so the
+/// permission page and the Developer page ask here instead
+/// (`LiveActivityTokenPlugin`'s `isEnabled` and `pushToStartToken`).
 library;
 
 import 'dart:io' show Platform;
@@ -32,6 +33,21 @@ class LiveActivityAuthorization {
       return await _channel.invokeMethod<bool>('isEnabled');
     } on PlatformException catch (error, stackTrace) {
       Log.handle(error, stackTrace, 'live activity isEnabled');
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  /// The push-to-start token as lowercase hex, the form the backend gets; null
+  /// where Live Activities do not apply, before iOS has issued one, and when
+  /// the platform did not answer.
+  Future<String?> pushToStartToken() async {
+    if (!applies) return null;
+    try {
+      return await _channel.invokeMethod<String>('pushToStartToken');
+    } on PlatformException catch (error, stackTrace) {
+      Log.handle(error, stackTrace, 'live activity pushToStartToken');
       return null;
     } on MissingPluginException {
       return null;
