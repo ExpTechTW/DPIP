@@ -62,6 +62,7 @@ struct EEWLiveActivity: Widget {
 @available(iOS 16.1, *)
 private struct EEWActivityContent: View {
     let report: EEWActivityReport?
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Group {
@@ -73,15 +74,8 @@ private struct EEWActivityContent: View {
                 }
             }
         }
-        // The card is always dark: every tint is a near-black shade of the
-        // intensity colour. The text uses semantic styles (.primary,
-        // .secondary), which follow the colour scheme, and the Lock Screen
-        // follows the system's appearance, so in light mode they would
-        // resolve to dark text on the dark tint. Pin the scheme the tint
-        // was drawn for.
-        .environment(\.colorScheme, .dark)
-        .activityBackgroundTint(report?.style.tint.color)
-        .activitySystemActionForegroundColor(.white)
+        .activityBackgroundTint(report?.style.tint(for: colorScheme).color)
+        .activitySystemActionForegroundColor(.primary)
     }
 }
 
@@ -253,6 +247,23 @@ extension EEWActivityReport {
         }
         .padding()
         .background(.black)
+    }
+
+    @available(iOS 17.0, *)
+    #Preview("Lock Screen — Light and Dark") {
+        HStack {
+            ForEach([ColorScheme.light, .dark], id: \.self) { scheme in
+                if let report = EEWActivityPreviewData.report(
+                    "trem", EEWActivityPreviewData.tremLocalFromNsspe, travelSeconds: 18)
+                {
+                    EEWLockScreenView(report: report)
+                        .frame(width: 360)
+                        .background(report.style.tint(for: scheme).color, in: RoundedRectangle(cornerRadius: 22))
+                        .environment(\.colorScheme, scheme)
+                }
+            }
+        }
+        .padding()
     }
 
     @available(iOS 17.0, *)
