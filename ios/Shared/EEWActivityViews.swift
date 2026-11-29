@@ -50,7 +50,12 @@ struct EEWActivityReport {
     var showsDisclaimer: Bool { EEWPresentation.showsDisclaimer(payload) }
 
     var kindText: String { strings.kind(kind) }
+    /// The kind, and 「1/2」 after it when this township shows two quakes
+    /// from this source at once (§3, as trem-monitor does).
+    var kindLabel: String { payload.quakePosition.map { "\(kindText) \($0)" } ?? kindText }
     var reportNumber: String { strings.reportNumber(payload) }
+    /// #12, without (最終) or (取消): where only the number fits.
+    var plainReportNumber: String { payload.serial.map { "#\($0)" } ?? "#" + EEWStrings.placeholder }
     var sourceText: String { strings.source(source) }
     var originTime: String { EEWStrings.originTime(payload.origin) }
     var epicenter: String { strings.epicenter(payload) }
@@ -168,8 +173,9 @@ struct EEWKindBadge: View {
 
     var body: some View {
         let style = report.style
-        Text(verbatim: report.kindText)
+        Text(verbatim: report.kindLabel)
             .font(.system(size: size, weight: .heavy))
+            .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, 6)
@@ -424,7 +430,7 @@ struct EEWLockScreenView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            titleRow
+            EEWLockScreenTitle(report: report)
             table
             if report.showsDisclaimer {
                 VStack(alignment: .leading, spacing: 2) {
@@ -449,23 +455,6 @@ struct EEWLockScreenView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .foregroundStyle(.primary)
-    }
-
-    private var titleRow: some View {
-        HStack(spacing: 6) {
-            EEWKindBadge(report: report)
-            Text(verbatim: report.reportNumber)
-                .font(.system(size: 12, weight: .bold))
-                .monospacedDigit()
-            Text(verbatim: report.originTime)
-                .font(.system(size: 12))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 4)
-            EEWHeaderTrailing(report: report)
-        }
-        .lineLimit(1)
-        .frame(height: 16)
     }
 
     private var table: some View {
@@ -528,19 +517,75 @@ struct EEWLockScreenView: View {
     }
 }
 
+/// The Lock Screen's title row: kind (and 「1/2」), report number, origin
+/// time, and the precision or the source on the right.
+///
+/// Nothing in it is cut. When it does not fit — 「1/2」 after a long kind and
+/// a final report's number, in English, on the narrowest phones — the
+/// precision keeps its dot and drops its words; the kind, the number and
+/// the time stay whole.
+@available(iOS 16.1, *)
+struct EEWLockScreenTitle: View {
+    enum Variant: CaseIterable {
+        case full
+        /// The precision as its dot alone.
+        case precisionDot
+    }
+
+    let report: EEWActivityReport
+    /// One variant, for tests; nil picks the first that fits.
+    var variant: Variant?
+
+    var body: some View {
+        Group {
+            if let variant {
+                row(variant)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    ForEach(Variant.allCases, id: \.self) { row($0) }
+                }
+            }
+        }
+        .frame(height: 16)
+    }
+
+    private func row(_ variant: Variant) -> some View {
+        HStack(spacing: 6) {
+            EEWKindBadge(report: report)
+            Text(verbatim: report.reportNumber)
+                .font(.system(size: 12, weight: .bold))
+                .monospacedDigit()
+                .fixedSize()
+            Text(verbatim: report.originTime)
+                .font(.system(size: 12))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .fixedSize()
+            Spacer(minLength: 4)
+            EEWHeaderTrailing(report: report, showsPrecisionText: variant == .full)
+                .fixedSize()
+        }
+        .lineLimit(1)
+    }
+}
+
 /// Right of the title: 氣象署 for CWA, the precision dot and text for TREM.
 @available(iOS 16.1, *)
 struct EEWHeaderTrailing: View {
     let report: EEWActivityReport
+    /// False: the precision's dot alone, its words left to VoiceOver.
+    var showsPrecisionText = true
 
     var body: some View {
         HStack(spacing: 5) {
             if let precision = report.precision {
+                let text = report.strings.precision(precision)
                 Circle()
                     .fill(EEWPresentation.precisionDot(precision).color)
                     .frame(width: 7, height: 7)
-                    .accessibilityHidden(true)
-                Text(verbatim: report.strings.precision(precision))
+                    .accessibilityHidden(showsPrecisionText)
+                    .accessibilityLabel(Text(verbatim: text))
+                if showsPrecisionText { Text(verbatim: text) }
             } else if report.source == .cwa {
                 Text(verbatim: report.sourceText)
             }
@@ -609,22 +654,34 @@ struct EEWIslandExpandedCenter: View {
 /// flush to either side runs into it, so the row sits in the middle with an
 /// extra inset on both sides (HIG: content snug inside a margin concentric
 /// with the outer edge, even margins on both sides).
+///
+/// When the row does not fit the narrowest Islands — a long kind with
+/// 「2/2」 — the source goes first; the kind with its 「1/2」, the time and
+/// the maximum estimate stay whole.
 @available(iOS 16.1, *)
 struct EEWIslandExpandedBottom: View {
+    enum Variant: CaseIterable {
+        case full
+        case withoutSource
+    }
+
     let report: EEWActivityReport
+    /// One variant of the row, for tests; nil picks the first that fits.
+    var variant: Variant?
 
     /// Clear of the bottom corners, on top of the region's own margin.
     static let inset: CGFloat = 16
 
     var body: some View {
         VStack(spacing: 6) {
-            HStack(spacing: 6) {
-                EEWKindBadge(report: report, size: 10)
-                Text(verbatim: "\(report.sourceText) · \(report.originTime) ·")
-                    .font(.system(size: 11))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                EEWMaxEstimate(report: report, square: 7)
+            Group {
+                if let variant {
+                    row(variant)
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        ForEach(Variant.allCases, id: \.self) { row($0) }
+                    }
+                }
             }
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -639,6 +696,21 @@ struct EEWIslandExpandedBottom: View {
         }
         .frame(maxWidth: .infinity, alignment: .center)
         .padding(.horizontal, Self.inset)
+    }
+
+    private func row(_ variant: Variant) -> some View {
+        HStack(spacing: 6) {
+            EEWKindBadge(report: report, size: 10)
+            Text(verbatim: variant == .full ? "\(report.sourceText) · \(report.originTime) ·" : "\(report.originTime) ·")
+                .font(.system(size: 11))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+            EEWMaxEstimate(report: report, square: 7)
+        }
+        // A row is only chosen with a little room to spare: text is a
+        // fraction of a point wider on some systems than others, and the row
+        // is centred, so this costs nothing where it is drawn.
+        .padding(.horizontal, 2)
     }
 }
 
@@ -816,16 +888,7 @@ struct EEWWatchView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 6) {
-                EEWKindBadge(report: report, size: 10)
-                Text(verbatim: report.reportNumber)
-                    .font(.system(size: 11, weight: .bold))
-                    .monospacedDigit()
-                Spacer(minLength: 4)
-                Text(verbatim: report.sourceText)
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(.secondary)
-            }
+            EEWWatchTitle(report: report)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(verbatim: report.epicenter)
                     .font(.system(size: 12, weight: .semibold))
@@ -861,5 +924,58 @@ struct EEWWatchView: View {
         .lineLimit(1)
         .padding(10)
         .foregroundStyle(.primary)
+    }
+}
+
+/// The watch's title row: kind (and 「1/2」), report number, and the source.
+///
+/// Nothing in it is cut. When it does not fit the watch, the source goes
+/// first, then the kind and number get a size smaller, then the number
+/// loses its (最終)/(取消) — the kind already says 取消報, and the phone the
+/// rest; a number too long even then (three digits) is left out rather than
+/// cut. The kind with its 「1/2」 always stays.
+@available(iOS 16.1, *)
+struct EEWWatchTitle: View {
+    enum Variant: CaseIterable {
+        case full
+        case withoutSource
+        case smaller
+        case plainNumber
+        case kindOnly
+    }
+
+    let report: EEWActivityReport
+    /// One variant, for tests; nil picks the first that fits.
+    var variant: Variant?
+
+    var body: some View {
+        if let variant {
+            row(variant)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                ForEach(Variant.allCases, id: \.self) { row($0) }
+            }
+        }
+    }
+
+    private func row(_ variant: Variant) -> some View {
+        let smaller = variant != .full && variant != .withoutSource
+        return HStack(spacing: 6) {
+            EEWKindBadge(report: report, size: smaller ? 9 : 10)
+            if variant != .kindOnly {
+                Text(verbatim: variant == .plainNumber ? report.plainReportNumber : report.reportNumber)
+                    .font(.system(size: smaller ? 10 : 11, weight: .bold))
+                    .monospacedDigit()
+                    .fixedSize()
+            }
+            Spacer(minLength: 4)
+            if variant == .full {
+                Text(verbatim: report.sourceText)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+            }
+        }
+        .lineLimit(1)
     }
 }

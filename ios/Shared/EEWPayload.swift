@@ -12,11 +12,16 @@ import Foundation
 /// - Missing trailing fields read as empty, so an older sender still parses;
 ///   extra trailing fields are ignored, so a newer sender does too.
 ///
-/// TREM, 13 fields:
-/// `version|serial|flags|origin|lat|lng|epicentre|mag|depth|rk|maxEstimate|firstAlertSerial|localNsspe`
+/// TREM, 15 fields:
+/// `version|serial|flags|origin|lat|lng|epicentre|mag|depth|rk|maxEstimate|firstAlertSerial|localNsspe|index|count`
 ///
-/// CWA, 10 fields (only the alert flag; CWA has no final or cancel report):
-/// `version|serial|flags|origin|lat|lng|epicentre|mag|depth|maxEstimate`
+/// CWA, 12 fields (only the alert flag; CWA has no final or cancel report):
+/// `version|serial|flags|origin|lat|lng|epicentre|mag|depth|maxEstimate|index|count`
+///
+/// `index|count` (序號|同時數, §9.5): this township shows `count` quakes from
+/// this source at once, and this is the `index`th to have started. The
+/// sender added them after the first 13/10; without them the report is the
+/// only one.
 struct EEWPayload: Equatable {
     enum Source: Equatable {
         case cwa
@@ -59,11 +64,16 @@ struct EEWPayload: Equatable {
     let firstAlertSerial: Int?
     /// TREM: nsspe's level for this township; `0` when it is not listed.
     let localNsspe: Int?
+    /// 序號: which of this township's quakes from this source this is, by
+    /// when it started (the earlier is 1).
+    let quakeIndex: Int?
+    /// 同時數: how many quakes from this source this township shows at once.
+    let quakeCount: Int?
 
     init(
         source: Source, serial: Int?, flags: Flags, origin: Date?, latitude: Double?, longitude: Double?,
         epicenter: String?, magnitude: Double?, depthKm: Double?, rk: Int? = nil, maxIntensity: Int?,
-        firstAlertSerial: Int? = nil, localNsspe: Int? = nil
+        firstAlertSerial: Int? = nil, localNsspe: Int? = nil, quakeIndex: Int? = nil, quakeCount: Int? = nil
     ) {
         self.source = source
         self.serial = serial
@@ -78,6 +88,8 @@ struct EEWPayload: Equatable {
         self.maxIntensity = maxIntensity
         self.firstAlertSerial = firstAlertSerial
         self.localNsspe = localNsspe
+        self.quakeIndex = quakeIndex
+        self.quakeCount = quakeCount
     }
 
     /// Parses `d` for [provider]; nil when its version is not understood.
@@ -108,7 +120,9 @@ struct EEWPayload: Equatable {
             rk: source == .trem ? int(10) : nil,
             maxIntensity: int(source == .trem ? 11 : 10),
             firstAlertSerial: source == .trem ? int(12) : nil,
-            localNsspe: source == .trem ? int(13) : nil)
+            localNsspe: source == .trem ? int(13) : nil,
+            quakeIndex: int(source == .trem ? 14 : 11),
+            quakeCount: int(source == .trem ? 15 : 12))
     }
 
     var isCancelled: Bool { flags.contains(.cancelled) }
@@ -118,6 +132,15 @@ struct EEWPayload: Equatable {
     /// TREM's M1.0 / 10 km are placeholders: there is no source-parameter
     /// estimate, only observed intensities (§3; a dedicated flag is §8-2).
     var hasNoSource: Bool { source == .trem && magnitude == 1.0 }
+
+    /// 「1/2」 when this township shows two or more quakes from this source
+    /// (§3); nil for the only one — a count of 1, or none sent.
+    var quakePosition: String? {
+        guard let quakeIndex, let quakeCount, quakeCount >= 2, (1...quakeCount).contains(quakeIndex) else {
+            return nil
+        }
+        return "\(quakeIndex)/\(quakeCount)"
+    }
 
     /// The epicentre, when the report has one to estimate from.
     var epicenterCoordinate: (latitude: Double, longitude: Double)? {

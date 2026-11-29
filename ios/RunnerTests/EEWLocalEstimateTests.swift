@@ -237,6 +237,9 @@ final class EEWLocalEstimateTests: XCTestCase {
                 case "maxEstimate": XCTAssertEqual(value as? Int, payload.maxIntensity, name)
                 case "firstAlertSerial": XCTAssertEqual(value as? Int, payload.firstAlertSerial, name)
                 case "localNsspe": XCTAssertEqual(value as? Int, payload.localNsspe, name)
+                // 序號 and 同時數 (§2 fields 14–15, CWA 11–12).
+                case "sequence": XCTAssertEqual(value as? Int, payload.quakeIndex, name)
+                case "concurrent": XCTAssertEqual(value as? Int, payload.quakeCount, name)
                 default: XCTFail("\(name): unknown parsed field \(key)")
                 }
             }
@@ -253,6 +256,8 @@ final class EEWLocalEstimateTests: XCTestCase {
                 let number = value as? Int
                 switch key {
                 case "kind": XCTAssertEqual(report.kindText, text, name)
+                // 「1/2」 after the kind, or nothing (§3).
+                case "concurrency": XCTAssertEqual(report.payload.quakePosition, text, name)
                 case "kindColor": XCTAssertEqual(String(format: "#%06x", report.style.background.hex), text, name)
                 case "report": XCTAssertEqual(report.reportNumber, text, name)
                 case "source": XCTAssertEqual(report.sourceText, text, name)
