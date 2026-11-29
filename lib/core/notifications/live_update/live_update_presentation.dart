@@ -123,6 +123,7 @@ final class LiveUpdateFields {
     required this.ring,
     required this.note,
     required this.disclaimer,
+    required this.kindColor,
   });
 
   final String kind;
@@ -147,6 +148,10 @@ final class LiveUpdateFields {
 
   /// TREM's disclaimer; null for CWA.
   final String? disclaimer;
+
+  /// The kind's colour (§3), ARGB — what the shared vectors call `kindColor`.
+  /// The notification itself is tinted with [LiveUpdatePresentation.accent].
+  final int kindColor;
 }
 
 /// One Live Update, fully decided.
@@ -185,8 +190,10 @@ final class LiveUpdatePresentation {
   /// order.
   final List<String> lines;
 
-  /// The kind's colour, ARGB — the only colour Android lets a promoted
-  /// notification carry besides its icons.
+  /// The notification's tint, ARGB (`setColor`) — the only colour Android
+  /// lets a promoted notification carry besides its icons. The kind's colour,
+  /// lifted where that would not read ([LiveUpdateColors.accentTremLow],
+  /// [LiveUpdateColors.accentCancelled]).
   final int accent;
 
   /// The colour of the [maxMarker] square on line 2, ARGB.
@@ -208,13 +215,22 @@ final class LiveUpdatePresentation {
   static const String maxMarker = '■';
 }
 
-/// The kinds' accents and the placeholder grey.
+/// The kinds' colours, the notification's tint, and the placeholder grey.
 abstract final class LiveUpdateColors {
+  /// The kind's colour (§3), as the shared vectors' `kindColor` names it.
   static const int warning = 0xFFFF0000;
   static const int cwaForecast = 0xFFFFAA00;
   static const int tremUsable = 0xFFFFC800;
   static const int tremLow = 0xFF003264;
   static const int cancelled = 0xFF48484A;
+
+  /// The tint Android's design gives the notification (`setColor`, which
+  /// colours the small icon, the app name and the chip) where the kind's own
+  /// colour would not read: the navy and the dark grey sink into a dark
+  /// notification shade, so the Android cards lift them. The other kinds tint
+  /// with their own colour.
+  static const int accentTremLow = 0xFF4A8FE7;
+  static const int accentCancelled = 0xFF8E8E93;
 
   /// A block or marker with no intensity behind it.
   static const int none = 0xFF48484A;
@@ -361,6 +377,20 @@ LiveUpdatePresentation presentLiveUpdate(
   final ring = isTrem && !cancelled && report.localNsspe > 0;
   final hideParameters = cancelled || noSource;
 
+  final kindColor = switch (kind) {
+    LiveUpdateKind.cancelled => LiveUpdateColors.cancelled,
+    LiveUpdateKind.warning => LiveUpdateColors.warning,
+    LiveUpdateKind.forecast when !isTrem => LiveUpdateColors.cwaForecast,
+    LiveUpdateKind.forecast when precision == LiveUpdatePrecision.usable =>
+      LiveUpdateColors.tremUsable,
+    LiveUpdateKind.forecast => LiveUpdateColors.tremLow,
+  };
+  final accent = switch (kindColor) {
+    LiveUpdateColors.tremLow => LiveUpdateColors.accentTremLow,
+    LiveUpdateColors.cancelled => LiveUpdateColors.accentCancelled,
+    _ => kindColor,
+  };
+
   final fields = LiveUpdateFields(
     kind: switch (kind) {
       LiveUpdateKind.warning => l10n.liveUpdateKindWarning,
@@ -399,6 +429,7 @@ LiveUpdatePresentation presentLiveUpdate(
     ring: ring,
     note: isTrem ? tremNote(push, local, l10n) : null,
     disclaimer: isTrem ? l10n.liveUpdateDisclaimer : null,
+    kindColor: kindColor,
   );
 
   final lines = [
@@ -413,15 +444,6 @@ LiveUpdatePresentation presentLiveUpdate(
         '${l10n.liveUpdateMaxEstimate} ${fields.maxEstimate}',
     if (isTrem) ...[fields.note ?? liveUpdatePlaceholder, fields.disclaimer!],
   ];
-
-  final accent = switch (kind) {
-    LiveUpdateKind.cancelled => LiveUpdateColors.cancelled,
-    LiveUpdateKind.warning => LiveUpdateColors.warning,
-    LiveUpdateKind.forecast when !isTrem => LiveUpdateColors.cwaForecast,
-    LiveUpdateKind.forecast when precision == LiveUpdatePrecision.usable =>
-      LiveUpdateColors.tremUsable,
-    LiveUpdateKind.forecast => LiveUpdateColors.tremLow,
-  };
 
   final tile = localLevel == null
       ? LiveUpdateTile(
