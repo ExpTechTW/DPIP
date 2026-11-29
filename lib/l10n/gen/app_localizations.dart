@@ -7979,6 +7979,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'+'**
   String get liveUpdateIntensityUpperSuffix;
+
+  /// Live Update on Android 17: label of the metric that counts down to the shaking (its value is the countdown, then 「抵達」/Arrived, 未提供 or 取消). Keep very short
+  ///
+  /// In en, this message translates to:
+  /// **'Arrival'**
+  String get liveUpdateArrivalLabel;
 }
 
 class _AppLocalizationsDelegate

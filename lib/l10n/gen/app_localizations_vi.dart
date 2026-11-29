@@ -4319,4 +4319,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get liveUpdateIntensityUpperSuffix => '+';
+
+  @override
+  String get liveUpdateArrivalLabel => 'Đến nơi';
 }

@@ -5286,5 +5286,7 @@
   "liveUpdateIntensityLowerSuffix": "−",
   "@liveUpdateIntensityLowerSuffix": {"description": "Written after 5 or 6 for the lower half of the level (5弱 = 5−)"},
   "liveUpdateIntensityUpperSuffix": "+",
-  "@liveUpdateIntensityUpperSuffix": {"description": "Written after 5 or 6 for the upper half of the level (5強 = 5+)"}
+  "@liveUpdateIntensityUpperSuffix": {"description": "Written after 5 or 6 for the upper half of the level (5強 = 5+)"},
+  "liveUpdateArrivalLabel": "Arrival",
+  "@liveUpdateArrivalLabel": {"description": "Live Update on Android 17: label of the metric that counts down to the shaking (its value is the countdown, then 「抵達」/Arrived, 未提供 or 取消). Keep very short"}
 }

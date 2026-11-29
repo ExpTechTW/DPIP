@@ -36,6 +36,42 @@ class LiveUpdateSpecTest {
     }
 
     @Test
+    fun readsTheAndroid17Layout() {
+        val metrics = LiveUpdateSpec.fromArguments(arguments())?.metrics
+
+        assertEquals(
+            LiveUpdateSpec.Metrics(
+                subText = "TREM · 精度可用 · 臺東縣近海 M6.2",
+                items = listOf(
+                    LiveUpdateSpec.Metric("所在地・即時", "5弱", null, null),
+                    LiveUpdateSpec.Metric("抵達", null, 1_785_069_399_000L, "抵達"),
+                    LiveUpdateSpec.Metric("最大預估", "5弱", null, null),
+                ),
+                critical = 1,
+            ),
+            metrics,
+        )
+    }
+
+    @Test
+    fun aMalformedAndroid17LayoutCostsOnlyThatLayout() {
+        val broken = listOf(
+            metricsArguments() - "subText",
+            metricsArguments() + ("critical" to 3),
+            metricsArguments() + ("items" to emptyList<Any>()),
+            metricsArguments() + ("items" to listOf(mapOf("label" to "抵達"))),
+            metricsArguments() + ("items" to listOf(mapOf("text" to "5弱"))),
+            "not a map",
+        )
+        for (metrics in broken) {
+            val spec = LiveUpdateSpec.fromArguments(arguments() + ("metrics" to metrics))
+            assertNotNull(spec)
+            assertNull(metrics.toString(), spec!!.metrics)
+        }
+        assertNull(LiveUpdateSpec.fromArguments(arguments() - "metrics")!!.metrics)
+    }
+
+    @Test
     fun acceptsSmallNumbersAsInteger() {
         val spec = LiveUpdateSpec.fromArguments(arguments() + ("serial" to Integer.valueOf(7)))
         assertEquals(7, spec?.serial)
@@ -99,6 +135,21 @@ class LiveUpdateSpecTest {
             "expiresAt" to 1_785_069_640_000L,
             "channelName" to "地震速報即時動態",
             "channelDescription" to "在狀態列持續顯示最新一報與震波抵達倒數，不會發出聲音。",
+            "metrics" to metricsArguments(),
+        )
+
+        fun metricsArguments(): Map<String, Any?> = mapOf(
+            "subText" to "TREM · 精度可用 · 臺東縣近海 M6.2",
+            "critical" to 1,
+            "items" to listOf(
+                mapOf("label" to "所在地・即時", "text" to "5弱"),
+                mapOf(
+                    "label" to "抵達",
+                    "countdownUntil" to 1_785_069_399_000L,
+                    "arrivedText" to "抵達",
+                ),
+                mapOf("label" to "最大預估", "text" to "5弱"),
+            ),
         )
     }
 }

@@ -4217,4 +4217,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get liveUpdateIntensityUpperSuffix => '강';
+
+  @override
+  String get liveUpdateArrivalLabel => '도달';
 }

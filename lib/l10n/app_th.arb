@@ -2312,5 +2312,6 @@
   "liveUpdateDisclaimer": "ผลสุดท้ายให้ยึดตามที่ CWA ประกาศ",
   "liveUpdateIntensityLevelSuffix": "",
   "liveUpdateIntensityLowerSuffix": "−",
-  "liveUpdateIntensityUpperSuffix": "+"
+  "liveUpdateIntensityUpperSuffix": "+",
+  "liveUpdateArrivalLabel": "การมาถึง"
 }

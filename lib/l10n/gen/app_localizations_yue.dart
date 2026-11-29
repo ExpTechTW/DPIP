@@ -4178,4 +4178,7 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get liveUpdateIntensityUpperSuffix => '強';
+
+  @override
+  String get liveUpdateArrivalLabel => '抵達';
 }

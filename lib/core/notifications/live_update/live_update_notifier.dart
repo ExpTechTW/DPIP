@@ -164,6 +164,23 @@ Map<String, Object?> liveUpdateArguments(
       },
       LiveUpdateChipText(:final text) => {'chipText': text},
     },
+    'metrics': {
+      'subText': presentation.metrics.subText,
+      'critical': presentation.metrics.criticalIndex,
+      'items': [
+        for (final metric in presentation.metrics.metrics)
+          {
+            'label': metric.label,
+            ...switch (metric.value) {
+              LiveUpdateMetricText(:final text) => {'text': text},
+              LiveUpdateMetricCountdown(:final arrival, :final arrivedText) => {
+                'countdownUntil': onDevice(arrival),
+                'arrivedText': arrivedText,
+              },
+            },
+          },
+      ],
+    },
     'expiresAt': onDevice(presentation.expiresAt),
     'channelName': presentation.channelName,
     'channelDescription': presentation.channelDescription,

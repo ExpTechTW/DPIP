@@ -2312,5 +2312,6 @@
   "liveUpdateDisclaimer": "최종 결과는 기상서 발표 내용을 기준으로 합니다",
   "liveUpdateIntensityLevelSuffix": "",
   "liveUpdateIntensityLowerSuffix": "약",
-  "liveUpdateIntensityUpperSuffix": "강"
+  "liveUpdateIntensityUpperSuffix": "강",
+  "liveUpdateArrivalLabel": "도달"
 }

@@ -2312,5 +2312,6 @@
   "liveUpdateDisclaimer": "Ang huling resulta ay ang inilabas ng CWA",
   "liveUpdateIntensityLevelSuffix": "",
   "liveUpdateIntensityLowerSuffix": "−",
-  "liveUpdateIntensityUpperSuffix": "+"
+  "liveUpdateIntensityUpperSuffix": "+",
+  "liveUpdateArrivalLabel": "Pagdating"
 }

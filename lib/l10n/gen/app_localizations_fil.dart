@@ -4345,4 +4345,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get liveUpdateIntensityUpperSuffix => '+';
+
+  @override
+  String get liveUpdateArrivalLabel => 'Pagdating';
 }

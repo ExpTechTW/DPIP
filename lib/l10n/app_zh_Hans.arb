@@ -2312,5 +2312,6 @@
   "liveUpdateDisclaimer": "最终结果应以气象署发布的内容为准",
   "liveUpdateIntensityLevelSuffix": "级",
   "liveUpdateIntensityLowerSuffix": "弱",
-  "liveUpdateIntensityUpperSuffix": "强"
+  "liveUpdateIntensityUpperSuffix": "强",
+  "liveUpdateArrivalLabel": "抵达"
 }

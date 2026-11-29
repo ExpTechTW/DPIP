@@ -4213,4 +4213,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get liveUpdateIntensityUpperSuffix => '強';
+
+  @override
+  String get liveUpdateArrivalLabel => '到達';
 }

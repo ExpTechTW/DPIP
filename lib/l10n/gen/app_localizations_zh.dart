@@ -4178,6 +4178,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get liveUpdateIntensityUpperSuffix => '強';
+
+  @override
+  String get liveUpdateArrivalLabel => '抵達';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -8350,6 +8353,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get liveUpdateIntensityUpperSuffix => '强';
+
+  @override
+  String get liveUpdateArrivalLabel => '抵达';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -12523,6 +12529,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get liveUpdateIntensityUpperSuffix => '強';
+
+  @override
+  String get liveUpdateArrivalLabel => '抵達';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -16696,4 +16705,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get liveUpdateIntensityUpperSuffix => '強';
+
+  @override
+  String get liveUpdateArrivalLabel => '抵達';
 }

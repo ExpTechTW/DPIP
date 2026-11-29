@@ -431,4 +431,97 @@ void main() {
       }
     });
   });
+
+  group('the Android 17 metric layout', () {
+    /// Each metric as `label value`, a countdown as `label ⏱+Ns`.
+    List<String> metricsOf(LiveUpdatePresentation p) => [
+      for (final metric in p.metrics.metrics)
+        switch (metric.value) {
+          LiveUpdateMetricText(:final text) => '${metric.label} $text',
+          LiveUpdateMetricCountdown(:final arrival, :final arrivedText) =>
+            '${metric.label} ⏱+${arrival.difference(_originTime).inSeconds}s'
+                '→$arrivedText',
+        },
+    ];
+
+    test('CWA alert 0', () {
+      final p = _present(_cwa(), local: _local(4, seconds: 28));
+      expect(p.title, '地震速報 #2');
+      expect(p.metrics.subText, '氣象署 · 花蓮縣近海 M6.6');
+      expect(metricsOf(p), ['所在地預估 4級', '抵達 ⏱+28s→抵達', '最大預估 5弱']);
+      expect(p.metrics.criticalIndex, 1);
+    });
+
+    test('TREM alarm, the local township overridden by NSSPE', () {
+      final p = _present(
+        LiveUpdatePush.parse(
+          't|1|u|1|3|9|$_origin|22.78|121.38|臺東縣近海|6.2|20|4|5|2|5',
+        )!,
+        local: _local(3, seconds: 8),
+      );
+      expect(p.title, '緊急地震速報 #3');
+      expect(p.metrics.subText, 'TREM · 精度可用 · 臺東縣近海 M6.2');
+      expect(metricsOf(p), ['所在地・即時 5弱', '抵達 ⏱+8s→抵達', '最大預估 5弱']);
+    });
+
+    test('TREM placeholder: no source parameters', () {
+      final p = _present(
+        LiveUpdatePush.parse(
+          't|1|u|1|1|8|$_origin|23.99|121.60|花蓮縣|1.0|10|2|3||3',
+        )!,
+      );
+      expect(p.title, '地震速報 #1');
+      expect(p.metrics.subText, 'TREM · 假定震源 · 無震源參數推定');
+      expect(metricsOf(p), ['所在地・即時 3級', '抵達 未提供', '最大預估 3級']);
+    });
+
+    test('TREM cancel', () {
+      final p = _present(
+        LiveUpdatePush.parse('t|1|e|1|2|4|$_origin|||||||||0')!,
+      );
+      expect(p.title, '取消報 #2(取消)');
+      expect(p.metrics.subText, 'TREM');
+      expect(metricsOf(p), ['所在地預估 —', '抵達 取消', '最大預估 —']);
+    });
+
+    test('CWA cancel', () {
+      final p = _present(_cwa(flags: 4));
+      expect(p.title, '取消報 #2(取消)');
+      expect(p.metrics.subText, '氣象署');
+      expect(metricsOf(p), ['所在地預估 —', '抵達 取消', '最大預估 —']);
+    });
+
+    test('an arrival already past still hands native the countdown', () {
+      // Native compares it with the device clock at the moment it draws, and
+      // shows 抵達 from then on — the same instant the four-line chip uses.
+      final p = _present(
+        _cwa(),
+        local: _local(4, seconds: 1),
+        now: _originTime.add(const Duration(seconds: 30)),
+      );
+      final arrival = p.metrics.metrics[1].value as LiveUpdateMetricCountdown;
+      expect(arrival.arrival, _originTime.add(const Duration(seconds: 1)));
+      expect(arrival.arrivedText, '抵達');
+    });
+
+    test('always three metrics in the same places, in every language', () {
+      for (final locale in AppLocalizations.supportedLocales) {
+        final l10n = lookupAppLocalizations(locale);
+        for (final push in [
+          _trem(flags: 1 | 8, localNsspe: '5'),
+          _trem(flags: 4),
+          _trem(mag: '1.0', localNsspe: '3'),
+          _cwa(flags: 1),
+        ]) {
+          final p = _present(push, l10n: l10n);
+          expect(p.metrics.metrics, hasLength(LiveUpdateMetrics.count));
+          expect(p.metrics.metrics[1].label, l10n.liveUpdateArrivalLabel);
+          expect(p.metrics.metrics[2].label, l10n.liveUpdateMaxEstimate);
+          for (final metric in p.metrics.metrics) {
+            expect(metric.label.trim(), isNotEmpty, reason: '$locale');
+          }
+        }
+      }
+    });
+  });
 }

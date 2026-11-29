@@ -37,6 +37,10 @@ import com.exptech.dpip.R
  * `POST_PROMOTED_NOTIFICATIONS`. Nothing is posted below Android 16, or when
  * the user has turned promotion off for the app.
  *
+ * Android 17 lays a promoted one out with MetricStyle instead
+ * ([LiveUpdateLayout], [LiveUpdateMetricStyle]); everything else keeps the
+ * BigTextStyle layout.
+ *
  * Every instant in the [LiveUpdateSpec] is already on the device clock. The
  * one thing decided here is when the countdown has ended: at that moment the
  * same report is drawn again with `抵達` in the chip. That redraw runs in this
@@ -145,10 +149,6 @@ class LiveUpdateNotifier internal constructor(
         val builder = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_name)
             .setContentTitle(spec.title)
-            .setContentText(spec.lines.first())
-            .setSubText(spec.subText)
-            .setStyle(Notification.BigTextStyle().bigText(bigText(spec)))
-            .setLargeIcon(Icon.createWithBitmap(LiveUpdateIcon.draw(spec.tile, iconSize())))
             .setColor(spec.accent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -160,6 +160,31 @@ class LiveUpdateNotifier internal constructor(
             // 36.1; on 36 the request is this extra, which is exactly what
             // that setter and NotificationCompat's write.
             .addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true) })
+
+        val metrics = spec.metrics
+        val layout = LiveUpdateLayout.choose(Build.VERSION.SDK_INT, canPostPromoted(), metrics != null)
+        if (Build.VERSION.SDK_INT >= LiveUpdateLayout.METRIC_SDK &&
+            layout == LiveUpdateLayout.Kind.METRICS &&
+            metrics != null
+        ) {
+            LiveUpdateMetricStyle.apply(builder, metrics, now)
+        } else {
+            bigTextLayout(builder, spec, now)
+        }
+        return builder.build()
+    }
+
+    /**
+     * Android 16, and any Android 17 notification that will not be promoted:
+     * the header, the four-line text (two for CWA), the intensity block, and
+     * the chip from the chronometer or the short critical text.
+     */
+    @RequiresApi(MIN_SDK)
+    private fun bigTextLayout(builder: Notification.Builder, spec: LiveUpdateSpec, now: Long) {
+        builder.setContentText(spec.lines.first())
+            .setSubText(spec.subText)
+            .setStyle(Notification.BigTextStyle().bigText(bigText(spec)))
+            .setLargeIcon(Icon.createWithBitmap(LiveUpdateIcon.draw(spec.tile, iconSize())))
 
         val until = spec.countdownUntil
         when {
@@ -175,7 +200,6 @@ class LiveUpdateNotifier internal constructor(
             else ->
                 builder.setShortCriticalText(spec.arrivedText).setShowWhen(false)
         }
-        return builder.build()
     }
 
     /** The lines as sent — four for TREM, two for CWA; the second bold, its ■ in the maximum estimate's colour. */

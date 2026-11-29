@@ -2312,5 +2312,6 @@
   "liveUpdateDisclaimer": "Kết quả cuối cùng theo công bố của CWA",
   "liveUpdateIntensityLevelSuffix": "",
   "liveUpdateIntensityLowerSuffix": "−",
-  "liveUpdateIntensityUpperSuffix": "+"
+  "liveUpdateIntensityUpperSuffix": "+",
+  "liveUpdateArrivalLabel": "Đến nơi"
 }

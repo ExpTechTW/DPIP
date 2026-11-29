@@ -4308,4 +4308,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get liveUpdateIntensityUpperSuffix => '+';
+
+  @override
+  String get liveUpdateArrivalLabel => 'การมาถึง';
 }

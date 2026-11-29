@@ -2312,5 +2312,6 @@
   "liveUpdateDisclaimer": "最終的な結果は気象署の発表内容をご確認ください",
   "liveUpdateIntensityLevelSuffix": "",
   "liveUpdateIntensityLowerSuffix": "弱",
-  "liveUpdateIntensityUpperSuffix": "強"
+  "liveUpdateIntensityUpperSuffix": "強",
+  "liveUpdateArrivalLabel": "到達"
 }
