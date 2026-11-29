@@ -11,8 +11,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Writes the lcov a real run would have written, counts how often it was
-/// called, and exits with `FAKE_EXIT`.
+/// Writes the lcov a real run would have written, logs each call with its
+/// arguments, one line a call, and exits with `FAKE_EXIT`.
 ///
 /// The lcov is written *before* a failing exit, and that order is the point:
 /// `flutter test` collects coverage and only then exits with the suite's status
@@ -20,7 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// complete-looking file behind. A fake that wrote nothing on failure would let
 /// a script that stamped that run as a pass go unnoticed.
 const _fakeMise = r'''#!/bin/sh
-echo run >> "$FAKE_LOG"
+echo "run $*" >> "$FAKE_LOG"
 path=coverage/lcov.info
 while [ $# -gt 0 ]; do
   if [ "$1" = --coverage-path ]; then path="$2"; fi
@@ -76,9 +76,28 @@ class Repo {
   File get _log => File('${dir.path}/fake.log');
   int get flutterRuns => _log.existsSync() ? _log.readAsLinesSync().length : 0;
 
-  ProcessResult run({bool ifChanged = false, int exit = 0}) => Process.runSync(
+  /// What the last run handed `flutter test --coverage`.
+  List<String> get lastTargets {
+    final words = _log.readAsLinesSync().last.split(' ');
+    return words.sublist(words.indexOf('--coverage') + 1);
+  }
+
+  /// Adds empty test files, and anything else, at [paths].
+  void add(Iterable<String> paths) {
+    for (final path in paths) {
+      File('${dir.path}/$path')
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync('void main() {}\n');
+    }
+  }
+
+  ProcessResult run({
+    bool ifChanged = false,
+    int exit = 0,
+    List<String> args = const [],
+  }) => Process.runSync(
     '${dir.path}/tool/dev/coverage.sh',
-    [if (ifChanged) '--if-changed'],
+    [if (ifChanged) '--if-changed', ...args],
     workingDirectory: dir.path,
     environment: {
       'PATH': '${dir.path}/bin:${Platform.environment['PATH']}',
@@ -146,5 +165,78 @@ void main() {
     // be skipped.
     expect(repo.run(ifChanged: true).exitCode, 0);
     expect(repo.flutterRuns, 3);
+  });
+
+  group('--shard', () {
+    // Five test files, one of them below a subdirectory, beside a file that is
+    // not a test: the deal has to follow flutter_tools' rule for what a test
+    // file is, not merely list test/.
+    const tests = [
+      'test/a_test.dart',
+      'test/b_test.dart',
+      'test/sub/c_test.dart',
+      'test/sub/d_test.dart',
+      'test/z_test.dart',
+    ];
+    const allLibraries = '.dart_tool/dpip_coverage/all_libraries_test.dart';
+
+    Repo withTests() =>
+        Repo.create()..add([...tests.skip(1), 'test/sub/helpers.dart']);
+
+    test('the shards between them run every test file once', () {
+      final repo = withTests();
+      final shards = <List<String>>[];
+      for (var k = 1; k <= 3; k++) {
+        final result = repo.run(args: ['--shard', '$k/3']);
+        expect(result.exitCode, 0, reason: '${result.stderr}');
+        shards.add(repo.lastTargets);
+      }
+
+      final files = [for (final s in shards) ...s]..remove(allLibraries);
+      expect(files..sort(), tests);
+      expect(shards.first, contains(allLibraries));
+      expect(
+        [for (final s in shards.skip(1)) ...s],
+        isNot(contains(allLibraries)),
+        reason: 'one shard is enough to put every library on the books',
+      );
+    });
+
+    test('a shard leaves no stamp: the full suite still runs after it', () {
+      final repo = withTests();
+      expect(repo.run(args: ['--shard', '1/1']).exitCode, 0);
+      expect(repo.lcov.existsSync(), isTrue);
+
+      expect(repo.run(ifChanged: true).exitCode, 0);
+
+      expect(
+        repo.flutterRuns,
+        2,
+        reason: 'a share of the suite passing says nothing about the rest',
+      );
+      expect(repo.lastTargets, ['test', allLibraries]);
+    });
+
+    test('a failing shard fails', () {
+      final repo = withTests();
+
+      expect(repo.run(args: ['--shard', '2/3'], exit: 1).exitCode, isNot(0));
+    });
+
+    test('a shard with no files refuses instead of running all of test/', () {
+      final repo = withTests();
+
+      expect(repo.run(args: ['--shard', '6/6']).exitCode, 2);
+      expect(repo.flutterRuns, 0);
+    });
+
+    test('a malformed shard is refused', () {
+      final repo = withTests();
+      for (final shard in ['0/2', '3/2', '2', '1/0', 'a/b', '']) {
+        expect(repo.run(args: ['--shard', shard]).exitCode, 2, reason: shard);
+      }
+      expect(repo.run(args: ['--shard']).exitCode, 2);
+      expect(repo.flutterRuns, 0);
+    });
   });
 }
