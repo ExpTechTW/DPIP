@@ -5,8 +5,11 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.MediaScannerConnection
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -35,9 +38,19 @@ import java.io.IOException
  * Nothing is overwritten. A name that already exists gets a ` (n)` suffix, the
  * way a desktop file manager would — saving the same report twice is a normal
  * thing to do, and silently replacing the first copy is not.
+ *
+ * [scan] is the gallery indexing step of the legacy path, a seam so a test can
+ * answer it from another thread the way the platform does.
  */
-class ImageSaverChannel(private val context: Context) :
-    MethodChannel.MethodCallHandler {
+class ImageSaverChannel(
+    private val context: Context,
+    private val scan: (path: String, mimeType: String, done: (Uri?) -> Unit) -> Unit =
+        { path, mimeType, done ->
+            MediaScannerConnection.scanFile(context, arrayOf(path), arrayOf(mimeType)) { _, uri ->
+                done(uri)
+            }
+        },
+) : MethodChannel.MethodCallHandler {
 
     companion object {
         const val NAME = "com.exptech.dpip/image_saver"
@@ -47,6 +60,7 @@ class ImageSaverChannel(private val context: Context) :
     }
 
     private val clipboard = ClipboardImageStore(context)
+    private val mainThread = Handler(Looper.getMainLooper())
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
@@ -174,14 +188,19 @@ class ImageSaverChannel(private val context: Context) :
         val file = uniqueFile(album, fileName)
         try {
             file.writeBytes(bytes)
-            MediaScannerConnection.scanFile(
-                context, arrayOf(file.absolutePath), arrayOf(mimeType),
-            ) { _, uri ->
-                if (uri != null) {
-                    result.success(null)
-                } else {
-                    runCatching { file.delete() }
-                    result.error("save_failed", "The gallery could not index the image", null)
+            scan(file.absolutePath, mimeType) { uri ->
+                // The scanner answers on a binder thread, and Flutter takes a
+                // method-channel reply only on the main thread. Replied from
+                // the binder thread, the reply throws inside the binder call,
+                // which swallows it: the Dart Future never completes, and the
+                // saver stays busy for every later save.
+                mainThread.post {
+                    if (uri != null) {
+                        result.success(null)
+                    } else {
+                        runCatching { file.delete() }
+                        result.error("save_failed", "The gallery could not index the image", null)
+                    }
                 }
             }
         } catch (error: Exception) {
