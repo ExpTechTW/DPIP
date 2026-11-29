@@ -13,7 +13,7 @@ final class EEWScenarioStringsTests: XCTestCase {
             .appendingPathComponent("test/fixtures/live_activity/scenario_strings.json")
         let file = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
         let scenarios = try XCTUnwrap(file["scenarios"] as? [[String: Any]])
-        XCTAssertEqual(scenarios.count, 7)
+        XCTAssertEqual(scenarios.count, 8)
         let strings = EEWContentStateTests.catalogStrings("zh-Hant")
 
         for scenario in scenarios {

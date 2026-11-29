@@ -3239,6 +3239,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get notifyTestScenarioTremCancel => 'TREM 취소보';
 
   @override
+  String get notifyTestScenarioTremTwoQuakes => 'TREM 동시에 두 지진';
+
+  @override
   String get moreBugReports => '보고된 버그';
 
   @override

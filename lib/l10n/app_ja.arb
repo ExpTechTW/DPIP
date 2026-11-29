@@ -1969,6 +1969,7 @@
   "notifyTestScenarioTremNoSource": "TREM 震源要素の推定なし",
   "notifyTestScenarioTremFinal": "TREM 強い地震から最終報まで",
   "notifyTestScenarioTremCancel": "TREM 取消報",
+  "notifyTestScenarioTremTwoQuakes": "TREM 同時に2つの地震",
   "moreBugReports": "報告済みのバグ",
   "bugTrackerEmpty": "報告されたバグはまだありません",
   "bugTrackerReplies": "返信",

@@ -3221,6 +3221,9 @@ class AppLocalizationsYue extends AppLocalizations {
   String get notifyTestScenarioTremCancel => 'TREM 取消報';
 
   @override
+  String get notifyTestScenarioTremTwoQuakes => 'TREM 同時兩個地震';
+
+  @override
   String get moreBugReports => '已回報嘅錯誤';
 
   @override

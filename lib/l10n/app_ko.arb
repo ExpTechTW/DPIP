@@ -1969,6 +1969,7 @@
   "notifyTestScenarioTremNoSource": "TREM 진원 요소 추정 없음",
   "notifyTestScenarioTremFinal": "TREM 강진에서 최종보까지",
   "notifyTestScenarioTremCancel": "TREM 취소보",
+  "notifyTestScenarioTremTwoQuakes": "TREM 동시에 두 지진",
   "moreBugReports": "보고된 버그",
   "bugTrackerEmpty": "아직 보고된 버그가 없습니다",
   "bugTrackerReplies": "답글",

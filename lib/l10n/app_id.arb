@@ -1969,6 +1969,7 @@
   "notifyTestScenarioTremNoSource": "TREM tanpa parameter sumber",
   "notifyTestScenarioTremFinal": "TREM gempa kuat hingga laporan akhir",
   "notifyTestScenarioTremCancel": "TREM pembatalan",
+  "notifyTestScenarioTremTwoQuakes": "TREM, dua gempa sekaligus",
   "moreBugReports": "Bug yang dilaporkan",
   "bugTrackerEmpty": "Belum ada bug yang dilaporkan",
   "bugTrackerReplies": "Balasan",

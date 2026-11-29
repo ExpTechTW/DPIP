@@ -1969,6 +1969,7 @@
   "notifyTestScenarioTremNoSource": "TREM ไม่มีพารามิเตอร์แหล่งกำเนิด",
   "notifyTestScenarioTremFinal": "TREM แผ่นดินไหวรุนแรงจนถึงรายงานสุดท้าย",
   "notifyTestScenarioTremCancel": "TREM ยกเลิก",
+  "notifyTestScenarioTremTwoQuakes": "TREM แผ่นดินไหวสองครั้งพร้อมกัน",
   "moreBugReports": "บั๊กที่รายงานแล้ว",
   "bugTrackerEmpty": "ยังไม่มีบั๊กที่รายงาน",
   "bugTrackerReplies": "การตอบกลับ",

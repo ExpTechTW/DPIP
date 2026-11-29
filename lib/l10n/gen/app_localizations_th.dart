@@ -3303,6 +3303,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get notifyTestScenarioTremCancel => 'TREM ยกเลิก';
 
   @override
+  String get notifyTestScenarioTremTwoQuakes =>
+      'TREM แผ่นดินไหวสองครั้งพร้อมกัน';
+
+  @override
   String get moreBugReports => 'บั๊กที่รายงานแล้ว';
 
   @override

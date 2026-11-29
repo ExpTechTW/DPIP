@@ -71,7 +71,11 @@ void main() {
         expect(fields.first, '1', reason: action.d);
         expect(
           fields,
-          hasLength(plan.source == LiveActivitySource.trem ? 13 : 10),
+          // 序號|同時數 (§9.5) only where a scenario has two quakes.
+          anyOf(
+            hasLength(plan.source == LiveActivitySource.trem ? 13 : 10),
+            hasLength(plan.source == LiveActivitySource.trem ? 15 : 12),
+          ),
           reason: action.d,
         );
         expect(int.tryParse(fields[3]), isNotNull, reason: action.d);
@@ -110,7 +114,7 @@ void main() {
     for (final vector in vectors.cast<Map<String, dynamic>>()) {
       expect(played, contains(vector['d']), reason: '${vector['name']}');
     }
-    expect(vectors, hasLength(9));
+    expect(vectors, hasLength(10));
   });
 
   test('a scenario starts, ends, and runs about half a minute', () {
@@ -123,10 +127,19 @@ void main() {
       expect(actions.first.kind, LiveActivityActionKind.start);
       expect(actions.first.at, Duration.zero);
       expect(actions.last.kind, LiveActivityActionKind.end);
-      expect(
-        actions.where((a) => a.kind == LiveActivityActionKind.start),
-        hasLength(1),
-      );
+      // Each quake's activity starts once, first, and ends once, last.
+      for (final eventId in plan.eventIds) {
+        final own = [
+          for (final a in actions)
+            if (a.eventId == eventId) a.kind,
+        ];
+        expect(own.first, LiveActivityActionKind.start, reason: eventId);
+        expect(own.last, LiveActivityActionKind.end, reason: eventId);
+        expect(own.where((k) => k != LiveActivityActionKind.update), [
+          LiveActivityActionKind.start,
+          LiveActivityActionKind.end,
+        ], reason: eventId);
+      }
       for (var i = 1; i < actions.length; i++) {
         expect(actions[i].at >= actions[i - 1].at, isTrue);
       }
@@ -195,17 +208,68 @@ void main() {
           observer: observer,
           table: table,
         );
-        final first = plan.actions.firstWhere(
-          (action) => _widgetArrival(action.d, observer, table) != null,
-        );
-        final arrival = _widgetArrival(first.d, observer, table)!;
-        final countdown = arrival.difference(_now.add(first.at));
-        expect(
-          countdown.inMilliseconds,
-          inInclusiveRange(10000, 20000),
-          reason: '${scenario.id.name} at $place: $countdown',
-        );
+        // Each quake's own first countdown.
+        for (final eventId in plan.eventIds) {
+          final first = plan.actions.firstWhere(
+            (action) =>
+                action.eventId == eventId &&
+                _widgetArrival(action.d, observer, table) != null,
+          );
+          final arrival = _widgetArrival(first.d, observer, table)!;
+          final countdown = arrival.difference(_now.add(first.at));
+          expect(
+            countdown.inMilliseconds,
+            inInclusiveRange(10000, 20000),
+            reason: '${scenario.id.name} $eventId at $place: $countdown',
+          );
+        }
       }
+    }
+  });
+
+  /// §9.5 on the test page: the first quake alone; the second as 2/2 and the
+  /// first as 1/2; the first ends and the second is alone again (1/1). Each
+  /// is its own activity, and both are up between the second's start and
+  /// the first's end.
+  test('two quakes at once number themselves, then the survivor is alone', () {
+    final scenario = liveActivityScenarios.firstWhere(
+      (s) => s.id == LiveActivityScenarioId.tremTwoQuakes,
+    );
+    for (final plan in [
+      planLiveActivityScenario(scenario, now: _now),
+      planLiveActivityScenario(
+        scenario,
+        now: _now,
+        observer: _hualien,
+        table: table,
+      ),
+    ]) {
+      final [first, second] = plan.eventIds;
+      expect(first, endsWith('-a'));
+      expect(second, endsWith('-b'));
+      String position(String d) => d.split('|').skip(13).join('|');
+      expect(
+        [
+          for (final a in plan.actions)
+            '${a.kind.name} ${a.eventId == first ? 'first' : 'second'} '
+                '${position(a.d)}',
+        ],
+        [
+          'start first 1|1',
+          'start second 2|2',
+          'update first 1|2',
+          'update first 1|2',
+          'end first 1|2',
+          'update second 1|1',
+          'update second 1|1',
+          'end second 1|1',
+        ],
+      );
+      final secondStart = plan.actions[1].at;
+      final firstEnd = plan.actions[4].at;
+      expect(firstEnd, greaterThan(secondStart));
+      expect(plan.actions[3].staleAt, _now.add(plan.actions[3].at));
+      expect(plan.actions[6].staleAt, _now.add(plan.actions[6].at));
     }
   });
 
@@ -228,7 +292,10 @@ void main() {
   test('without an observer, the arrival is the stale-date', () {
     for (final plan in plans()) {
       expect(plan.actions.first.d.split('|')[3], '1795888105');
-      for (final action in plan.actions.take(plan.actions.length - 1)) {
+      // An end carries the arrival it came after; every other step with a
+      // stale-date is the arrival itself.
+      for (final action in plan.actions) {
+        if (action.kind == LiveActivityActionKind.end) continue;
         final arriving = action.staleAt != null;
         if (arriving) expect(action.staleAt, _now.add(action.at));
       }

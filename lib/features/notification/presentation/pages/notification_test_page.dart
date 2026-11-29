@@ -236,6 +236,8 @@ class _NotificationTestPageState extends State<NotificationTestPage> {
     LiveActivityScenarioId.tremNoSource => l10n.notifyTestScenarioTremNoSource,
     LiveActivityScenarioId.tremFinal => l10n.notifyTestScenarioTremFinal,
     LiveActivityScenarioId.tremCancel => l10n.notifyTestScenarioTremCancel,
+    LiveActivityScenarioId.tremTwoQuakes =>
+      l10n.notifyTestScenarioTremTwoQuakes,
   };
 
   /// The testable channels, grouped in catalogue order.

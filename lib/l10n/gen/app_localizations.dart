@@ -6192,6 +6192,12 @@ abstract class AppLocalizations {
   /// **'TREM cancellation'**
   String get notifyTestScenarioTremCancel;
 
+  /// Scenario: two TREM early warnings for the user's township at once, each its own Live Activity numbered 1/2 and 2/2, until one ends
+  ///
+  /// In en, this message translates to:
+  /// **'TREM, two earthquakes at once'**
+  String get notifyTestScenarioTremTwoQuakes;
+
   /// Title of the read-only reported-bugs screen and its More-tab entry
   ///
   /// In en, this message translates to:
