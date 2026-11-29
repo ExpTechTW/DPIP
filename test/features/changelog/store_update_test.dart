@@ -194,6 +194,27 @@ void main() {
     });
   });
 
+  group('App Store version name', () {
+    for (final (apple, app) in [
+      ('26.4.0', '26.4'),
+      ('26.10.0', '26.10'),
+      ('26.4.0.0', '26.4'),
+      ('27.0.0', '27.0'),
+      ('27.0', '27.0'),
+      ('26.4', '26.4'),
+      ('26.4.1', '26.4.1'),
+      ('26.0.1', '26.0.1'),
+      ('26', '26'),
+      ('26.4.00', '26.4'),
+      ('26w48a', '26w48a'),
+      ('', ''),
+    ]) {
+      test('Apple\'s "$apple" is the app\'s "$app"', () {
+        expect(trimStoreVersion(apple), app);
+      });
+    }
+  });
+
   group('Google Play update', () {
     test('offers a newer build without a version or release timestamp', () {
       final update = StoreUpdate(buildCode: 101);

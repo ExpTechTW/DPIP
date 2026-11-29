@@ -70,6 +70,19 @@ void main() {
     expect(update?.minimumOsVersion, '15.0');
   });
 
+  test(
+    'names the version the way the app does, not as Apple lists it',
+    () async {
+      ((payload as Map)['results'] as List).first['version'] = '26.5.0';
+      expect(
+        (await repository.appStore(bundleId: 'com.exptech.dpip.dpip'))
+            .valueOrNull
+            ?.version,
+        '26.5',
+      );
+    },
+  );
+
   test('accepts Apple text/javascript JSON', () async {
     payload = jsonEncode(payload);
     expect(
