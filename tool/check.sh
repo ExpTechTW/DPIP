@@ -107,7 +107,8 @@ case "$(uname -s)" in
 esac
 
 step 'test (with coverage)'
-# The suite as CI runs it. CI's test step is tool/dev/coverage.sh, and running a
+# The suite as CI runs it. CI's test jobs are tool/dev/coverage.sh, each with a
+# `--shard` whose files together are exactly this run's, and running a
 # different command here is how this list and ci.yml would start to disagree:
 # the coverage run also compiles one test that imports every library in lib/,
 # and a file that does not build on the test VM fails there and nowhere in

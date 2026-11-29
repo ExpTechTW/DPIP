@@ -102,7 +102,9 @@ PR 不需要它，例如只改文件的 PR 不會 build App。
 
 | 檢查（`gh pr checks` 顯示的名稱） | 來源 | 什麼時候跑 | 驗什麼 |
 |---|---|---|---|
-| `build` | `ci.yml` | 每個 PR | commit 訊息、分支已 rebase 到 base、workflow 語法／workflow 安全／layering／l10n／storage／wall-clock／通知音效／lockfile／tooling 各道 gate、format + analyze、codegen 是最新、完整測試（含覆蓋率上傳） |
+| `build` | `ci.yml` | 每個 PR，等 `checks` 與四個 `test` 結束 | 彙總：`checks` 與每個 `test` 分片都 pass 才過，任一個失敗、被取消或被跳過就失敗；分支規則要求的是這一項。四個分片都通過時，把它們的覆蓋率合併成一份上傳 Codecov |
+| `checks` | `ci.yml` | 每個 PR | commit 訊息、分支已 rebase 到 base、workflow 語法／workflow 安全／layering／l10n／storage／wall-clock／通知音效／lockfile／tooling 各道 gate、format + analyze、codegen 是最新、report-picture C ABI 測試 |
+| `test (1/4)` … `test (4/4)` | `ci.yml` | 每個 PR，與 `checks` 同時跑 | 完整測試的四分之一（依路徑排序，每四個測試檔取一個），含覆蓋率；四個合起來剛好是全部測試檔，各跑一次 |
 | `changes` | `android.yml`、`ios.yml` | 每個 PR | 判斷這個 PR 需不需要 build Android／iOS |
 | `Android` | `android.yml` | 動到 `android/`、`assets/`、`lib/`、`packages/`、`pubspec.yaml`，或右欄單元測試的任一個輸入 | Android lint、Android 能 build（前一欄那五項）；原生 Widget 單元測試只在動到 `android/`、`packages/`、`pubspec.yaml`、`pubspec.lock`、`mise.toml`、SDK patch、`tool/dev/test_android.sh`、`tool/dev/_lib.sh` 或 `android.yml` 時跑 |
 | `Instrumented` | `android.yml` | 只動到 `android/`、`android.yml` 或 `tool/dev/test_android_device.sh`，不受 release 決策影響 | 在 Android 35 模擬器驗證 Widget metadata、RemoteViews 與 SQLite |

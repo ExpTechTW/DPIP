@@ -149,7 +149,9 @@ out without it.
 
 Nobody has to remember to run it:
 
-- **CI** runs it as the test step and uploads the lcov to
+- **CI** runs it in four shards side by side (`--shard K/N`, every N-th test
+  file each), merges their reports with `tool/internal/merge_lcov.sh`, and
+  uploads the one lcov to
   [Codecov](https://app.codecov.io/gh/ExpTechTW/DPIP), which is where the
   README's badge and sunburst graph, the per-file view and the pull-request
   comment all come from. `codecov.yml` holds its settings; the upload signs
