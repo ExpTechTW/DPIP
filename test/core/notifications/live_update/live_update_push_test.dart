@@ -24,19 +24,23 @@ Map<String, dynamic> _push(String name, {DateTime? origin}) => {
   'lu': vectorLu(name, origin: origin ?? _origin, eventId: '1150000123'),
 };
 
-/// Answers 3級 and an arrival 20 s after origin, and counts the asks.
+/// Answers [level] (3級 by default) and an arrival 20 s after origin, and
+/// counts the asks; with [unknown], no position to estimate from.
 final class _FakeEstimator implements LiveUpdateLocalEstimator {
-  _FakeEstimator({this.fails = false});
+  _FakeEstimator({this.fails = false, this.level = 3, this.unknown = false});
 
   final bool fails;
+  final int level;
+  final bool unknown;
   final List<LiveUpdatePush> asked = [];
 
   @override
   Future<LiveUpdateLocalEstimate?> estimate(LiveUpdatePush push) async {
     asked.add(push);
     if (fails) throw StateError('no table');
+    if (unknown) return null;
     return (
-      level: 3,
+      level: level,
       arrival: push.report.originTime.add(const Duration(seconds: 20)),
     );
   }
@@ -113,6 +117,33 @@ void main() {
       await handle(_push(name), estimator: estimator);
       expect(estimator.asked, isEmpty, reason: name);
     }
+  });
+
+  test('a push that arrives is drawn, however weak the shaking here', () async {
+    // The backend starts one for every township on every warning; nothing on
+    // this side holds one back for a low local intensity.
+    for (final estimator in [
+      _FakeEstimator(level: 0),
+      _FakeEstimator(level: 1),
+      _FakeEstimator(unknown: true),
+    ]) {
+      calls.clear();
+      expect(
+        await handle(_push('trem-low-undetermined'), estimator: estimator),
+        LiveUpdateOutcome.posted,
+      );
+      expect(calls.single.method, 'post');
+    }
+    // A report whose maximum estimate is 0 — not felt anywhere — too.
+    calls.clear();
+    expect(
+      await handle(
+        _push('trem-max-estimate-zero'),
+        estimator: _FakeEstimator(level: 0),
+      ),
+      LiveUpdateOutcome.posted,
+    );
+    expect(calls.single.method, 'post');
   });
 
   test('a failed estimate costs only the estimate', () async {
