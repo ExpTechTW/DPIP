@@ -50,6 +50,41 @@ final class EEWContentStateTests: XCTestCase {
         XCTAssertNil(extended.localNsspe)
     }
 
+    /// Fields 14–15 (TREM) and 11–12 (CWA), 序號 and 同時數 (§2, §9.5): with
+    /// two or more quakes at once, 「序號/同時數」 follows the kind (§3, as
+    /// trem-monitor does); with one, or none sent, nothing does.
+    func testQuakePositionFollowsTheKind() throws {
+        func report(_ d: String, _ provider: String = "trem") throws -> EEWActivityReport {
+            EEWActivityReport(
+                payload: try XCTUnwrap(EEWPayload(d, provider: provider)), estimate: nil, isStale: false, now: origin,
+                strings: strings)
+        }
+        let first = try report("1|3|9|1795888105|22.78|121.38|臺東縣近海|6.2|20|4|5|2|5|1|2")
+        XCTAssertEqual(first.payload.quakeIndex, 1)
+        XCTAssertEqual(first.payload.quakeCount, 2)
+        XCTAssertEqual(first.kindLabel, "緊急地震速報 1/2")
+        XCTAssertEqual(try report("1|1|0|1795888105|23.95|121.71|x|4.6|10|1|||0|2|2").kindLabel, "地震速報 2/2")
+        XCTAssertEqual(try report("1|2|4|1795888105|||||||||0|2|2").kindLabel, "取消報 2/2")
+        let cwa = try report("1|2|1|1795888105|23.95|121.71|x|6.6|10|5|2|2", "cwa")
+        XCTAssertEqual(cwa.payload.quakeIndex, 2)
+        XCTAssertEqual(cwa.kindLabel, "緊急地震速報 2/2")
+        XCTAssertNil(cwa.payload.localNsspe)
+
+        // One quake, none sent, or nonsense: the kind alone.
+        for d in [
+            "1|3|9|1795888105|22.78|121.38|x|6.2|20|4|5|2|5|1|1",
+            "1|3|9|1795888105|22.78|121.38|x|6.2|20|4|5|2|5",
+            "1|3|9|1795888105|22.78|121.38|x|6.2|20|4|5|2|5||2",
+            "1|3|9|1795888105|22.78|121.38|x|6.2|20|4|5|2|5|1|",
+            "1|3|9|1795888105|22.78|121.38|x|6.2|20|4|5|2|5|3|2",
+            "1|3|9|1795888105|22.78|121.38|x|6.2|20|4|5|2|5|0|2",
+        ] {
+            XCTAssertEqual(try report(d).kindLabel, "緊急地震速報", d)
+        }
+        XCTAssertEqual(try report("1|2|1|1795888105|23.95|121.71|x|6.6|10|5", "cwa").kindLabel, "緊急地震速報")
+        XCTAssertEqual(try report("1|2|1|1795888105|23.95|121.71|x|6.6|10|5|1|1", "cwa").kindLabel, "緊急地震速報")
+    }
+
     /// Empty is "no value", which for an intensity is "not determined" and
     /// never 0; a short string reads its missing fields as empty; extra
     /// fields are ignored; an unknown version is not shown at all.
@@ -347,6 +382,12 @@ final class EEWContentStateTests: XCTestCase {
             ("trem", "1|6|3|1795888105|23.85|121.62|花蓮縣壽豐鄉近海|7.1|15|4|8|2|0", 7),
             ("trem", "1|2|4|1795888105|||||||||0", nil),
             ("trem", "1|123|11|1795888105|23.85|121.62|\(String(repeating: "花蓮縣壽豐鄉東南方外海", count: 3))|7.1|120|4|9|2|9", 9),
+            // Two quakes at once: 「1/2」, 「2/2」 after the kind.
+            ("trem", "1|3|9|1795888105|22.78|121.38|臺東縣近海|6.2|20|4|5|2|5|1|2", 3),
+            ("trem", "1|12|3|1795888105|23.85|121.62|花蓮縣壽豐鄉近海|7.1|15|4|8|2|0|2|2", 7),
+            ("trem", "1|123|11|1795888105|23.85|121.62|\(String(repeating: "花蓮縣壽豐鄉東南方外海", count: 3))|7.1|120|2|9|2|9|2|2", 9),
+            ("cwa", "1|12|1|1795888105|23.95|121.71|花蓮縣近海|6.6|10|5|2|2", 4),
+            ("trem", "1|2|4|1795888105|||||||||0|1|2", nil),
         ]
     }
 
@@ -396,6 +437,42 @@ final class EEWContentStateTests: XCTestCase {
         XCTAssertLessThan(
             measured(EEWLockScreenView(report: cwa), width: 375).height,
             measured(EEWLockScreenView(report: withNote), width: 375).height)
+    }
+
+    /// No title row is ever cut, 「1/2」 included. Each row's last fallback
+    /// fits whole, with room to spare — the Lock Screen's at the narrowest
+    /// card, the watch's in the Smart Stack, the expanded Island's bottom row
+    /// at the narrowest Island — so the fitting never has to truncate. Every
+    /// scenario, in every language.
+    @MainActor
+    func testTitleRowsAreNeverCut() throws {
+        func ideal<V: View>(_ view: V) -> CGFloat { measured(view.fixedSize(), width: 2_000).width }
+        // Text is wider on some runtimes than others (CJK is ~0.7 pt wider
+        // on iOS 26.5 than on 27 in this row) and on real devices: the
+        // fallbacks keep this much spare.
+        let spare: CGFloat = 4
+        for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
+            for report in try reports(Self.catalogStrings(language), stale: false) {
+                let label = "\(language) \(report.kindLabel) \(report.reportNumber)"
+                // The Lock Screen card is 14 pt in from each side.
+                let lockScreen = ideal(EEWLockScreenTitle(report: report, variant: .precisionDot))
+                XCTAssertLessThanOrEqual(lockScreen, 320 - 28 - spare, label)
+                // The watch card is 10 pt in from each side; the report
+                // number, at least without its (最終)/(取消), stays.
+                XCTAssertLessThanOrEqual(ideal(EEWWatchTitle(report: report, variant: .plainNumber)), 142 - spare, label)
+                // The expanded Island's bottom row, inset from the Island's
+                // margin on both sides by the view itself.
+                let bottom = ideal(EEWIslandExpandedBottom(report: report, variant: .withoutSource))
+                for width in [350.0, 371, 390] {
+                    XCTAssertLessThanOrEqual(
+                        bottom, width - 2 * EEWIslandExpandedLayout.margin - spare, "\(label) width=\(width)")
+                }
+            }
+        }
+        // 「1/2」 itself is shown wherever the kind is: it survives every
+        // fallback.
+        let report = try XCTUnwrap(reports(strings, stale: false).first { $0.payload.quakePosition != nil })
+        XCTAssertTrue(report.kindLabel.hasSuffix(" 1/2"))
     }
 
     /// The Smart Stack card keeps the phone's order and rules and never runs
