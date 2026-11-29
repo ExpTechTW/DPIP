@@ -3064,7 +3064,53 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get permissionGuideLiveActivities =>
-      'Buksan ang System Settings upang i-on ang “Live Activities”.';
+      'Hindi direktang mabubuksan ng iOS ang switch na ito. Magbubukas ang Settings sa page ng DPIP; i-on doon ang “Live Activities”.';
+
+  @override
+  String get permissionTurnOff => 'I-off';
+
+  @override
+  String get permissionLiveUpdate => 'Live Update';
+
+  @override
+  String get permissionLiveUpdateDesc =>
+      'Ipinapakita ang countdown at pinakabagong detalye ng babala sa lindol sa status bar at notification shade habang may bisa ito. Kapag naka-off, darating pa rin ang mga babala bilang notipikasyon.';
+
+  @override
+  String get permissionGuideLiveActivitiesOff =>
+      'Hindi direktang mabubuksan ng iOS ang switch na ito. Magbubukas ang Settings sa page ng DPIP; i-off doon ang “Live Activities”.';
+
+  @override
+  String get permissionGuideLiveUpdate =>
+      'Sa susunod na page ng system settings na magbubukas, payagan ang DPIP na ipakita ang Live Update.';
+
+  @override
+  String get permissionGuideLiveUpdateOff =>
+      'Sa susunod na page ng system settings na magbubukas, i-off ang Live Update ng DPIP.';
+
+  @override
+  String get permissionSwitchOnTitle => 'I-on ito sa Settings';
+
+  @override
+  String get permissionSwitchOffTitle => 'I-off ito sa Settings';
+
+  @override
+  String permissionSwitchOnMessage(String what) {
+    return 'Sa Settings lang mao-on ang “$what”.';
+  }
+
+  @override
+  String permissionSwitchOffMessage(String what) {
+    return 'Sa Settings lang mao-off ang “$what”. Darating pa rin ang mga babala bilang notipikasyon.';
+  }
+
+  @override
+  String get notifyLivePresentationOn =>
+      'Naka-on — i-tap para i-off sa Settings';
+
+  @override
+  String get notifyLivePresentationOff =>
+      'Naka-off — i-tap para i-on sa Settings';
 
   @override
   String get permissionStillRequired =>

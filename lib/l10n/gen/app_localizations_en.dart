@@ -3050,7 +3050,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permissionGuideLiveActivities =>
-      'Open System Settings to turn on “Live Activities”.';
+      'iOS can’t open this switch directly. Settings opens on DPIP’s page; turn on “Live Activities” there.';
+
+  @override
+  String get permissionTurnOff => 'Turn off';
+
+  @override
+  String get permissionLiveUpdate => 'Live Update';
+
+  @override
+  String get permissionLiveUpdateDesc =>
+      'Keeps an earthquake early warning\'s countdown and latest details in the status bar and notification shade while it is in effect. Alerts still arrive as notifications when this is off.';
+
+  @override
+  String get permissionGuideLiveActivitiesOff =>
+      'iOS can’t open this switch directly. Settings opens on DPIP’s page; turn off “Live Activities” there.';
+
+  @override
+  String get permissionGuideLiveUpdate =>
+      'On the system settings page that opens next, allow DPIP to show the Live Update.';
+
+  @override
+  String get permissionGuideLiveUpdateOff =>
+      'On the system settings page that opens next, turn off DPIP’s Live Update.';
+
+  @override
+  String get permissionSwitchOnTitle => 'Turn it on in Settings';
+
+  @override
+  String get permissionSwitchOffTitle => 'Turn it off in Settings';
+
+  @override
+  String permissionSwitchOnMessage(String what) {
+    return '“$what” can only be turned on in Settings.';
+  }
+
+  @override
+  String permissionSwitchOffMessage(String what) {
+    return '“$what” can only be turned off in Settings. Alerts still arrive as notifications.';
+  }
+
+  @override
+  String get notifyLivePresentationOn => 'On — tap to turn it off in Settings';
+
+  @override
+  String get notifyLivePresentationOff => 'Off — tap to turn it on in Settings';
 
   @override
   String get permissionStillRequired =>

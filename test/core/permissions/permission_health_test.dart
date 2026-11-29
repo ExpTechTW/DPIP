@@ -14,6 +14,7 @@ import 'package:dpip/core/platform/battery_optimization.dart';
 import 'package:dpip/core/platform/live_activity_authorization.dart';
 import 'package:dpip/core/platform/unused_app_restrictions.dart';
 import 'package:dpip/core/settings/settings_store.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Every permission granted, so the only thing that can light the badge in
@@ -83,12 +84,23 @@ class _FakeUnusedApp extends UnusedAppRestrictionsService {
 /// The Live Activities switch as the platform reports it; null is a device it
 /// does not apply to. Mutable so one health object can watch it change.
 class _FakeLiveActivities extends LiveActivityAuthorization {
-  _FakeLiveActivities(this.enabled);
+  _FakeLiveActivities(this.enabled, {this.kind});
 
   bool? enabled;
+  final LivePresentation? kind;
+  int opened = 0;
+
+  @override
+  LivePresentation? get presentation => kind;
 
   @override
   Future<bool?> isEnabled() async => enabled;
+
+  @override
+  Future<bool> openSettings() async {
+    opened++;
+    return true;
+  }
 }
 
 /// A health object with every permission granted, so `needsAttention` is false
@@ -329,6 +341,44 @@ void main() {
       expect(health.liveActivitiesAllowed, isFalse);
       expect(health.needsAttention, isFalse);
     });
+
+    test(
+      'the Android Live Update: re-read on return, never the badge',
+      () async {
+        final switchState = _FakeLiveActivities(
+          true,
+          kind: LivePresentation.liveUpdate,
+        );
+        final health = _health(
+          execution: const BackgroundExecutionStatus(known: true),
+          unusedApp: UnusedAppRestrictions.exempt,
+          liveActivities: switchState,
+        );
+        health.start();
+        addTearDown(health.dispose);
+        await pumpEventQueue();
+        expect(health.livePresentation, LivePresentation.liveUpdate);
+        expect(health.liveActivitiesAllowed, isTrue);
+        var notified = 0;
+        health.addListener(() => notified++);
+
+        // Turned off in the system settings; noticed on the way back.
+        switchState.enabled = false;
+        health.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        await pumpEventQueue();
+        expect(health.liveActivitiesAllowed, isFalse);
+        expect(health.needsAttention, isFalse);
+        expect(notified, 1);
+
+        // A return with nothing changed wakes nobody.
+        health.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        await pumpEventQueue();
+        expect(notified, 1);
+
+        expect(await health.openLiveActivitySettings(), isTrue);
+        expect(switchState.opened, 1);
+      },
+    );
 
     test('where they do not apply, the answer stays null', () async {
       final health = _health(

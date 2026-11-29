@@ -2978,7 +2978,52 @@ class AppLocalizationsZh extends AppLocalizations {
       '強震即時警報發布期間，在鎖定畫面與動態島持續顯示最新資訊。關閉時仍會照常收到通知。';
 
   @override
-  String get permissionGuideLiveActivities => '請到系統設定中開啟「即時動態」。';
+  String get permissionGuideLiveActivities =>
+      'iOS 無法直接開到這個開關。接下來會開啟「設定」中的 DPIP 頁面，請在其中開啟「即時動態」。';
+
+  @override
+  String get permissionTurnOff => '關閉';
+
+  @override
+  String get permissionLiveUpdate => 'Live Update';
+
+  @override
+  String get permissionLiveUpdateDesc =>
+      '強震即時警報發布期間，在狀態列與通知欄持續顯示倒數與最新資訊。關閉時仍會照常收到通知。';
+
+  @override
+  String get permissionGuideLiveActivitiesOff =>
+      'iOS 無法直接開到這個開關。接下來會開啟「設定」中的 DPIP 頁面，請在其中關閉「即時動態」。';
+
+  @override
+  String get permissionGuideLiveUpdate =>
+      '請在接下來開啟的系統設定頁面中，允許 DPIP 顯示 Live Update。';
+
+  @override
+  String get permissionGuideLiveUpdateOff =>
+      '請在接下來開啟的系統設定頁面中，關閉 DPIP 的 Live Update。';
+
+  @override
+  String get permissionSwitchOnTitle => '請到系統設定開啟';
+
+  @override
+  String get permissionSwitchOffTitle => '請到系統設定關閉';
+
+  @override
+  String permissionSwitchOnMessage(String what) {
+    return '「$what」只能在系統設定中開啟。';
+  }
+
+  @override
+  String permissionSwitchOffMessage(String what) {
+    return '「$what」只能在系統設定中關閉，關閉後仍會照常收到通知。';
+  }
+
+  @override
+  String get notifyLivePresentationOn => '已開啟，點一下前往系統設定關閉';
+
+  @override
+  String get notifyLivePresentationOff => '已關閉，點一下前往系統設定開啟';
 
   @override
   String get permissionStillRequired => '仍然需要此權限,請到設定中開啟。';
@@ -7161,7 +7206,52 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '地震预警发布期间，在锁定屏幕和灵动岛上持续显示最新信息。关闭后仍会照常收到通知。';
 
   @override
-  String get permissionGuideLiveActivities => '请到系统设置中开启「实时活动」。';
+  String get permissionGuideLiveActivities =>
+      'iOS 无法直接打开这个开关。接下来会打开「设置」中的 DPIP 页面，请在其中开启「实时活动」。';
+
+  @override
+  String get permissionTurnOff => '关闭';
+
+  @override
+  String get permissionLiveUpdate => 'Live Update';
+
+  @override
+  String get permissionLiveUpdateDesc =>
+      '地震预警发布期间，在状态栏和通知栏持续显示倒计时与最新信息。关闭后仍会照常收到通知。';
+
+  @override
+  String get permissionGuideLiveActivitiesOff =>
+      'iOS 无法直接打开这个开关。接下来会打开「设置」中的 DPIP 页面，请在其中关闭「实时活动」。';
+
+  @override
+  String get permissionGuideLiveUpdate =>
+      '请在接下来打开的系统设置页面中，允许 DPIP 显示 Live Update。';
+
+  @override
+  String get permissionGuideLiveUpdateOff =>
+      '请在接下来打开的系统设置页面中，关闭 DPIP 的 Live Update。';
+
+  @override
+  String get permissionSwitchOnTitle => '请到系统设置开启';
+
+  @override
+  String get permissionSwitchOffTitle => '请到系统设置关闭';
+
+  @override
+  String permissionSwitchOnMessage(String what) {
+    return '「$what」只能在系统设置中开启。';
+  }
+
+  @override
+  String permissionSwitchOffMessage(String what) {
+    return '「$what」只能在系统设置中关闭，关闭后仍会照常收到通知。';
+  }
+
+  @override
+  String get notifyLivePresentationOn => '已开启，点一下前往系统设置关闭';
+
+  @override
+  String get notifyLivePresentationOff => '已关闭，点一下前往系统设置开启';
 
   @override
   String get permissionStillRequired => '仍然需要此权限,请到设置中打开。';
@@ -11343,7 +11433,52 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
       '強震即時警報發布期間，在鎖定畫面與動態島持續顯示最新資訊。關閉時仍會照常收到通知。';
 
   @override
-  String get permissionGuideLiveActivities => '請到系統設定中開啟「即時動態」。';
+  String get permissionGuideLiveActivities =>
+      'iOS 無法直接開到這個開關。接下來會開啟「設定」中的 DPIP 頁面，請在其中開啟「即時動態」。';
+
+  @override
+  String get permissionTurnOff => '關閉';
+
+  @override
+  String get permissionLiveUpdate => 'Live Update';
+
+  @override
+  String get permissionLiveUpdateDesc =>
+      '強震即時警報發布期間，在狀態列與通知欄持續顯示倒數與最新資訊。關閉時仍會照常收到通知。';
+
+  @override
+  String get permissionGuideLiveActivitiesOff =>
+      'iOS 無法直接開到這個開關。接下來會開啟「設定」中的 DPIP 頁面，請在其中關閉「即時動態」。';
+
+  @override
+  String get permissionGuideLiveUpdate =>
+      '請在接下來開啟的系統設定頁面中，允許 DPIP 顯示 Live Update。';
+
+  @override
+  String get permissionGuideLiveUpdateOff =>
+      '請在接下來開啟的系統設定頁面中，關閉 DPIP 的 Live Update。';
+
+  @override
+  String get permissionSwitchOnTitle => '請到系統設定開啟';
+
+  @override
+  String get permissionSwitchOffTitle => '請到系統設定關閉';
+
+  @override
+  String permissionSwitchOnMessage(String what) {
+    return '「$what」只能在系統設定中開啟。';
+  }
+
+  @override
+  String permissionSwitchOffMessage(String what) {
+    return '「$what」只能在系統設定中關閉，關閉後仍會照常收到通知。';
+  }
+
+  @override
+  String get notifyLivePresentationOn => '已開啟，點一下前往系統設定關閉';
+
+  @override
+  String get notifyLivePresentationOff => '已關閉，點一下前往系統設定開啟';
 
   @override
   String get permissionStillRequired => '仍然需要此權限,請到設定中開啟。';
@@ -15526,7 +15661,52 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '強震即時警報發布期間，在鎖定畫面與動態島持續顯示最新資訊。關閉時仍會照常收到通知。';
 
   @override
-  String get permissionGuideLiveActivities => '請到系統設定中開啟「即時動態」。';
+  String get permissionGuideLiveActivities =>
+      'iOS 無法直接開到這個開關。接下來會開啟「設定」中的 DPIP 頁面，請在其中開啟「即時動態」。';
+
+  @override
+  String get permissionTurnOff => '關閉';
+
+  @override
+  String get permissionLiveUpdate => 'Live Update';
+
+  @override
+  String get permissionLiveUpdateDesc =>
+      '強震即時警報發布期間，在狀態列與通知欄持續顯示倒數與最新資訊。關閉時仍會照常收到通知。';
+
+  @override
+  String get permissionGuideLiveActivitiesOff =>
+      'iOS 無法直接開到這個開關。接下來會開啟「設定」中的 DPIP 頁面，請在其中關閉「即時動態」。';
+
+  @override
+  String get permissionGuideLiveUpdate =>
+      '請在接下來開啟的系統設定頁面中，允許 DPIP 顯示 Live Update。';
+
+  @override
+  String get permissionGuideLiveUpdateOff =>
+      '請在接下來開啟的系統設定頁面中，關閉 DPIP 的 Live Update。';
+
+  @override
+  String get permissionSwitchOnTitle => '請到系統設定開啟';
+
+  @override
+  String get permissionSwitchOffTitle => '請到系統設定關閉';
+
+  @override
+  String permissionSwitchOnMessage(String what) {
+    return '「$what」只能在系統設定中開啟。';
+  }
+
+  @override
+  String permissionSwitchOffMessage(String what) {
+    return '「$what」只能在系統設定中關閉，關閉後仍會照常收到通知。';
+  }
+
+  @override
+  String get notifyLivePresentationOn => '已開啟，點一下前往系統設定關閉';
+
+  @override
+  String get notifyLivePresentationOff => '已關閉，點一下前往系統設定開啟';
 
   @override
   String get permissionStillRequired => '仍然需要此權限,請到設定中開啟。';

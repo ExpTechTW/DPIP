@@ -7,8 +7,11 @@ import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/location_mode.dart';
+import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
+import 'package:dpip/core/permissions/permission_health.dart';
+import 'package:dpip/core/platform/live_activity_authorization.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/notification/domain/notify_preset.dart';
@@ -62,11 +65,43 @@ final TownDirectory _towns = TownDirectory.fromJson({
   },
 });
 
+/// The live presentation's switch as [PermissionHealth] would hold it after a
+/// read, with no platform behind it; [flip] is a return from Settings.
+class _Health extends PermissionHealth {
+  _Health(this._enabled, {this.kind = LivePresentation.liveActivities})
+    : super(
+        location: LocationService(const TownDirectory({})),
+        notifications: NotificationService(SettingsStore.inMemory()),
+      );
+
+  bool? _enabled;
+  final LivePresentation kind;
+  int opened = 0;
+
+  void flip(bool? enabled) {
+    _enabled = enabled;
+    notifyListeners();
+  }
+
+  @override
+  bool? get liveActivitiesAllowed => _enabled;
+
+  @override
+  LivePresentation? get livePresentation => kind;
+
+  @override
+  Future<bool> openLiveActivitySettings() async {
+    opened++;
+    return true;
+  }
+}
+
 Future<void> _pump(
   WidgetTester tester, {
   required NotifyRepository repo,
   String? token,
   LocationMode? mode,
+  PermissionHealth? health,
 }) async {
   tester.view.physicalSize = _tall;
   tester.view.devicePixelRatio = 1;
@@ -99,6 +134,9 @@ Future<void> _pump(
         Provider(create: (_) => NotificationService(store)),
         ChangeNotifierProvider<LocationMode>.value(
           value: mode ?? LocationMode(SettingsStore.inMemory({}), _towns),
+        ),
+        ChangeNotifierProvider<PermissionHealth>.value(
+          value: health ?? _Health(null),
         ),
       ],
       child: MaterialApp.router(
@@ -143,6 +181,68 @@ void main() {
       find.text(l10n.locationModeManualSummary('花蓮縣 花蓮市')),
       findsOneWidget,
     );
+  });
+
+  group('the live presentation row', () {
+    testWidgets('hidden where neither applies', (tester) async {
+      await _pump(tester, repo: _Repo(Ok(_settings())), token: 'token');
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(find.text(l10n.permissionLiveActivities), findsNothing);
+      expect(find.text(l10n.permissionLiveUpdate), findsNothing);
+    });
+
+    testWidgets('iOS: on, the way off, and the row follows a return', (
+      tester,
+    ) async {
+      final health = _Health(true);
+      await _pump(
+        tester,
+        repo: _Repo(Ok(_settings())),
+        token: 'token',
+        health: health,
+      );
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(find.text(l10n.permissionLiveActivities), findsOneWidget);
+      expect(find.text(l10n.notifyLivePresentationOn), findsOneWidget);
+
+      await tester.tap(find.text(l10n.permissionLiveActivities));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.permissionSwitchOffTitle), findsOneWidget);
+      expect(find.text(l10n.permissionGuideLiveActivitiesOff), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Open Settings'));
+      await tester.pumpAndSettle();
+      expect(health.opened, 1);
+
+      // Turned off in Settings; PermissionHealth re-reads on the way back.
+      health.flip(false);
+      await tester.pump();
+      expect(find.text(l10n.notifyLivePresentationOff), findsOneWidget);
+      expect(find.text(l10n.notifyLivePresentationOn), findsNothing);
+    });
+
+    testWidgets('Android: named Live Update, off leads back on', (
+      tester,
+    ) async {
+      final health = _Health(false, kind: LivePresentation.liveUpdate);
+      await _pump(
+        tester,
+        repo: _Repo(Ok(_settings())),
+        token: 'token',
+        health: health,
+      );
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(find.text(l10n.permissionLiveUpdate), findsOneWidget);
+      expect(find.text(l10n.notifyLivePresentationOff), findsOneWidget);
+
+      await tester.tap(find.text(l10n.permissionLiveUpdate));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.permissionSwitchOnTitle), findsOneWidget);
+      expect(find.text(l10n.permissionGuideLiveUpdate), findsOneWidget);
+      // Cancelled: nothing is opened.
+      await tester.tap(find.text(l10n.commonCancel));
+      await tester.pumpAndSettle();
+      expect(health.opened, 0);
+    });
   });
 
   testWidgets('no token shows the unavailable state', (tester) async {

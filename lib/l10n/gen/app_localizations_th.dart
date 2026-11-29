@@ -3041,7 +3041,52 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get permissionGuideLiveActivities =>
-      'เปิดการตั้งค่าระบบเพื่อเปิด “กิจกรรมสด”';
+      'iOS เปิดสวิตช์นี้โดยตรงไม่ได้ การตั้งค่าจะเปิดที่หน้าของ DPIP ให้เปิด “กิจกรรมสด” ที่นั่น';
+
+  @override
+  String get permissionTurnOff => 'ปิด';
+
+  @override
+  String get permissionLiveUpdate => 'Live Update';
+
+  @override
+  String get permissionLiveUpdateDesc =>
+      'แสดงการนับถอยหลังและข้อมูลล่าสุดของการเตือนแผ่นดินไหวบนแถบสถานะและแผงการแจ้งเตือนตลอดช่วงที่การเตือนยังมีผล หากปิดอยู่ คุณจะยังได้รับการเตือนเป็นการแจ้งเตือนตามปกติ';
+
+  @override
+  String get permissionGuideLiveActivitiesOff =>
+      'iOS เปิดสวิตช์นี้โดยตรงไม่ได้ การตั้งค่าจะเปิดที่หน้าของ DPIP ให้ปิด “กิจกรรมสด” ที่นั่น';
+
+  @override
+  String get permissionGuideLiveUpdate =>
+      'ในหน้าการตั้งค่าระบบที่จะเปิดขึ้น ให้อนุญาตให้ DPIP แสดง Live Update';
+
+  @override
+  String get permissionGuideLiveUpdateOff =>
+      'ในหน้าการตั้งค่าระบบที่จะเปิดขึ้น ให้ปิด Live Update ของ DPIP';
+
+  @override
+  String get permissionSwitchOnTitle => 'โปรดเปิดในการตั้งค่า';
+
+  @override
+  String get permissionSwitchOffTitle => 'โปรดปิดในการตั้งค่า';
+
+  @override
+  String permissionSwitchOnMessage(String what) {
+    return '“$what” เปิดได้ในการตั้งค่าระบบเท่านั้น';
+  }
+
+  @override
+  String permissionSwitchOffMessage(String what) {
+    return '“$what” ปิดได้ในการตั้งค่าระบบเท่านั้น คุณจะยังได้รับการเตือนเป็นการแจ้งเตือนตามปกติ';
+  }
+
+  @override
+  String get notifyLivePresentationOn => 'เปิดอยู่ — แตะเพื่อไปปิดในการตั้งค่า';
+
+  @override
+  String get notifyLivePresentationOff =>
+      'ปิดอยู่ — แตะเพื่อไปเปิดในการตั้งค่า';
 
   @override
   String get permissionStillRequired =>

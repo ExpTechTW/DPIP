@@ -3050,7 +3050,52 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get permissionGuideLiveActivities =>
-      'Mở Cài đặt Hệ thống để bật “Hoạt động trực tiếp”.';
+      'iOS không mở thẳng được công tắc này. Cài đặt sẽ mở trang của DPIP; hãy bật “Hoạt động trực tiếp” ở đó.';
+
+  @override
+  String get permissionTurnOff => 'Tắt';
+
+  @override
+  String get permissionLiveUpdate => 'Live Update';
+
+  @override
+  String get permissionLiveUpdateDesc =>
+      'Hiển thị đếm ngược và thông tin mới nhất của cảnh báo động đất trên thanh trạng thái và bảng thông báo trong suốt thời gian cảnh báo còn hiệu lực. Nếu tắt, cảnh báo vẫn đến dưới dạng thông báo như bình thường.';
+
+  @override
+  String get permissionGuideLiveActivitiesOff =>
+      'iOS không mở thẳng được công tắc này. Cài đặt sẽ mở trang của DPIP; hãy tắt “Hoạt động trực tiếp” ở đó.';
+
+  @override
+  String get permissionGuideLiveUpdate =>
+      'Trên trang cài đặt hệ thống mở ra tiếp theo, hãy cho phép DPIP hiển thị Live Update.';
+
+  @override
+  String get permissionGuideLiveUpdateOff =>
+      'Trên trang cài đặt hệ thống mở ra tiếp theo, hãy tắt Live Update của DPIP.';
+
+  @override
+  String get permissionSwitchOnTitle => 'Hãy bật trong Cài đặt';
+
+  @override
+  String get permissionSwitchOffTitle => 'Hãy tắt trong Cài đặt';
+
+  @override
+  String permissionSwitchOnMessage(String what) {
+    return 'Chỉ có thể bật “$what” trong Cài đặt hệ thống.';
+  }
+
+  @override
+  String permissionSwitchOffMessage(String what) {
+    return 'Chỉ có thể tắt “$what” trong Cài đặt hệ thống. Cảnh báo vẫn đến dưới dạng thông báo.';
+  }
+
+  @override
+  String get notifyLivePresentationOn => 'Đang bật — chạm để tắt trong Cài đặt';
+
+  @override
+  String get notifyLivePresentationOff =>
+      'Đang tắt — chạm để bật trong Cài đặt';
 
   @override
   String get permissionStillRequired => 'Vẫn cần thiết — mở Cài đặt để bật.';

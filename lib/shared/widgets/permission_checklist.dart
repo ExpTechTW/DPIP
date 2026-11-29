@@ -27,6 +27,7 @@ import 'package:dpip/core/permissions/permission_outcome.dart';
 import 'package:dpip/core/permissions/system_settings.dart';
 import 'package:dpip/core/platform/background_execution.dart';
 import 'package:dpip/core/platform/battery_optimization.dart';
+import 'package:dpip/core/platform/live_activity_authorization.dart';
 import 'package:dpip/core/platform/unused_app_restrictions.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/widgets/permission_settings_sheet.dart';
@@ -44,6 +45,10 @@ enum _PermissionItem {
   unusedApp,
   vendor,
   liveActivities,
+
+  /// The trip to Settings to turn the live presentation off: nothing is
+  /// demanded of it, so coming back with it still on is no failure.
+  liveActivitiesOff,
 }
 
 enum PermissionRowFeedback { stillNeeded, verifyManually }
@@ -310,6 +315,7 @@ class _PermissionChecklistState extends State<PermissionChecklist>
     // Null is "does not apply", and a row that no longer applies has nothing
     // left to ask for.
     _PermissionItem.liveActivities => liveActivities != false,
+    _PermissionItem.liveActivitiesOff => true,
     _PermissionItem.vendor || null => false,
   };
 
@@ -538,14 +544,18 @@ class _PermissionChecklistState extends State<PermissionChecklist>
     _PermissionItem item,
     String what,
     PermissionSettingsGuide guide,
-    Future<bool> Function() openSettings,
-  ) async {
+    Future<bool> Function() openSettings, {
+    String? title,
+    String? message,
+  }) async {
     _begin(item);
     var attempted = false;
     final opened = await promptForSystemSettings(
       context,
       what: what,
       guide: guide,
+      title: title,
+      message: message,
       openSettings: () {
         attempted = true;
         return _leaveForSettings(item, openSettings);
@@ -591,15 +601,25 @@ class _PermissionChecklistState extends State<PermissionChecklist>
     );
   }
 
-  /// Live Activities have no request API — the switch lives only on the app's
-  /// own Settings page — so this goes straight to the guided trip there.
-  Future<void> _openLiveActivitySettings() {
-    final l10n = AppLocalizations.of(context);
+  /// The live presentation has no request API and no switch in the app — it
+  /// lives only in the system settings — so both ways go straight to the
+  /// guided trip there: on when it is off, off ([turnOff]) when it is on.
+  Future<void> _openLiveActivitySettings({required bool turnOff}) {
+    final health = context.read<PermissionHealth>();
+    final prompt = livePresentationPrompt(
+      AppLocalizations.of(context),
+      health.livePresentation,
+      turnOff: turnOff,
+    );
     return _openGuidedSettings(
-      _PermissionItem.liveActivities,
-      l10n.permissionLiveActivities,
-      PermissionSettingsGuide(instruction: l10n.permissionGuideLiveActivities),
-      openAppSettingsPage,
+      turnOff
+          ? _PermissionItem.liveActivitiesOff
+          : _PermissionItem.liveActivities,
+      prompt.what,
+      prompt.guide,
+      health.openLiveActivitySettings,
+      title: prompt.title,
+      message: prompt.message,
     );
   }
 
@@ -617,6 +637,9 @@ class _PermissionChecklistState extends State<PermissionChecklist>
     final liveActivities = context.select<PermissionHealth, bool?>(
       (health) =>
           widget.showLiveActivities ? health.liveActivitiesAllowed : null,
+    );
+    final liveUpdate = context.select<PermissionHealth, bool>(
+      (health) => health.livePresentation == LivePresentation.liveUpdate,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -758,20 +781,32 @@ class _PermissionChecklistState extends State<PermissionChecklist>
         ],
         // Last, because it is the one row here that an alert does not depend
         // on: with it off the notification still arrives, and only the Lock
-        // Screen and Dynamic Island presentation is lost. It is not part of
-        // [PermissionHealth.needsAttention] for the same reason.
+        // Screen and Dynamic Island — or, on Android, the status-bar —
+        // presentation is lost. It is not part of
+        // [PermissionHealth.needsAttention] for the same reason. On, it offers
+        // the way off too: the backend starts one for every township on every
+        // warning, and the system switch is the only one there is.
         if (liveActivities != null) ...[
           const SizedBox(height: AppSpacing.sm),
           PermissionRow(
-            icon: Icons.screen_lock_portrait_outlined,
-            title: l10n.permissionLiveActivities,
-            description: l10n.permissionLiveActivitiesDesc,
+            icon: liveUpdate
+                ? Icons.timer_outlined
+                : Icons.screen_lock_portrait_outlined,
+            title: liveUpdate
+                ? l10n.permissionLiveUpdate
+                : l10n.permissionLiveActivities,
+            description: liveUpdate
+                ? l10n.permissionLiveUpdateDesc
+                : l10n.permissionLiveActivitiesDesc,
             granted: liveActivities,
-            loading: _loading(_PermissionItem.liveActivities),
+            loading:
+                _loading(_PermissionItem.liveActivities) ||
+                _loading(_PermissionItem.liveActivitiesOff),
             blocked: _busy != null,
             feedback: _rowFeedback(_PermissionItem.liveActivities),
             settingsAction: true,
-            onGrant: _openLiveActivitySettings,
+            onGrant: () => _openLiveActivitySettings(turnOff: false),
+            onTurnOff: () => _openLiveActivitySettings(turnOff: true),
           ),
         ],
       ],
@@ -792,6 +827,7 @@ class PermissionRow extends StatelessWidget {
     this.blocked = false,
     this.settingsAction = false,
     this.feedback,
+    this.onTurnOff,
   });
 
   final IconData icon;
@@ -813,6 +849,11 @@ class PermissionRow extends StatelessWidget {
   final bool settingsAction;
   final PermissionRowFeedback? feedback;
 
+  /// A secondary action beside the tick: turning the thing off in the system
+  /// settings. Only for a switch someone may well want off — the live
+  /// presentation; every other granted row has nothing left to do.
+  final Future<void> Function()? onTurnOff;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -831,7 +872,15 @@ class PermissionRow extends StatelessWidget {
     final borderColor =
         feedbackColor ??
         (loading ? colors.primary : colors.outlineVariant.withValues(alpha: 0));
-    final action = onGrant == null || granted
+    final action = granted
+        ? onTurnOff == null
+              ? null
+              : TextButton.icon(
+                  onPressed: loading || blocked ? null : () => onTurnOff!(),
+                  icon: const Icon(Icons.open_in_new),
+                  label: Text(l10n.permissionTurnOff),
+                )
+        : onGrant == null
         ? null
         : settingsAction || advisory
         ? OutlinedButton.icon(

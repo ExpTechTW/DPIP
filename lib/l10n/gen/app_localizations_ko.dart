@@ -2993,7 +2993,52 @@ class AppLocalizationsKo extends AppLocalizations {
       '지진 경보가 발령된 동안 잠금 화면과 Dynamic Island에 최신 정보를 계속 표시합니다. 꺼져 있어도 경보는 알림으로 정상적으로 도착합니다.';
 
   @override
-  String get permissionGuideLiveActivities => '시스템 설정에서 「실시간 현황」을 켜 주세요.';
+  String get permissionGuideLiveActivities =>
+      'iOS에서는 이 스위치를 바로 열 수 없습니다. 「설정」의 DPIP 페이지가 열리면 그곳에서 「실시간 현황」을 켜 주세요.';
+
+  @override
+  String get permissionTurnOff => '끄기';
+
+  @override
+  String get permissionLiveUpdate => 'Live Update';
+
+  @override
+  String get permissionLiveUpdateDesc =>
+      '지진 경보가 발령된 동안 상태 표시줄과 알림 창에 카운트다운과 최신 정보를 계속 표시합니다. 꺼져 있어도 경보는 알림으로 정상적으로 도착합니다.';
+
+  @override
+  String get permissionGuideLiveActivitiesOff =>
+      'iOS에서는 이 스위치를 바로 열 수 없습니다. 「설정」의 DPIP 페이지가 열리면 그곳에서 「실시간 현황」을 꺼 주세요.';
+
+  @override
+  String get permissionGuideLiveUpdate =>
+      '다음에 열리는 시스템 설정 페이지에서 DPIP의 Live Update를 허용해 주세요.';
+
+  @override
+  String get permissionGuideLiveUpdateOff =>
+      '다음에 열리는 시스템 설정 페이지에서 DPIP의 Live Update를 꺼 주세요.';
+
+  @override
+  String get permissionSwitchOnTitle => '설정에서 켜 주세요';
+
+  @override
+  String get permissionSwitchOffTitle => '설정에서 꺼 주세요';
+
+  @override
+  String permissionSwitchOnMessage(String what) {
+    return '「$what」은(는) 시스템 설정에서만 켤 수 있습니다.';
+  }
+
+  @override
+  String permissionSwitchOffMessage(String what) {
+    return '「$what」은(는) 시스템 설정에서만 끌 수 있습니다. 꺼도 경보는 알림으로 정상적으로 도착합니다.';
+  }
+
+  @override
+  String get notifyLivePresentationOn => '켜짐 — 탭하여 설정에서 끄기';
+
+  @override
+  String get notifyLivePresentationOff => '꺼짐 — 탭하여 설정에서 켜기';
 
   @override
   String get permissionStillRequired => '아직 필요합니다. 설정에서 활성화하세요.';
