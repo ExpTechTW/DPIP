@@ -3332,7 +3332,11 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get notifyTestLiveActivityHint =>
-      'แตะเพื่อเล่นแผ่นดินไหวทดสอบประมาณ 30 วินาที แล้วดูที่หน้าจอล็อกหรือ Dynamic Island จุดศูนย์กลางจะมีเครื่องหมาย 「（測試）」';
+      'แตะเพื่อเล่นแผ่นดินไหวทดสอบประมาณ 30 วินาที เมื่อการ์ดปรากฏแล้วจึงไปดูที่หน้าจอล็อกหรือ Dynamic Island จุดศูนย์กลางจะมีเครื่องหมาย 「（測試）」';
+
+  @override
+  String get notifyTestLiveActivityBackground =>
+      'เริ่มกิจกรรมสดใหม่ไม่ได้ขณะที่แอปอยู่ในพื้นหลัง โปรดอยู่ในแอปจนกว่าการ์ดทั้งหมดจะปรากฏ';
 
   @override
   String get notifyTestLiveUpdateHint =>

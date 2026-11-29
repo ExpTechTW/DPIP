@@ -30,8 +30,8 @@ final class DeviceLiveActivityScenarioLauncher
   LiveActivityPlatform get platform => _runner.platform;
 
   @override
-  Future<bool> play(LiveActivityScenario scenario) async {
-    if (_player.isPlaying) return false;
+  Future<LiveActivityPlayResult> play(LiveActivityScenario scenario) async {
+    if (_player.isPlaying) return LiveActivityPlayResult.failed;
     // A table that is still loading, or failed to, only costs the origin
     // adjustment: the scenario still plays, with the countdown it gets.
     SeismicTravelTimeTable? table;
@@ -68,18 +68,38 @@ final class IosLiveActivityRunner implements LiveActivityRunner {
   @override
   LiveActivityPlatform get platform => LiveActivityPlatform.ios;
 
+  /// The native side answers true, or a `visibility` error when iOS refused
+  /// because the app is not in front, or a `refused` error naming any other
+  /// reason.
   @override
-  Future<bool> start(
+  Future<LiveActivityStart> start(
     LiveActivitySource source,
     String eventId,
     String d, {
     DateTime? staleAt,
-  }) => _call('start', {
-    'provider': source.provider,
-    'eventId': eventId,
-    'd': d,
-    'staleAt': staleAt?.millisecondsSinceEpoch,
-  });
+  }) async {
+    try {
+      final started = await _channel.invokeMethod<bool>('start', {
+        'provider': source.provider,
+        'eventId': eventId,
+        'd': d,
+        'staleAt': staleAt?.millisecondsSinceEpoch,
+      });
+      return started ?? false
+          ? LiveActivityStart.started
+          : LiveActivityStart.failed;
+    } on MissingPluginException {
+      return LiveActivityStart.failed;
+    } on PlatformException catch (error) {
+      Log.warning(
+        'Live Activity scenario: start refused (${error.code}: '
+        '${error.message})',
+      );
+      return error.code == 'visibility'
+          ? LiveActivityStart.notInForeground
+          : LiveActivityStart.failed;
+    }
+  }
 
   @override
   Future<bool> update(String eventId, String d, {DateTime? staleAt}) => _call(

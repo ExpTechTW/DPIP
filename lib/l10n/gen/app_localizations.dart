@@ -6234,11 +6234,17 @@ abstract class AppLocalizations {
   /// **'Live Update'**
   String get notifyTestLiveActivityAndroid;
 
-  /// Explains the Live Activity scenario rows: a test plays for about 30 seconds and its epicentre is marked as a test
+  /// Explains the Live Activity scenario rows: a test plays for about 30 seconds, look at it only once its cards have appeared (iOS cannot start one once the app is in the background), and its epicentre is marked as a test
   ///
   /// In en, this message translates to:
-  /// **'Tap to play a test earthquake for about 30 seconds, then look at the Lock Screen or the Dynamic Island. Its epicenter is marked 「（測試）」 (test).'**
+  /// **'Tap to play a test earthquake for about 30 seconds. Once its cards appear, look at the Lock Screen or the Dynamic Island. Its epicenter is marked 「（測試）」 (test).'**
   String get notifyTestLiveActivityHint;
+
+  /// Shown after a Live Activity test scenario when iOS refused to start one of its activities because the app had already gone to the background (iOS only starts a Live Activity for an app in front)
+  ///
+  /// In en, this message translates to:
+  /// **'A new Live Activity can\'t start while the app is in the background. Stay in the app until all its cards appear.'**
+  String get notifyTestLiveActivityBackground;
 
   /// Explains the Live Update scenario rows on Android: a test plays for about 30 seconds, is seen in the status bar and the notification shade, and its epicentre is marked as a test
   ///

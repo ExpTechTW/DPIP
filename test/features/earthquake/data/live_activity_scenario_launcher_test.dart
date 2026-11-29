@@ -34,7 +34,7 @@ void main() {
         '1|1',
         staleAt: _now,
       ),
-      isTrue,
+      LiveActivityStart.started,
     );
     expect(await runner.update('test-x', '1|2', staleAt: null), isTrue);
     await runner.end('test-x', '1|2', dismissAfter: const Duration(seconds: 4));
@@ -58,9 +58,34 @@ void main() {
     });
   });
 
+  test(
+    'the iOS runner tells a refusal in the background from any other',
+    () async {
+      const runner = IosLiveActivityRunner(channel: channel);
+      Object? answer = true;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (answer case final PlatformException error) throw error;
+        return answer;
+      });
+      Future<LiveActivityStart> start() =>
+          runner.start(LiveActivitySource.trem, 'test-x', '1');
+
+      expect(await start(), LiveActivityStart.started);
+      answer = PlatformException(code: 'visibility', message: 'visibility');
+      expect(await start(), LiveActivityStart.notInForeground);
+      answer = PlatformException(code: 'refused', message: 'denied');
+      expect(await start(), LiveActivityStart.failed);
+      answer = false;
+      expect(await start(), LiveActivityStart.failed);
+    },
+  );
+
   test('the iOS runner reports a missing or failing plugin as false', () async {
     const runner = IosLiveActivityRunner(channel: channel);
-    expect(await runner.start(LiveActivitySource.cwa, 'test-x', '1'), isFalse);
+    expect(
+      await runner.start(LiveActivitySource.cwa, 'test-x', '1'),
+      LiveActivityStart.failed,
+    );
 
     messenger.setMockMethodCallHandler(channel, (call) async {
       throw PlatformException(code: 'boom');
@@ -79,7 +104,10 @@ void main() {
     );
 
     expect(launcher.platform, LiveActivityPlatform.ios);
-    expect(await launcher.play(liveActivityScenarios.first), isTrue);
+    expect(
+      await launcher.play(liveActivityScenarios.first),
+      LiveActivityPlayResult.played,
+    );
     expect(runner.starts.single, startsWith('test-cwaReports-'));
     expect(runner.ended, isTrue);
   });
@@ -94,7 +122,10 @@ void main() {
       sleep: (_) async {},
     );
 
-    expect(await launcher.play(liveActivityScenarios.last), isTrue);
+    expect(
+      await launcher.play(liveActivityScenarios.last),
+      LiveActivityPlayResult.played,
+    );
     expect(runner.ended, isTrue);
   });
 
@@ -111,9 +142,12 @@ void main() {
 
     final playing = launcher.play(liveActivityScenarios.first);
     await pumpEventQueue();
-    expect(await launcher.play(liveActivityScenarios.last), isFalse);
+    expect(
+      await launcher.play(liveActivityScenarios.last),
+      LiveActivityPlayResult.failed,
+    );
     await launcher.stop();
-    expect(await playing, isFalse);
+    expect(await playing, LiveActivityPlayResult.failed);
     expect(runner.ended, isTrue);
   });
 }
@@ -126,14 +160,14 @@ final class _RecordingRunner implements LiveActivityRunner {
   LiveActivityPlatform get platform => LiveActivityPlatform.ios;
 
   @override
-  Future<bool> start(
+  Future<LiveActivityStart> start(
     LiveActivitySource source,
     String eventId,
     String d, {
     DateTime? staleAt,
   }) async {
     starts.add(eventId);
-    return true;
+    return LiveActivityStart.started;
   }
 
   @override

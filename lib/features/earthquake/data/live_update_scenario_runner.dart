@@ -67,18 +67,20 @@ final class AndroidLiveUpdateRunner implements LiveActivityRunner {
   LiveActivityPlatform get platform => LiveActivityPlatform.android;
 
   @override
-  Future<bool> start(
+  Future<LiveActivityStart> start(
     LiveActivitySource source,
     String eventId,
     String d, {
     DateTime? staleAt,
-  }) {
+  }) async {
     _source = switch (source) {
       LiveActivitySource.cwa => LiveUpdateSource.cwa,
       LiveActivitySource.trem => LiveUpdateSource.trem,
     };
     _ts[eventId] = 0;
-    return _send(eventId, LiveUpdateAction.update, d);
+    return await _send(eventId, LiveUpdateAction.update, d)
+        ? LiveActivityStart.started
+        : LiveActivityStart.failed;
   }
 
   @override

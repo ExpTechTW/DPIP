@@ -3252,7 +3252,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get notifyTestLiveActivityHint =>
-      '點一下播放約 30 秒的測試地震，到鎖定畫面或動態島查看；震央會標示「（測試）」。';
+      '點一下播放約 30 秒的測試地震，等卡片出現後再到鎖定畫面或動態島查看；震央會標示「（測試）」。';
+
+  @override
+  String get notifyTestLiveActivityBackground =>
+      'App 在背景時無法開始新的即時動態，請在 App 內等卡片都出現後再離開。';
 
   @override
   String get notifyTestLiveUpdateHint =>
@@ -7494,7 +7498,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get notifyTestLiveActivityHint =>
-      '点一下播放约 30 秒的测试地震，到锁定画面或灵动岛查看；震央会标示「（測試）」。';
+      '点一下播放约 30 秒的测试地震，等卡片出现后再到锁定画面或灵动岛查看；震央会标示「（測試）」。';
+
+  @override
+  String get notifyTestLiveActivityBackground =>
+      'App 在后台时无法开始新的实时活动，请在 App 内等卡片都出现后再离开。';
 
   @override
   String get notifyTestLiveUpdateHint =>
@@ -11735,7 +11743,11 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get notifyTestLiveActivityHint =>
-      '點一下播放約 30 秒的測試地震，到鎖定畫面或動態島查看；震央會標示「（測試）」。';
+      '點一下播放約 30 秒的測試地震，等卡片出現後再到鎖定畫面或動態島查看；震央會標示「（測試）」。';
+
+  @override
+  String get notifyTestLiveActivityBackground =>
+      'App 在背景時無法開始新的即時動態，請在 App 內等卡片都出現後再離開。';
 
   @override
   String get notifyTestLiveUpdateHint =>
@@ -15977,7 +15989,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get notifyTestLiveActivityHint =>
-      '點一下播放約 30 秒的測試地震，到鎖定畫面或動態島查看；震央會標示「（測試）」。';
+      '點一下播放約 30 秒的測試地震，等卡片出現後再到鎖定畫面或動態島查看；震央會標示「（測試）」。';
+
+  @override
+  String get notifyTestLiveActivityBackground =>
+      'App 在背景時無法開始新的即時動態，請在 App 內等卡片都出現後再離開。';
 
   @override
   String get notifyTestLiveUpdateHint =>

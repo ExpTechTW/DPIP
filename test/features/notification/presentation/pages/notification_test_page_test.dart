@@ -165,6 +165,7 @@ void main() {
       l10n.notifyTestScenarioTremNoSource,
       l10n.notifyTestScenarioTremFinal,
       l10n.notifyTestScenarioTremCancel,
+      l10n.notifyTestScenarioTremTwoQuakes,
     ]) {
       expect(find.text(title), findsOneWidget);
     }
@@ -180,17 +181,29 @@ void main() {
     await tester.pump();
     expect(launcher.played, hasLength(1));
 
-    launcher.finish(true);
+    launcher.finish(LiveActivityPlayResult.played);
     await tester.pumpAndSettle();
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text(l10n.notifyTestFailed), findsNothing);
 
     await tester.tap(find.text(l10n.notifyTestScenarioTremCancel));
     await tester.pump();
-    launcher.finish(false);
+    launcher.finish(LiveActivityPlayResult.failed);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text(l10n.notifyTestFailed), findsOneWidget);
+
+    // A start refused because the app had gone to the background says so,
+    // not just that it failed.
+    await tester.ensureVisible(find.text(l10n.notifyTestScenarioTremTwoQuakes));
+    await tester.tap(find.text(l10n.notifyTestScenarioTremTwoQuakes));
+    await tester.pump();
+    expect(launcher.played.last, LiveActivityScenarioId.tremTwoQuakes);
+    launcher.finish(LiveActivityPlayResult.notInForeground);
+    // The earlier message makes way first.
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.notifyTestLiveActivityBackground), findsOneWidget);
+    expect(find.text(l10n.notifyTestFailed), findsNothing);
   });
 
   testWidgets('Android names the group Live Update', (tester) async {
@@ -267,14 +280,14 @@ final class _FakeLauncher implements LiveActivityScenarioLauncher {
   final LiveActivityPlatform platform;
 
   final played = <LiveActivityScenarioId>[];
-  Completer<bool>? _playing;
+  Completer<LiveActivityPlayResult>? _playing;
 
-  void finish(bool played) => _playing?.complete(played);
+  void finish(LiveActivityPlayResult played) => _playing?.complete(played);
 
   @override
-  Future<bool> play(LiveActivityScenario scenario) {
+  Future<LiveActivityPlayResult> play(LiveActivityScenario scenario) {
     played.add(scenario.id);
-    return (_playing = Completer<bool>()).future;
+    return (_playing = Completer<LiveActivityPlayResult>()).future;
   }
 
   @override

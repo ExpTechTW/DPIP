@@ -27,7 +27,11 @@ void main() {
       );
       final plan = _plan(scenario.id);
 
-      expect(await player.play(plan), isTrue, reason: scenario.id.name);
+      expect(
+        await player.play(plan),
+        LiveActivityPlayResult.played,
+        reason: scenario.id.name,
+      );
       expect(runner.active, isEmpty);
       expect(runner.calls.first, startsWith('start '));
       expect(runner.calls.last, endsWith(' ${LiveActivityPlan.dismissAfter}'));
@@ -55,7 +59,7 @@ void main() {
     expect(player.isPlaying, isTrue);
 
     await player.stop();
-    expect(await playing, isFalse);
+    expect(await playing, LiveActivityPlayResult.failed);
     expect(runner.active, isEmpty);
     expect(runner.calls.last, endsWith(' ${Duration.zero}'));
     expect(player.isPlaying, isFalse);
@@ -67,7 +71,7 @@ void main() {
 
     expect(
       await player.play(_plan(LiveActivityScenarioId.cwaReports)),
-      isFalse,
+      LiveActivityPlayResult.failed,
     );
     expect(runner.active, isEmpty);
   });
@@ -78,18 +82,18 @@ void main() {
 
     expect(
       await player.play(_plan(LiveActivityScenarioId.cwaReports)),
-      isFalse,
+      LiveActivityPlayResult.failed,
     );
     expect(runner.active, isEmpty);
   });
 
   test('a start the platform refuses ends nothing and plays nothing', () async {
-    final runner = _FakeRunner(starts: false);
+    final runner = _FakeRunner(refused: {'*': LiveActivityStart.failed});
     final player = LiveActivityScenarioPlayer(runner, sleep: (_) async {});
 
     expect(
       await player.play(_plan(LiveActivityScenarioId.tremCancel)),
-      isFalse,
+      LiveActivityPlayResult.failed,
     );
     expect(runner.calls, hasLength(1));
     expect(runner.active, isEmpty);
@@ -107,7 +111,7 @@ void main() {
     await pumpEventQueue();
     expect(
       await player.play(_plan(LiveActivityScenarioId.tremCancel)),
-      isFalse,
+      LiveActivityPlayResult.failed,
     );
     await player.stop();
     await first;
@@ -151,7 +155,7 @@ void main() {
         );
 
         expect(plan.eventIds, ['test-a', 'test-b']);
-        expect(await player.play(plan), isTrue);
+        expect(await player.play(plan), LiveActivityPlayResult.played);
         expect(runner.calls, [
           'start test-a',
           'start test-b',
@@ -179,7 +183,7 @@ void main() {
       expect(runner.active, {'test-a': 'a 1/2', 'test-b': 'b 2/2'});
 
       await player.stop();
-      expect(await playing, isFalse);
+      expect(await playing, LiveActivityPlayResult.failed);
       expect(runner.active, isEmpty);
       expect(runner.calls.where((c) => c.startsWith('end ')), {
         'end test-a ${Duration.zero}',
@@ -187,12 +191,49 @@ void main() {
       });
     });
 
-    test('one that went away takes the other down too', () async {
+    test('one that went away leaves the other to play to its end', () async {
       final runner = _FakeRunner(goneOnUpdate: {'test-b'});
       final player = LiveActivityScenarioPlayer(runner, sleep: (_) async {});
 
-      expect(await player.play(plan), isFalse);
+      expect(await player.play(plan), LiveActivityPlayResult.failed);
+      expect(runner.calls, [
+        'start test-a',
+        'start test-b',
+        'update test-a a 1/2',
+        'end test-a ${LiveActivityPlan.dismissAfter}',
+        'update test-b b 1/1',
+        // Made sure of at the end.
+        'end test-b ${Duration.zero}',
+      ]);
       expect(runner.active, isEmpty);
+    });
+
+    /// The bug: the app had gone to the background by the second start,
+    /// iOS refused it, and the player then took the first one down too.
+    test('a second start refused in the background leaves the first to '
+        'play to its end', () async {
+      final runner = _FakeRunner(
+        refused: {'test-b': LiveActivityStart.notInForeground},
+      );
+      final player = LiveActivityScenarioPlayer(runner, sleep: (_) async {});
+
+      expect(await player.play(plan), LiveActivityPlayResult.notInForeground);
+      expect(runner.calls, [
+        'start test-a',
+        'start test-b',
+        'update test-a a 1/2',
+        'end test-a ${LiveActivityPlan.dismissAfter}',
+      ]);
+      expect(runner.active, isEmpty);
+    });
+
+    test('any other refusal also plays the rest, and says it failed', () async {
+      final runner = _FakeRunner(refused: {'test-b': LiveActivityStart.failed});
+      final player = LiveActivityScenarioPlayer(runner, sleep: (_) async {});
+
+      expect(await player.play(plan), LiveActivityPlayResult.failed);
+      expect(runner.calls, hasLength(4));
+      expect(runner.calls.last, 'end test-a ${LiveActivityPlan.dismissAfter}');
     });
   });
 }
@@ -201,13 +242,14 @@ void main() {
 /// were asked.
 final class _FakeRunner implements LiveActivityRunner {
   _FakeRunner({
-    this.starts = true,
+    this.refused = const {},
     this.updates = true,
     this.throwOnUpdate = false,
     this.goneOnUpdate = const {},
   });
 
-  final bool starts;
+  /// What the platform says to these eventIds' starts; `*` for every one.
+  final Map<String, LiveActivityStart> refused;
   final bool updates;
   final bool throwOnUpdate;
 
@@ -222,15 +264,17 @@ final class _FakeRunner implements LiveActivityRunner {
   LiveActivityPlatform get platform => LiveActivityPlatform.ios;
 
   @override
-  Future<bool> start(
+  Future<LiveActivityStart> start(
     LiveActivitySource source,
     String eventId,
     String d, {
     DateTime? staleAt,
   }) async {
     calls.add('start $eventId');
-    if (starts) active[eventId] = d;
-    return starts;
+    final refusal = refused[eventId] ?? refused['*'];
+    if (refusal != null) return refusal;
+    active[eventId] = d;
+    return LiveActivityStart.started;
   }
 
   @override

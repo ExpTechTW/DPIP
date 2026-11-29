@@ -3270,7 +3270,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get notifyTestLiveActivityHint =>
-      '탭하면 약 30초 동안 테스트 지진을 재생합니다. 잠금 화면이나 Dynamic Island에서 확인하세요. 진앙에 「（測試）」가 표시됩니다.';
+      '탭하면 약 30초 동안 테스트 지진을 재생합니다. 카드가 나타난 뒤 잠금 화면이나 Dynamic Island에서 확인하세요. 진앙에 「（測試）」가 표시됩니다.';
+
+  @override
+  String get notifyTestLiveActivityBackground =>
+      '앱이 백그라운드에 있으면 새 실시간 현황을 시작할 수 없습니다. 카드가 모두 나타날 때까지 앱에서 기다려 주세요.';
 
   @override
   String get notifyTestLiveUpdateHint =>

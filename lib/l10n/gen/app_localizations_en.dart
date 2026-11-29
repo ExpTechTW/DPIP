@@ -3341,7 +3341,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifyTestLiveActivityHint =>
-      'Tap to play a test earthquake for about 30 seconds, then look at the Lock Screen or the Dynamic Island. Its epicenter is marked 「（測試）」 (test).';
+      'Tap to play a test earthquake for about 30 seconds. Once its cards appear, look at the Lock Screen or the Dynamic Island. Its epicenter is marked 「（測試）」 (test).';
+
+  @override
+  String get notifyTestLiveActivityBackground =>
+      'A new Live Activity can\'t start while the app is in the background. Stay in the app until all its cards appear.';
 
   @override
   String get notifyTestLiveUpdateHint =>

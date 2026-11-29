@@ -4132,9 +4132,13 @@
   "@notifyTestLiveActivityAndroid": {
     "description": "Test-page group of scripted earthquakes shown as an Android Live Update (Android's name for the feature)"
   },
-  "notifyTestLiveActivityHint": "Tap to play a test earthquake for about 30 seconds, then look at the Lock Screen or the Dynamic Island. Its epicenter is marked 「（測試）」 (test).",
+  "notifyTestLiveActivityHint": "Tap to play a test earthquake for about 30 seconds. Once its cards appear, look at the Lock Screen or the Dynamic Island. Its epicenter is marked 「（測試）」 (test).",
   "@notifyTestLiveActivityHint": {
-    "description": "Explains the Live Activity scenario rows: a test plays for about 30 seconds and its epicentre is marked as a test"
+    "description": "Explains the Live Activity scenario rows: a test plays for about 30 seconds, look at it only once its cards have appeared (iOS cannot start one once the app is in the background), and its epicentre is marked as a test"
+  },
+  "notifyTestLiveActivityBackground": "A new Live Activity can't start while the app is in the background. Stay in the app until all its cards appear.",
+  "@notifyTestLiveActivityBackground": {
+    "description": "Shown after a Live Activity test scenario when iOS refused to start one of its activities because the app had already gone to the background (iOS only starts a Live Activity for an app in front)"
   },
   "notifyTestLiveUpdateHint": "Tap to play a test earthquake for about 30 seconds, then look at the status bar or pull down the notification shade. Its epicenter is marked 「（測試）」 (test).",
   "@notifyTestLiveUpdateHint": {
