@@ -24,8 +24,9 @@ final _originTime = DateTime.fromMillisecondsSinceEpoch(
 );
 final _now = _originTime.add(const Duration(seconds: 2));
 
-/// A TREM report from its 13 fields after the version; the defaults are a
-/// plain usable forecast.
+/// A TREM report from its fields after the version; the defaults are a plain
+/// usable forecast. [concurrency] is the closing `序號|同時數`, left off when
+/// null.
 LiveUpdatePush _trem({
   int serial = 3,
   int flags = 0,
@@ -39,15 +40,21 @@ LiveUpdatePush _trem({
   String firstAlert = '',
   String localNsspe = '0',
   String action = 'u',
+  String? concurrency,
 }) => LiveUpdatePush.parse(
   't|1|$action|$_ts|1|$serial|$flags|$_origin|$lat|$lng|$loc|$mag|$depth|$rk|$max|'
-  '$firstAlert|$localNsspe',
+  '$firstAlert|$localNsspe${concurrency == null ? '' : '|$concurrency'}',
 )!;
 
-LiveUpdatePush _cwa({int flags = 0, String max = '5', String action = 'u'}) =>
-    LiveUpdatePush.parse(
-      'c|2|$action|$_ts|1|2|$flags|$_origin|23.95|121.71|花蓮縣近海|6.6|10|$max',
-    )!;
+LiveUpdatePush _cwa({
+  int flags = 0,
+  String max = '5',
+  String action = 'u',
+  String? concurrency,
+}) => LiveUpdatePush.parse(
+  'c|2|$action|$_ts|1|2|$flags|$_origin|23.95|121.71|花蓮縣近海|6.6|10|$max'
+  '${concurrency == null ? '' : '|$concurrency'}',
+)!;
 
 LiveUpdateLocalEstimate _local(int level, {int seconds = 20}) =>
     (level: level, arrival: _originTime.add(Duration(seconds: seconds)));
@@ -97,6 +104,62 @@ void main() {
     test('CWA and TREM never share a notification', () {
       expect(_present(_cwa()).key, 'cwa:2');
       expect(_present(_trem()).key, 'trem:1');
+    });
+  });
+
+  group('several quakes at once (序號/同時數)', () {
+    test('1/2 and 2/2 follow the kind, before the report number', () {
+      final first = _present(_trem(flags: 1, concurrency: '1|2'));
+      expect(first.fields.concurrency, '1/2');
+      expect(first.title, '緊急地震速報 1/2 #3');
+
+      final second = _present(_trem(serial: 5, concurrency: '2|2'));
+      expect(second.fields.concurrency, '2/2');
+      expect(second.title, '地震速報 2/2 #5');
+    });
+
+    test('nothing for 1/1, an absent pair or an empty one', () {
+      for (final concurrency in ['1|1', null, '|', '1|', '|2', '3|2', '0|2']) {
+        final p = _present(_trem(flags: 1, concurrency: concurrency));
+        expect(p.fields.concurrency, isNull, reason: concurrency);
+        expect(p.title, '緊急地震速報 #3', reason: concurrency);
+      }
+    });
+
+    test('CWA, from its own two closing fields', () {
+      final p = _present(_cwa(flags: 1, concurrency: '2|2'));
+      expect(p.title, '緊急地震速報 2/2 #2');
+      expect(_present(_cwa(concurrency: '1|1')).title, '地震速報 #2');
+    });
+
+    test('a final report and a cancel keep their own report text', () {
+      expect(
+        _present(_trem(serial: 6, flags: 3, concurrency: '1|2')).title,
+        '緊急地震速報 1/2 #6(最終)',
+      );
+      expect(
+        _present(
+          LiveUpdatePush.parse('t|1|e|$_ts|1|2|4|$_origin|||||||||0|2|2')!,
+        ).title,
+        '取消報 2/2 #2(取消)',
+      );
+    });
+
+    test('the same title on both layouts, and never in the chip', () {
+      final shared = _present(
+        _trem(flags: 1, concurrency: '1|2'),
+        local: _local(4),
+      );
+      final alone = _present(_trem(flags: 1), local: _local(4));
+      // One title: native code sets it as the content title for the
+      // BigTextStyle and MetricStyle layouts alike, collapsed or not.
+      expect(shared.title, '緊急地震速報 1/2 #3');
+      expect(shared.lines, alone.lines);
+      expect(shared.metrics.subText, alone.metrics.subText);
+      expect(
+        (shared.chip as LiveUpdateCountdown).arrival,
+        (alone.chip as LiveUpdateCountdown).arrival,
+      );
     });
   });
 
