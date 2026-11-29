@@ -3270,7 +3270,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get notifyTestLiveActivityHint =>
-      'タップすると約30秒のテスト地震を再生します。ロック画面またはダイナミックアイランドで確認してください。震央には「（測試）」と表示されます。';
+      'タップすると約30秒のテスト地震を再生します。カードが表示されてから、ロック画面またはダイナミックアイランドで確認してください。震央には「（測試）」と表示されます。';
+
+  @override
+  String get notifyTestLiveActivityBackground =>
+      'アプリがバックグラウンドにある間は新しいライブアクティビティを開始できません。カードがすべて表示されるまでアプリ内でお待ちください。';
 
   @override
   String get notifyTestLiveUpdateHint =>

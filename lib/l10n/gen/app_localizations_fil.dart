@@ -3361,7 +3361,11 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get notifyTestLiveActivityHint =>
-      'I-tap para magpatugtog ng pansubok na lindol nang mga 30 segundo, saka tingnan sa Lock Screen o Dynamic Island. May markang 「（測試）」 ang episentro.';
+      'I-tap para magpatugtog ng pansubok na lindol nang mga 30 segundo. Kapag lumabas na ang mga card, tingnan sa Lock Screen o Dynamic Island. May markang 「（測試）」 ang episentro.';
+
+  @override
+  String get notifyTestLiveActivityBackground =>
+      'Hindi makapagsimula ng bagong Live Activity habang nasa background ang app. Manatili sa app hanggang lumabas ang lahat ng card.';
 
   @override
   String get notifyTestLiveUpdateHint =>

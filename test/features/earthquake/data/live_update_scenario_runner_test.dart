@@ -54,7 +54,10 @@ void main() {
         '花蓮縣近海（測試）|5.9|10|4';
 
     expect(live.platform, LiveActivityPlatform.android);
-    expect(await live.start(LiveActivitySource.cwa, 'test-x', d), isTrue);
+    expect(
+      await live.start(LiveActivitySource.cwa, 'test-x', d),
+      LiveActivityStart.started,
+    );
     // Two steps inside the same second still go out in order.
     expect(await live.update('test-x', d), isTrue);
     clock = _start.add(const Duration(seconds: 6));
@@ -87,7 +90,10 @@ void main() {
         '1|1|0|${_start.millisecondsSinceEpoch ~/ 1000}|23.95|121.71|'
         '花蓮縣近海（測試）|5.9|10|4';
 
-    expect(await runner().start(LiveActivitySource.cwa, 'test-z', d), isFalse);
+    expect(
+      await runner().start(LiveActivitySource.cwa, 'test-z', d),
+      LiveActivityStart.failed,
+    );
   });
 
   test('a swiped one ends the scenario', () async {
@@ -111,11 +117,11 @@ void main() {
 
       expect(
         await live.start(LiveActivitySource.trem, 'test-a', d(1, 1)),
-        isTrue,
+        LiveActivityStart.started,
       );
       expect(
         await live.start(LiveActivitySource.trem, 'test-b', d(2, 2)),
-        isTrue,
+        LiveActivityStart.started,
       );
       expect(await live.update('test-a', d(1, 2)), isTrue);
       clock = _start.add(const Duration(seconds: 6));
@@ -200,7 +206,11 @@ void main() {
         sleep: (wait) async => clock = clock.add(wait),
       );
 
-      expect(await launcher.play(scenario), isTrue, reason: scenario.id.name);
+      expect(
+        await launcher.play(scenario),
+        LiveActivityPlayResult.played,
+        reason: scenario.id.name,
+      );
       final sent = posts();
       // Each quake is its own notification, its ts rising on its own.
       final keys = {for (final p in sent) p['key']! as String};

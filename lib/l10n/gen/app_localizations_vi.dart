@@ -3342,7 +3342,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get notifyTestLiveActivityHint =>
-      'Chạm để phát một trận động đất thử trong khoảng 30 giây, rồi xem trên Màn hình khóa hoặc Dynamic Island. Tâm chấn được đánh dấu 「（測試）」.';
+      'Chạm để phát một trận động đất thử trong khoảng 30 giây. Khi thẻ đã hiện ra, hãy xem trên Màn hình khóa hoặc Dynamic Island. Tâm chấn được đánh dấu 「（測試）」.';
+
+  @override
+  String get notifyTestLiveActivityBackground =>
+      'Không thể bắt đầu Hoạt động trực tiếp mới khi ứng dụng đang chạy nền. Hãy ở lại trong ứng dụng cho đến khi tất cả thẻ hiện ra.';
 
   @override
   String get notifyTestLiveUpdateHint =>

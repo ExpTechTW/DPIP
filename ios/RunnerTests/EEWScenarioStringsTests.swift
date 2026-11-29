@@ -1,3 +1,5 @@
+import ActivityKit
+import Flutter
 import XCTest
 
 @testable import Runner
@@ -48,7 +50,8 @@ final class EEWScenarioStringsTests: XCTestCase {
 final class EEWScenarioActivityTests: XCTestCase {
     private final class FakeDriver: EEWScenarioDriver {
         var activitiesEnabled = true
-        var refuse = false
+        /// What the system says to the next requests; nil starts them.
+        var refuse: String?
         private var next = 0
         /// Handle → what it shows; removed when ended.
         private(set) var shown: [String: String] = [:]
@@ -57,12 +60,14 @@ final class EEWScenarioActivityTests: XCTestCase {
         private(set) var givenBack = 0
         var expire: (@MainActor () -> Void)?
 
-        func request(provider: String, eventId: String, d: String, staleAt: Date?) -> String? {
-            guard !refuse else { return nil }
+        func request(
+            provider: String, eventId: String, d: String, staleAt: Date?
+        ) -> Result<String, EEWScenarioRefusal> {
+            if let refuse { return .failure(EEWScenarioRefusal(reason: refuse)) }
             next += 1
             let handle = "\(eventId)#\(next)"
             shown[handle] = d
-            return handle
+            return .success(handle)
         }
 
         func update(_ handle: String, d: String, staleAt: Date?) async -> Bool {
@@ -87,9 +92,9 @@ final class EEWScenarioActivityTests: XCTestCase {
         let driver = FakeDriver()
         let scenarios = EEWScenarioActivity(driver: driver)
         let started = await scenarios.start(provider: "trem", eventId: "test-two-a", d: "a 1/1", staleAt: nil)
-        XCTAssertTrue(started)
+        XCTAssertEqual(started, .started)
         let startedSecond = await scenarios.start(provider: "trem", eventId: "test-two-b", d: "b 2/2", staleAt: nil)
-        XCTAssertTrue(startedSecond)
+        XCTAssertEqual(startedSecond, .started)
         let updated = await scenarios.update(eventId: "test-two-a", d: "a 1/2", staleAt: nil)
         XCTAssertTrue(updated)
         XCTAssertEqual(Set(driver.shown.values), ["a 1/2", "b 2/2"])
@@ -133,20 +138,55 @@ final class EEWScenarioActivityTests: XCTestCase {
         let driver = FakeDriver()
         let scenarios = EEWScenarioActivity(driver: driver)
         let real = await scenarios.start(provider: "trem", eventId: "1150000123", d: "x", staleAt: nil)
-        XCTAssertFalse(real)
-        driver.refuse = true
+        XCTAssertEqual(real, .refused("not a test event"))
+        driver.refuse = "denied"
         let refused = await scenarios.start(provider: "trem", eventId: "test-a", d: "x", staleAt: nil)
-        XCTAssertFalse(refused)
+        XCTAssertEqual(refused, .refused("denied"))
         XCTAssertEqual(driver.holds, 0)
-        driver.refuse = false
+        driver.refuse = nil
         driver.activitiesEnabled = false
         let off = await scenarios.start(provider: "trem", eventId: "test-a", d: "x", staleAt: nil)
-        XCTAssertFalse(off)
+        XCTAssertEqual(off, .refused("switched off"))
         driver.activitiesEnabled = true
         _ = await scenarios.start(provider: "trem", eventId: "test-a", d: "first", staleAt: nil)
         _ = await scenarios.start(provider: "trem", eventId: "test-a", d: "again", staleAt: nil)
         XCTAssertEqual(Array(driver.shown.values), ["again"])
         XCTAssertEqual(driver.ended.count, 1)
         XCTAssertEqual(driver.holds, 1)
+    }
+
+    /// The second quake's start refused because the app has gone to the
+    /// background (the bug: it then took the first one down too): the first
+    /// stays up, keeps taking updates and keeps the background time.
+    func testARefusedStartLeavesTheOthersAlone() async {
+        let driver = FakeDriver()
+        let scenarios = EEWScenarioActivity(driver: driver)
+        _ = await scenarios.start(provider: "trem", eventId: "test-two-a", d: "a 1/1", staleAt: nil)
+        driver.refuse = "visibility"
+        let second = await scenarios.start(provider: "trem", eventId: "test-two-b", d: "b 2/2", staleAt: nil)
+        XCTAssertEqual(second, .refused("visibility"))
+        XCTAssertEqual(scenarios.eventIds, ["test-two-a"])
+        XCTAssertTrue(driver.ended.isEmpty)
+        XCTAssertEqual(driver.givenBack, 0)
+        let updated = await scenarios.update(eventId: "test-two-a", d: "a 1/2", staleAt: nil)
+        XCTAssertTrue(updated)
+        let refusedUpdate = await scenarios.update(eventId: "test-two-b", d: "b 1/1", staleAt: nil)
+        XCTAssertFalse(refusedUpdate)
+        XCTAssertEqual(Array(driver.shown.values), ["a 1/2"])
+    }
+
+    /// Dart hears `visibility` apart from every other refusal, which names
+    /// its reason; the reason is the ActivityKit error's case.
+    func testRefusalsReachDartByCode() throws {
+        XCTAssertEqual(EEWLiveActivityScenarioPlugin.response(to: .started) as? Bool, true)
+        let visibility = try XCTUnwrap(EEWLiveActivityScenarioPlugin.response(to: .refused("visibility")) as? FlutterError)
+        XCTAssertEqual(visibility.code, "visibility")
+        let denied = try XCTUnwrap(EEWLiveActivityScenarioPlugin.response(to: .refused("denied")) as? FlutterError)
+        XCTAssertEqual(denied.code, "refused")
+        XCTAssertEqual(denied.message, "denied")
+
+        XCTAssertEqual(EEWScenarioActivityKit.reason(ActivityAuthorizationError.visibility), "visibility")
+        XCTAssertEqual(EEWScenarioActivityKit.reason(ActivityAuthorizationError.denied), "denied")
+        XCTAssertEqual(EEWScenarioActivityKit.reason(CocoaError(.fileNoSuchFile)), "other")
     }
 }

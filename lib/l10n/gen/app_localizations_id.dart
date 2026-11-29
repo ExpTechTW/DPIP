@@ -3349,7 +3349,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get notifyTestLiveActivityHint =>
-      'Ketuk untuk memutar gempa uji sekitar 30 detik, lalu lihat Layar Terkunci atau Dynamic Island. Episentrumnya ditandai 「（測試）」.';
+      'Ketuk untuk memutar gempa uji sekitar 30 detik. Setelah kartunya muncul, lihat Layar Terkunci atau Dynamic Island. Episentrumnya ditandai 「（測試）」.';
+
+  @override
+  String get notifyTestLiveActivityBackground =>
+      'Aktivitas Langsung baru tidak bisa dimulai saat aplikasi di latar belakang. Tetap di aplikasi sampai semua kartunya muncul.';
 
   @override
   String get notifyTestLiveUpdateHint =>

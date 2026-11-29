@@ -120,10 +120,16 @@ class _NotificationTestPageState extends State<NotificationTestPage> {
     final played = await launcher.play(scenario);
     if (!mounted) return;
     setState(() => _playing = null);
-    if (played) return;
+    final message = switch (played) {
+      LiveActivityPlayResult.played => null,
+      LiveActivityPlayResult.notInForeground =>
+        l10n.notifyTestLiveActivityBackground,
+      LiveActivityPlayResult.failed => l10n.notifyTestFailed,
+    };
+    if (message == null) return;
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(l10n.notifyTestFailed)));
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _openSettings() async {

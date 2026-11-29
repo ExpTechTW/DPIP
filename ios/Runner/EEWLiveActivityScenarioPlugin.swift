@@ -1,5 +1,6 @@
 import ActivityKit
 import Flutter
+import os
 import UIKit
 
 /// Plays the notification test page's Live Activity scenarios: the activity
@@ -28,7 +29,8 @@ public final class EEWLiveActivityScenarioPlugin: NSObject, FlutterPlugin {
             switch call.method {
             case "start":
                 guard let d, let eventId, let provider = arguments["provider"] as? String else { return result(false) }
-                result(await scenarios.start(provider: provider, eventId: eventId, d: d, staleAt: staleAt))
+                let started = await scenarios.start(provider: provider, eventId: eventId, d: d, staleAt: staleAt)
+                result(Self.response(to: started))
             case "update":
                 guard let d, let eventId else { return result(false) }
                 result(await scenarios.update(eventId: eventId, d: d, staleAt: staleAt))
@@ -42,6 +44,33 @@ public final class EEWLiveActivityScenarioPlugin: NSObject, FlutterPlugin {
             }
         }
     }
+
+    /// What Dart hears about a start: true, or an error whose code says
+    /// `visibility` — the app is not in front, which the test page explains
+    /// — or `refused`, with the reason as its message.
+    @available(iOS 16.1, *)
+    static func response(to start: EEWScenarioStart) -> Any {
+        switch start {
+        case .started:
+            return true
+        case .refused(let reason):
+            return FlutterError(
+                code: reason == EEWScenarioStart.visibility ? "visibility" : "refused", message: reason, details: nil)
+        }
+    }
+}
+
+/// How starting a scenario activity went.
+@available(iOS 16.1, *)
+enum EEWScenarioStart: Equatable {
+    case started
+    /// The reason: an `ActivityAuthorizationError` case, or why this never
+    /// asked the system.
+    case refused(String)
+
+    /// iOS starts a Live Activity only for an app in front; only a push
+    /// starts one from the background.
+    static let visibility = "visibility"
 }
 
 /// The scenario activities playing now, by eventId, and the background time
@@ -73,18 +102,21 @@ final class EEWScenarioActivity {
     /// The eventIds playing now.
     var eventIds: Set<String> { Set(running.keys) }
 
-    /// Starts [eventId]'s activity; the others carry on. Another start for
-    /// an eventId already playing replaces that one.
-    func start(provider: String, eventId: String, d: String, staleAt: Date?) async -> Bool {
-        guard eventId.hasPrefix(Self.eventIdPrefix), driver.activitiesEnabled else { return false }
+    /// Starts [eventId]'s activity; the others carry on, whether or not it
+    /// starts. Another start for an eventId already playing replaces that one.
+    func start(provider: String, eventId: String, d: String, staleAt: Date?) async -> EEWScenarioStart {
+        guard eventId.hasPrefix(Self.eventIdPrefix) else { return .refused("not a test event") }
+        guard driver.activitiesEnabled else { return .refused("switched off") }
         if let old = running.removeValue(forKey: eventId) { await driver.end(old, d: nil, dismissAfter: 0) }
-        guard let handle = driver.request(provider: provider, eventId: eventId, d: d, staleAt: staleAt) else {
+        switch driver.request(provider: provider, eventId: eventId, d: d, staleAt: staleAt) {
+        case .success(let handle):
+            running[eventId] = handle
+            holdTime()
+            return .started
+        case .failure(let refusal):
             releaseTimeIfIdle()
-            return false
+            return .refused(refusal.reason)
         }
-        running[eventId] = handle
-        holdTime()
-        return true
     }
 
     /// False once [eventId]'s activity is gone: never started, dismissed, or
@@ -126,9 +158,9 @@ final class EEWScenarioActivity {
 @MainActor
 protocol EEWScenarioDriver: AnyObject {
     var activitiesEnabled: Bool { get }
-    /// Requests an activity showing [d]; its handle, or nil when the system
-    /// refuses.
-    func request(provider: String, eventId: String, d: String, staleAt: Date?) -> String?
+    /// Requests an activity showing [d]: its handle, or why the system
+    /// refused.
+    func request(provider: String, eventId: String, d: String, staleAt: Date?) -> Result<String, EEWScenarioRefusal>
     /// False when the activity no longer takes updates.
     func update(_ handle: String, d: String, staleAt: Date?) async -> Bool
     /// Ends it showing [d] (the last content when nil), removed
@@ -139,6 +171,13 @@ protocol EEWScenarioDriver: AnyObject {
     func holdBackgroundTime(expired: @escaping @MainActor () -> Void) -> () -> Void
 }
 
+/// Why the system refused a scenario activity.
+struct EEWScenarioRefusal: Error, Equatable {
+    /// An `ActivityAuthorizationError` case (`visibility`, `denied`, …), or
+    /// `other`.
+    let reason: String
+}
+
 /// The real thing: ActivityKit activities, handed out by their id.
 @available(iOS 16.1, *)
 @MainActor
@@ -147,7 +186,9 @@ final class EEWScenarioActivityKit: EEWScenarioDriver {
 
     var activitiesEnabled: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
 
-    func request(provider: String, eventId: String, d: String, staleAt: Date?) -> String? {
+    func request(
+        provider: String, eventId: String, d: String, staleAt: Date?
+    ) -> Result<String, EEWScenarioRefusal> {
         let attributes = EEWActivityAttributes(provider: provider, eventId: eventId)
         let state = EEWActivityAttributes.ContentState(d: d)
         let activity: Activity<EEWActivityAttributes>
@@ -159,10 +200,22 @@ final class EEWScenarioActivityKit: EEWScenarioDriver {
                 activity = try Activity.request(attributes: attributes, contentState: state, pushType: nil)
             }
         } catch {
-            return nil
+            let reason = Self.reason(error)
+            Self.logger.error("request for \(eventId, privacy: .public) refused: \(reason, privacy: .public)")
+            return .failure(EEWScenarioRefusal(reason: reason))
         }
         activities[activity.id] = activity
-        return activity.id
+        return .success(activity.id)
+    }
+
+    private static let logger = Logger(subsystem: "com.exptech.dpip.dpip", category: "EEWScenario")
+
+    /// The `ActivityAuthorizationError` case by name: `visibility` when the
+    /// app is not in front.
+    nonisolated static func reason(_ error: Error) -> String {
+        guard let error = error as? ActivityAuthorizationError else { return "other" }
+        if case .visibility = error { return EEWScenarioStart.visibility }
+        return String(describing: error)
     }
 
     func update(_ handle: String, d: String, staleAt: Date?) async -> Bool {
