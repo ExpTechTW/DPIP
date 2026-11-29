@@ -10,10 +10,11 @@ public final class EEWLiveActivityScenarioPlugin: NSObject, FlutterPlugin {
         let channel = FlutterMethodChannel(
             name: "com.exptech.dpip/live_activity_scenario", binaryMessenger: registrar.messenger())
         registrar.addMethodCallDelegate(EEWLiveActivityScenarioPlugin(), channel: channel)
-        // A scenario the app was killed in the middle of is still on screen.
-        if #available(iOS 16.1, *) {
-            Task { @MainActor in await EEWScenarioActivity.endLeftovers() }
-        }
+        // No sweep of earlier scenarios here: one the app was killed in the
+        // middle of has a fresh origin, so `EEWLiveActivityJanitor` ends it
+        // within its lifetime. A sweep by eventId once ended a push-started
+        // card whose eventId happened to match, the moment the push woke the
+        // app.
     }
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -107,14 +108,6 @@ final class EEWScenarioActivity {
             await activity.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: policy)
         } else {
             await activity.end(using: state, dismissalPolicy: policy)
-        }
-    }
-
-    /// Ends every scenario activity left from an earlier run of the app.
-    static func endLeftovers() async {
-        for activity in Activity<EEWActivityAttributes>.activities
-        where activity.attributes.eventId.hasPrefix(eventIdPrefix) && activity.id != shared.activity?.id {
-            await Self.endImmediately(activity)
         }
     }
 
