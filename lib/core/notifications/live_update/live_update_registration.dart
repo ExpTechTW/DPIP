@@ -9,9 +9,11 @@
 ///
 /// Android 16 and later only: below it the question does not apply and
 /// nothing is sent. The value is 1 while promoted notifications are allowed
-/// for the app (`NotificationManager.canPostPromotedNotifications()`) and
-/// notifications are on, 0 otherwise — so a user who turns either off stops
-/// receiving the pushes too.
+/// for the app (`NotificationManager.canPostPromotedNotifications()`),
+/// notifications are on, and the Live Update's own channel is not blocked; 0
+/// otherwise — so a user who turns off any of them stops receiving the pushes
+/// too. The channel counts because long-pressing a Live Update and turning
+/// it off blocks exactly that, and a push to a blocked channel shows nothing.
 ///
 /// Triggers are the iOS Live Activity report's: launch, return to the
 /// foreground, and every device-location report the backend accepts — the

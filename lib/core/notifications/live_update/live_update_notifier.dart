@@ -22,7 +22,8 @@ enum LiveUpdateOutcome {
   /// Not Android, or below Android 16.
   unsupported('unsupported'),
 
-  /// Notifications are off for the app.
+  /// Notifications are off for the app, or the user blocked the Live
+  /// Update's own channel.
   disabled('disabled'),
 
   /// The user turned promoted notifications off for the app.
