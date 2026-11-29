@@ -15,18 +15,29 @@ public final class StoreUpdatePlugin: NSObject, FlutterPlugin {
       result(FlutterMethodNotImplemented)
       return
     }
-    guard let storefront = SKPaymentQueue.default().storefront else {
-      result(FlutterError(
-        code: "storefront_unavailable", message: "StoreKit has no current storefront.", details: nil))
-      return
+    // StoreKit 2's storefront: `SKPaymentQueue.storefront` is deprecated as of
+    // iOS 18. It answers asynchronously, so the reply is sent from the main
+    // actor, the thread Flutter expects every channel reply on.
+    Task { @MainActor in
+      let storefront = await Storefront.current
+      result(Self.reply(alpha3: storefront?.countryCode))
     }
-    guard let country = Self.alpha2Country(storefront.countryCode) else {
-      result(FlutterError(
+  }
+
+  /// The channel's answer for a storefront's ISO alpha-3 country: the alpha-2
+  /// code Apple's lookup takes, or an error code Dart reads as "no update" —
+  /// no storefront means no App Store account is signed in.
+  static func reply(alpha3: String?) -> Any {
+    guard let alpha3 else {
+      return FlutterError(
+        code: "storefront_unavailable", message: "StoreKit has no current storefront.", details: nil)
+    }
+    guard let country = alpha2Country(alpha3) else {
+      return FlutterError(
         code: "storefront_country_invalid", message: "Cannot map the StoreKit country to ISO alpha-2.",
-        details: storefront.countryCode))
-      return
+        details: alpha3)
     }
-    result(country)
+    return country
   }
 
   static func alpha2Country(_ alpha3: String) -> String? {

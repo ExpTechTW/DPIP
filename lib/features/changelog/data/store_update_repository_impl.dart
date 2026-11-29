@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dpip/core/error/result.dart';
+import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/api_exception.dart';
 import 'package:dpip/features/changelog/domain/store_update_repository.dart';
@@ -13,10 +14,40 @@ class StoreUpdateRepositoryImpl implements StoreUpdateRepository {
   final ApiClient _client;
   static const _channel = MethodChannel('com.exptech.dpip/store_update');
 
+  /// Native answers that mean "no update for this install", not a fault.
+  ///
+  /// Each is an ordinary state of a real phone that lasts for every launch
+  /// while it holds, so reporting it as an error would file the same
+  /// non-fatal launch after launch:
+  ///
+  /// * `storefront_unavailable` — no App Store account is signed in.
+  /// * `storefront_country_invalid` — the account's storefront has no ISO
+  ///   alpha-2 code for Apple's lookup (Kosovo, `XKS`).
+  /// * `store_unavailable` — Play does not own this install, or the device
+  ///   has no Play Store or no update API (`StoreUpdateChannel.kt`).
+  static const _noUpdateCodes = {
+    'storefront_unavailable',
+    'storefront_country_invalid',
+    'store_unavailable',
+  };
+
+  /// [ask], with an expected refusal ([_noUpdateCodes]) read as no update.
+  static Future<T?> _quietly<T>(Future<T?> Function() ask) async {
+    try {
+      return await ask();
+    } on PlatformException catch (error) {
+      if (!_noUpdateCodes.contains(error.code)) rethrow;
+      Log.debug('store update: the store has none for us (${error.code})');
+      return null;
+    }
+  }
+
   @override
   Future<Result<StoreUpdate?>> appStore({required String bundleId}) =>
       guardResult(() async {
-        final country = await _channel.invokeMethod<String>('getStoreCountry');
+        final country = await _quietly(
+          () => _channel.invokeMethod<String>('getStoreCountry'),
+        );
         if (country == null || !RegExp(r'^[A-Za-z]{2}$').hasMatch(country)) {
           return null;
         }
@@ -46,8 +77,8 @@ class StoreUpdateRepositoryImpl implements StoreUpdateRepository {
 
   @override
   Future<Result<StoreUpdate?>> playStore() => guardResult(() async {
-    final result = await _channel.invokeMapMethod<String, dynamic>(
-      'getAvailableUpdate',
+    final result = await _quietly(
+      () => _channel.invokeMapMethod<String, dynamic>('getAvailableUpdate'),
     );
     final code = result?['versionCode'];
     return code is int && code > 0 ? StoreUpdate(buildCode: code) : null;

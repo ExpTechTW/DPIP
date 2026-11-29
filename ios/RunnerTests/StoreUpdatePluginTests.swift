@@ -19,6 +19,22 @@ final class StoreUpdatePluginTests: XCTestCase {
     }
   }
 
+  func testStorefrontReplyIsTheLookupCountry() {
+    XCTAssertEqual(StoreUpdatePlugin.reply(alpha3: "TWN") as? String, "tw")
+  }
+
+  func testNoStorefrontIsTheSignedOutCode() {
+    let reply = StoreUpdatePlugin.reply(alpha3: nil) as? FlutterError
+    XCTAssertEqual(reply?.code, "storefront_unavailable")
+  }
+
+  func testStorefrontWithoutAlpha2IsItsOwnCode() {
+    // Kosovo's storefront is XKS, which has no ISO alpha-2 region.
+    let reply = StoreUpdatePlugin.reply(alpha3: "XKS") as? FlutterError
+    XCTAssertEqual(reply?.code, "storefront_country_invalid")
+    XCTAssertEqual(reply?.details as? String, "XKS")
+  }
+
   func testUnknownMethodIsNotImplemented() {
     var called = false
     StoreUpdatePlugin().handle(FlutterMethodCall(methodName: "unknown", arguments: nil)) { value in
