@@ -177,6 +177,17 @@ jobs:
       - name: Install the Android platform the app compiles against
         run: bash tool/internal/android_platform.sh
 
+      # The pub packages come from the entry release.yml saves on `main`, read
+      # here and never written: the same path and the same key, so the same
+      # entry, and no restore-keys for the reason given there. A pull request
+      # that changes pubspec.lock misses and downloads, as every run did
+      # before; the rest skip about 25 s of downloading.
+      - name: Restore pub packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-pub-${{ hashFiles('pubspec.lock') }}
+
       # No build_runner. The generated code is committed, ci.yml fails a pull
       # request whose copy is stale, and release.yml builds the committed copy
       # without regenerating it. Regenerating here could only ever build
@@ -325,6 +336,13 @@ jobs:
 
       - name: Install the Android platform the app compiles against
         run: bash tool/internal/android_platform.sh
+
+      # release.yml's entry, read only, as in the job above.
+      - name: Restore pub packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-pub-${{ hashFiles('pubspec.lock') }}
 
       - name: Install dependencies
         run: bash tool/dev/deps.sh
