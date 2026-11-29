@@ -81,7 +81,7 @@ final class EEWPresentationTests: XCTestCase {
         if #available(iOS 18.0, *) {
             XCTAssertEqual(EEWCountdownFormat(arrival: epoch, now: arrival), .seconds(epoch..<epoch))
         }
-        XCTAssertEqual(EEWCountdownFormat.secondsSample, "888")
+        XCTAssertEqual(EEWCountdownFormat.secondsSample, "88")
     }
 
     /// No format counts up past zero: the seconds stop at 「0秒」 and stay

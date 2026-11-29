@@ -259,9 +259,12 @@ enum EEWCountdownFormat: Equatable {
     /// The longest countdown the seconds style can still write in seconds.
     static let secondsLimit: TimeInterval = 59
 
-    /// The digits the seconds slot holds: three, as wide as 「120」, so a
-    /// redraw that switches between the two formats never moves the slot.
-    static let secondsSample = "888"
+    /// The digits the seconds slot holds: two, since seconds only run from
+    /// [secondsLimit] down. The slot is the wider of this and m:ss
+    /// (「8:88」), so a redraw that switches formats never moves it. A third
+    /// digit would widen every slot by one for a value never drawn, and that
+    /// is what pushed the watch layout past the Smart Stack's width.
+    static let secondsSample = "88"
 
     /// The language the seconds are drawn in: its 「45秒」 is the number and
     /// one glyph, which `EEWCountdownDigits` cuts down to the number.
