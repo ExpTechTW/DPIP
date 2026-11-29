@@ -535,7 +535,8 @@ until the backend sets that field, the extension is installed and never
 started, and pushes behave exactly as before.
 
 **Live Update (Android 16).** A push whose data carries `lu` —
-`<source t|c>|<event id>|<action u|e>|<report>`, the report a `|`-separated
+`<source t|c>|<event id>|<action u|e>|<ts>|<report>`, `ts` the sending time
+in unix seconds, the report a `|`-separated
 string in notify-server-go's `docs/LIVE_ACTIVITY_PAYLOAD.md` format, and no
 `title`, `body` or `content`, so an older version finds nothing to draw and
 drops it silently — is one EEW report for a promoted ongoing notification
@@ -551,9 +552,18 @@ feature's, handed in as a `LiveUpdateLocalEstimator`, at the position the
 native location stores hold (`LiveUpdateObserver.kt`). It is only drawn
 natively (`liveupdate/LiveUpdateNotifier.kt`): one notification per source
 and event on a silent channel, nothing below Android 16 or with promotion
-turned off, a swiped one never brought back, a report older than the one on
-screen refused, and every report timed out with its event so an ongoing
-notification never outlives the earthquake. On Android 16 it is BigTextStyle;
+turned off, a swiped one never brought back, and every report timed out with
+its event so an ongoing notification never outlives the earthquake. Pushes
+are ordered by `ts` alone, which the sender keeps strictly increasing per
+event: the two sending sites throttle independently, so an update can arrive
+after a newer one or after its event's end, and the report number cannot
+tell an end from a restart sent after it. `LiveUpdateStore.kt` keeps the last
+`ts` applied per source and event, in SharedPreferences committed
+synchronously so it survives the process, and drops (and logs) any `u` or
+`e` whose `ts` is not greater; an `e` records its `ts` too, so an update
+older than the end stays dropped while a restart sent after it is drawn.
+Entries are pruned an hour after their last write — any push for an event
+that old is already past its expiry. On Android 16 it is BigTextStyle;
 on Android 17, when it will be promoted, `MetricStyle` with three fixed
 metrics — local intensity, arrival (the status-bar chip), maximum estimate
 (`LiveUpdateLayout.kt`) — because unpromoted that style collapses into
