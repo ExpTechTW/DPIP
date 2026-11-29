@@ -330,6 +330,22 @@ abstract final class SettingKeys {
     'update.storePromptedBuild',
   );
 
+  /// When the update prompt last offered a store update (device-clock UTC
+  /// millis). The next store prompt waits three days: Play's internal track
+  /// receives a snapshot on every push to main, so an internal tester would
+  /// otherwise be offered one nearly every day. See `storeCheckHold`.
+  static const SettingKey<int> storeUpdatePromptedAtMs = SettingKey<int>._(
+    'update.storePromptedAtMs',
+  );
+
+  /// When the store was last asked for an update (device-clock UTC millis).
+  /// It is asked at most every six hours: Apple's lookup is ~17.6 KB with no
+  /// ETag, too much to spend on every cold start of a phone on a metered
+  /// plan. See `storeCheckHold`.
+  static const SettingKey<int> storeUpdateCheckedAtMs = SettingKey<int>._(
+    'update.storeCheckedAtMs',
+  );
+
   /// Whether the live/replay EEW feeds are filtered down to 中央氣象署 (CWA)
   /// alerts only. Defaults to true, matching the legacy app. See
   /// `EewCwaOnlySettings`.

@@ -290,6 +290,52 @@ void main() {
     );
   });
 
+  group('store check rate', () {
+    StoreUpdateHold? hold({Duration? checked, Duration? prompted}) =>
+        storeCheckHold(
+          now: now,
+          checkedAt: checked == null ? null : now.subtract(checked),
+          promptedAt: prompted == null ? null : now.subtract(prompted),
+        );
+
+    test('a first launch asks the store', () {
+      expect(hold(), isNull);
+    });
+
+    test('asks again only after six hours', () {
+      expect(
+        hold(checked: const Duration(hours: 5, minutes: 59)),
+        StoreUpdateHold.checked,
+      );
+      expect(hold(checked: const Duration(hours: 6)), isNull);
+    });
+
+    test('prompts again only after three days', () {
+      expect(
+        hold(prompted: const Duration(days: 2, hours: 23)),
+        StoreUpdateHold.tooSoon,
+      );
+      expect(hold(prompted: const Duration(days: 3)), isNull);
+    });
+
+    test('a recent prompt is named before a recent check', () {
+      expect(
+        hold(checked: Duration.zero, prompted: Duration.zero),
+        StoreUpdateHold.tooSoon,
+      );
+    });
+
+    test('a stamp from a clock since set back holds nothing', () {
+      expect(
+        hold(
+          checked: const Duration(days: -365),
+          prompted: const Duration(days: -365),
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('names why nothing was offered', () {
     StoreUpdateHold? hold(
       StoreUpdate? update, {

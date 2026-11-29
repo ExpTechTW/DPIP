@@ -35,20 +35,28 @@ class _FakeStoreRepository implements StoreUpdateRepository {
   final bool available;
   final String? minimumOs;
 
-  @override
-  Future<Result<StoreUpdate?>> appStore({required String bundleId}) async => Ok(
-    available
-        ? StoreUpdate(
-            version: '3.2.1',
-            releasedAt: DateTime.utc(2020),
-            minimumOsVersion: minimumOs,
-          )
-        : null,
-  );
+  /// How many times the store was asked.
+  int calls = 0;
 
   @override
-  Future<Result<StoreUpdate?>> playStore() async =>
-      Ok(available ? const StoreUpdate(buildCode: 1010) : null);
+  Future<Result<StoreUpdate?>> appStore({required String bundleId}) async {
+    calls++;
+    return Ok(
+      available
+          ? StoreUpdate(
+              version: '3.2.1',
+              releasedAt: DateTime.utc(2020),
+              minimumOsVersion: minimumOs,
+            )
+          : null,
+    );
+  }
+
+  @override
+  Future<Result<StoreUpdate?>> playStore() async {
+    calls++;
+    return Ok(available ? const StoreUpdate(buildCode: 1010) : null);
+  }
 }
 
 class _FakeRepository implements ChangelogRepository {
@@ -234,6 +242,88 @@ void main() {
     });
   }
 
+  group('store rate limits', () {
+    int ago(Duration age) =>
+        DateTime.now().subtract(age).millisecondsSinceEpoch;
+
+    for (final source in [InstallSource.appStore, InstallSource.playStore]) {
+      testWidgets('${source.name}: asked at most every six hours', (
+        tester,
+      ) async {
+        final store = _FakeStoreRepository(available: false);
+        final settings = SettingsStore.inMemory();
+        Future<void> launch() => _pump(
+          tester,
+          version: '3.2.0',
+          source: source,
+          settings: settings,
+          storeRepository: store,
+        );
+
+        await launch();
+        await launch();
+        expect(store.calls, 1, reason: 'the second launch is within 6 h');
+
+        await settings.setInt(
+          SettingKeys.storeUpdateCheckedAtMs,
+          ago(const Duration(hours: 6, minutes: 1)),
+        );
+        await launch();
+        expect(store.calls, 2);
+      });
+
+      testWidgets('${source.name}: prompts at most every three days', (
+        tester,
+      ) async {
+        final store = _FakeStoreRepository();
+        final settings = SettingsStore.inMemory({
+          SettingKeys.storeUpdatePromptedAtMs.name: ago(
+            const Duration(days: 2, hours: 23),
+          ),
+        });
+        Future<void> launch() => _pump(
+          tester,
+          version: '3.2.0',
+          source: source,
+          settings: settings,
+          storeRepository: store,
+        );
+
+        await launch();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(store.calls, 0, reason: 'held before the store is asked');
+
+        final threeDaysAgo = ago(const Duration(days: 3, minutes: 1));
+        await settings.setInt(
+          SettingKeys.storeUpdatePromptedAtMs,
+          threeDaysAgo,
+        );
+        await launch();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(
+          settings.getInt(SettingKeys.storeUpdatePromptedAtMs),
+          greaterThan(threeDaysAgo),
+          reason: 'the prompt restarts the three days',
+        );
+      });
+    }
+
+    testWidgets('GitHub installs are not rate-limited by the store stamps', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        version: '3.2.0',
+        source: InstallSource.github,
+        settings: SettingsStore.inMemory({
+          SettingKeys.storeUpdatePromptedAtMs.name: ago(Duration.zero),
+          SettingKeys.storeUpdateCheckedAtMs.name: ago(Duration.zero),
+        }),
+      );
+      expect(find.byType(AlertDialog), findsOneWidget);
+    });
+  });
+
   group('logs the store decision as the GitHub path does', () {
     Future<String> logged(Future<void> Function() body) async {
       final before = Log.talker.history.length;
@@ -265,6 +355,20 @@ void main() {
       AppBuild.debugSet(label: '3.2.1', code: 1010);
       final log = await logged(() => _pump(tester, version: '3.2.1'));
       expect(log, contains('source=appStore offer=none held=current'));
+    });
+
+    testWidgets('a check held back by the rate limit', (tester) async {
+      final log = await logged(
+        () => _pump(
+          tester,
+          version: '3.2.0',
+          settings: SettingsStore.inMemory({
+            SettingKeys.storeUpdateCheckedAtMs.name:
+                DateTime.now().millisecondsSinceEpoch,
+          }),
+        ),
+      );
+      expect(log, contains('source=appStore offer=none held=checked'));
     });
   });
 

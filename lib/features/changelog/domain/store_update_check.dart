@@ -26,6 +26,47 @@ enum StoreUpdateHold {
 
   /// This build was already offered once.
   prompted,
+
+  /// A store prompt was shown less than [storePromptInterval] ago.
+  tooSoon,
+
+  /// The store was asked less than [storeCheckInterval] ago.
+  checked,
+}
+
+/// The least time between two store prompts, whatever they offer.
+///
+/// Play's internal track receives a snapshot on every push to main, so for an
+/// internal tester "once per build" is nearly once a day. A user on a release
+/// track sees one release a cycle and never meets this.
+const Duration storePromptInterval = Duration(days: 3);
+
+/// The least time between two questions to the store.
+///
+/// Apple's lookup is ~17.6 KB with no ETag to revalidate against, and a cold
+/// start is not a reason to spend that again on a phone on a metered plan.
+const Duration storeCheckInterval = Duration(hours: 6);
+
+/// Whether the store may be asked now: null when it may, else what holds it.
+///
+/// [promptedAt] and [checkedAt] are this device's own stamps, aged by the same
+/// clock that wrote them. One from the future — the clock was set back since —
+/// holds nothing, or a clock wound back a year would silence the prompt for a
+/// year.
+StoreUpdateHold? storeCheckHold({
+  required DateTime now,
+  DateTime? checkedAt,
+  DateTime? promptedAt,
+}) {
+  bool within(DateTime? stamp, Duration window) {
+    if (stamp == null) return false;
+    final age = now.difference(stamp);
+    return !age.isNegative && age < window;
+  }
+
+  if (within(promptedAt, storePromptInterval)) return StoreUpdateHold.tooSoon;
+  if (within(checkedAt, storeCheckInterval)) return StoreUpdateHold.checked;
+  return null;
 }
 
 /// The store check's outcome: an [offer], or the [hold] that kept it back.
