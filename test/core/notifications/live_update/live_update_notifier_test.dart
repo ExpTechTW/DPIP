@@ -241,4 +241,33 @@ void main() {
       expect(await LiveUpdateNotifier(isAndroid: true).capable(), isNull);
     });
   });
+
+  group('cancel', () {
+    test('names the notification by its key', () async {
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return null;
+      });
+      await LiveUpdateNotifier(isAndroid: true)
+          .cancel(liveUpdateKey(LiveUpdateSource.trem, 'e1'));
+
+      expect(calls.single.method, 'cancel');
+      expect(calls.single.arguments, 'trem:e1');
+      expect(_present('trem-local-nsspe').key, calls.single.arguments);
+    });
+
+    test('off Android, with no channel or a failing one: no throw', () async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        fail('reached the channel off Android');
+      });
+      await LiveUpdateNotifier(isAndroid: false).cancel('trem:e1');
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        throw PlatformException(code: 'boom');
+      });
+      await LiveUpdateNotifier(isAndroid: true).cancel('trem:e1');
+      messenger.setMockMethodCallHandler(channel, null);
+      await LiveUpdateNotifier(isAndroid: true).cancel('trem:e1');
+    });
+  });
 }

@@ -78,6 +78,22 @@ class LiveUpdateNotifier {
     liveUpdateArguments(presentation, clockOffset: clockOffset),
   );
 
+  /// Takes the Live Update for [key] ([liveUpdateKey]) down now, and its
+  /// pending arrival redraw with it. What it remembers about the event — the
+  /// last `ts` applied, a dismissal — stays: this removes a drawing, it does
+  /// not forget an event. Nothing happens off Android or with no such
+  /// notification.
+  Future<void> cancel(String key) async {
+    if (!_isAndroid) return;
+    try {
+      await _channel.invokeMethod<void>('cancel', key);
+    } on PlatformException catch (error, stackTrace) {
+      Log.handle(error, stackTrace, 'live update: cancel');
+    } on MissingPluginException {
+      Log.warning('live update: no native channel on this engine');
+    }
+  }
+
   /// Whether a Live Update could be drawn right now; [LiveUpdateOutcome.posted]
   /// means it could. Draws nothing.
   Future<LiveUpdateOutcome> availability() => _call('availability');

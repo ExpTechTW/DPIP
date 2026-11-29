@@ -65,6 +65,11 @@ enum LiveUpdateAction {
 }
 
 /// One push's `lu` field: who, which event, what to do, and the report.
+/// The one notification per source and event: `trem:<event id>`, as native
+/// code keys its notification, its stored `ts` and its dismissal.
+String liveUpdateKey(LiveUpdateSource source, String eventId) =>
+    '${source.name}:$eventId';
+
 final class LiveUpdatePush {
   const LiveUpdatePush({
     required this.source,

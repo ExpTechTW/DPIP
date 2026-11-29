@@ -121,6 +121,17 @@ class LiveUpdateNotifier internal constructor(
         scheduleArrival(spec, now)
     }
 
+    /**
+     * Takes [key]'s notification down now, with its pending redraw. The
+     * store is left alone: the event's last `ts` and any dismissal still
+     * hold, so this cannot let an older push back in.
+     */
+    fun cancel(key: String) {
+        latest.remove(key)
+        handler.removeCallbacksAndMessages(key)
+        manager.cancel(TAG, notificationId(key))
+    }
+
     /** The user swiped [key] away: record it and drop its pending redraw. */
     fun dismissed(key: String) {
         store.markDismissed(key)
