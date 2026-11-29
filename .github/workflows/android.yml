@@ -11,6 +11,17 @@ on:
   push:
     branches: ["main"]
 
+# The caches this workflow fills are saved by pushes to `main` only, and every
+# run restores them. GitHub keeps 10 GB of cache per repository and evicts the
+# least recently used entry past that. On 2026-11-29 the store held 12 GB in
+# nine entries, and the Robolectric entry a pull request saved at 14:12 UTC was
+# gone by 16:55. A pull request's entries live in a scope no other pull request
+# can read, so what each one saved helped only its own later pushes, and it
+# evicted what `main` had saved: the only entries every pull request can read.
+#
+# Not covered: setup-java's Gradle cache, which saves itself on a miss and
+# cannot be told not to. Its key is shared with release.yml.
+
 jobs:
   changes:
     runs-on: ubuntu-latest
@@ -138,8 +149,15 @@ jobs:
       # to whatever stable is on the day, so this job could ship an artifact
       # built against an SDK nobody chose, and nothing in the build log would
       # say so. See AGENTS.md → Toolchain.
+      #
+      # Read from mise's cache, never written: ci.yml installs the same
+      # mise.toml under the same key and saves it on `main` once the flutter
+      # tool is built, which an entry saved here, right after the install,
+      # would lack. Restored, the SDK takes about 20 s instead of 120.
       - name: Install toolchain (mise)
         uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          cache_save: false
 
       # No cache of the NDK or of SDK platforms, though both used to have one.
       #
@@ -198,9 +216,10 @@ jobs:
           fi
           echo "key=$RUNNER_OS-robolectric-$version-sdk-$sdks" | tee -a "$GITHUB_OUTPUT"
 
-      - name: Cache Robolectric runtimes
+      - name: Restore Robolectric runtimes
+        id: robolectric-cache
         if: needs.changes.outputs.unit_tests == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository/org/robolectric
           key: ${{ steps.robolectric.outputs.key }}
@@ -257,6 +276,15 @@ jobs:
           retention-days: 7
           compression-level: 6
 
+      # Last, and from `main` only (see the top of this file). A step that
+      # failed above skips it, as the post step of actions/cache did.
+      - name: Save Robolectric runtimes
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.unit_tests == 'true' && steps.robolectric-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric.outputs.key }}
+
   # The Widget on a real Android runtime.
   #
   # `tool/dev/test_android.sh` is a JVM suite: it cannot inflate a `RemoteViews`
@@ -287,8 +315,11 @@ jobs:
           java-version: "25"
           cache: "gradle"
 
+      # Read only, as in the job above.
       - name: Install toolchain (mise)
         uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          cache_save: false
 
       - name: Install the Android platform the app compiles against
         run: bash tool/internal/android_platform.sh
