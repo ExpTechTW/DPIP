@@ -71,7 +71,11 @@ struct EEWIslandIntensityBadge<Label: View>: View {
 
     var body: some View {
         label()
-            .font(EEWActivityStyle.rounded(dense ? 11 : 14))
+            .font(.system(
+                size: dense ? 11 : 14,
+                weight: .heavy,
+                design: .rounded
+            ))
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
