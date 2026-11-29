@@ -30,12 +30,10 @@ StoreUpdate? findStoreUpdate({
   final version = _storeVersion(update.version);
   final current = _storeVersion(currentVersion);
   if (version == null || current == null || !(version > current)) return null;
-  // Older GitHub-driven prompts persisted tags with a leading v.
-  final prompted = _storeVersion(
-    promptedVersion?.startsWith('v') == true
-        ? promptedVersion!.substring(1)
-        : promptedVersion,
-  );
+  // The store's own prompted key, never the GitHub one: a GitHub prompt for
+  // the same release came before the store had it (see
+  // `SettingKeys.storeUpdatePromptedVersion`).
+  final prompted = _storeVersion(promptedVersion);
   if (prompted != null && !(version > prompted)) return null;
   return update;
 }
