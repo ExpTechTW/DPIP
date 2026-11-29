@@ -46,9 +46,28 @@ StoreUpdate? findStoreUpdate({
   return update;
 }
 
+/// [version] the way the app writes it: without the trailing zero components
+/// App Store Connect adds.
+///
+/// The train `26.4` is listed by Apple as `26.4.0`, while the app, its tags
+/// and its changelog all say `26.4` — so the prompt would name a version
+/// nothing else does. At least two components stay (`27.0`), and anything
+/// that is not a plain dotted number is left alone for the caller to reject.
+String trimStoreVersion(String version) {
+  if (!_numeric.hasMatch(version)) return version;
+  final parts = version.split('.');
+  while (parts.length > 2 && _zero.hasMatch(parts.last)) {
+    parts.removeLast();
+  }
+  return parts.join('.');
+}
+
+final RegExp _numeric = RegExp(r'^\d+(?:\.\d+)*$');
+final RegExp _zero = RegExp(r'^0+$');
+
 AppVersion? _storeVersion(String? value) {
   if (value == null) return null;
   // Store versions are numeric; never interpret a snapshot label as a train.
-  if (!RegExp(r'^\d+(?:\.\d+)*$').hasMatch(value)) return null;
+  if (!_numeric.hasMatch(value)) return null;
   return AppVersion.tryParse(value);
 }

@@ -4,6 +4,7 @@ import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/api_exception.dart';
+import 'package:dpip/features/changelog/domain/store_update_check.dart';
 import 'package:dpip/features/changelog/domain/store_update_repository.dart';
 import 'package:dpip/features/changelog/domain/update_destination.dart';
 import 'package:flutter/services.dart';
@@ -69,7 +70,8 @@ class StoreUpdateRepositoryImpl implements StoreUpdateRepository {
           if (version is! String || date is! String) return null;
           final minimumOs = item['minimumOsVersion'];
           return StoreUpdate(
-            version: version,
+            // `26.4.0` from Apple is the app's `26.4`: shown and saved as such.
+            version: trimStoreVersion(version),
             releasedAt: DateTime.tryParse(date),
             minimumOsVersion: minimumOs is String ? minimumOs : null,
           );
