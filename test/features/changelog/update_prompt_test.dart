@@ -21,6 +21,7 @@ import 'package:dpip/features/changelog/domain/changelog_repository.dart';
 import 'package:dpip/core/version/app_build.dart';
 import 'package:dpip/features/changelog/domain/release_note.dart';
 import 'package:dpip/features/changelog/presentation/widgets/update_prompt.dart';
+import 'package:dpip/features/changelog/presentation/widgets/update_sheet.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:flutter/services.dart';
@@ -156,7 +157,7 @@ Future<SettingsStore> _pump(
 }
 
 /// The prompt, however it is drawn.
-final Finder _prompt = find.byType(AlertDialog);
+final Finder _prompt = find.byType(UpdateSheet);
 
 /// What showing the prompt records on each path — and what it leaves alone,
 /// because a store's keys and GitHub's are kept apart (see `SettingKeys`).
@@ -449,14 +450,21 @@ void main() {
         );
         expect(find.text('Skip this one'), findsOneWidget);
         expect(find.text('View changes'), findsOneWidget);
-        // The update button names its destination, which follows the
-        // installer.
+        // Where the update comes from follows the installer, and so does
+        // what the button does there: a store updates, a sideload downloads.
         expect(
           find.text(switch (source) {
             InstallSource.appStore => 'App Store',
             InstallSource.playStore => 'Play Store',
-            _ => 'Download',
+            _ => 'GitHub',
           }),
+          findsOneWidget,
+        );
+        expect(
+          find.widgetWithText(
+            FilledButton,
+            source == InstallSource.github ? 'Download' : 'Update now',
+          ),
           findsOneWidget,
         );
       });
@@ -533,24 +541,11 @@ void main() {
     });
   }
 
-  testWidgets('keeps phone-width actions in two intentional rows', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(371, 667);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
+  testWidgets('shows the running version beside the new one', (tester) async {
+    final semantics = tester.ensureSemantics();
     await _pump(tester, version: '3.2.0');
-
-    final skip = tester.getRect(find.text('Skip this one'));
-    final changes = tester.getRect(find.text('View changes'));
-    final store = tester.getRect(
-      find.widgetWithText(FilledButton, 'App Store'),
-    );
-    expect(skip.center.dy, changes.center.dy);
-    expect(store.top, greaterThan(skip.bottom));
-    expect(store.width, greaterThan(skip.width + changes.width));
+    expect(find.bySemanticsLabel('From v3.2.0 to v3.2.1'), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('TestFlight delegates update notifications to TestFlight', (
@@ -581,21 +576,23 @@ void main() {
     expect(find.text('Version v3.2.2 is out.'), findsOneWidget);
   });
 
-  testWidgets('Play Store and sideload builds name their own button', (
+  testWidgets('every install source names where its update comes from', (
     tester,
   ) async {
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
     await _pump(tester, version: '3.2.0', source: InstallSource.playStore);
     expect(find.text(l10n.updateOpenPlayStore), findsOneWidget);
+    expect(find.text(l10n.updateNow), findsOneWidget);
 
-    await _pump(tester, version: '3.2.0', source: InstallSource.github);
-    expect(find.text(l10n.updateDownload), findsOneWidget);
-
-    await _pump(tester, version: '3.2.0', source: InstallSource.unknown);
-    expect(find.text(l10n.updateDownload), findsOneWidget);
-
-    await _pump(tester, version: '3.2.0', source: InstallSource.development);
-    expect(find.text(l10n.updateDownload), findsOneWidget);
+    for (final source in [
+      InstallSource.github,
+      InstallSource.unknown,
+      InstallSource.development,
+    ]) {
+      await _pump(tester, version: '3.2.0', source: source);
+      expect(find.text(l10n.updateSourceGitHub), findsOneWidget);
+      expect(find.text(l10n.updateDownload), findsOneWidget);
+    }
   });
 
   testWidgets('a store the OS will not open is logged, not thrown', (
@@ -619,7 +616,7 @@ void main() {
 
     await _pump(tester, version: '3.2.0', source: InstallSource.playStore);
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-    await tester.tap(find.text(l10n.updateOpenPlayStore));
+    await tester.tap(find.text(l10n.updateNow));
     await tester.pump();
     await tester.pump();
     expect(tester.takeException(), isNull);

@@ -198,7 +198,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get updateSkip => '今回はスキップ';
 
   @override
-  String get updateViewChangelog => '内容を見る';
+  String get updateViewChangelog => '更新内容を見る';
 
   @override
   String get updateOpenAppStore => 'App Store';
@@ -211,6 +211,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get updateDownload => 'ダウンロード';
+
+  @override
+  String get updateNow => '今すぐアップデート';
+
+  @override
+  String get updateSourceGitHub => 'GitHub';
+
+  @override
+  String updateVersionChange(String from, String to) {
+    return '$from から $to へ';
+  }
 
   @override
   String get changelogShowSnapshots => 'スナップショットを表示';

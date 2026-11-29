@@ -195,7 +195,7 @@ class AppLocalizationsYue extends AppLocalizations {
   String get updateSkip => '略過此次';
 
   @override
-  String get updateViewChangelog => '前往查看';
+  String get updateViewChangelog => '查看更新內容';
 
   @override
   String get updateOpenAppStore => 'App Store';
@@ -208,6 +208,17 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get updateDownload => '下載更新';
+
+  @override
+  String get updateNow => '即刻更新';
+
+  @override
+  String get updateSourceGitHub => 'GitHub';
+
+  @override
+  String updateVersionChange(String from, String to) {
+    return '由 $from 更新到 $to';
+  }
 
   @override
   String get changelogShowSnapshots => '顯示測試版';

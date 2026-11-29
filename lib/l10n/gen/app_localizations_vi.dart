@@ -216,6 +216,17 @@ class AppLocalizationsVi extends AppLocalizations {
   String get updateDownload => 'Tải xuống';
 
   @override
+  String get updateNow => 'Cập nhật ngay';
+
+  @override
+  String get updateSourceGitHub => 'GitHub';
+
+  @override
+  String updateVersionChange(String from, String to) {
+    return 'Từ $from lên $to';
+  }
+
+  @override
   String get changelogShowSnapshots => 'Hiện bản thử nghiệm';
 
   @override

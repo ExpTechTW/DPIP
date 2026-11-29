@@ -217,6 +217,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateDownload => 'Download';
 
   @override
+  String get updateNow => 'Update now';
+
+  @override
+  String get updateSourceGitHub => 'GitHub';
+
+  @override
+  String updateVersionChange(String from, String to) {
+    return 'From $from to $to';
+  }
+
+  @override
   String get changelogShowSnapshots => 'Show snapshots';
 
   @override
