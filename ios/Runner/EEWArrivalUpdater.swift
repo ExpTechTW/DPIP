@@ -184,6 +184,8 @@ final class EEWArrivalScheduler {
         var claim: @MainActor (_ id: String, _ expired: @escaping @MainActor () -> Void) -> @MainActor () -> Void
         var arrival: @MainActor (_ provider: String, _ d: String, _ now: Date) -> Date?
         var log: @MainActor (String) -> Void
+        /// Why [arrival] has nothing for this report, for the log.
+        var explain: @MainActor (_ provider: String, _ d: String, _ now: Date) -> String = { _, _, _ in "no arrival" }
     }
 
     private struct Pending {
@@ -221,7 +223,8 @@ final class EEWArrivalScheduler {
                     "\(id): \(reason), arrival \(Self.seconds(lead)) away, past the \(Self.seconds(hold ?? .infinity)) "
                         + "the app can stay awake: not scheduled")
             } else {
-                environment.log("\(id): \(reason), nothing to count to (passed, cancelled, or no table or position)")
+                let why = target.isUpdatable ? environment.explain(target.provider, target.d, now) : "not active"
+                environment.log("\(id): \(reason), nothing to count to: \(why)")
             }
             return
         }
@@ -295,6 +298,33 @@ final class EEWArrivalScheduler {
         return EEWPresentation.pendingArrival(report.arrival)
     }
 
+    /// Why [d] has no arrival to catch at [now], read the way [arrival] reads
+    /// it: passed (and how long ago), cancelled, or — with no arrival at all —
+    /// what the App Group is missing, if anything.
+    nonisolated static func explain(
+        provider: String, d: String, now: Date, store: EEWLiveActivityStore? = EEWLiveActivityStore()
+    ) -> String {
+        guard let store else { return "no App Group" }
+        let table = store.table()
+        let point = store.observer()?.point
+        guard let report = EEWActivityReport(
+            provider: provider, d: d, observer: point, table: table, isStale: false, now: now)
+        else { return "report unreadable" }
+        switch report.arrival {
+        case .cancelled:
+            return "cancelled"
+        case .arrived:
+            guard let date = report.arrivalDate else { return "arrival passed" }
+            return "arrival passed \(seconds(now.timeIntervalSince(date))) ago"
+        case .countdown, .expected:
+            return "arrival still ahead"
+        case .unavailable:
+            let missing = [table == nil ? "no travel-time table" : nil, point == nil ? "no position" : nil]
+                .compactMap { $0 }
+            return missing.isEmpty ? "no arrival in the report (no source parameters)" : missing.joined(separator: ", ")
+        }
+    }
+
     nonisolated static func seconds(_ interval: TimeInterval) -> String {
         interval > 1e6 ? "unlimited" : String(format: "%.1f s", interval)
     }
@@ -338,6 +368,7 @@ extension EEWArrivalScheduler.Environment {
                 return giveBack
             },
             arrival: { provider, d, now in EEWArrivalScheduler.arrival(provider: provider, d: d, now: now) },
-            log: log)
+            log: log,
+            explain: { provider, d, now in EEWArrivalScheduler.explain(provider: provider, d: d, now: now) })
     }
 }
