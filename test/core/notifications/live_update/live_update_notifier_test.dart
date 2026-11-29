@@ -242,6 +242,34 @@ void main() {
     });
   });
 
+  group('openSettings', () {
+    test('answers the page the native side opened', () async {
+      final asked = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        asked.add(call.method);
+        return 'promotion';
+      });
+      expect(
+        await LiveUpdateNotifier(isAndroid: true).openSettings(),
+        'promotion',
+      );
+      expect(asked, ['openSettings']);
+    });
+
+    test('off Android, with no channel or a failing one: none', () async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        fail('reached the channel off Android');
+      });
+      expect(await LiveUpdateNotifier(isAndroid: false).openSettings(), 'none');
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        throw PlatformException(code: 'boom');
+      });
+      expect(await LiveUpdateNotifier(isAndroid: true).openSettings(), 'none');
+      messenger.setMockMethodCallHandler(channel, null);
+      expect(await LiveUpdateNotifier(isAndroid: true).openSettings(), 'none');
+    });
+  });
+
   group('cancel', () {
     test('names the notification by its key', () async {
       final calls = <MethodCall>[];

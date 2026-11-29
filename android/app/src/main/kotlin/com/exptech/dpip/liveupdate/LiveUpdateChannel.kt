@@ -18,6 +18,9 @@ import io.flutter.plugin.common.MethodChannel
  *   cut short).
  * - `availability` answers whether one could be drawn right now, without
  *   drawing anything.
+ * - `openSettings` opens the system page that turns it off or back on
+ *   ([LiveUpdateSettings]) and answers which one
+ *   ([LiveUpdateSettings.Page.wire]).
  * - `observer` answers where the device is as the app stored it
  *   ([LiveUpdateObserver]), `{lat, lng}` or null, for the local estimate the
  *   Dart side computes.
@@ -27,6 +30,9 @@ class LiveUpdateChannel(
     private val notifier: LiveUpdateNotifier = LiveUpdateNotifier.shared(context),
     private val observer: () -> LiveUpdateObserver.Point? = {
         LiveUpdateObserver.point(context.applicationContext)
+    },
+    private val openSettings: () -> LiveUpdateSettings.Page = {
+        LiveUpdateSettings(context.applicationContext).open()
     },
 ) : MethodChannel.MethodCallHandler {
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -51,6 +57,8 @@ class LiveUpdateChannel(
             }
 
             "availability" -> result.success(notifier.availability().wire)
+
+            "openSettings" -> result.success(openSettings().wire)
 
             "observer" -> result.success(
                 observer()?.let { mapOf("lat" to it.lat, "lng" to it.lng) },
