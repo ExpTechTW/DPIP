@@ -160,6 +160,49 @@ jobs:
         with:
           persist-credentials: false
 
+      # Selected and started here, at the top of the job, and only waited for
+      # right before the tests: a fresh runner takes two to three minutes to
+      # boot one, and nothing needs it until then. The boot runs in the
+      # background while the toolchain installs and the app compiles.
+      - name: Select the iPhone simulator and start booting it
+        id: simulator_boot
+        if: needs.changes.outputs.runner_tests == 'true'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          diagnostics="$RUNNER_TEMP/ios-test-diagnostics"
+          mkdir -p "$diagnostics"
+          # Keep the startup log even if Xcode cannot find or boot a device.
+          {
+            xcodebuild -version
+            sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+            xcrun simctl list devices available
+            # Prefer the runtime matching the selected Xcode's SDK, then the
+            # newest installed runtime. Prefer the locally verified model on
+            # that runtime when the image provides it.
+            selected="$(xcrun simctl list --json | jq -er --arg sdk "$sdk" '
+              . as $inventory
+              | [ .runtimes[]
+                  | select(.isAvailable and (.platform == "iOS"))
+                  | . as $runtime
+                  | $inventory.devices[$runtime.identifier][]?
+                  | select(.isAvailable and ((.deviceTypeIdentifier // "") | startswith("com.apple.CoreSimulator.SimDeviceType.iPhone-")))
+                  | { version: $runtime.version, name, udid, state }
+                ]
+              | sort_by([(.version == $sdk), (.version | split(".") | map(tonumber)),
+                         (.name == "iPhone 17 Pro"), (.state == "Booted"), .name, .udid])
+              | if length == 0 then error("No available iPhone simulator") else last end
+              | [.udid, .name, .version] | @tsv
+            ')"
+            IFS=$'\t' read -r udid name version <<< "$selected"
+            printf 'Selected %s / iOS %s / %s (iOS SDK %s)\n' "$name" "$version" "$udid" "$sdk"
+            # In the background, and into a file of its own rather than this
+            # pipe: tee would otherwise hold the step open until the boot ends.
+            nohup xcrun simctl bootstatus "$udid" -b \
+              > "$RUNNER_TEMP/ios-simulator-bootstatus.log" 2>&1 < /dev/null &
+            printf 'udid=%s\n' "$udid" >> "$GITHUB_OUTPUT"
+          } 2>&1 | tee "$diagnostics/simulator-startup.log"
+
       # Flutter and Dart come from mise.toml, the same pin CI and every laptop
       # use. Not subosito/flutter-action with `channel: stable`: that resolves
       # to whatever stable is on the day, so this job could ship an artifact
@@ -239,47 +282,37 @@ jobs:
           bash tool/dev/deps.sh
           bash tool/dev/codegen.sh
 
-      - name: Select and boot iPhone simulator
+      # The boot the first step started. Run when that step failed too, so the
+      # summary and the diagnostics below still report the simulator setup.
+      - name: Wait for the iPhone simulator to boot
         id: simulator
-        if: needs.changes.outputs.runner_tests == 'true'
+        if: needs.changes.outputs.runner_tests == 'true' && (success() || steps.simulator_boot.outcome == 'failure')
         timeout-minutes: 5
         shell: bash
+        env:
+          UDID: ${{ steps.simulator_boot.outputs.udid }}
         run: |
           diagnostics="$RUNNER_TEMP/ios-test-diagnostics"
           mkdir -p "$diagnostics"
-          # Keep the startup log even if Xcode cannot find or boot a device.
           {
-            xcodebuild -version
-            sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
-            xcrun simctl list devices available
-            # Prefer the runtime matching the selected Xcode's SDK, then the
-            # newest installed runtime. Prefer the locally verified model on
-            # that runtime when the image provides it.
-            selected="$(xcrun simctl list --json | jq -er --arg sdk "$sdk" '
-              . as $inventory
-              | [ .runtimes[]
-                  | select(.isAvailable and (.platform == "iOS"))
-                  | . as $runtime
-                  | $inventory.devices[$runtime.identifier][]?
-                  | select(.isAvailable and ((.deviceTypeIdentifier // "") | startswith("com.apple.CoreSimulator.SimDeviceType.iPhone-")))
-                  | { version: $runtime.version, name, udid, state }
-                ]
-              | sort_by([(.version == $sdk), (.version | split(".") | map(tonumber)),
-                         (.name == "iPhone 17 Pro"), (.state == "Booted"), .name, .udid])
-              | if length == 0 then error("No available iPhone simulator") else last end
-              | [.udid, .name, .version] | @tsv
-            ')"
-            IFS=$'\t' read -r udid name version <<< "$selected"
-            printf 'Selected %s / iOS %s / %s (iOS SDK %s)\n' "$name" "$version" "$udid" "$sdk"
+            if [[ -z $UDID ]]; then
+              echo '::error::No simulator was selected; see the startup log.'
+              exit 1
+            fi
             boot_log="$RUNNER_TEMP/ios-simulator-bootstatus.log"
-            xcrun simctl bootstatus "$udid" -b 2>&1 | tee "$boot_log"
+            wait_log="$RUNNER_TEMP/ios-simulator-bootwait.log"
+            # Returns once the device has booted — or boots it, if the
+            # background attempt died.
+            xcrun simctl bootstatus "$UDID" -b 2>&1 | tee "$wait_log"
+            printf -- '--- background boot ---\n'
+            cat "$boot_log" 2>/dev/null || true
             # bootstatus can exit zero after reporting a failed data migration.
-            if grep -Fq 'Data Migration Failed' "$boot_log"; then
+            if cat "$boot_log" "$wait_log" 2>/dev/null | grep -Fq 'Data Migration Failed'; then
               echo '::error::Simulator data migration failed during startup.'
               exit 1
             fi
-            printf 'udid=%s\n' "$udid" >> "$GITHUB_OUTPUT"
-          } 2>&1 | tee "$diagnostics/simulator-startup.log"
+            printf 'udid=%s\n' "$UDID" >> "$GITHUB_OUTPUT"
+          } 2>&1 | tee -a "$diagnostics/simulator-startup.log"
 
       # Runner builds DPIPWidgetsExtension and runs the hosted XCTest suite.
       # Disable parallel testing so Xcode uses the selected simulator itself
@@ -393,6 +426,48 @@ jobs:
         with:
           persist-credentials: false
 
+      # Selected and started here, at the top of the job, and only waited for
+      # right before the tests: a fresh runner takes two to three minutes to
+      # boot one, and nothing needs it until then. The boot runs in the
+      # background while the toolchain installs and the app compiles.
+      - name: Select the iPhone simulator and start booting it
+        id: simulator_boot
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          diagnostics="$RUNNER_TEMP/ios-test-diagnostics"
+          mkdir -p "$diagnostics"
+          # Keep the startup log even if Xcode cannot find or boot a device.
+          {
+            xcodebuild -version
+            sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+            xcrun simctl list devices available
+            # Prefer the runtime matching the selected Xcode's SDK, then the
+            # newest installed runtime. Prefer the locally verified model on
+            # that runtime when the image provides it.
+            selected="$(xcrun simctl list --json | jq -er --arg sdk "$sdk" '
+              . as $inventory
+              | [ .runtimes[]
+                  | select(.isAvailable and (.platform == "iOS"))
+                  | . as $runtime
+                  | $inventory.devices[$runtime.identifier][]?
+                  | select(.isAvailable and ((.deviceTypeIdentifier // "") | startswith("com.apple.CoreSimulator.SimDeviceType.iPhone-")))
+                  | { version: $runtime.version, name, udid, state }
+                ]
+              | sort_by([(.version == $sdk), (.version | split(".") | map(tonumber)),
+                         (.name == "iPhone 17 Pro"), (.state == "Booted"), .name, .udid])
+              | if length == 0 then error("No available iPhone simulator") else last end
+              | [.udid, .name, .version] | @tsv
+            ')"
+            IFS=$'\t' read -r udid name version <<< "$selected"
+            printf 'Selected %s / iOS %s / %s (iOS SDK %s)\n' "$name" "$version" "$udid" "$sdk"
+            # In the background, and into a file of its own rather than this
+            # pipe: tee would otherwise hold the step open until the boot ends.
+            nohup xcrun simctl bootstatus "$udid" -b \
+              > "$RUNNER_TEMP/ios-simulator-bootstatus.log" 2>&1 < /dev/null &
+            printf 'udid=%s\n' "$udid" >> "$GITHUB_OUTPUT"
+          } 2>&1 | tee "$diagnostics/simulator-startup.log"
+
       - name: Install toolchain (mise)
         uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
 
@@ -433,47 +508,37 @@ jobs:
           bash tool/dev/deps.sh
           bash tool/dev/codegen.sh
 
-      - name: Select and boot iPhone simulator
+      # The boot the first step started. Run when that step failed too, so the
+      # summary and the diagnostics below still report the simulator setup.
+      - name: Wait for the iPhone simulator to boot
         id: simulator
+        if: success() || steps.simulator_boot.outcome == 'failure'
         timeout-minutes: 5
         shell: bash
+        env:
+          UDID: ${{ steps.simulator_boot.outputs.udid }}
         run: |
           diagnostics="$RUNNER_TEMP/ios-test-diagnostics"
           mkdir -p "$diagnostics"
-
           {
-            xcodebuild -version
-            sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
-            xcrun simctl list devices available
-
-            selected="$(xcrun simctl list --json | jq -er --arg sdk "$sdk" '
-              . as $inventory
-              | [ .runtimes[]
-                  | select(.isAvailable and (.platform == "iOS"))
-                  | . as $runtime
-                  | $inventory.devices[$runtime.identifier][]?
-                  | select(.isAvailable and ((.deviceTypeIdentifier // "") | startswith("com.apple.CoreSimulator.SimDeviceType.iPhone-")))
-                  | { version: $runtime.version, name, udid, state }
-                ]
-              | sort_by([(.version == $sdk), (.version | split(".") | map(tonumber)),
-                         (.name == "iPhone 17 Pro"), (.state == "Booted"), .name, .udid])
-              | if length == 0 then error("No available iPhone simulator") else last end
-              | [.udid, .name, .version] | @tsv
-            ')"
-
-            IFS=$'\t' read -r udid name version <<< "$selected"
-            printf 'Selected %s / iOS %s / %s (iOS SDK %s)\n' "$name" "$version" "$udid" "$sdk"
-
+            if [[ -z $UDID ]]; then
+              echo '::error::No simulator was selected; see the startup log.'
+              exit 1
+            fi
             boot_log="$RUNNER_TEMP/ios-simulator-bootstatus.log"
-            xcrun simctl bootstatus "$udid" -b 2>&1 | tee "$boot_log"
-
-            if grep -Fq 'Data Migration Failed' "$boot_log"; then
+            wait_log="$RUNNER_TEMP/ios-simulator-bootwait.log"
+            # Returns once the device has booted — or boots it, if the
+            # background attempt died.
+            xcrun simctl bootstatus "$UDID" -b 2>&1 | tee "$wait_log"
+            printf -- '--- background boot ---\n'
+            cat "$boot_log" 2>/dev/null || true
+            # bootstatus can exit zero after reporting a failed data migration.
+            if cat "$boot_log" "$wait_log" 2>/dev/null | grep -Fq 'Data Migration Failed'; then
               echo '::error::Simulator data migration failed during startup.'
               exit 1
             fi
-
-            printf 'udid=%s\n' "$udid" >> "$GITHUB_OUTPUT"
-          } 2>&1 | tee "$diagnostics/simulator-startup.log"
+            printf 'udid=%s\n' "$UDID" >> "$GITHUB_OUTPUT"
+          } 2>&1 | tee -a "$diagnostics/simulator-startup.log"
 
       - name: Test (ios/WidgetFixtureUITests)
         id: widget_ui_tests
