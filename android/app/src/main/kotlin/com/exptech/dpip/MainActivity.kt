@@ -62,6 +62,9 @@ class MainActivity : FlutterActivity() {
         MethodChannel(messenger, DeviceInfoChannel.NAME)
             .setMethodCallHandler(DeviceInfoChannel(applicationContext))
 
+        MethodChannel(messenger, StoreUpdateChannel.NAME)
+            .setMethodCallHandler(StoreUpdateChannel(applicationContext))
+
         MethodChannel(messenger, MapSnapshotChannel.NAME)
             .setMethodCallHandler(MapSnapshotChannel(applicationContext))
 

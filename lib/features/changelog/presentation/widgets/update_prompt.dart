@@ -1,24 +1,17 @@
-/// Tells the user, once, that a newer build of their channel exists.
-///
-/// Mounted in the app shell, it renders nothing: one check after the first
-/// frame, and a dialog only if there is something to say. The check is cheap
-/// and mostly free — it reuses the changelog's GitHub request, which is
-/// ETag-revalidated and gzip-negotiated by [ApiClient], so a launch with no new
-/// release costs a `304` with an empty body.
-///
-/// Everything that decides *whether* to speak is pure and lives in
-/// `update_check.dart`; this file only performs the effects — read the version,
-/// ask the platform where the build came from, fetch, remember, show.
+/// Checks once after startup. Store installs use store availability, while
+/// sideloads use GitHub. TestFlight owns its own update notifications.
 library;
 
 import 'package:dpip/core/logging/log.dart';
+import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/version/app_build.dart';
 import 'package:dpip/core/platform/install_source.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/features/changelog/domain/changelog_repository.dart';
-import 'package:dpip/features/changelog/domain/release_note.dart';
+import 'package:dpip/features/changelog/domain/store_update_check.dart';
+import 'package:dpip/features/changelog/domain/store_update_repository.dart';
 import 'package:dpip/features/changelog/domain/update_check.dart';
 import 'package:dpip/features/changelog/domain/update_destination.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
@@ -49,9 +42,38 @@ class _UpdatePromptState extends State<UpdatePrompt> {
     // Read the providers before any await — the element may be gone after.
     final settings = context.read<SettingsStore>();
     final repository = context.read<ChangelogRepository>();
+    final storeRepository = context.read<StoreUpdateRepository>();
     try {
       final info = await PackageInfo.fromPlatform();
       final source = await InstallSourceService.load();
+      if (source == InstallSource.testFlight) return;
+      if (source == InstallSource.appStore ||
+          source == InstallSource.playStore) {
+        final result = source == InstallSource.appStore
+            ? await storeRepository.appStore(bundleId: info.packageName)
+            : await storeRepository.playStore();
+        final update = findStoreUpdate(
+          update: result.valueOrNull,
+          source: source,
+          currentVersion: info.version,
+          currentBuild: AppBuild.code,
+          now: AppTime.utc,
+          promptedVersion: settings.getString(
+            SettingKeys.updatePromptedVersion,
+          ),
+          promptedBuild: settings.getInt(SettingKeys.updatePromptedBuild) ?? 0,
+        );
+        if (update == null || !mounted) return;
+        if (update.version case final version?) {
+          await settings.setString(SettingKeys.updatePromptedVersion, version);
+        }
+        if (update.buildCode case final code?) {
+          await settings.setInt(SettingKeys.updatePromptedBuild, code);
+        }
+        if (!mounted) return;
+        await _show(source, version: update.version);
+        return;
+      }
       final result = await repository.releases();
       final releases = result.valueOrNull;
       if (releases == null) {
@@ -86,23 +108,31 @@ class _UpdatePromptState extends State<UpdatePrompt> {
         await settings.setInt(SettingKeys.updatePromptedBuild, code);
       }
       if (!mounted) return;
-      await _show(update, source);
+      await _show(source, version: update.tagName, releaseUrl: update.htmlUrl);
     } catch (error, stackTrace) {
       Log.handle(error, stackTrace, 'update check');
     }
   }
 
-  Future<void> _show(ReleaseNote update, InstallSource source) async {
+  Future<void> _show(
+    InstallSource source, {
+    String? version,
+    String releaseUrl = '',
+  }) async {
     final l10n = AppLocalizations.of(context);
-    final version = update.tagName.startsWith('v')
-        ? update.tagName
-        : 'v${update.tagName}';
+    final label = version == null || version.startsWith('v')
+        ? version
+        : 'v$version';
     final action = await showDialog<_UpdateAction>(
       context: context,
       builder: (context) => AlertDialog(
         icon: const Icon(Icons.system_update_outlined),
         title: Text(l10n.updateAvailableTitle),
-        content: Text(l10n.updateAvailableBody(version)),
+        content: Text(
+          label == null
+              ? l10n.updateAvailableStoreBody
+              : l10n.updateAvailableBody(label),
+        ),
         // A regular AlertDialog OverflowBar stacks these three buttons at the
         // trailing edge on a phone, making them look detached from each other.
         // Keep the two alternatives together and give the primary destination
@@ -144,7 +174,7 @@ class _UpdatePromptState extends State<UpdatePrompt> {
       case _UpdateAction.changelog:
         context.pushNamed(AppRoutes.changelog);
       case _UpdateAction.update:
-        await _openStore(source, update.htmlUrl);
+        await _openStore(source, releaseUrl);
       case _UpdateAction.skip:
       case null:
         break;

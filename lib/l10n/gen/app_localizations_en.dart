@@ -195,6 +195,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get updateAvailableStoreBody =>
+      'A new update is available in the store.';
+
+  @override
   String get updateSkip => 'Skip this one';
 
   @override

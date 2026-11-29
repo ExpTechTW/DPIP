@@ -59,6 +59,7 @@ import UserNotifications
     // same registry so their handlers are retained under the implicit-engine
     // lifecycle (registering a bare channel here can silently stop firing).
     DeviceInfoPlugin.register(with: registry.registrar(forPlugin: "DeviceInfoPlugin")!)
+    StoreUpdatePlugin.register(with: registry.registrar(forPlugin: "StoreUpdatePlugin")!)
     CompassPlugin.register(with: registry.registrar(forPlugin: "CompassPlugin")!)
     AccelerometerPlugin.register(with: registry.registrar(forPlugin: "AccelerometerPlugin")!)
     NetworkPlugin.register(with: registry.registrar(forPlugin: "NetworkPlugin")!)

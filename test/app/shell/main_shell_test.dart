@@ -23,6 +23,7 @@ import 'package:dpip/core/settings/default_map_layer_controller.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/changelog/domain/changelog_repository.dart';
 import 'package:dpip/features/changelog/domain/release_note.dart';
+import 'package:dpip/features/changelog/domain/store_update_repository.dart';
 import 'package:dpip/features/home/presentation/home_reset_signal.dart';
 import 'package:dpip/features/home/presentation/home_sheet_extent.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
@@ -107,6 +108,7 @@ void main() {
         providers: [
           Provider<SettingsStore>.value(value: settings),
           Provider<ChangelogRepository>.value(value: _Notes()),
+          Provider<StoreUpdateRepository>.value(value: _StoreUpdates()),
           ChangeNotifierProvider<HomeSheetExtent>.value(value: extent),
           ChangeNotifierProvider<HomeResetSignal>.value(value: reset),
           ChangeNotifierProvider<MapCameraHandoff>.value(value: handoff),
@@ -245,6 +247,15 @@ StatefulShellBranch _branch(String path, String name, String label) =>
     StatefulShellBranch(
       routes: [GoRoute(path: path, name: name, builder: (_, _) => Text(label))],
     );
+
+class _StoreUpdates implements StoreUpdateRepository {
+  @override
+  Future<Result<StoreUpdate?>> appStore({required String bundleId}) async =>
+      const Ok(null);
+
+  @override
+  Future<Result<StoreUpdate?>> playStore() async => const Ok(null);
+}
 
 class _Notes implements ChangelogRepository {
   @override

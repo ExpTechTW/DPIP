@@ -73,6 +73,7 @@
   "mapLegendCollapse": "범례 숨기기",
   "updateAvailableTitle": "새 버전",
   "updateAvailableBody": "버전 {version} 이(가) 나왔습니다.",
+  "updateAvailableStoreBody": "스토어에서 새 업데이트를 사용할 수 있습니다.",
   "updateSkip": "이번은 건너뛰기",
   "updateViewChangelog": "변경 내용 보기",
   "updateOpenAppStore": "App Store",

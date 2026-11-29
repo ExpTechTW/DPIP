@@ -194,6 +194,10 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get updateAvailableStoreBody =>
+      'Có bản cập nhật mới trên cửa hàng ứng dụng.';
+
+  @override
   String get updateSkip => 'Bỏ qua lần này';
 
   @override

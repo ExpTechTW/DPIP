@@ -194,6 +194,10 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get updateAvailableStoreBody =>
+      'Pembaruan baru tersedia di toko aplikasi.';
+
+  @override
   String get updateSkip => 'Lewati kali ini';
 
   @override

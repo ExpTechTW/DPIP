@@ -192,6 +192,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get updateAvailableStoreBody => 'ストアで新しいアップデートが利用できます。';
+
+  @override
   String get updateSkip => '今回はスキップ';
 
   @override

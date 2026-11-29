@@ -195,6 +195,10 @@ class AppLocalizationsFil extends AppLocalizations {
   }
 
   @override
+  String get updateAvailableStoreBody =>
+      'May bagong update na available sa store.';
+
+  @override
   String get updateSkip => 'Laktawan muna';
 
   @override

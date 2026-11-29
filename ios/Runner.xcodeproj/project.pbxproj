@@ -74,6 +74,8 @@
 		AA0000000000000000000E02 /* ScreenWakePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000E01 /* ScreenWakePlugin.swift */; };
 		SK0S00000000000000000002 /* SecretStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = SK0S00000000000000000001 /* SecretStorePlugin.swift */; };
 		SK0S00000000000000000004 /* SecretStorePluginTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SK0S00000000000000000003 /* SecretStorePluginTests.swift */; };
+		AABB00000000000000000002 /* StoreUpdatePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABB00000000000000000001 /* StoreUpdatePlugin.swift */; };
+		AABB00000000000000000004 /* StoreUpdatePluginTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABB00000000000000000003 /* StoreUpdatePluginTests.swift */; };
 		AA0000000000000000000F02 /* ApnsTokenPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000F01 /* ApnsTokenPlugin.swift */; };
 		AB0000000000000000000A02 /* LiveActivityTokenPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000A01 /* LiveActivityTokenPlugin.swift */; };
 		AA0000000000000000000G02 /* LocationTrackStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000G01 /* LocationTrackStore.swift */; };
@@ -294,6 +296,8 @@
 		AA0000000000000000000E01 /* ScreenWakePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenWakePlugin.swift; sourceTree = "<group>"; };
 		SK0S00000000000000000001 /* SecretStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecretStorePlugin.swift; sourceTree = "<group>"; };
 		SK0S00000000000000000003 /* SecretStorePluginTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecretStorePluginTests.swift; sourceTree = "<group>"; };
+		AABB00000000000000000001 /* StoreUpdatePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreUpdatePlugin.swift; sourceTree = "<group>"; };
+		AABB00000000000000000003 /* StoreUpdatePluginTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreUpdatePluginTests.swift; sourceTree = "<group>"; };
 		AA0000000000000000000F01 /* ApnsTokenPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApnsTokenPlugin.swift; sourceTree = "<group>"; };
 		AB0000000000000000000A01 /* LiveActivityTokenPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityTokenPlugin.swift; sourceTree = "<group>"; };
 		AA0000000000000000000G01 /* LocationTrackStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationTrackStore.swift; sourceTree = "<group>"; };
@@ -672,6 +676,7 @@
 				ACCE10000000000000000003 /* AccelerometerDecimatorTests.swift */,
 				LR0S00000000000000000003 /* LocationReportSenderTests.swift */,
 				SK0S00000000000000000003 /* SecretStorePluginTests.swift */,
+				AABB00000000000000000003 /* StoreUpdatePluginTests.swift */,
 				RH0B00000000000000000003 /* ReportHeartbeatTests.swift */,
 				NSE000000000000000000011 /* NotificationDeliveryBreadcrumbTests.swift */,
 				270FCEA4305CD2D6003D1E62 /* CurrentWeatherSnapshotAddressTests.swift */,
@@ -752,6 +757,7 @@
 				AA0000000000000000000H01 /* NetworkPlugin.swift */,
 				AA0000000000000000000E01 /* ScreenWakePlugin.swift */,
 				SK0S00000000000000000001 /* SecretStorePlugin.swift */,
+				AABB00000000000000000001 /* StoreUpdatePlugin.swift */,
 				AA0000000000000000000G01 /* LocationTrackStore.swift */,
 				AA0000000000000000000F01 /* ApnsTokenPlugin.swift */,
 				AB0000000000000000000A01 /* LiveActivityTokenPlugin.swift */,
@@ -1228,6 +1234,7 @@
 				ACCE10000000000000000004 /* AccelerometerDecimatorTests.swift in Sources */,
 				LR0S00000000000000000004 /* LocationReportSenderTests.swift in Sources */,
 				SK0S00000000000000000004 /* SecretStorePluginTests.swift in Sources */,
+				AABB00000000000000000004 /* StoreUpdatePluginTests.swift in Sources */,
 				RH0B00000000000000000004 /* ReportHeartbeatTests.swift in Sources */,
 				NSE000000000000000000012 /* NotificationDeliveryBreadcrumbTests.swift in Sources */,
 				270FCEF5305D1EB2003D1E62 /* WidgetSnapshotFileTests.swift in Sources */,
@@ -1316,6 +1323,7 @@
 				AA0000000000000000000H02 /* NetworkPlugin.swift in Sources */,
 				AA0000000000000000000E02 /* ScreenWakePlugin.swift in Sources */,
 				SK0S00000000000000000002 /* SecretStorePlugin.swift in Sources */,
+				AABB00000000000000000002 /* StoreUpdatePlugin.swift in Sources */,
 				AA0000000000000000000G02 /* LocationTrackStore.swift in Sources */,
 				AA0000000000000000000F02 /* ApnsTokenPlugin.swift in Sources */,
 				AB0000000000000000000A02 /* LiveActivityTokenPlugin.swift in Sources */,

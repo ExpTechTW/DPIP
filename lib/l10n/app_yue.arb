@@ -75,6 +75,7 @@
   "mapLegendCollapse": "收合圖例",
   "updateAvailableTitle": "有新版本",
   "updateAvailableBody": "新版本 {version} 已發佈。",
+  "updateAvailableStoreBody": "商店有新嘅更新可以下載。",
   "updateSkip": "略過此次",
   "updateViewChangelog": "前往查看",
   "updateOpenAppStore": "App Store",

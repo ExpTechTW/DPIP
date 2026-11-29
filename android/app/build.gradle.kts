@@ -171,6 +171,8 @@ flutter {
 }
 
 dependencies {
+    // Official Play in-app updates API (developer.android.com/guide/playcore/in-app-updates/kotlin-java).
+    implementation("com.google.android.play:app-update:2.1.0")
     // Only the native widget picker uses MDC; Flutter and RemoteViews keep their themes.
     implementation("com.google.android.material:material:1.14.0")
     // Lets MapSnapshotChannel / MapCacheChannel use MapLibre APIs directly:

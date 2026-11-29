@@ -73,6 +73,7 @@
   "mapLegendCollapse": "Sembunyikan legenda",
   "updateAvailableTitle": "Versi baru tersedia",
   "updateAvailableBody": "Versi {version} sudah dirilis.",
+  "updateAvailableStoreBody": "Pembaruan baru tersedia di toko aplikasi.",
   "updateSkip": "Lewati kali ini",
   "updateViewChangelog": "Lihat perubahan",
   "updateOpenAppStore": "App Store",
