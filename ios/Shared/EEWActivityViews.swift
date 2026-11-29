@@ -69,7 +69,7 @@ struct EEWActivityReport {
 // MARK: - Pieces
 
 /// The intensity block: a fixed square in the intensity colour, the level
-/// large and 級/弱/強 small. A township in the nsspe list gets a white ring,
+/// large and 級/弱/強 small. A township in the nsspe list gets a ring,
 /// separated from the block by a gap of whatever lies behind it. It never
 /// flashes — a Live Activity cannot animate continuously, and a ring is
 /// readable at a glance.
@@ -97,6 +97,7 @@ struct EEWIntensityBlock: View {
     let live: Bool
     let metrics: Metrics
     let strings: EEWStrings
+    var ringColor: Color = .white
 
     var body: some View {
         let label = strings.intensity(ordinal)
@@ -123,7 +124,7 @@ struct EEWIntensityBlock: View {
                 ContainerRelativeShape().fill(EEWIntensityColor.color(for: ordinal))
             }
         }
-        .modifier(EEWLiveRing(live: live, radius: metrics.radius, gap: metrics.ringGap, width: metrics.ringWidth))
+        .modifier(EEWLiveRing(live: live, radius: metrics.radius, gap: metrics.ringGap, width: metrics.ringWidth, color: ringColor))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: strings.spokenIntensity(ordinal)))
     }
@@ -145,6 +146,7 @@ struct EEWLiveRing: ViewModifier {
     let radius: CGFloat?
     let gap: CGFloat
     let width: CGFloat
+    var color: Color = .white
 
     func body(content: Content) -> some View {
         content.overlay {
@@ -153,9 +155,9 @@ struct EEWLiveRing: ViewModifier {
                 Group {
                     if let radius {
                         RoundedRectangle(cornerRadius: radius + outset, style: .continuous)
-                            .stroke(Color.white, lineWidth: width)
+                            .stroke(color, lineWidth: width)
                     } else {
-                        ContainerRelativeShape().stroke(Color.white, lineWidth: width)
+                        ContainerRelativeShape().stroke(color, lineWidth: width)
                     }
                 }
                 .padding(-outset)
@@ -460,7 +462,7 @@ struct EEWLockScreenView: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                 EEWIntensityBlock(
                     ordinal: report.localIntensity, live: report.localIsLive, metrics: .lockScreen,
-                    strings: report.strings)
+                    strings: report.strings, ringColor: .primary)
             }
             .frame(width: Self.localColumn)
             .accessibilityElement(children: .combine)
@@ -896,7 +898,7 @@ struct EEWWatchView: View {
                         .foregroundStyle(report.localIsLive ? .primary : .secondary)
                     EEWIntensityBlock(
                         ordinal: report.localIntensity, live: report.localIsLive, metrics: .watch,
-                        strings: report.strings)
+                        strings: report.strings, ringColor: .primary)
                         .padding(.leading, 4)
                 }
                 .accessibilityElement(children: .combine)
