@@ -45,7 +45,13 @@ val dpipVersionName: String =
 
 android {
     namespace = "com.exptech.dpip"
-    compileSdk = flutter.compileSdkVersion
+    // Ahead of Flutter's default (36): the Android 17 Live Update layout uses
+    // Notification.MetricStyle, which only exists from API 37. Nothing else
+    // moves with it — targetSdk stays Flutter's, and every API-37 call sits
+    // behind a Build.VERSION check, so older devices run what they always did.
+    // CI installs the platform first: tool/internal/android_platform.sh reads
+    // this line, so keep it a plain number.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     // Optional artifacts built by tool/dev/build_report_picture.sh.
