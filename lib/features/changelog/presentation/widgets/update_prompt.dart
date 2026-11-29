@@ -50,6 +50,26 @@ class _UpdatePromptState extends State<UpdatePrompt> {
       if (source == InstallSource.testFlight) return;
       if (source == InstallSource.appStore ||
           source == InstallSource.playStore) {
+        // wall-clock: both stamps are written and aged by this one clock and
+        // never compared with a time the store or a server gave.
+        final now = DateTime.now();
+        DateTime? stamp(SettingKey<int> key) => switch (settings.getInt(key)) {
+          final ms? => DateTime.fromMillisecondsSinceEpoch(ms),
+          null => null,
+        };
+        final hold = storeCheckHold(
+          now: now,
+          checkedAt: stamp(SettingKeys.storeUpdateCheckedAtMs),
+          promptedAt: stamp(SettingKeys.storeUpdatePromptedAtMs),
+        );
+        if (hold != null) {
+          _logStore(source, null, hold);
+          return;
+        }
+        await settings.setInt(
+          SettingKeys.storeUpdateCheckedAtMs,
+          now.millisecondsSinceEpoch,
+        );
         final result = source == InstallSource.appStore
             ? await storeRepository.appStore(bundleId: info.packageName)
             : await storeRepository.playStore();
@@ -89,6 +109,10 @@ class _UpdatePromptState extends State<UpdatePrompt> {
         if (update.buildCode case final code?) {
           await settings.setInt(SettingKeys.storeUpdatePromptedBuild, code);
         }
+        await settings.setInt(
+          SettingKeys.storeUpdatePromptedAtMs,
+          now.millisecondsSinceEpoch,
+        );
         if (!mounted) return;
         await _show(source, version: update.version);
         return;
