@@ -11,6 +11,15 @@ on:
   push:
     branches: ["main"]
 
+# A new push to a pull request cancels the run it replaces: a run is up to
+# seven jobs now, and a superseded one holds runners the new one waits for,
+# out of 20 the organisation shares. A push to `main` is never cancelled,
+# because its run is the only build that commit gets, so each one is a group
+# of its own.
+concurrency:
+  group: android-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 # The caches this workflow fills are saved by pushes to `main` only, and every
 # run restores them. GitHub keeps 10 GB of cache per repository and evicts the
 # least recently used entry past that. On 2026-11-29 the store held 12 GB in
