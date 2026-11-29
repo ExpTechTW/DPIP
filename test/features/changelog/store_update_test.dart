@@ -290,6 +290,95 @@ void main() {
     );
   });
 
+  group('names why nothing was offered', () {
+    StoreUpdateHold? hold(
+      StoreUpdate? update, {
+      InstallSource source = InstallSource.appStore,
+      String? osVersion,
+      String? promptedVersion,
+      int promptedBuild = 0,
+    }) => decideStoreUpdate(
+      update: update,
+      source: source,
+      currentVersion: '26.3',
+      currentBuild: 100,
+      now: now,
+      osVersion: osVersion,
+      promptedVersion: promptedVersion,
+      promptedBuild: promptedBuild,
+    ).hold;
+
+    test('no answer', () {
+      expect(hold(null), StoreUpdateHold.none);
+      expect(hold(null, source: InstallSource.playStore), StoreUpdateHold.none);
+    });
+
+    test('already running it', () {
+      expect(
+        hold(StoreUpdate(version: '26.3', releasedAt: released)),
+        StoreUpdateHold.current,
+      );
+      expect(
+        hold(
+          const StoreUpdate(buildCode: 100),
+          source: InstallSource.playStore,
+        ),
+        StoreUpdateHold.current,
+      );
+    });
+
+    test('the release gate', () {
+      expect(
+        hold(StoreUpdate(version: '26.4', releasedAt: now)),
+        StoreUpdateHold.gate,
+      );
+    });
+
+    test('the minimum OS', () {
+      expect(
+        hold(
+          StoreUpdate(
+            version: '26.4',
+            releasedAt: released,
+            minimumOsVersion: '16.0',
+          ),
+          osVersion: '15.8',
+        ),
+        StoreUpdateHold.minOs,
+      );
+    });
+
+    test('already offered', () {
+      expect(
+        hold(
+          StoreUpdate(version: '26.4', releasedAt: released),
+          promptedVersion: '26.4',
+        ),
+        StoreUpdateHold.prompted,
+      );
+      expect(
+        hold(
+          const StoreUpdate(buildCode: 101),
+          source: InstallSource.playStore,
+          promptedBuild: 101,
+        ),
+        StoreUpdateHold.prompted,
+      );
+    });
+
+    test('an offer holds nothing back', () {
+      final decision = decideStoreUpdate(
+        update: StoreUpdate(version: '26.4', releasedAt: released),
+        source: InstallSource.appStore,
+        currentVersion: '26.3',
+        currentBuild: 100,
+        now: now,
+      );
+      expect(decision.hold, isNull);
+      expect(decision.offer?.version, '26.4');
+    });
+  });
+
   for (final source in [
     InstallSource.testFlight,
     InstallSource.development,

@@ -53,8 +53,13 @@ class _UpdatePromptState extends State<UpdatePrompt> {
         final result = source == InstallSource.appStore
             ? await storeRepository.appStore(bundleId: info.packageName)
             : await storeRepository.playStore();
+        if (result.failureOrNull case final failure?) {
+          // Silence, as on the GitHub path: the store's own failure was
+          // already reported where it happened.
+          Log.debug('update check: $failure');
+        }
         final answer = result.valueOrNull;
-        final update = findStoreUpdate(
+        final decision = decideStoreUpdate(
           update: answer,
           source: source,
           currentVersion: info.version,
@@ -72,6 +77,8 @@ class _UpdatePromptState extends State<UpdatePrompt> {
           promptedBuild:
               settings.getInt(SettingKeys.storeUpdatePromptedBuild) ?? 0,
         );
+        final update = decision.offer;
+        _logStore(source, update, decision.hold);
         if (update == null || !mounted) return;
         if (update.version case final version?) {
           await settings.setString(
@@ -125,6 +132,20 @@ class _UpdatePromptState extends State<UpdatePrompt> {
       Log.handle(error, stackTrace, 'update check');
     }
   }
+
+  /// The store branch's decision line, the twin of the GitHub branch's: what
+  /// runs, from where, what was offered — a version, or a Play version code —
+  /// and, when nothing was, why.
+  static void _logStore(
+    InstallSource source,
+    StoreUpdate? offer,
+    StoreUpdateHold? hold,
+  ) => Log.info(
+    'update check: current=${AppBuild.label} build=${AppBuild.code} '
+    'source=${source.name} '
+    'offer=${offer == null ? 'none' : offer.version ?? '#${offer.buildCode}'}'
+    '${hold == null ? '' : ' held=${hold.name}'}',
+  );
 
   /// This device's OS version (`18.1`), or null when the platform will not
   /// say — which only means a store minimum cannot be checked.
