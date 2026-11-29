@@ -111,6 +111,35 @@ void main() {
     ]);
   });
 
+  test(
+    'a trip to Settings reports the switch once, and only a change',
+    () async {
+      // What LiveActivityTokenPlugin sends on each return to the foreground:
+      // nothing when the switch is as it was, the new pair when it is not. The
+      // resume trigger itself only re-sends what is already pending.
+      registration.start();
+      await emit('aa');
+      await registration.ensure('resume');
+      await registration.ensure('resume');
+      expect(sent, hasLength(1));
+
+      // Switched off while away: reported as 0 on the way back.
+      await emit('aa', enabled: false);
+      await registration.ensure('resume');
+      expect(sent, [
+        (token: 'push-token-a', pushToStart: 'aa', enabled: true),
+        (token: 'push-token-a', pushToStart: 'aa', enabled: false),
+      ]);
+
+      // And back on: 1 again, once.
+      await emit('aa');
+      await registration.ensure('resume');
+      await registration.ensure('resume');
+      expect(sent, hasLength(3));
+      expect(sent.last.enabled, isTrue);
+    },
+  );
+
   test('an unchanged report is repeated after maxAge, not before', () async {
     registration.start();
     await emit('aa');

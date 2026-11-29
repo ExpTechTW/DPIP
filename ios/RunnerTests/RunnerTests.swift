@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import XCTest
 @testable import Runner
 
@@ -188,5 +189,91 @@ final class RunnerTests: XCTestCase {
     XCTAssertFalse(FileManager.default.fileExists(atPath: cache.path))
 
     XCTAssertNoThrow(try WidgetSnapshotFile.clear(kind, in: container))
+  }
+}
+
+/// The Live Activities switch is changed in Settings while the app is
+/// suspended. The plugin reads it again each time the app becomes active, and
+/// the stream — what `LiveActivityRegistration` reports from — carries only a
+/// change, never the same pair twice.
+final class LiveActivityTokenPluginTests: XCTestCase {
+  private var enabled: Bool? = true
+  private var token: String? = "aa"
+  private var events: [[String: Any]] = []
+  private var plugin: LiveActivityTokenPlugin!
+
+  override func setUp() {
+    super.setUp()
+    enabled = true
+    token = "aa"
+    events = []
+    plugin = LiveActivityTokenPlugin(
+      readEnabled: { [unowned self] in self.enabled },
+      readToken: { [unowned self] in self.token })
+    plugin.sink = { [unowned self] event in
+      if let event = event as? [String: Any] { self.events.append(event) }
+    }
+    plugin.observeForeground()
+  }
+
+  override func tearDown() {
+    _ = plugin.onCancel(withArguments: nil)
+    plugin = nil
+    super.tearDown()
+  }
+
+  private func becomeActive() {
+    NotificationCenter.default.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+  }
+
+  func testReturningSendsTheSwitchOnlyWhenItChanged() {
+    becomeActive()
+    XCTAssertEqual(events.count, 1)
+    XCTAssertEqual(events.last?["enabled"] as? Bool, true)
+    XCTAssertEqual(events.last?["token"] as? String, "aa")
+
+    // Back with nothing changed: nothing to report.
+    becomeActive()
+    becomeActive()
+    XCTAssertEqual(events.count, 1)
+
+    // Turned off in Settings while the app was away.
+    enabled = false
+    becomeActive()
+    XCTAssertEqual(events.count, 2)
+    XCTAssertEqual(events.last?["enabled"] as? Bool, false)
+    XCTAssertEqual(events.last?["token"] as? String, "aa")
+    becomeActive()
+    XCTAssertEqual(events.count, 2)
+
+    // And on again.
+    enabled = true
+    becomeActive()
+    XCTAssertEqual(events.count, 3)
+    XCTAssertEqual(events.last?["enabled"] as? Bool, true)
+  }
+
+  func testATokenTheSystemNoLongerListsIsKept() {
+    becomeActive()
+    token = nil
+    becomeActive()
+    XCTAssertEqual(events.count, 1)
+
+    token = "bb"
+    becomeActive()
+    XCTAssertEqual(events.count, 2)
+    XCTAssertEqual(events.last?["token"] as? String, "bb")
+  }
+
+  func testNothingWhereTheSwitchCannotBeReadOrAfterCancel() {
+    // Below iOS 18 the read answers nil: "does not apply", never "off".
+    enabled = nil
+    becomeActive()
+    XCTAssertTrue(events.isEmpty)
+
+    enabled = true
+    _ = plugin.onCancel(withArguments: nil)
+    becomeActive()
+    XCTAssertTrue(events.isEmpty)
   }
 }
