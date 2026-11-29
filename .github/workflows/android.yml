@@ -141,28 +141,21 @@ jobs:
       - name: Install toolchain (mise)
         uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
 
-      - name: Cache Android NDK
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            /usr/local/lib/android/sdk/ndk/27.0.12077973
-            /usr/local/lib/android/sdk/ndk/28.2.13676358
-          key: ${{ runner.os }}-ndk-27-28
-
-      - name: Cache Android sdk
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        env:
-          cache-name: cache-Android-sdk
-        with:
-          path: |
-            /usr/local/lib/android/sdk/platforms/android-31
-            /usr/local/lib/android/sdk/platforms/android-33
-            /usr/local/lib/android/sdk/platforms/android-37.0
-          key: ${{ runner.os }}-android-platforms-${{ env.cache-name }}-${{ hashFiles('android/gradle.properties', 'android/app/build.gradle.kts') }}
-          restore-keys: |
-            ${{ runner.os }}-build-${{ env.cache-name }}-
-            ${{ runner.os }}-build-
-
+      # No cache of the NDK or of SDK platforms, though both used to have one.
+      #
+      # The platforms (android-31, -33 and -37.0) never paid for themselves:
+      # the runner image already carries the one the app compiles against, and
+      # Gradle installs no other. The run of 2026-11-29 missed that cache,
+      # installed nothing, then spent 22 s saving it. Its key changed with
+      # every edit to build.gradle.kts, and its restore-keys named a prefix no
+      # key had.
+      #
+      # The NDK is installed by Gradle when it configures the app, from
+      # Google, in about 20 s. Its cache saved 10-15 s of that, when it was
+      # there at all, for an entry the size of an NDK in a repository cache
+      # that holds 10 GB: the one `main` saved at 13:14 UTC that day was
+      # evicted before 16:55, and the space is worth more to entries that save
+      # minutes.
       - name: Install the Android platform the app compiles against
         run: bash tool/internal/android_platform.sh
 
