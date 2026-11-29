@@ -301,10 +301,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-xcode-cas-runner-tests-${{ steps.xcode.outputs.build }}-
 
-      - name: Install dependencies and run build_runner
-        run: |
-          bash tool/dev/deps.sh
-          bash tool/dev/codegen.sh
+      # pub only. build_runner's output is committed, and ci.yml fails any
+      # pull request whose committed output is stale, so running it here only
+      # wrote the same files again — ~70 s of every iOS job.
+      - name: Install dependencies
+        run: bash tool/dev/deps.sh
 
       # The boot the first step started. Run when that step failed too, so the
       # summary and the diagnostics below still report the simulator setup.
@@ -570,10 +571,9 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-xcode-cas-widget-fixture-${{ steps.xcode.outputs.build }}-
 
-      - name: Install dependencies and run build_runner
-        run: |
-          bash tool/dev/deps.sh
-          bash tool/dev/codegen.sh
+      # pub only: see the build job.
+      - name: Install dependencies
+        run: bash tool/dev/deps.sh
 
       # The boot the first step started. Run when that step failed too, so the
       # summary and the diagnostics below still report the simulator setup.
