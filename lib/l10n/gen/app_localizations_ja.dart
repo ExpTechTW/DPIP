@@ -2993,7 +2993,52 @@ class AppLocalizationsJa extends AppLocalizations {
       '緊急地震速報の発表中、ロック画面とダイナミックアイランドに最新の情報を表示し続けます。オフでも通知は通常どおり届きます。';
 
   @override
-  String get permissionGuideLiveActivities => 'システム設定で「ライブアクティビティ」をオンにしてください。';
+  String get permissionGuideLiveActivities =>
+      'iOS ではこのスイッチを直接開けません。「設定」の DPIP のページが開くので、そこで「ライブアクティビティ」をオンにしてください。';
+
+  @override
+  String get permissionTurnOff => 'オフにする';
+
+  @override
+  String get permissionLiveUpdate => 'Live Update';
+
+  @override
+  String get permissionLiveUpdateDesc =>
+      '緊急地震速報の発表中、ステータスバーと通知シェードにカウントダウンと最新の情報を表示し続けます。オフでも通知は通常どおり届きます。';
+
+  @override
+  String get permissionGuideLiveActivitiesOff =>
+      'iOS ではこのスイッチを直接開けません。「設定」の DPIP のページが開くので、そこで「ライブアクティビティ」をオフにしてください。';
+
+  @override
+  String get permissionGuideLiveUpdate =>
+      '次に開くシステム設定のページで、DPIP の Live Update を許可してください。';
+
+  @override
+  String get permissionGuideLiveUpdateOff =>
+      '次に開くシステム設定のページで、DPIP の Live Update をオフにしてください。';
+
+  @override
+  String get permissionSwitchOnTitle => '設定からオンにしてください';
+
+  @override
+  String get permissionSwitchOffTitle => '設定からオフにしてください';
+
+  @override
+  String permissionSwitchOnMessage(String what) {
+    return '「$what」はシステム設定でのみオンにできます。';
+  }
+
+  @override
+  String permissionSwitchOffMessage(String what) {
+    return '「$what」はシステム設定でのみオフにできます。オフでも通知は通常どおり届きます。';
+  }
+
+  @override
+  String get notifyLivePresentationOn => 'オン ― タップして設定でオフにする';
+
+  @override
+  String get notifyLivePresentationOff => 'オフ ― タップして設定でオンにする';
 
   @override
   String get permissionStillRequired => 'まだ必要です。設定から有効にしてください。';

@@ -5721,8 +5721,80 @@ abstract class AppLocalizations {
   /// Instruction for turning Live Activities back on in the app's Settings page; the quoted name matches Apple's Settings label
   ///
   /// In en, this message translates to:
-  /// **'Open System Settings to turn on “Live Activities”.'**
+  /// **'iOS can’t open this switch directly. Settings opens on DPIP’s page; turn on “Live Activities” there.'**
   String get permissionGuideLiveActivities;
+
+  /// Secondary action on a permission row that is on: opens the system settings to turn it off
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get permissionTurnOff;
+
+  /// Permission-check row and notification-settings row for Android's Live Update (Android's own name for the feature)
+  ///
+  /// In en, this message translates to:
+  /// **'Live Update'**
+  String get permissionLiveUpdate;
+
+  /// Explains what the Live Update shows and that alerts still arrive with it off
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps an earthquake early warning\'s countdown and latest details in the status bar and notification shade while it is in effect. Alerts still arrive as notifications when this is off.'**
+  String get permissionLiveUpdateDesc;
+
+  /// Guide before opening Settings to turn Live Activities off; iOS cannot deep-link to the switch, only to the app page
+  ///
+  /// In en, this message translates to:
+  /// **'iOS can’t open this switch directly. Settings opens on DPIP’s page; turn off “Live Activities” there.'**
+  String get permissionGuideLiveActivitiesOff;
+
+  /// Guide before opening the Android settings page that turns the Live Update on
+  ///
+  /// In en, this message translates to:
+  /// **'On the system settings page that opens next, allow DPIP to show the Live Update.'**
+  String get permissionGuideLiveUpdate;
+
+  /// Guide before opening the Android settings page that turns the Live Update off
+  ///
+  /// In en, this message translates to:
+  /// **'On the system settings page that opens next, turn off DPIP’s Live Update.'**
+  String get permissionGuideLiveUpdateOff;
+
+  /// Title of the sheet before opening Settings to turn a system-only switch on
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on in Settings'**
+  String get permissionSwitchOnTitle;
+
+  /// Title of the sheet before opening Settings to turn a system-only switch off
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it off in Settings'**
+  String get permissionSwitchOffTitle;
+
+  /// Body of that sheet when turning on; {what} is the switch name
+  ///
+  /// In en, this message translates to:
+  /// **'“{what}” can only be turned on in Settings.'**
+  String permissionSwitchOnMessage(String what);
+
+  /// Body of that sheet when turning off; {what} is the switch name
+  ///
+  /// In en, this message translates to:
+  /// **'“{what}” can only be turned off in Settings. Alerts still arrive as notifications.'**
+  String permissionSwitchOffMessage(String what);
+
+  /// Notification settings row subtitle: Live Activities / Live Update are on, tap to turn off in Settings
+  ///
+  /// In en, this message translates to:
+  /// **'On — tap to turn it off in Settings'**
+  String get notifyLivePresentationOn;
+
+  /// Notification settings row subtitle: Live Activities / Live Update are off, tap to turn on in Settings
+  ///
+  /// In en, this message translates to:
+  /// **'Off — tap to turn it on in Settings'**
+  String get notifyLivePresentationOff;
 
   /// No description provided for @permissionStillRequired.
   ///

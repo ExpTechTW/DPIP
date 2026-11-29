@@ -2978,7 +2978,52 @@ class AppLocalizationsYue extends AppLocalizations {
       '強震即時警報發布期間，喺鎖定畫面同動態島持續顯示最新資訊。關閉咗都會照常收到通知。';
 
   @override
-  String get permissionGuideLiveActivities => '請到系統設定中開啟「即時動態」。';
+  String get permissionGuideLiveActivities =>
+      'iOS 冇辦法直接開到呢個開關。跟住會開啟「設定」入面 DPIP 嘅頁面，請喺度開啟「即時動態」。';
+
+  @override
+  String get permissionTurnOff => '關閉';
+
+  @override
+  String get permissionLiveUpdate => 'Live Update';
+
+  @override
+  String get permissionLiveUpdateDesc =>
+      '強震即時警報發布期間，喺狀態列同通知欄持續顯示倒數同最新資訊。關閉咗都會照常收到通知。';
+
+  @override
+  String get permissionGuideLiveActivitiesOff =>
+      'iOS 冇辦法直接開到呢個開關。跟住會開啟「設定」入面 DPIP 嘅頁面，請喺度關閉「即時動態」。';
+
+  @override
+  String get permissionGuideLiveUpdate =>
+      '請喺跟住開啟嘅系統設定頁面，允許 DPIP 顯示 Live Update。';
+
+  @override
+  String get permissionGuideLiveUpdateOff =>
+      '請喺跟住開啟嘅系統設定頁面，關閉 DPIP 嘅 Live Update。';
+
+  @override
+  String get permissionSwitchOnTitle => '請到系統設定開啟';
+
+  @override
+  String get permissionSwitchOffTitle => '請到系統設定關閉';
+
+  @override
+  String permissionSwitchOnMessage(String what) {
+    return '「$what」只可以喺系統設定入面開啟。';
+  }
+
+  @override
+  String permissionSwitchOffMessage(String what) {
+    return '「$what」只可以喺系統設定入面關閉，關閉咗都會照常收到通知。';
+  }
+
+  @override
+  String get notifyLivePresentationOn => '已開啟，撳一下去系統設定關閉';
+
+  @override
+  String get notifyLivePresentationOff => '已關閉，撳一下去系統設定開啟';
 
   @override
   String get permissionStillRequired => '仍然需要此權限,請到設定中開啟。';

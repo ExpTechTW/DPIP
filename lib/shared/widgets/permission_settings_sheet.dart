@@ -15,6 +15,7 @@ library;
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/logging/log.dart';
+import 'package:dpip/core/platform/live_activity_authorization.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,15 +26,68 @@ class PermissionSettingsGuide {
   final String instruction;
 }
 
+/// What the guided trip to the live presentation's system switch says — Live
+/// Activities on iOS, the Live Update on Android — to turn it on or, with
+/// [turnOff], off. The app has no switch of its own for it, by design: the
+/// system's is the one that decides, and the one the backend is told about.
+/// Shared so the permission page and the notification settings say the same.
+typedef LivePresentationPrompt = ({
+  String what,
+  String title,
+  String message,
+  PermissionSettingsGuide guide,
+});
+
+LivePresentationPrompt livePresentationPrompt(
+  AppLocalizations l10n,
+  LivePresentation? presentation, {
+  required bool turnOff,
+}) {
+  final android = presentation == LivePresentation.liveUpdate;
+  final what = livePresentationName(l10n, presentation);
+  return (
+    what: what,
+    title: turnOff
+        ? l10n.permissionSwitchOffTitle
+        : l10n.permissionSwitchOnTitle,
+    message: turnOff
+        ? l10n.permissionSwitchOffMessage(what)
+        : l10n.permissionSwitchOnMessage(what),
+    // iOS cannot link to the switch, only to DPIP's page in Settings, and
+    // says so; Android opens the most specific page there is.
+    guide: PermissionSettingsGuide(
+      instruction: switch ((android, turnOff)) {
+        (false, false) => l10n.permissionGuideLiveActivities,
+        (false, true) => l10n.permissionGuideLiveActivitiesOff,
+        (true, false) => l10n.permissionGuideLiveUpdate,
+        (true, true) => l10n.permissionGuideLiveUpdateOff,
+      },
+    ),
+  );
+}
+
+/// The live presentation's name on this platform.
+String livePresentationName(
+  AppLocalizations l10n,
+  LivePresentation? presentation,
+) => presentation == LivePresentation.liveUpdate
+    ? l10n.permissionLiveUpdate
+    : l10n.permissionLiveActivities;
+
 /// Explains, then opens system settings if the user agrees.
 ///
 /// [what] is the permission's own name, as the row calls it, so the sentence
-/// reads as being about the thing the user just tapped.
+/// reads as being about the thing the user just tapped. [title] and [message]
+/// replace the "it was declined" wording for a switch that is not a refused
+/// permission — one that only ever lives in Settings, and may be on its way
+/// off rather than on.
 Future<bool> promptForSystemSettings(
   BuildContext context, {
   required String what,
   required Future<bool> Function() openSettings,
   PermissionSettingsGuide? guide,
+  String? title,
+  String? message,
 }) async {
   Log.info('permission[$what]: showing the settings prompt');
   final l10n = AppLocalizations.of(context);
@@ -66,7 +120,7 @@ Future<bool> promptForSystemSettings(
                       const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: Text(
-                          l10n.permissionSettingsTitle,
+                          title ?? l10n.permissionSettingsTitle,
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
@@ -75,7 +129,7 @@ Future<bool> promptForSystemSettings(
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  Text(l10n.permissionSettingsMessage(what)),
+                  Text(message ?? l10n.permissionSettingsMessage(what)),
                   if (guide != null) ...[
                     const SizedBox(height: AppSpacing.lg),
                     Container(

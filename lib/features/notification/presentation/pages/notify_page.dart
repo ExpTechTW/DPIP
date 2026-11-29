@@ -5,6 +5,8 @@ library;
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/geo/location_mode.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
+import 'package:dpip/core/permissions/permission_health.dart';
+import 'package:dpip/core/platform/live_activity_authorization.dart';
 import 'package:dpip/features/notification/domain/notify_preset.dart';
 import 'package:dpip/features/notification/domain/notify_repository.dart';
 import 'package:dpip/features/notification/domain/notify_settings.dart';
@@ -15,6 +17,7 @@ import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:dpip/shared/widgets/empty_view.dart';
 import 'package:dpip/shared/widgets/error_view.dart';
 import 'package:dpip/shared/widgets/loading_view.dart';
+import 'package:dpip/shared/widgets/permission_settings_sheet.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -106,6 +109,60 @@ class _LocationModeTile extends StatelessWidget {
   }
 }
 
+/// The early warning's live presentation — Live Activities (iOS 18+), the
+/// Live Update (Android 16+) — and the way to its system switch, either way.
+///
+/// There is no switch here, by design: the system's is the one that decides,
+/// and the one the backend is told about, so this row says where it stands
+/// and takes the user there. [PermissionHealth] reads it again on every
+/// return, so the row has changed by the time they are back. Hidden where
+/// neither applies.
+class _LivePresentationTile extends StatelessWidget {
+  const _LivePresentationTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final enabled = context.select<PermissionHealth, bool?>(
+      (health) => health.liveActivitiesAllowed,
+    );
+    final presentation = context.select<PermissionHealth, LivePresentation?>(
+      (health) => health.livePresentation,
+    );
+    if (enabled == null) return const SizedBox.shrink();
+    return ListTile(
+      leading: Icon(
+        presentation == LivePresentation.liveUpdate
+            ? Icons.timer_outlined
+            : Icons.screen_lock_portrait_outlined,
+      ),
+      title: Text(livePresentationName(l10n, presentation)),
+      subtitle: Text(
+        enabled
+            ? l10n.notifyLivePresentationOn
+            : l10n.notifyLivePresentationOff,
+      ),
+      trailing: const Icon(Icons.open_in_new),
+      onTap: () {
+        final health = context.read<PermissionHealth>();
+        final prompt = livePresentationPrompt(
+          l10n,
+          presentation,
+          turnOff: enabled,
+        );
+        promptForSystemSettings(
+          context,
+          what: prompt.what,
+          title: prompt.title,
+          message: prompt.message,
+          guide: prompt.guide,
+          openSettings: health.openLiveActivitySettings,
+        );
+      },
+    );
+  }
+}
+
 /// The preset picker, then the grouped list of channels, one section per
 /// domain.
 class _NotifyList extends StatelessWidget {
@@ -167,6 +224,9 @@ class _NotifyList extends StatelessWidget {
           SectionHeader(section.title),
           for (final channel in section.channels)
             _ChannelTile(controller: controller, channel: channel),
+          // How an early warning is shown, beside which ones are sent.
+          if (section.channels.contains(NotifyChannel.eew))
+            const _LivePresentationTile(),
         ],
       ],
     );

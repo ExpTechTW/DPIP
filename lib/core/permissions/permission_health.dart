@@ -59,11 +59,14 @@ import 'package:flutter/widgets.dart';
 ///    They stay on the permission page, which has room to explain that they
 ///    exist and cannot be measured; a badge that cannot be cleared teaches
 ///    people to ignore badges;
-///  - **Live Activities** (iOS 18+). With them off the alert still arrives, as
-///    a notification with its sound and its critical-alert grant intact; only
-///    the Lock Screen and Dynamic Island presentation is lost. Read here so the
-///    permission page can show it ([liveActivitiesAllowed]), and kept out of
-///    [needsAttention] on purpose — it is not a missing prerequisite.
+///  - **Live Activities** (iOS 18+) and **the Live Update** (Android 16+). With
+///    them off the alert still arrives, as a notification with its sound and
+///    its critical-alert grant intact; only the Lock Screen / Dynamic Island,
+///    or status-bar, presentation is lost. Read here so the permission page
+///    and the notification settings can show it ([liveActivitiesAllowed]) —
+///    re-read on every return, like everything else, which is how a switch
+///    turned off in Settings shows up — and kept out of [needsAttention] on
+///    purpose: it is not a missing prerequisite.
 class PermissionHealth extends ChangeNotifier with WidgetsBindingObserver {
   PermissionHealth({
     required this._location,
@@ -135,10 +138,21 @@ class PermissionHealth extends ChangeNotifier with WidgetsBindingObserver {
   /// on Android, where the notification channel carries that instead.
   bool get criticalAlertsAllowed => _critical;
 
-  /// Whether Live Activities are switched on for this app; null where they do
-  /// not apply (Android, iOS 17 and earlier) or could not be read. Never part
-  /// of [needsAttention] — see the class doc.
+  /// Whether the live presentation — Live Activities on iOS, the Live Update
+  /// on Android — is switched on for this app; null where it does not apply
+  /// (iOS 17 and earlier, Android 15 and earlier) or could not be read. Never
+  /// part of [needsAttention] — see the class doc.
   bool? get liveActivitiesAllowed => _liveActivities;
+
+  /// Which live presentation this device has, to name it by; null where
+  /// neither applies.
+  LivePresentation? get livePresentation =>
+      _liveActivityAuthorization.presentation;
+
+  /// Opens the system page where the live presentation is switched on or off;
+  /// whether one opened. Coming back re-reads it, like every return.
+  Future<bool> openLiveActivitySettings() =>
+      _liveActivityAuthorization.openSettings();
 
   /// Begins watching. Call once, after the first frame.
   void start() {

@@ -3054,7 +3054,53 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get permissionGuideLiveActivities =>
-      'Buka Pengaturan Sistem untuk mengaktifkan “Aktivitas Langsung”.';
+      'iOS tidak bisa langsung membuka sakelar ini. Pengaturan akan terbuka di halaman DPIP; aktifkan “Aktivitas Langsung” di sana.';
+
+  @override
+  String get permissionTurnOff => 'Matikan';
+
+  @override
+  String get permissionLiveUpdate => 'Live Update';
+
+  @override
+  String get permissionLiveUpdateDesc =>
+      'Menampilkan hitung mundur dan info terbaru peringatan dini gempa di bilah status dan panel notifikasi selama peringatan berlaku. Jika mati, peringatan tetap datang sebagai notifikasi.';
+
+  @override
+  String get permissionGuideLiveActivitiesOff =>
+      'iOS tidak bisa langsung membuka sakelar ini. Pengaturan akan terbuka di halaman DPIP; matikan “Aktivitas Langsung” di sana.';
+
+  @override
+  String get permissionGuideLiveUpdate =>
+      'Di halaman pengaturan sistem yang terbuka berikutnya, izinkan DPIP menampilkan Live Update.';
+
+  @override
+  String get permissionGuideLiveUpdateOff =>
+      'Di halaman pengaturan sistem yang terbuka berikutnya, matikan Live Update DPIP.';
+
+  @override
+  String get permissionSwitchOnTitle => 'Aktifkan lewat Pengaturan';
+
+  @override
+  String get permissionSwitchOffTitle => 'Matikan lewat Pengaturan';
+
+  @override
+  String permissionSwitchOnMessage(String what) {
+    return '“$what” hanya bisa diaktifkan di Pengaturan.';
+  }
+
+  @override
+  String permissionSwitchOffMessage(String what) {
+    return '“$what” hanya bisa dimatikan di Pengaturan. Peringatan tetap datang sebagai notifikasi.';
+  }
+
+  @override
+  String get notifyLivePresentationOn =>
+      'Aktif — ketuk untuk mematikan di Pengaturan';
+
+  @override
+  String get notifyLivePresentationOff =>
+      'Mati — ketuk untuk mengaktifkan di Pengaturan';
 
   @override
   String get permissionStillRequired =>

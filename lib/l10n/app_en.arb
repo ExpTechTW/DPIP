@@ -3765,9 +3765,63 @@
   "@permissionLiveActivitiesDesc": {
     "description": "Permission-page row description: what Live Activities show, and that alerts still arrive as notifications without them"
   },
-  "permissionGuideLiveActivities": "Open System Settings to turn on “Live Activities”.",
+  "permissionGuideLiveActivities": "iOS can’t open this switch directly. Settings opens on DPIP’s page; turn on “Live Activities” there.",
   "@permissionGuideLiveActivities": {
     "description": "Instruction for turning Live Activities back on in the app's Settings page; the quoted name matches Apple's Settings label"
+  },
+  "permissionTurnOff": "Turn off",
+  "@permissionTurnOff": {
+    "description": "Secondary action on a permission row that is on: opens the system settings to turn it off"
+  },
+  "permissionLiveUpdate": "Live Update",
+  "@permissionLiveUpdate": {
+    "description": "Permission-check row and notification-settings row for Android's Live Update (Android's own name for the feature)"
+  },
+  "permissionLiveUpdateDesc": "Keeps an earthquake early warning's countdown and latest details in the status bar and notification shade while it is in effect. Alerts still arrive as notifications when this is off.",
+  "@permissionLiveUpdateDesc": {
+    "description": "Explains what the Live Update shows and that alerts still arrive with it off"
+  },
+  "permissionGuideLiveActivitiesOff": "iOS can’t open this switch directly. Settings opens on DPIP’s page; turn off “Live Activities” there.",
+  "@permissionGuideLiveActivitiesOff": {
+    "description": "Guide before opening Settings to turn Live Activities off; iOS cannot deep-link to the switch, only to the app page"
+  },
+  "permissionGuideLiveUpdate": "On the system settings page that opens next, allow DPIP to show the Live Update.",
+  "@permissionGuideLiveUpdate": {
+    "description": "Guide before opening the Android settings page that turns the Live Update on"
+  },
+  "permissionGuideLiveUpdateOff": "On the system settings page that opens next, turn off DPIP’s Live Update.",
+  "@permissionGuideLiveUpdateOff": {
+    "description": "Guide before opening the Android settings page that turns the Live Update off"
+  },
+  "permissionSwitchOnTitle": "Turn it on in Settings",
+  "@permissionSwitchOnTitle": {
+    "description": "Title of the sheet before opening Settings to turn a system-only switch on"
+  },
+  "permissionSwitchOffTitle": "Turn it off in Settings",
+  "@permissionSwitchOffTitle": {
+    "description": "Title of the sheet before opening Settings to turn a system-only switch off"
+  },
+  "permissionSwitchOnMessage": "“{what}” can only be turned on in Settings.",
+  "@permissionSwitchOnMessage": {
+    "description": "Body of that sheet when turning on; {what} is the switch name",
+    "placeholders": {
+      "what": { "type": "String" }
+    }
+  },
+  "permissionSwitchOffMessage": "“{what}” can only be turned off in Settings. Alerts still arrive as notifications.",
+  "@permissionSwitchOffMessage": {
+    "description": "Body of that sheet when turning off; {what} is the switch name",
+    "placeholders": {
+      "what": { "type": "String" }
+    }
+  },
+  "notifyLivePresentationOn": "On — tap to turn it off in Settings",
+  "@notifyLivePresentationOn": {
+    "description": "Notification settings row subtitle: Live Activities / Live Update are on, tap to turn off in Settings"
+  },
+  "notifyLivePresentationOff": "Off — tap to turn it on in Settings",
+  "@notifyLivePresentationOff": {
+    "description": "Notification settings row subtitle: Live Activities / Live Update are off, tap to turn on in Settings"
   },
   "permissionStillRequired": "Still needs attention. Check the highlighted option in Settings.",
   "permissionVerifyManually": "Please verify this permission is enabled in System Settings.",

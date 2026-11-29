@@ -489,8 +489,13 @@ void main() {
         await tester.tap(inRow(find.text('Open Settings')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
+        // iOS cannot open the switch itself; the copy says where it lands.
+        expect(find.text('Turn it on in Settings'), findsOneWidget);
         expect(
-          find.text('Open System Settings to turn on “Live Activities”.'),
+          find.text(
+            'iOS can’t open this switch directly. Settings opens on DPIP’s '
+            'page; turn on “Live Activities” there.',
+          ),
           findsOneWidget,
         );
 
@@ -548,6 +553,116 @@ void main() {
         );
         expect(inRow(find.text('Open Settings')), findsOneWidget);
       });
+
+      testWidgets('on offers the way off, and coming back off is no failure', (
+        tester,
+      ) async {
+        tall(tester);
+        final switchState = _ChecklistLiveActivities(true);
+        await tester.pumpWidget(
+          host(liveActivities: switchState, showLiveActivities: true),
+        );
+        await settle(tester);
+
+        expect(inRow(find.byIcon(Icons.check_circle)), findsOneWidget);
+        await tester.tap(inRow(find.text('Turn off')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('Turn it off in Settings'), findsOneWidget);
+        expect(
+          find.text(
+            'iOS can’t open this switch directly. Settings opens on DPIP’s '
+            'page; turn off “Live Activities” there.',
+          ),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Open Settings'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(settingsCalls, contains('openAppSettings'));
+
+        switchState.enabled = false;
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await settle(tester);
+
+        // Now off: the row offers the way back on, and does not scold.
+        expect(inRow(find.byIcon(Icons.check_circle)), findsNothing);
+        expect(inRow(find.text('Turn off')), findsNothing);
+        expect(inRow(find.text('Open Settings')), findsOneWidget);
+        expect(
+          find.text(
+            'Still needs attention. Check the highlighted option in Settings.',
+          ),
+          findsNothing,
+        );
+      });
+    });
+
+    group('Android Live Update', () {
+      Finder row() => find.ancestor(
+        of: find.text('Live Update'),
+        matching: find.byType(PermissionRow),
+      );
+
+      Finder inRow(Finder finder) =>
+          find.descendant(of: row(), matching: finder);
+
+      Future<void> settle(WidgetTester tester) async {
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      testWidgets('a row of its own, off the badge and out of onboarding', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(400, 1600);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final switchState = _ChecklistLiveActivities(
+          false,
+          kind: LivePresentation.liveUpdate,
+        );
+        await tester.pumpWidget(host(liveActivities: switchState));
+        await settle(tester);
+        expect(find.text('Live Update'), findsNothing);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(
+          host(liveActivities: switchState, showLiveActivities: true),
+        );
+        await settle(tester);
+        expect(row(), findsOneWidget);
+        expect(find.text('Live Activities'), findsNothing);
+
+        await tester.tap(inRow(find.text('Open Settings')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          find.text(
+            'On the system settings page that opens next, allow DPIP to show '
+            'the Live Update.',
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Open Settings'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(switchState.opened, 1);
+        expect(settingsCalls, isNot(contains('openAppSettings')));
+
+        // Allowed in Settings: ticked on the way back, with the way off.
+        switchState.enabled = true;
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await settle(tester);
+        expect(inRow(find.byIcon(Icons.check_circle)), findsOneWidget);
+        expect(inRow(find.text('Turn off')), findsOneWidget);
+      });
     });
   });
 }
@@ -555,9 +670,22 @@ void main() {
 /// The Live Activities switch as the platform would report it; null is a
 /// device it does not apply to.
 class _ChecklistLiveActivities extends LiveActivityAuthorization {
-  _ChecklistLiveActivities(this.enabled);
+  _ChecklistLiveActivities(this.enabled, {this.kind});
 
   bool? enabled;
+  final LivePresentation? kind;
+  int opened = 0;
+
+  @override
+  LivePresentation? get presentation => kind;
+
+  /// iOS's own route, unless this stands in for Android's.
+  @override
+  Future<bool> openSettings() async {
+    if (kind != LivePresentation.liveUpdate) return super.openSettings();
+    opened++;
+    return true;
+  }
 
   @override
   Future<bool?> isEnabled() async => enabled;
