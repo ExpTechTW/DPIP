@@ -160,8 +160,29 @@ jobs:
       # Flutter/Dart come from mise.toml, so CI uses the exact pinned version
       # developers run locally — one source of truth. v4 = Node 24 runtime
       # (Node 20 actions are forced onto 24 and emit deprecation warnings).
+      #
+      # mise caches the SDK under a key derived from mise.toml. This is the one
+      # job in this workflow that writes it — five jobs missing together would
+      # each pack the same 1.7 GB to race for one entry — and only on a push to
+      # main. A pull request restores main's entry; a copy saved in its own
+      # scope is 1.7 GB only that pull request can read, and the repository's
+      # caches are capped at 10 GB, so each one pushes main's entries out sooner
+      # (the one for mise.toml was gone three hours after it was saved,
+      # 2026-11-29).
+      # `cache_save: false` turns off the deferred save as well.
+      #
+      # It writes after the job instead of straight after the install. The
+      # flutter tool is built on its first run, not by `mise install`, so an
+      # entry saved straight away holds an SDK whose every restore spends 34 s
+      # rebuilding the tool in `Install dependencies` (the runs of 2026-11-29).
+      # Saved after, it holds the built tool too. Only a miss saves. android.yml
+      # shares this key, so it has to save after its job too, or not at all, for
+      # the entry to keep the built tool.
       - name: Install toolchain (mise)
         uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          cache_save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          cache_save_post: true
 
       - name: Install dependencies
         run: bash tool/dev/deps.sh
@@ -239,8 +260,11 @@ jobs:
           # Nothing here pushes, and the steps below run the branch's code.
           persist-credentials: false
 
+      # Restore only: `checks` is the job that saves this entry (see there).
       - name: Install toolchain (mise)
         uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          cache_save: false
 
       - name: Install dependencies
         run: bash tool/dev/deps.sh
