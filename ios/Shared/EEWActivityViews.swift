@@ -207,7 +207,7 @@ struct EEWMaxEstimate: View {
 /// `EEWPresentation.arrival`).
 ///
 /// Never truncated: the slot is as wide as the wider of 「8:88」 and
-/// 「888 秒」, whichever format it holds, and fixed-size — a region too narrow
+/// 「88 秒」, whichever format it holds, and fixed-size — a region too narrow
 /// for it must give it room or choose something else, never cut it.
 @available(iOS 16.1, *)
 struct EEWCountdown: View {
@@ -288,7 +288,7 @@ struct EEWCountdown: View {
 ///
 /// No system style gives bare live digits (`EEWCountdownFormat`), so the
 /// whole Japanese text is drawn right-aligned in a box as wide as
-/// 「888秒」 and cut off at the width of 「888」: what is left is the number,
+/// 「88秒」 and cut off at the width of 「88」: what is left is the number,
 /// right-aligned. Japanese is fixed for this text alone because its unit is
 /// one glyph with no space before it; the unit the reader sees is the
 /// catalog's, drawn small next to it.
