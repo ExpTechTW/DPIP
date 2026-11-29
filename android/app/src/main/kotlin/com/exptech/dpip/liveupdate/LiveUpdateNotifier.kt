@@ -17,6 +17,7 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
+import android.util.Log
 import androidx.annotation.RequiresApi
 import com.exptech.dpip.R
 
@@ -27,9 +28,10 @@ import com.exptech.dpip.R
  *
  * It is silent: its own channel has no sound or vibration and every report
  * sets `setOnlyAlertOnce`, because the alert next to it already made the noise.
- * Each source and event is one notification — later reports replace it, and a
- * report older than one already drawn is refused. One the user swiped away
- * stays away for the rest of its event.
+ * Each source and event is one notification — later pushes replace it, and a
+ * push whose `ts` is not after the last one applied for its event is dropped
+ * ([LiveUpdateStore]). One the user swiped away stays away for the rest of its
+ * event.
  *
  * Android's rules for a promoted notification, all of which [build] keeps:
  * BigTextStyle, ongoing, a content title, the promotion request, no
@@ -71,7 +73,7 @@ class LiveUpdateNotifier internal constructor(
         /** The user swiped this event's Live Update away. */
         DISMISSED("dismissed"),
 
-        /** A later report of the same event was already drawn. */
+        /** A push of the same event with a later or equal `ts` was already applied. */
         OUTDATED("outdated"),
 
         /** The event is over; drawing it would present it as current. */
@@ -91,17 +93,32 @@ class LiveUpdateNotifier internal constructor(
 
     fun post(spec: LiveUpdateSpec): Outcome {
         if (Build.VERSION.SDK_INT < MIN_SDK) return Outcome.UNSUPPORTED
-        val available = availability()
-        if (available != Outcome.POSTED) return available
         val now = now()
-        if (spec.expiresAt <= now) return Outcome.EXPIRED
-        if (store.isDismissed(spec.key)) return Outcome.DISMISSED
-        if (!store.accept(spec.key, spec.serial)) return Outcome.OUTDATED
+        refusal(spec, now)?.let { return it }
+        if (!store.accept(spec.key, spec.ts)) {
+            Log.i(LOG_TAG, "${spec.key}: dropped ts ${spec.ts}, already applied ${store.lastApplied(spec.key)}")
+            return Outcome.OUTDATED
+        }
+        draw(spec, now)
+        return Outcome.POSTED
+    }
 
+    /** Why [spec] cannot be drawn whatever its `ts`; null when it can. */
+    private fun refusal(spec: LiveUpdateSpec, now: Long): Outcome? {
+        val available = availability()
+        return when {
+            available != Outcome.POSTED -> available
+            spec.expiresAt <= now -> Outcome.EXPIRED
+            store.isDismissed(spec.key) -> Outcome.DISMISSED
+            else -> null
+        }
+    }
+
+    @RequiresApi(MIN_SDK)
+    private fun draw(spec: LiveUpdateSpec, now: Long) {
         ensureChannel(spec)
         manager.notify(TAG, notificationId(spec.key), build(spec, now))
         scheduleArrival(spec, now)
-        return Outcome.POSTED
     }
 
     /** The user swiped [key] away: record it and drop its pending redraw. */
@@ -118,10 +135,14 @@ class LiveUpdateNotifier internal constructor(
         val until = spec.countdownUntil ?: return
         if (spec.chipText != null || until <= now) return
         handler.postDelayed({
-            // Only the report still on screen is redrawn; post() re-checks the
-            // dismissal and the expiry, and accepts its own serial again.
-            val current = latest[spec.key]
-            if (current === spec) post(spec)
+            // The same push drawn again, so not through post(): its `ts` is
+            // already applied. Only while it is still the last one applied,
+            // and still neither swiped away nor over.
+            if (latest[spec.key] !== spec || store.lastApplied(spec.key) != spec.ts) {
+                return@postDelayed
+            }
+            val at = now()
+            if (refusal(spec, at) == null) draw(spec, at)
         }, spec.key, until - now)
     }
 
@@ -257,6 +278,8 @@ class LiveUpdateNotifier internal constructor(
          * posted, whatever the two ids are.
          */
         const val TAG = "dpip.live_update"
+
+        private const val LOG_TAG = "LiveUpdate"
 
         const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
 

@@ -490,7 +490,10 @@ String generate(SeismicTravelTimeTable table, TownDirectory directory) {
         'Live Update (Android) payload: notify-server-go '
         'docs/LIVE_ACTIVITY_PAYLOAD.md §2 (format), §3 and §3.1 (display), '
         '§6 (vectors). Each vector gives the §2 string `d`, its Android FCM '
-        'data value `lu` (`<source t|c>|<eventId>|<action u|e>|<d>`), the '
+        'data value `lu` (`<source t|c>|<eventId>|<action u|e>|<ts>|<d>`, §5; '
+        '`ts` is the sending time in unix seconds, strictly increasing per '
+        'event; here originTime + 10 + the vector\'s index, so the vectors '
+        'in file order are in send order), the '
         'fields it parses to (empty = null), and the display in Taiwan '
         'Chinese at `location`. `expected.arrival` is the S-wave arrival at '
         '`location` in unix milliseconds, or the literal text shown instead '
@@ -513,10 +516,11 @@ String generate(SeismicTravelTimeTable table, TownDirectory directory) {
     },
     'travelTimeTable': 'assets/travel_time.json.Z',
     'vectors': [
-      for (final vector in _vectors)
+      for (final (index, vector) in _vectors.indexed)
         () {
           final parsed = parse(vector.provider, vector.d);
           final located = _estimate(vector.provider, parsed, observer, table);
+          final ts = (parsed['originTime']! as int) + 10 + index;
           if (!identical(vector.specNote, _open)) {
             expect(located['note'], vector.specNote, reason: vector.name);
           }
@@ -527,11 +531,12 @@ String generate(SeismicTravelTimeTable table, TownDirectory directory) {
             'd': vector.d,
             'lu':
                 '${vector.provider == 'trem' ? 't' : 'c'}|${vector.eventId}|'
-                '${vector.action}|${vector.d}',
+                '${vector.action}|$ts|${vector.d}',
             'luPrefix': {
               'source': vector.provider == 'trem' ? 't' : 'c',
               'eventId': vector.eventId,
               'action': vector.action,
+              'ts': ts,
             },
             'parsed': parsed,
             'expected': {...vector.display, ...located},

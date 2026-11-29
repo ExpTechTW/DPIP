@@ -224,7 +224,7 @@ final class LiveUpdateMetrics {
 final class LiveUpdatePresentation {
   const LiveUpdatePresentation({
     required this.key,
-    required this.serial,
+    required this.ts,
     required this.kind,
     required this.fields,
     required this.title,
@@ -244,9 +244,9 @@ final class LiveUpdatePresentation {
   /// of that event replaces the last; CWA and TREM never share one.
   final String key;
 
-  /// The report number, so native code can refuse one that arrives after a
-  /// later report of the same event.
-  final int serial;
+  /// The push's `ts` (unix seconds), by which native code orders an event's
+  /// pushes: one not above the last it applied for this event is dropped.
+  final int ts;
 
   final LiveUpdateKind kind;
   final LiveUpdateFields fields;
@@ -572,7 +572,7 @@ LiveUpdatePresentation presentLiveUpdate(
 
   return LiveUpdatePresentation(
     key: '${push.source.name}:${push.eventId}',
-    serial: report.serial,
+    ts: push.ts,
     kind: kind,
     fields: fields,
     title: '${fields.kind} ${fields.report}',

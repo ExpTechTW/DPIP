@@ -24,7 +24,7 @@ String vectorLu(String name, {DateTime? origin, String? eventId}) {
   final vector = payloadVectors.firstWhere((v) => v['name'] == name);
   final fields = (vector['lu'] as String).split('|');
   if (eventId != null) fields[1] = eventId;
-  // Prefix (3) + version, serial, flags: the origin is field 7.
-  if (origin != null) fields[6] = '${origin.millisecondsSinceEpoch ~/ 1000}';
+  // Prefix (4, with ts) + version, serial, flags: the origin is field 8.
+  if (origin != null) fields[7] = '${origin.millisecondsSinceEpoch ~/ 1000}';
   return fields.join('|');
 }

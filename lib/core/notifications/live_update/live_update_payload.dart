@@ -3,13 +3,21 @@
 /// `docs/LIVE_ACTIVITY_PAYLOAD.md` defines (§2, §5).
 ///
 /// ```text
-/// lu = <source t|c>|<event id>|<action u|e>|<report>
+/// lu = <source t|c>|<event id>|<action u|e>|<ts>|<report>
 /// TREM report (13 fields):
 ///   version|serial|flags|origin|lat|lng|epicentre|magnitude|depth|RK|max estimate|first-alert serial|local nsspe
 /// CWA report (10 fields):
 ///   version|serial|flags|origin|lat|lng|epicentre|magnitude|depth|max estimate
 /// ```
 ///
+/// - `ts` is the sender's per-event timestamp, unix seconds, strictly
+///   increasing within an event — the same value iOS receives as
+///   `aps.timestamp`. The two sending sites throttle independently, so pushes
+///   can arrive out of order, an update even after its event's end; the native
+///   side drops any push whose `ts` is not above the last one it applied for
+///   that event (`LiveUpdateStore`). A value below 10⁹ is not a unix time and
+///   is refused, which is also what tells the format before `ts` apart: its
+///   fourth field was the version, `1`.
 /// - The push has no `title`, `body` or `content` — the keys every older app
 ///   version draws from — so an older version finds nothing to show and drops
 ///   it silently.
@@ -62,6 +70,7 @@ final class LiveUpdatePush {
     required this.source,
     required this.eventId,
     required this.action,
+    required this.ts,
     required this.report,
   });
 
@@ -74,7 +83,15 @@ final class LiveUpdatePush {
   final String eventId;
 
   final LiveUpdateAction action;
+
+  /// The sender's timestamp for this push, unix seconds; strictly increasing
+  /// within an event, so it orders pushes that arrive out of order.
+  final int ts;
+
   final LiveUpdateReport report;
+
+  /// The smallest `ts` that is a unix time at all (2001-09-09).
+  static const int minTs = 1000000000;
 
   /// Reads the `lu` field of an FCM data map; null when there is none or it
   /// cannot be used.
@@ -84,10 +101,11 @@ final class LiveUpdatePush {
         _ => null,
       };
 
-  /// Parses an `lu` value; null when its prefix or report is unusable.
+  /// Parses an `lu` value; null when its prefix, its `ts` or its report is
+  /// unusable.
   static LiveUpdatePush? parse(String lu) {
     final fields = lu.split('|');
-    if (fields.length < 4) return null;
+    if (fields.length < 5) return null;
     final source = switch (fields[0]) {
       't' => LiveUpdateSource.trem,
       'c' => LiveUpdateSource.cwa,
@@ -99,20 +117,28 @@ final class LiveUpdatePush {
       _ => null,
     };
     final eventId = fields[1];
-    if (source == null || action == null || eventId.isEmpty) return null;
-    final report = LiveUpdateReport.parse(source, fields.sublist(3));
+    final ts = _digits.hasMatch(fields[3]) ? int.tryParse(fields[3]) : null;
+    if (source == null ||
+        action == null ||
+        eventId.isEmpty ||
+        ts == null ||
+        ts < minTs) {
+      return null;
+    }
+    final report = LiveUpdateReport.parse(source, fields.sublist(4));
     if (report == null) return null;
     return LiveUpdatePush(
       source: source,
       eventId: eventId,
       action: action,
+      ts: ts,
       report: report,
     );
   }
 
   /// The prefix and report back as an `lu` value.
   String encode() =>
-      '${source.code}|$eventId|${action.code}|${report.encode(source)}';
+      '${source.code}|$eventId|${action.code}|$ts|${report.encode(source)}';
 }
 
 /// One report: the §2 string's fields, typed.
@@ -237,6 +263,10 @@ final class LiveUpdateReport {
 }
 
 int? _int(String? value) => value == null ? null : int.tryParse(value);
+
+/// Unix seconds as the sender writes them: decimal digits only, so neither a
+/// sign nor `int.tryParse`'s `0x` form is read as a time.
+final _digits = RegExp(r'^[0-9]+$');
 
 double? _double(String? value) => value == null ? null : double.tryParse(value);
 

@@ -46,6 +46,7 @@ void main() {
         expect(push.source.name, vector['provider']);
         expect(push.eventId, prefix['eventId']);
         expect(push.action.code, prefix['action']);
+        expect(push.ts, prefix['ts']);
         expect(push.report.encode(push.source), vector['d']);
       });
 

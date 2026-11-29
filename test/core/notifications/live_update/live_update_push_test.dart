@@ -127,7 +127,13 @@ void main() {
   });
 
   test('an unreadable one is handled, and nothing is drawn', () async {
-    for (final lu in ['', 't|1|u', 't|1|u|2|3|0|1795888105']) {
+    for (final lu in [
+      '',
+      't|1|u',
+      // The format before ts: its fourth field is the version.
+      't|1|u|1|3|0|1795888105',
+      't|1|u|1795888115|2|3|0|1795888105',
+    ]) {
       expect(
         await handle({'lu': lu}),
         LiveUpdateOutcome.unreadable,
