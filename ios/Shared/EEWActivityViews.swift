@@ -62,19 +62,6 @@ struct EEWActivityReport {
     var noteText: String? { note.map(strings.note) }
 }
 
-/// Type and the few greys every presentation shares, from the design canvas.
-@available(iOS 16.1, *)
-enum EEWActivityStyle {
-    static let secondary = EEWRGB(integerLiteral: 0xAEAEB2).color
-    static let tertiary = EEWRGB(integerLiteral: 0xC7C7CC).color
-    static let quiet = EEWRGB(integerLiteral: 0x8E8E93).color
-    static let noteText = EEWRGB(integerLiteral: 0xE5E5EA).color
-
-    static func rounded(_ size: CGFloat, _ weight: Font.Weight = .heavy) -> Font {
-        .system(size: size, weight: weight, design: .rounded)
-    }
-}
-
 // MARK: - Pieces
 
 /// The intensity block: a fixed square in the intensity colour, the level
@@ -116,7 +103,7 @@ struct EEWIntensityBlock: View {
         HStack(alignment: .lastTextBaseline, spacing: 1) {
             if !parts.prefix.isEmpty { Text(verbatim: parts.prefix).font(.system(size: metrics.unit, weight: .bold)) }
             Text(verbatim: symbolSuffix ? parts.number + parts.suffix : parts.number)
-                .font(EEWActivityStyle.rounded(metrics.digit))
+                .font(.system(size: metrics.digit, weight: .heavy, design: .rounded))
             if !parts.suffix.isEmpty && !symbolSuffix {
                 Text(verbatim: parts.suffix).font(.system(size: metrics.unit, weight: .bold))
             }
@@ -209,7 +196,7 @@ struct EEWMaxEstimate: View {
                 .lineLimit(1)
         }
         .font(.system(size: 11))
-        .foregroundStyle(EEWActivityStyle.tertiary)
+        .foregroundStyle(.secondary)
     }
 }
 
@@ -253,7 +240,7 @@ struct EEWCountdown: View {
             // The slot: the wider of both formats, at their widest.
             withUnit(Text(verbatim: EEWCountdownFormat.secondsSample).monospacedDigit())
             Text(verbatim: EEWPresentation.islandTimerSample(arrival: arrival, now: now))
-                .font(EEWActivityStyle.rounded(metrics.digits))
+                .font(.system(size: metrics.digits, weight: .heavy, design: .rounded))
                 .monospacedDigit()
         }
         .hidden()
@@ -271,7 +258,7 @@ struct EEWCountdown: View {
                 // host; give it exactly the slot and align it to the right.
                 GeometryReader { geometry in
                     format.text(locale: .autoupdatingCurrent, frozenAt: frozenAt)
-                        .font(EEWActivityStyle.rounded(metrics.digits))
+                        .font(.system(size: metrics.digits, weight: .heavy, design: .rounded))
                         .monospacedDigit()
                         .multilineTextAlignment(.trailing)
                         .frame(width: geometry.size.width, height: geometry.size.height, alignment: .trailing)
@@ -289,7 +276,7 @@ struct EEWCountdown: View {
     private func withUnit(_ digits: some View) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: metrics.spacing) {
             digits
-                .font(EEWActivityStyle.rounded(metrics.digits))
+                .font(.system(size: metrics.digits, weight: .heavy, design: .rounded))
             Text(verbatim: unit)
                 .font(.system(size: metrics.unit, weight: .bold))
         }
@@ -383,13 +370,13 @@ struct EEWArrivalSlot: View {
         case .countdown(let arrival):
             EEWCountdown(
                 arrival: arrival, now: report.now, metrics: metrics.countdown, unit: report.strings.secondsUnit)
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
         case .expected:
             // A clock time, not a count: nothing draws this card again.
             Text(verbatim: report.strings.slot(report.arrival) ?? "")
                 .font(.system(size: metrics.text, weight: .bold))
                 .monospacedDigit()
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         case .arrived:
@@ -400,13 +387,13 @@ struct EEWArrivalSlot: View {
                 Text(verbatim: report.strings.slot(.arrived) ?? "")
                     .font(.system(size: metrics.arrived, weight: .heavy))
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(.primary)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
         case .unavailable, .cancelled:
             Text(verbatim: report.strings.slot(report.arrival) ?? "")
                 .font(.system(size: metrics.text, weight: .bold))
-                .foregroundStyle(EEWActivityStyle.tertiary)
+                .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
@@ -445,14 +432,14 @@ struct EEWLockScreenView: View {
                     // never moves.
                     Text(verbatim: report.noteText ?? " ")
                         .font(.system(size: 12))
-                        .foregroundStyle(EEWActivityStyle.noteText)
+                        .foregroundStyle(.primary)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(height: 16)
                         .accessibilityHidden(report.noteText == nil)
                     Text(verbatim: "TREM · " + report.strings.disclaimer)
                         .font(.system(size: 11))
-                        .foregroundStyle(EEWActivityStyle.quiet)
+                        .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .frame(height: 14)
@@ -461,7 +448,7 @@ struct EEWLockScreenView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
     }
 
     private var titleRow: some View {
@@ -473,7 +460,7 @@ struct EEWLockScreenView: View {
             Text(verbatim: report.originTime)
                 .font(.system(size: 12))
                 .monospacedDigit()
-                .foregroundStyle(EEWActivityStyle.secondary)
+                .foregroundStyle(.secondary)
             Spacer(minLength: 4)
             EEWHeaderTrailing(report: report)
         }
@@ -503,10 +490,10 @@ struct EEWLockScreenView: View {
                     Spacer(minLength: 0)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(verbatim: report.magnitude)
-                            .font(EEWActivityStyle.rounded(19))
+                            .font(.system(size: 19, weight: .heavy, design: .rounded))
                         Text(verbatim: report.depth)
                             .font(.system(size: 12))
-                            .foregroundStyle(EEWActivityStyle.secondary)
+                            .foregroundStyle(.secondary)
                     }
                     .monospacedDigit()
                     .lineLimit(1)
@@ -534,7 +521,7 @@ struct EEWLockScreenView: View {
     private func label(_ text: String, live: Bool) -> some View {
         Text(verbatim: text)
             .font(.system(size: 11, weight: live ? .bold : .regular))
-            .foregroundStyle(live ? Color.white : EEWActivityStyle.secondary)
+            .foregroundStyle(live ? .primary : .secondary)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .frame(height: 13)
@@ -559,7 +546,7 @@ struct EEWHeaderTrailing: View {
             }
         }
         .font(.system(size: 11))
-        .foregroundStyle(EEWActivityStyle.secondary)
+        .foregroundStyle(.secondary)
         .lineLimit(1)
     }
 }
@@ -602,12 +589,12 @@ struct EEWIslandExpandedCenter: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: report.epicenter)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
                 .truncationMode(.tail)
             Text("\(Text(verbatim: report.magnitude).fontWeight(.bold).foregroundColor(.white))\(Text(verbatim: " · \(report.depth) · \(report.reportNumber)"))")
                 .font(.system(size: 12))
                 .monospacedDigit()
-                .foregroundStyle(EEWActivityStyle.secondary)
+                .foregroundStyle(.secondary)
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -636,7 +623,7 @@ struct EEWIslandExpandedBottom: View {
                 Text(verbatim: "\(report.sourceText) · \(report.originTime) ·")
                     .font(.system(size: 11))
                     .monospacedDigit()
-                    .foregroundStyle(EEWActivityStyle.quiet)
+                    .foregroundStyle(.secondary)
                 EEWMaxEstimate(report: report, square: 7)
             }
             .lineLimit(1)
@@ -644,7 +631,7 @@ struct EEWIslandExpandedBottom: View {
             if report.showsDisclaimer {
                 Text(verbatim: report.strings.disclaimer)
                     .font(.system(size: 10))
-                    .foregroundStyle(EEWActivityStyle.quiet)
+                    .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -689,7 +676,7 @@ struct EEWIslandCompactLeading: View {
             } source: {
                 Text(verbatim: report.sourceText)
                     .font(.system(size: 10, weight: .heavy))
-                    .foregroundStyle(EEWActivityStyle.tertiary)
+                    .foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -725,12 +712,12 @@ struct EEWIslandCompactTrailing: View {
             EEWCountdown(
                 arrival: arrival, now: report.now, metrics: EEWCountdown.Metrics.compact.scaled(scale),
                 unit: report.strings.secondsUnit)
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
         case .expected:
             Text(verbatim: report.strings.slot(report.arrival) ?? "")
                 .font(.system(size: 13 * scale, weight: .bold))
                 .monospacedDigit()
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
                 .accessibilityLabel(Text(verbatim: report.arrivalLabel))
         case .arrived:
             HStack(spacing: 3) {
@@ -740,13 +727,13 @@ struct EEWIslandCompactTrailing: View {
                 Text(verbatim: report.strings.slot(.arrived) ?? "")
             }
             .font(.system(size: 13 * scale, weight: .heavy))
-            .foregroundStyle(.white)
+            .foregroundStyle(.primary)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Text(verbatim: report.arrivalLabel))
         case .unavailable, .cancelled:
             Text(verbatim: report.strings.slot(report.arrival) ?? "")
                 .font(.system(size: 13 * scale, weight: .bold))
-                .foregroundStyle(EEWActivityStyle.tertiary)
+                .foregroundStyle(.secondary)
                 .accessibilityLabel(Text(verbatim: report.arrivalLabel))
                 .accessibilityValue(Text(verbatim: report.strings.slot(report.arrival) ?? ""))
         }
@@ -762,7 +749,7 @@ struct EEWIslandArrivalSymbol: View {
             .resizable()
             .scaledToFit()
             .frame(maxWidth: 14, maxHeight: 14)
-            .foregroundStyle(.white)
+            .foregroundStyle(.primary)
             // The visible slot may only fit a symbol; VoiceOver still gets
             // the live countdown or the state, never a guessed arrival.
             .accessibilityRepresentation {
@@ -806,7 +793,7 @@ struct EEWIslandMinimal: View {
         switch report.arrival {
         case .countdown(let arrival):
             EEWCountdown(arrival: arrival, now: report.now, metrics: .minimal, unit: report.strings.secondsUnit)
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
         case .expected, .arrived, .unavailable, .cancelled:
             EEWIslandArrivalSymbol(report: report)
         }
@@ -837,7 +824,7 @@ struct EEWWatchView: View {
                 Spacer(minLength: 4)
                 Text(verbatim: report.sourceText)
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(EEWActivityStyle.secondary)
+                    .foregroundStyle(.secondary)
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(verbatim: report.epicenter)
@@ -845,7 +832,7 @@ struct EEWWatchView: View {
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
                 Text(verbatim: report.magnitude)
-                    .font(EEWActivityStyle.rounded(13))
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .layoutPriority(1)
             }
@@ -853,7 +840,7 @@ struct EEWWatchView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(verbatim: report.localLabel)
                         .font(.system(size: 10, weight: report.localIsLive ? .bold : .regular))
-                        .foregroundStyle(report.localIsLive ? Color.white : EEWActivityStyle.secondary)
+                        .foregroundStyle(report.localIsLive ? .primary : .secondary)
                     EEWIntensityBlock(
                         ordinal: report.localIntensity, live: report.localIsLive, metrics: .watch,
                         strings: report.strings)
@@ -863,7 +850,7 @@ struct EEWWatchView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: report.arrivalLabel)
                         .font(.system(size: 10))
-                        .foregroundStyle(EEWActivityStyle.secondary)
+                        .foregroundStyle(.secondary)
                     EEWArrivalSlot(report: report, metrics: .watch)
                         .frame(height: 40, alignment: .leading)
                 }
@@ -873,6 +860,6 @@ struct EEWWatchView: View {
         }
         .lineLimit(1)
         .padding(10)
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
     }
 }

@@ -541,7 +541,7 @@ struct EEWCountdownReference: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: metrics.spacing) {
             Text(verbatim: text)
-                .font(EEWActivityStyle.rounded(metrics.digits))
+                .font(.system(size: metrics.digits, weight: .heavy, design: .rounded))
                 .monospacedDigit()
             if let unit {
                 Text(verbatim: unit)
