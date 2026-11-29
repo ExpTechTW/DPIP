@@ -1,37 +1,30 @@
 # 地震分享圖 QA
 
-在 DPIP 根目錄執行。相鄰的 eq-report-pic checkout 須含有合併提交
-`068ce56bab03ccc00b245c613ce4c13002f4ed9a`（Rust #20）。原生 staging
-使用此提交的驗證器、固定的 Git tree 與兩份獨立核准的 manifest SHA-256。
-需要 Xcode 與 Android NDK `28.2.13676358`。
-
-```sh
-rust_checkout="$(cd ../eq-report-pic && pwd -P)"
-export DPIP_EQR_BUILD="$rust_checkout/target/pr20-post-merge-068ce56"
-```
-
-啟動器每次把已驗證的套件放入新的 staging 目錄。Flutter Hot Reload 沿用該次
-建置連結的 Rust 函式庫。若需重建套件，`tool/dev/build_report_picture.sh` 接受
-Rust checkout 和新的絕對輸出目錄。重建結果仍須符合核准的 manifest SHA-256。
+一般 DPIP 建置直接使用 `native/eq_report_pic/production` 內的正式函式庫。
+`assets/fonts/report` 存放 Flutter 共用字型及授權聲明。Android 與 iOS 建置會驗證
+核准 manifest、原生檔案和資產雜湊。開發或發行只需 DPIP checkout 與各平台既有
+工具鏈。QA variant 是本機 Debug 專用，使用獨立函式庫及 App ID。
 
 ## 從一般地震報告詳情頁操作
 
 ```sh
-# 裝置 ID 請依環境替換。
-ios_device_id=F7FD1D34-DDAD-4EF9-96E6-879F9ADBD34C
-android_device_id=emulator-5554
 report_route=/data/earthquake/115000-2026-1124-161135
+tool/dev/run_report_sharing.sh ios production "$ios_device_id" --no-pub --route "$report_route"
+tool/dev/run_report_sharing.sh android production "$android_device_id" --no-pub --route "$report_route"
+```
 
-run_report() {
-  tool/dev/run_report_sharing.sh "$1" "$2" "$3" "$rust_checkout" \
-    "$DPIP_EQR_BUILD/packages/$2" "$DPIP_EQR_BUILD/trusted/$2.json" \
-    --no-pub --route "$report_route"
-}
+只有本機 QA variant 需要 Rust checkout 及該版的外部套件。啟動器以固定 Git tree
+和獨立核准的 manifest SHA-256 驗證套件，再建立新 staging 目錄。此流程需要
+Xcode 與 Android NDK `28.2.13676358`。Flutter Hot Reload 沿用該次建置的函式庫。
 
-run_report ios production "$ios_device_id"
-run_report ios qa "$ios_device_id"
-run_report android production "$android_device_id"
-run_report android qa "$android_device_id"
+```sh
+rust_checkout="$(cd ../eq-report-pic && pwd -P)"
+export DPIP_EQR_BUILD="$rust_checkout/target/pr20-post-merge-068ce56"
+
+tool/dev/run_report_sharing.sh ios qa "$ios_device_id" "$rust_checkout" \
+  "$DPIP_EQR_BUILD/packages/qa" "$DPIP_EQR_BUILD/trusted/qa.json" --no-pub --route "$report_route"
+tool/dev/run_report_sharing.sh android qa "$android_device_id" "$rust_checkout" \
+  "$DPIP_EQR_BUILD/packages/qa" "$DPIP_EQR_BUILD/trusted/qa.json" --no-pub --route "$report_route"
 ```
 
 首次安裝會先顯示初次設定。選擇繁體中文（臺灣）後，重新執行上方指令可直接開啟
@@ -69,7 +62,7 @@ Android 17 讀回 1080 × 1920，兩者皆以 PNG 解碼並逐張與 Rust 輸出
 以上透過 MediaStore 寫入，API 26–28 需另驗證舊版儲存授權。iPad 的系統分享視窗
 應錨定至發送按鈕。
 
-## iOS 詳情底部面板量測
+## 歷史 iOS 詳情底部面板量測
 
 三個隔離 Debug 建置固定 Flutter 3.50.1，Framework
 `ae9b586f34a8443573f82ef57c3bf914a908cbf7`，Engine
@@ -92,11 +85,11 @@ Flutter 的 iOS 觸控分支用單調時鐘的當下時間推算目標，display
 掉幀回歸。這次未修改面板。參見 [Flutter #197370](https://github.com/flutter/flutter/issues/197370)、
 [Flutter #191444](https://github.com/flutter/flutter/pull/191444)。
 
-實機可使用上方啟動指令，將設定與套件路徑改成 `production` 並加上 `--profile`。
+實機可使用上方的 production 啟動指令並加上 `--profile`。
 在 DevTools Performance 錄製相同拖曳，分別記錄 UI、raster 與卡頓時的 timeline，
 供上游修正釋出後以同一手法比對。
 
-## 分享圖快取量測
+## 歷史分享圖快取量測
 
 Android 17 Pixel 10 Pro 模擬器的 Debug QA 建置使用固定 Rust 修訂與已驗證的臺東
 報告，在兩個冷啟動程序中各依序選取十四種組合，再重跑同一輪。時間從提交選項量到
@@ -155,36 +148,43 @@ DPIP_EQR_MATRIX_PROFILE=qa \
 ## 最終套件查核與發行限制
 
 ```sh
-tool/dev/verify_report_picture_package.sh ios "$app_bundle" "$ios_stage" "$link_map"
-tool/dev/verify_report_picture_package.sh android "$apk" "$android_stage" "$zipalign"
-tool/release/verify_android_report_picture.sh "$apk" "$aab" "$android_stage" "$zipalign"
+production=native/eq_report_pic/production
+python3 tool/internal/verify_report_picture_package.py vendored
+tool/dev/verify_report_picture_package.sh ios "$app_bundle" "$production" "$link_map"
+tool/release/verify_android_report_picture.sh "$apk" "$aab" "$production" "$zipalign"
 ```
 
-`stage` 指 launcher 輸出路徑底下的 `qa` 或 `production` 目錄。iOS 使用同次
-建置的 `Runner-LinkMap-normal-arm64.txt`。Android 使用 SDK Build Tools 的
-`zipalign`。正式設定將啟動參數改成 `production`，候選目錄及 manifest 一併切換。
-正式 app 提供 16:9、4:5 和 9:16，依實際載入的原生函式庫能力判斷。
-ABI 維持 1.4，production 遮罩為 `0xf1f`，QA 為 `0x1f1f`。
-兩者均啟用 bit 10，正式 Story 使用 `eqr_render_share_png_v3`。
-QA 專屬符號與 bit 12 仍與正式套件隔離。
-煙霧測試與矩陣預設使用 production，可透過 `--qa` 選擇 QA profile。
-地圖超出已驗證支援範圍時，16:9 與 9:16 拒絕產圖，
-使用者可主動切換至 4:5 資訊卡。
+iOS 請使用同次建置的 `Runner-LinkMap-normal-arm64.txt`。未簽名的 App 可用
+`ios-unsigned` 驗證連結、匯出與資產。正式發行使用 `ios` 驗證裝置 archive
+及解出的 IPA。Android 驗證獨立 APK、AAB，以及 bundletool 產生的通用 APK
+與 arm64-v8a／x86_64 分割 APK。QA 查核以服務啟動器產生的 `qa` 目錄取代
+`production`，Android QA 僅驗證獨立 APK。
 
-發行工作流程在簽署前，從 release runner 的 `$RUNNER_TEMP/eq-report-pic-input`
-讀取 `packages/production/` 與獨立的 `trusted/production.json`。團隊核准的
-供應步驟可用 repository variable `DPIP_EQR_RELEASE_INPUT` 指定已備妥的根目錄。
-乾淨的 GitHub-hosted runner 目前欠缺私有套件的供應步驟，需維護者核准並接入。
-缺檔、SHA-256 不符、QA 套件或不完整的檔案清單會中止發行。一般 PR CI
-可建置未嵌入 renderer 的 App，並以 C fixture 驗證 ABI。
+正式清單固定在 [approved.json](../../native/eq_report_pic/approved.json)。
+清單包含來源 revision、Git tree、內嵌底圖、函式庫、字型及授權聲明的雜湊。
+ABI 為 1.4，production 遮罩為 `0xf1f`、匯出 11 個符號，QA 遮罩為
+`0x1f1f`、匯出 13 個符號。兩者都用 `eqr_render_share_png_v3` 提供三種版型。
+在 DPIP 的 Debug info 裡，`eq-report-pic` 顯示載入的 `eqr_version()`。
+目前正式套件版本是 `0.1.0`。同一頁的 `Copy all` 會帶上這一列。
 
-正式清單固定 SHA-256
-`50ba1fce0ca584ae8f850be6c3f9bed6287e30738075ad2dd1d4ddf34e81b52c`，
-固定來源 tree `ef03fbf29b08cbeaf8108ebab1bf846ab2c25e3e`，並記錄底圖、
-原生函式庫、字型及授權聲明的雜湊。私有供應接入後，兩個 runner 都要取得同一套
-受驗證的檔案。Android 會驗證獨立 APK、AAB 與 bundletool 產生的通用 APK。
-iOS 驗證待發行實體裝置 archive、同次建置的 link map 與匯出後的 IPA。
+16:9 或 9:16 地圖視窗超出已驗證範圍時會拒絕產圖，可用同一份報告切換到 4:5。
+Story 保留「開發預覽・底圖完整性未驗證」頁尾。底圖由 ExpTech z8 圖磚烘製。
+公開發行仍需補齊上游資料集與適用授權／顯名紀錄，驗收地理覆蓋，並在實體
+裝置驗證商店簽署版本及獨立 App 接收分享圖。
 
-Story 保留「開發預覽・底圖完整性未驗證」頁尾。底圖與字型散布權利、地理完整性、
-實體裝置簽署版本與公開發行需各自驗收。Rust #17 將臺東樣本標為「小區域有感地震」。
-完整的來源 ID 仍用於查證與匯出檔名。
+## 手動更新原生函式庫
+
+1. 選定並核准 Rust commit 與 tree。使用該版的 Rust 工具鏈及原生建置腳本產出
+   production 套件與獨立 manifest。DPIP 的 `tool/dev/build_report_picture.sh`
+   可重建目前固定的版本。
+2. 以該版上游驗證器核對兩種 Android ELF、16 KiB 對齊、iOS device／simulator
+   切片、ABI、能力及匯出符號。核對字型與第三方授權。
+3. 更新 `native/eq_report_pic/production` 內的原生檔、header、工具鏈紀錄和
+   原始 manifest，並更新 `approved.json` 的固定值。字型及兩份 Rust 授權聲明
+   保留在 `assets/fonts/report`。若內容變動，同步更新 Dart 字型雜湊、
+   底圖固定值及 iOS linker roots／Strip 清單。更新後重跑 `vendored` 查核。
+4. 啟動 DPIP，確認 Debug info 與複製文字的 `eq-report-pic` 值等於
+   該版原生函式庫的 `eqr_version()`。
+5. 驗證 16:9、4:5、9:16，並跑受影響的 Flutter 相容性測試、平台建置及最終
+   封裝查核。QA 如有同步更新，另檢查 Debug variant 和正式套件的隔離。
+6. 提交 DPIP PR 供審查，附上 Rust revision、產物驗證及平台結果。

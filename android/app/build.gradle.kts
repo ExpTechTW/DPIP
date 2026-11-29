@@ -65,22 +65,19 @@ android {
         }
     }
 
-    // Never read the old unscoped native directory or attach libraries to main.
-    val reportStage = providers.environmentVariable("DPIP_EQR_STAGE").orNull?.let { file(it) }
-    if (providers.environmentVariable("DPIP_EQR_REQUIRE_PRODUCTION").orNull == "YES") {
-        check(reportStage?.name == "production") { "The release build requires a verified production report renderer." }
-    }
-    if (reportStage != null) {
-        val profile = reportStage.name
-        require(profile == "production" || profile == "qa") { "Invalid report renderer profile: $profile" }
-        val flavor = if (profile == "qa") "storyqa" else "production"
-        val stem = if (profile == "qa") "libeq_report_pic_story_qa" else "libeq_report_pic"
-        val jni = reportStage.resolve("android")
-        val expected = setOf("arm64-v8a/$stem.so", "x86_64/$stem.so")
+    val rendererRoot = rootProject.file("../native/eq_report_pic")
+    sourceSets.getByName("production").jniLibs.srcDir(rendererRoot.resolve("production/android"))
+
+    // Only the debug QA flavor can consume a locally verified QA stage.
+    providers.environmentVariable("DPIP_EQR_QA_STAGE").orNull?.let { path ->
+        val stage = file(path)
+        require(stage.name == "qa") { "Expected a verified QA report renderer stage: $stage" }
+        val jni = stage.resolve("android")
+        val expected = setOf("arm64-v8a/libeq_report_pic_story_qa.so", "x86_64/libeq_report_pic_story_qa.so")
         check(jni.walkTopDown().filter { it.isFile }.map { it.relativeTo(jni).invariantSeparatorsPath }.toSet() == expected) {
-            "Missing or unexpected report renderer libraries in $jni"
+            "Missing or unexpected QA report renderer libraries in $jni"
         }
-        sourceSets.getByName(flavor).jniLibs.srcDir(jni)
+        sourceSets.getByName("storyqa").jniLibs.srcDir(jni)
     }
     packaging.jniLibs.keepDebugSymbols += setOf("**/libeq_report_pic.so", "**/libeq_report_pic_story_qa.so")
 
@@ -159,6 +156,14 @@ android {
     }
 }
 
+val verifyProductionReportRenderer = tasks.register<Exec>("verifyProductionReportRenderer") {
+    val python = if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3"
+    commandLine(python, rootProject.file("../tool/internal/verify_report_picture_package.py"), "vendored")
+}
+tasks.matching { it.name.startsWith("preProduction") && it.name.endsWith("Build") }.configureEach {
+    dependsOn(verifyProductionReportRenderer)
+}
+
 androidComponents {
     beforeVariants(selector().withFlavor("reportRenderer" to "storyqa")) { variant ->
         variant.enable = variant.buildType == "debug"
@@ -171,7 +176,7 @@ tasks.matching { it.name == "processStoryqaDebugGoogleServices" }.configureEach 
 }
 tasks.matching { it.name == "mergeStoryqaDebugNativeLibs" }.configureEach {
     doFirst {
-        check(providers.environmentVariable("DPIP_EQR_STAGE").orNull?.let { file(it).name } == "qa") {
+        check(providers.environmentVariable("DPIP_EQR_QA_STAGE").orNull?.let { file(it).name } == "qa") {
             "Story QA requires a verified QA native stage. Use tool/dev/run_report_sharing.sh."
         }
     }

@@ -75,6 +75,24 @@ final class ReportPicture {
   Future<void> _pending = Future.value();
   Future<void>? _disposal;
 
+  /// Reads the loaded library's version without loading fonts or rendering.
+  static Result<String> nativeVersion({Result<DynamicLibrary>? library}) {
+    final probe = probeReportPictureBindings(
+      library ?? NativeLibrary.open(libraryName),
+      fromProcess: library == null && Platform.isIOS,
+    );
+    try {
+      return probe.map((bindings) => bindings.version);
+    } on FormatException catch (error) {
+      return Err(
+        ReportPictureFailure(
+          ReportPictureFailureReason.unsupportedAbi,
+          '$error',
+        ),
+      );
+    }
+  }
+
   /// Checks native support before loading fonts and creating the renderer.
   static Future<Result<ReportPicture>> open() => _open(_ShareSchema.v3);
 

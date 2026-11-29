@@ -52,6 +52,32 @@ void main() {
         ? 'Run tool/dev/test_report_picture.sh to build the C fixtures.'
         : null,
     () {
+      test('reads the version from a compatible runtime', () {
+        final result = ReportPicture.nativeVersion(
+          library: Ok(_library('v3-formal-qa')),
+        );
+        expect(result.valueOrNull, 'test fixture');
+      });
+
+      test('reports a missing or incompatible runtime without a version', () {
+        final missing = ReportPicture.nativeVersion(
+          library: const Err(UnexpectedFailure('Missing fixture')),
+        );
+        final incompatible = ReportPicture.nativeVersion(
+          library: Ok(_library('v3-wrong-major')),
+        );
+        expect(missing.valueOrNull, isNull);
+        expect(incompatible.valueOrNull, isNull);
+        expect(
+          (missing.failureOrNull as ReportPictureFailure).reason,
+          ReportPictureFailureReason.unavailable,
+        );
+        expect(
+          (incompatible.failureOrNull as ReportPictureFailure).reason,
+          ReportPictureFailureReason.unsupportedAbi,
+        );
+      });
+
       for (final (variant, diagnostic) in [
         ('missing-abi', 'Missing eqr_abi_info'),
         ('old-abi', 'Unsupported native ABI 1.1'),

@@ -1,0 +1,5 @@
+# Preserve the approved upstream notices, including their original whitespace.
+assets/fonts/report/*-OFL.txt -text whitespace=-blank-at-eol
+assets/fonts/report/rust-library-copyright.html -text whitespace=-blank-at-eol
+assets/fonts/report/third-party-notices.txt -text whitespace=-blank-at-eol
+native/eq_report_pic/production/** -text

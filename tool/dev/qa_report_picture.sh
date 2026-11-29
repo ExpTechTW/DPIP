@@ -4,7 +4,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"
 cd "$(repo_root)"
 
 usage() {
-  printf '用法：%s <Flutter device ID> [--smoke | --smoke-4x5 | --smoke-story | --smoke-matrix | --allow-missing-native] [--qa]\n' "$0" >&2
+  printf '用法：%s <Flutter device ID> [--smoke | --smoke-4x5 | --smoke-story | --smoke-matrix] [--qa]\n' "$0" >&2
   exit 2
 }
 
@@ -13,7 +13,7 @@ option="${2:-}"
 [[ $# -le 3 && -n $device && $device != -* ]] || usage
 profile=production
 if [[ $# -eq 3 ]]; then
-  [[ $3 == --qa && $option != --allow-missing-native ]] || usage
+  [[ $3 == --qa ]] || usage
   profile=qa
 fi
 smoke_format=landscape16By9
@@ -23,7 +23,6 @@ case "$option" in
   --smoke-4x5) target=report_picture_smoke; smoke_format=information4By5 ;;
   --smoke-story) target=report_picture_smoke; smoke_format=story9By16 ;;
   --smoke-matrix) target=report_picture_matrix ;;
-  --allow-missing-native) target=report_picture_preview ;;
   *) usage ;;
 esac
 
@@ -41,12 +40,11 @@ case "$platform" in
   *) printf '找不到支援的裝置 ID：%s\n' "$device" >&2; exit 2 ;;
 esac
 
-launcher=(tool/run.sh -d "$device")
-if [[ $option != --allow-missing-native ]]; then
+launcher=(tool/dev/run_report_sharing.sh "$platform" "$profile" "$device")
+if [[ $profile == qa ]]; then
   : "${DPIP_EQR_BUILD:?Set DPIP_EQR_BUILD to the output of tool/dev/build_report_picture.sh}"
-  launcher=(tool/dev/run_report_sharing.sh "$platform" "$profile" "$device"
-    "${DPIP_EQR_CHECKOUT:-../eq-report-pic}" "$DPIP_EQR_BUILD/packages/$profile"
-    "$DPIP_EQR_BUILD/trusted/$profile.json")
+  launcher+=("${DPIP_EQR_CHECKOUT:-../eq-report-pic}" "$DPIP_EQR_BUILD/packages/qa"
+    "$DPIP_EQR_BUILD/trusted/qa.json")
 fi
 
 fixtures=test/features/earthquake/domain/fixtures/share_input

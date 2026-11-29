@@ -350,7 +350,17 @@ class EqReportPicBindings {
     return EqShareRenderException(message, reason, nativeStatus: status);
   }
 
-  String get version => _version().toDartString();
+  String get version {
+    final pointer = _version();
+    if (pointer == nullptr) {
+      throw const FormatException('Missing native library version');
+    }
+    final version = pointer.toDartString();
+    if (version.isEmpty) {
+      throw const FormatException('Empty native library version');
+    }
+    return version;
+  }
 
   String _error(String fallback) {
     final p = _lastError();

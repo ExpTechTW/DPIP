@@ -1,0 +1,11 @@
+_eqr_abi_info
+_eqr_bytes_free
+_eqr_last_error
+_eqr_render_png
+_eqr_render_share_png
+_eqr_render_share_png_v2
+_eqr_render_share_png_v3
+_eqr_render_share_png_with_options
+_eqr_renderer_free
+_eqr_renderer_new
+_eqr_version

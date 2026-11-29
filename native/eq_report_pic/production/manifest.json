@@ -1,0 +1,58 @@
+{
+  "abi_version": "0x00010004",
+  "capability_mask": "0xf1f",
+  "cargo_features": [],
+  "cargo_profile": "release",
+  "files_sha256": {
+    "COPYRIGHT-library.html": "5647be074c8edf7339fd863055923a8fc80bc5610a8d4661ec3b767b9d392c27",
+    "android/arm64-v8a/libeq_report_pic.so": "eb0a70a2e5c00f703a8a71753c5a79c8b911cf77ff4ed5c3ebd143493a6a72df",
+    "android/x86_64/libeq_report_pic.so": "3320456081ef288518059d8f603b198ef2725837620d54ff375c49b63cb0290a",
+    "fonts/GenShinGothic-Bold.ttf": "5d2e4192894bf9c41c8fee25ff1c5a1af983e2d489f66f3d6f98f1ac6a6211dd",
+    "fonts/NotoSansTC-Black.ttf": "4dd7294060de686017dfa58c999f02ccbb2658a8519f897fa3681e33a66d6aaa",
+    "fonts/mplus-2p-bold.ttf": "6f1d3d4e52a27922f613861ce7013570a0d3e7ced2a63133656764bbad8bb377",
+    "include/eq_report_pic.h": "23d52a7e95a9317b69bac47005b4fbc8fe0e6a60a6f639a94ccbe17b8d03bded",
+    "ios/EqReportPic.xcframework/Info.plist": "24e11f9678d2cc431bbbbcf43013767ce674c99cb6bdca36418d09e5bdeb1215",
+    "ios/EqReportPic.xcframework/ios-arm64/libeq_report_pic.a": "2f3c135c5a8d168e51b06a1924aa2a9188ab2904f18b34a7d60c78305f150ac2",
+    "ios/EqReportPic.xcframework/ios-arm64_x86_64-simulator/libeq_report_pic.a": "fc2fbe30af96682f18bf3925e9c1011d2fdb96aaa0fddcb7d7d83bd591db4229",
+    "third-party-notices.txt": "035eb97e7182f0a61ed52970efbc8399500044111bec86a853939eba094e1a86",
+    "toolchains.txt": "3f5980fa4534f1f53ff678a0ed5b9f336a1c83b4a9e41dee474530142d441e7c"
+  },
+  "native_targets": {
+    "android/arm64-v8a/libeq_report_pic.so": [
+      "aarch64-linux-android"
+    ],
+    "android/x86_64/libeq_report_pic.so": [
+      "x86_64-linux-android"
+    ],
+    "ios/EqReportPic.xcframework/ios-arm64/libeq_report_pic.a": [
+      "aarch64-apple-ios"
+    ],
+    "ios/EqReportPic.xcframework/ios-arm64_x86_64-simulator/libeq_report_pic.a": [
+      "aarch64-apple-ios-sim",
+      "x86_64-apple-ios"
+    ]
+  },
+  "profile": "production",
+  "schema": 1,
+  "source_assets_sha256": {
+    "assets/fonts/GenShinGothic-Bold.ttf": "5d2e4192894bf9c41c8fee25ff1c5a1af983e2d489f66f3d6f98f1ac6a6211dd",
+    "assets/fonts/NotoSansTC-Black.ttf": "4dd7294060de686017dfa58c999f02ccbb2658a8519f897fa3681e33a66d6aaa",
+    "assets/fonts/mplus-2p-bold.ttf": "6f1d3d4e52a27922f613861ce7013570a0d3e7ced2a63133656764bbad8bb377",
+    "data/basemap.bin": "d15da3febf0202b267481cecf179dfdffc9ff8fa89e48352a51ce22ffde511ca"
+  },
+  "source_commit": "068ce56bab03ccc00b245c613ce4c13002f4ed9a",
+  "source_tree": "ef03fbf29b08cbeaf8108ebab1bf846ab2c25e3e",
+  "symbols": [
+    "eqr_abi_info",
+    "eqr_bytes_free",
+    "eqr_last_error",
+    "eqr_render_png",
+    "eqr_render_share_png",
+    "eqr_render_share_png_v2",
+    "eqr_render_share_png_v3",
+    "eqr_render_share_png_with_options",
+    "eqr_renderer_free",
+    "eqr_renderer_new",
+    "eqr_version"
+  ]
+}

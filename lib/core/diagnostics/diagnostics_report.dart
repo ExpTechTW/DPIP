@@ -14,8 +14,9 @@ library;
 
 import 'dart:io';
 
-import 'package:dpip/core/geo/location_track.dart';
 import 'package:dpip/core/build_info.g.dart';
+import 'package:dpip/core/error/failure.dart';
+import 'package:dpip/core/geo/location_track.dart';
 import 'package:dpip/core/network/etag_cache_store.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
 import 'package:dpip/core/notifications/live_activity_registration.dart';
@@ -29,6 +30,7 @@ import 'package:dpip/core/platform/unused_app_restrictions.dart';
 import 'package:dpip/core/storage/app_database.dart';
 import 'package:dpip/core/storage/app_storage_scan.dart';
 import 'package:dpip/core/version/app_build.dart';
+import 'package:dpip/shared/seismic/report_picture/report_picture.dart';
 import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -375,6 +377,17 @@ class DiagnosticsCollector {
         ? null
         : await liveActivities?.pushToStartToken();
 
+    final rendererVersion = ReportPicture.nativeVersion().when(
+      ok: (version) => version,
+      err: (failure) => switch (failure) {
+        ReportPictureFailure(
+          reason: ReportPictureFailureReason.unsupportedAbi,
+        ) =>
+          'Incompatible',
+        _ => 'Unavailable',
+      },
+    );
+
     final sections = <DiagnosticsSection>[
       (
         title: 'App',
@@ -387,6 +400,7 @@ class DiagnosticsCollector {
           // General → About. This row is where a tester finds out which one
           // they actually have.
           (label: 'Version', value: AppBuild.label),
+          (label: 'eq-report-pic', value: rendererVersion),
           // What the platform believes, kept beside it: it is what App Store
           // Connect and Play show, so a support conversation needs both.
           (
