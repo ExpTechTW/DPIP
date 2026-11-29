@@ -190,6 +190,48 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-spm-
 
+      # Xcode's compilation cache (Xcode 26), kept between runs. Each compile
+      # task is keyed by a hash of its inputs, and one whose inputs have not
+      # changed is replayed from this store instead of compiled. Without it the
+      # RunnerTests step spent ~9 of its 16 minutes compiling the same plugin
+      # packages and app sources from scratch on every run.
+      #
+      # The settings go to xcodebuild on the command line (the test step
+      # below), not into an xcconfig: a command-line setting reaches every
+      # target in the build, the Swift packages the plugins bring included,
+      # while an xcconfig reaches only the project's own targets. It also
+      # leaves local builds as they are.
+      #
+      # Content-addressed, so an entry saved from an older tree is never wrong,
+      # only less useful, and restore-keys take the nearest one. The key moves
+      # with the compiler and the bulk of the inputs: Xcode's build number, the
+      # Swift package pins, the Flutter pin and the pub lockfile. An exact hit
+      # is not saved again, so an entry is rewritten only when one of those
+      # moves. The whole app's store measured 1.0 GB on disk and 0.42 GB
+      # compressed (Xcode 27 beta, 2026-11-30); COMPILATION_CACHE_LIMIT_SIZE in
+      # the test step lets Xcode drop the least recently used results past 2 GB,
+      # so restore-keys carrying an old entry forward cannot grow it without
+      # bound. Its own key, apart from the widget job's: two jobs saving under
+      # one key race, and the loser's results are dropped.
+      #
+      # Under RUNNER_TEMP rather than Xcode's default inside DerivedData: the
+      # test step builds into a fresh DerivedData every run, and this has to
+      # outlive it. release.yml does not restore it — the job that signs and
+      # ships takes no cache it can do without (see the comment there).
+      - name: Read the Xcode build number
+        id: xcode
+        if: needs.changes.outputs.runner_tests == 'true'
+        run: printf 'build=%s\n' "$(xcodebuild -version | awk '/^Build version/ { print $3 }')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Xcode compilation results
+        if: needs.changes.outputs.runner_tests == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/xcode-compilation-cache
+          key: ${{ runner.os }}-xcode-cas-runner-tests-${{ steps.xcode.outputs.build }}-${{ hashFiles('ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'pubspec.lock', 'mise.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode-cas-runner-tests-${{ steps.xcode.outputs.build }}-
+
       - name: Install dependencies and run build_runner
         run: |
           bash tool/dev/deps.sh
@@ -253,6 +295,9 @@ jobs:
             -parallel-testing-enabled NO \
             -derivedDataPath "$RUNNER_TEMP/RunnerTests-DerivedData" \
             -resultBundlePath "$diagnostics/RunnerTests.xcresult" \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            COMPILATION_CACHE_CAS_PATH="$RUNNER_TEMP/xcode-compilation-cache" \
+            COMPILATION_CACHE_LIMIT_SIZE=2G \
             2>&1 | tee "$diagnostics/RunnerTests.log" || {
               codes=("${PIPESTATUS[@]}")
               exit "$((codes[0] != 0 ? codes[0] : codes[1]))"
@@ -351,6 +396,21 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-spm-
 
+      # The build job's compilation cache, for this job's own build: see the
+      # comment there. A key of its own, because the fixture compiles its own
+      # targets and the two jobs would otherwise race to save one entry.
+      - name: Read the Xcode build number
+        id: xcode
+        run: printf 'build=%s\n' "$(xcodebuild -version | awk '/^Build version/ { print $3 }')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Xcode compilation results
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/xcode-compilation-cache
+          key: ${{ runner.os }}-xcode-cas-widget-fixture-${{ steps.xcode.outputs.build }}-${{ hashFiles('ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'pubspec.lock', 'mise.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode-cas-widget-fixture-${{ steps.xcode.outputs.build }}-
+
       - name: Install dependencies and run build_runner
         run: |
           bash tool/dev/deps.sh
@@ -412,6 +472,9 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/WidgetFixtureUITests-DerivedData" \
             -clonedSourcePackagesDirPath build/ios/SourcePackages \
             -resultBundlePath "$diagnostics/WidgetFixtureUITests.xcresult" \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            COMPILATION_CACHE_CAS_PATH="$RUNNER_TEMP/xcode-compilation-cache" \
+            COMPILATION_CACHE_LIMIT_SIZE=2G \
             2>&1 | tee "$diagnostics/WidgetFixtureUITests.log" || {
               codes=("${PIPESTATUS[@]}")
               exit "$((codes[0] != 0 ? codes[0] : codes[1]))"
