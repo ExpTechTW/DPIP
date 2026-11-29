@@ -73,6 +73,13 @@ private struct EEWActivityContent: View {
                 }
             }
         }
+        // The card is always dark: every tint is a near-black shade of the
+        // intensity colour. The text uses semantic styles (.primary,
+        // .secondary), which follow the colour scheme, and the Lock Screen
+        // follows the system's appearance, so in light mode they would
+        // resolve to dark text on the dark tint. Pin the scheme the tint
+        // was drawn for.
+        .environment(\.colorScheme, .dark)
         .activityBackgroundTint(report?.style.tint.color)
         .activitySystemActionForegroundColor(.white)
     }
