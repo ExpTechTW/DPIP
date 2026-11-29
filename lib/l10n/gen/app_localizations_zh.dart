@@ -195,7 +195,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get updateSkip => '略過此次';
 
   @override
-  String get updateViewChangelog => '前往查看';
+  String get updateViewChangelog => '查看更新內容';
 
   @override
   String get updateOpenAppStore => 'App Store';
@@ -208,6 +208,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get updateDownload => '下載更新';
+
+  @override
+  String get updateNow => '立即更新';
+
+  @override
+  String get updateSourceGitHub => 'GitHub';
+
+  @override
+  String updateVersionChange(String from, String to) {
+    return '從 $from 更新至 $to';
+  }
 
   @override
   String get changelogShowSnapshots => '顯示測試版';
@@ -4426,7 +4437,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get updateSkip => '略过此次';
 
   @override
-  String get updateViewChangelog => '前往查看';
+  String get updateViewChangelog => '查看更新内容';
 
   @override
   String get updateOpenAppStore => 'App Store';
@@ -4439,6 +4450,17 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get updateDownload => '下载更新';
+
+  @override
+  String get updateNow => '立即更新';
+
+  @override
+  String get updateSourceGitHub => 'GitHub';
+
+  @override
+  String updateVersionChange(String from, String to) {
+    return '从 $from 更新至 $to';
+  }
 
   @override
   String get changelogShowSnapshots => '显示测试版';
@@ -8656,7 +8678,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get updateSkip => '略過此次';
 
   @override
-  String get updateViewChangelog => '前往查看';
+  String get updateViewChangelog => '查看更新內容';
 
   @override
   String get updateOpenAppStore => 'App Store';
@@ -8669,6 +8691,17 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get updateDownload => '下載更新';
+
+  @override
+  String get updateNow => '立即更新';
+
+  @override
+  String get updateSourceGitHub => 'GitHub';
+
+  @override
+  String updateVersionChange(String from, String to) {
+    return '從 $from 更新至 $to';
+  }
 
   @override
   String get changelogShowSnapshots => '顯示測試版';
@@ -12887,7 +12920,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get updateSkip => '略過此次';
 
   @override
-  String get updateViewChangelog => '前往查看';
+  String get updateViewChangelog => '查看更新內容';
 
   @override
   String get updateOpenAppStore => 'App Store';
@@ -12900,6 +12933,17 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get updateDownload => '下載更新';
+
+  @override
+  String get updateNow => '立即更新';
+
+  @override
+  String get updateSourceGitHub => 'GitHub';
+
+  @override
+  String updateVersionChange(String from, String to) {
+    return '從 $from 更新至 $to';
+  }
 
   @override
   String get changelogShowSnapshots => '顯示測試版';

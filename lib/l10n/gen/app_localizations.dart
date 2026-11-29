@@ -492,6 +492,24 @@ abstract class AppLocalizations {
   /// **'Download'**
   String get updateDownload;
 
+  /// Update prompt: the primary button that opens the store listing to update
+  ///
+  /// In en, this message translates to:
+  /// **'Update now'**
+  String get updateNow;
+
+  /// Update prompt: where a sideloaded build updates from (the GitHub release page); a product name
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub'**
+  String get updateSourceGitHub;
+
+  /// Update prompt: what a screen reader says for the version chip, e.g. From v26.4 to v26.5
+  ///
+  /// In en, this message translates to:
+  /// **'From {from} to {to}'**
+  String updateVersionChange(String from, String to);
+
   /// Changelog action that reveals pre-release snapshots
   ///
   /// In en, this message translates to:

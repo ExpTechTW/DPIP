@@ -216,6 +216,17 @@ class AppLocalizationsTh extends AppLocalizations {
   String get updateDownload => 'ดาวน์โหลด';
 
   @override
+  String get updateNow => 'อัปเดตเลย';
+
+  @override
+  String get updateSourceGitHub => 'GitHub';
+
+  @override
+  String updateVersionChange(String from, String to) {
+    return 'จาก $from เป็น $to';
+  }
+
+  @override
   String get changelogShowSnapshots => 'แสดงรุ่นทดสอบ';
 
   @override

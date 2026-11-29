@@ -216,6 +216,17 @@ class AppLocalizationsId extends AppLocalizations {
   String get updateDownload => 'Unduh';
 
   @override
+  String get updateNow => 'Perbarui sekarang';
+
+  @override
+  String get updateSourceGitHub => 'GitHub';
+
+  @override
+  String updateVersionChange(String from, String to) {
+    return 'Dari $from ke $to';
+  }
+
+  @override
   String get changelogShowSnapshots => 'Tampilkan snapshot';
 
   @override

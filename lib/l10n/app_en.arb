@@ -235,6 +235,26 @@
   "updateOpenTestFlight": "TestFlight",
   "updateOpenPlayStore": "Play Store",
   "updateDownload": "Download",
+  "updateNow": "Update now",
+  "@updateNow": {
+    "description": "Update prompt: the primary button that opens the store listing to update"
+  },
+  "updateSourceGitHub": "GitHub",
+  "@updateSourceGitHub": {
+    "description": "Update prompt: where a sideloaded build updates from (the GitHub release page); a product name"
+  },
+  "updateVersionChange": "From {from} to {to}",
+  "@updateVersionChange": {
+    "description": "Update prompt: what a screen reader says for the version chip, e.g. From v26.4 to v26.5",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "changelogShowSnapshots": "Show snapshots",
   "@changelogShowSnapshots": {
     "description": "Changelog action that reveals pre-release snapshots"

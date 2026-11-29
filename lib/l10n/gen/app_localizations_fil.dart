@@ -217,6 +217,17 @@ class AppLocalizationsFil extends AppLocalizations {
   String get updateDownload => 'I-download';
 
   @override
+  String get updateNow => 'I-update ngayon';
+
+  @override
+  String get updateSourceGitHub => 'GitHub';
+
+  @override
+  String updateVersionChange(String from, String to) {
+    return 'Mula $from papuntang $to';
+  }
+
+  @override
   String get changelogShowSnapshots => 'Ipakita ang snapshot';
 
   @override

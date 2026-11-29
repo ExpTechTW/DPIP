@@ -9,13 +9,12 @@ import 'package:dpip/core/platform/device_info.dart';
 import 'package:dpip/core/platform/install_source.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
-import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/features/changelog/domain/changelog_repository.dart';
 import 'package:dpip/features/changelog/domain/store_update_check.dart';
 import 'package:dpip/features/changelog/domain/store_update_repository.dart';
 import 'package:dpip/features/changelog/domain/update_check.dart';
 import 'package:dpip/features/changelog/domain/update_destination.dart';
-import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/features/changelog/presentation/widgets/update_sheet.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -188,79 +187,30 @@ class _UpdatePromptState extends State<UpdatePrompt> {
     String? version,
     String releaseUrl = '',
   }) async {
-    final l10n = AppLocalizations.of(context);
-    final label = version == null || version.startsWith('v')
-        ? version
-        : 'v$version';
-    final action = await showDialog<_UpdateAction>(
-      context: context,
-      builder: (context) => AlertDialog(
-        icon: const Icon(Icons.system_update_outlined),
-        title: Text(l10n.updateAvailableTitle),
-        content: Text(
-          label == null
-              ? l10n.updateAvailableStoreBody
-              : l10n.updateAvailableBody(label),
-        ),
-        // A regular AlertDialog OverflowBar stacks these three buttons at the
-        // trailing edge on a phone, making them look detached from each other.
-        // Keep the two alternatives together and give the primary destination
-        // a stable, full-width row at every supported phone width.
-        actions: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () =>
-                          Navigator.pop(context, _UpdateAction.skip),
-                      child: Text(l10n.updateSkip),
-                    ),
-                  ),
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () =>
-                          Navigator.pop(context, _UpdateAction.changelog),
-                      child: Text(l10n.updateViewChangelog),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, _UpdateAction.update),
-                child: Text(_updateLabel(l10n, source)),
-              ),
-            ],
-          ),
-        ],
-      ),
+    final action = await showUpdateSheet(
+      context,
+      source: source,
+      version: _label(version),
+      currentVersion: _label(AppBuild.label),
     );
     if (!mounted) return;
     switch (action) {
-      case _UpdateAction.changelog:
+      case UpdateAction.changelog:
         context.pushNamed(AppRoutes.changelog);
-      case _UpdateAction.update:
+      case UpdateAction.update:
         await _openStore(source, releaseUrl);
-      case _UpdateAction.skip:
+      case UpdateAction.skip:
       case null:
         break;
     }
   }
 
-  /// The update button names where it goes — a tester sent to TestFlight and a
-  /// user sent to the App Store are different promises.
-  String _updateLabel(AppLocalizations l10n, InstallSource source) =>
-      switch (source) {
-        InstallSource.appStore => l10n.updateOpenAppStore,
-        InstallSource.testFlight => l10n.updateOpenTestFlight,
-        InstallSource.playStore => l10n.updateOpenPlayStore,
-        InstallSource.development ||
-        InstallSource.github ||
-        InstallSource.unknown => l10n.updateDownload,
-      };
+  /// A version the way the prompt shows it — `v26.5`, whether or not the tag
+  /// carried the `v` — or null for none.
+  static String? _label(String? version) {
+    if (version == null || version.isEmpty) return null;
+    return version.startsWith('v') ? version : 'v$version';
+  }
 
   Future<void> _openStore(InstallSource source, String releaseUrl) async {
     final destination = updateDestinationFor(source, releaseUrl: releaseUrl);
@@ -283,5 +233,3 @@ class _UpdatePromptState extends State<UpdatePrompt> {
   @override
   Widget build(BuildContext context) => const SizedBox.shrink();
 }
-
-enum _UpdateAction { skip, changelog, update }
