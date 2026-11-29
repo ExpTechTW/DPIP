@@ -313,6 +313,23 @@ abstract final class SettingKeys {
     'update.promptedBuild',
   );
 
+  /// The App Store version the update prompt last offered (`26.5`), for an
+  /// App Store install.
+  ///
+  /// Apart from [updatePromptedVersion] on purpose. Before the store check,
+  /// App Store installs were prompted from GitHub the moment a release was
+  /// tagged, so that key already holds versions the store had not yet served —
+  /// read here, it would hide the first offer the store can actually honour.
+  static const SettingKey<String> storeUpdatePromptedVersion =
+      SettingKey<String>._('update.storePromptedVersion');
+
+  /// The Play version code the update prompt last offered, for a Play
+  /// install. Apart from [updatePromptedBuild] for the same reason: a GitHub
+  /// prompt wrote the same ordinal before Play had the build.
+  static const SettingKey<int> storeUpdatePromptedBuild = SettingKey<int>._(
+    'update.storePromptedBuild',
+  );
+
   /// Whether the live/replay EEW feeds are filtered down to 中央氣象署 (CWA)
   /// alerts only. Defaults to true, matching the legacy app. See
   /// `EewCwaOnlySettings`.

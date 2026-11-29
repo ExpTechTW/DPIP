@@ -58,17 +58,23 @@ class _UpdatePromptState extends State<UpdatePrompt> {
           currentVersion: info.version,
           currentBuild: AppBuild.code,
           now: AppTime.utc,
+          // The store's own keys: the GitHub ones were written for releases
+          // the store had not served yet, and must not hide its first offer.
           promptedVersion: settings.getString(
-            SettingKeys.updatePromptedVersion,
+            SettingKeys.storeUpdatePromptedVersion,
           ),
-          promptedBuild: settings.getInt(SettingKeys.updatePromptedBuild) ?? 0,
+          promptedBuild:
+              settings.getInt(SettingKeys.storeUpdatePromptedBuild) ?? 0,
         );
         if (update == null || !mounted) return;
         if (update.version case final version?) {
-          await settings.setString(SettingKeys.updatePromptedVersion, version);
+          await settings.setString(
+            SettingKeys.storeUpdatePromptedVersion,
+            version,
+          );
         }
         if (update.buildCode case final code?) {
-          await settings.setInt(SettingKeys.updatePromptedBuild, code);
+          await settings.setInt(SettingKeys.storeUpdatePromptedBuild, code);
         }
         if (!mounted) return;
         await _show(source, version: update.version);

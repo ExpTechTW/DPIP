@@ -170,7 +170,12 @@ void main() {
       repository: _ThrowingRepository(),
     );
     expect(find.byType(AlertDialog), findsOneWidget);
-    expect(settings.getInt(SettingKeys.updatePromptedBuild), 1010);
+    expect(settings.getInt(SettingKeys.storeUpdatePromptedBuild), 1010);
+    expect(
+      settings.getInt(SettingKeys.updatePromptedBuild),
+      isNull,
+      reason: 'the GitHub key belongs to the GitHub path',
+    );
     await tester.tap(find.text('Skip this one'));
     await tester.pumpAndSettle();
     await _pump(
@@ -181,6 +186,28 @@ void main() {
     );
     expect(find.byType(AlertDialog), findsNothing);
   });
+
+  // Before the store check, a store install was prompted from GitHub the
+  // moment a release was tagged — before the store had it. That prompt's keys
+  // must not hide the store's own first offer of the same release.
+  for (final source in [InstallSource.appStore, InstallSource.playStore]) {
+    testWidgets('a GitHub-era prompt does not hide the ${source.name} offer', (
+      tester,
+    ) async {
+      final settings = await _pump(
+        tester,
+        version: '3.2.0',
+        source: source,
+        settings: SettingsStore.inMemory({
+          SettingKeys.updatePromptedVersion.name: 'v3.2.1',
+          SettingKeys.updatePromptedBuild.name: 1010,
+        }),
+      );
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(settings.getString(SettingKeys.updatePromptedVersion), 'v3.2.1');
+      expect(settings.getInt(SettingKeys.updatePromptedBuild), 1010);
+    });
+  }
 
   testWidgets('names the new version and offers all three ways out', (
     tester,
@@ -247,7 +274,7 @@ void main() {
   ) async {
     final store = await _pump(tester, version: '3.2.0');
     expect(
-      store.getString(SettingKeys.updatePromptedVersion),
+      store.getString(SettingKeys.storeUpdatePromptedVersion),
       '3.2.1',
       reason: 'recorded when shown, not when acted on',
     );
