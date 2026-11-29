@@ -67,9 +67,11 @@ class StoreUpdateRepositoryImpl implements StoreUpdateRepository {
           final version = item['version'];
           final date = item['currentVersionReleaseDate'];
           if (version is! String || date is! String) return null;
+          final minimumOs = item['minimumOsVersion'];
           return StoreUpdate(
             version: version,
             releasedAt: DateTime.tryParse(date),
+            minimumOsVersion: minimumOs is String ? minimumOs : null,
           );
         }
         return null;

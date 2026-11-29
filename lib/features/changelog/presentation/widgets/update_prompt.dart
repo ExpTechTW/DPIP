@@ -5,6 +5,7 @@ library;
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/version/app_build.dart';
+import 'package:dpip/core/platform/device_info.dart';
 import 'package:dpip/core/platform/install_source.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
@@ -52,12 +53,17 @@ class _UpdatePromptState extends State<UpdatePrompt> {
         final result = source == InstallSource.appStore
             ? await storeRepository.appStore(bundleId: info.packageName)
             : await storeRepository.playStore();
+        final answer = result.valueOrNull;
         final update = findStoreUpdate(
-          update: result.valueOrNull,
+          update: answer,
           source: source,
           currentVersion: info.version,
           currentBuild: AppBuild.code,
           now: AppTime.utc,
+          // Asked only when the store names a minimum to compare against.
+          osVersion: answer?.minimumOsVersion == null
+              ? null
+              : await _osVersion(),
           // The store's own keys: the GitHub ones were written for releases
           // the store had not served yet, and must not hide its first offer.
           promptedVersion: settings.getString(
@@ -117,6 +123,18 @@ class _UpdatePromptState extends State<UpdatePrompt> {
       await _show(source, version: update.tagName, releaseUrl: update.htmlUrl);
     } catch (error, stackTrace) {
       Log.handle(error, stackTrace, 'update check');
+    }
+  }
+
+  /// This device's OS version (`18.1`), or null when the platform will not
+  /// say — which only means a store minimum cannot be checked.
+  static Future<String?> _osVersion() async {
+    try {
+      final version = (await DeviceInfoService.load()).osVersion;
+      return version.isEmpty ? null : version;
+    } catch (error) {
+      Log.debug('update check: no OS version ($error)');
+      return null;
     }
   }
 

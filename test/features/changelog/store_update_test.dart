@@ -12,6 +12,7 @@ void main() {
     InstallSource source = InstallSource.appStore,
     String currentVersion = '26.3',
     int currentBuild = 100,
+    String? osVersion,
     String? promptedVersion,
     int promptedBuild = 0,
   }) => findStoreUpdate(
@@ -20,6 +21,7 @@ void main() {
     currentVersion: currentVersion,
     currentBuild: currentBuild,
     now: now,
+    osVersion: osVersion,
     promptedVersion: promptedVersion,
     promptedBuild: promptedBuild,
   );
@@ -157,6 +159,38 @@ void main() {
         check(update, currentBuild: 426000100, promptedBuild: 426000101),
         same(update),
       );
+    });
+  });
+
+  group('App Store minimum OS', () {
+    StoreUpdate needs(String minimum) => StoreUpdate(
+      version: '26.4',
+      releasedAt: released,
+      minimumOsVersion: minimum,
+    );
+
+    for (final os in ['15.8', '15.8.1', '9.3']) {
+      test('holds back a build iOS $os cannot install', () {
+        expect(check(needs('16.0'), osVersion: os), isNull);
+      });
+    }
+
+    for (final os in ['16', '16.0', '16.0.1', '17.2', '26.1']) {
+      test('offers a build iOS $os can install', () {
+        final update = needs('16.0');
+        expect(check(update, osVersion: os), same(update));
+      });
+    }
+
+    test('a device that cannot name its OS is not held back', () {
+      final update = needs('16.0');
+      expect(check(update), same(update));
+      expect(check(update, osVersion: ''), same(update));
+    });
+
+    test('a store that names no minimum is not held back', () {
+      final update = StoreUpdate(version: '26.4', releasedAt: released);
+      expect(check(update, osVersion: '15.0'), same(update));
     });
   });
 
