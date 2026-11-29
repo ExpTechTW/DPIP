@@ -11,6 +11,7 @@ import 'package:dpip/features/changelog/domain/store_update_repository.dart';
 
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
+import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/platform/install_source.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
@@ -232,6 +233,40 @@ void main() {
       expect(find.byType(AlertDialog), offered ? findsOneWidget : findsNothing);
     });
   }
+
+  group('logs the store decision as the GitHub path does', () {
+    Future<String> logged(Future<void> Function() body) async {
+      final before = Log.talker.history.length;
+      await body();
+      return Log.talker.history
+          .skip(before)
+          .map((entry) => entry.generateTextMessage())
+          .join('\n');
+    }
+
+    testWidgets('an App Store offer', (tester) async {
+      final log = await logged(() => _pump(tester, version: '3.2.0'));
+      expect(
+        log,
+        contains(
+          'update check: current=3.2.0 build=1000 source=appStore offer=3.2.1',
+        ),
+      );
+    });
+
+    testWidgets('a Play offer, by version code', (tester) async {
+      final log = await logged(
+        () => _pump(tester, version: '3.2.0', source: InstallSource.playStore),
+      );
+      expect(log, contains('source=playStore offer=#1010'));
+    });
+
+    testWidgets('nothing, and why', (tester) async {
+      AppBuild.debugSet(label: '3.2.1', code: 1010);
+      final log = await logged(() => _pump(tester, version: '3.2.1'));
+      expect(log, contains('source=appStore offer=none held=current'));
+    });
+  });
 
   testWidgets('names the new version and offers all three ways out', (
     tester,
