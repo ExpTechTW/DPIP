@@ -475,7 +475,7 @@ struct EEWCountdownInkTests {
             for language in ["zh-Hant", "ja", "en"] {
                 let unit = EEWContentStateTests.catalogStrings(language).secondsUnit
                 for metrics in [
-                    EEWCountdown.Metrics.lockScreen, .expanded, .compact, .compact.scaled(0.8), .minimal,
+                    EEWCountdown.Metrics.lockScreen, .expanded, .watch, .compact, .compact.scaled(0.8), .minimal,
                 ] {
                     let after = past.addingTimeInterval(TimeInterval(seconds))
                     for (now, frozen, shown) in [(future, future, seconds), (past, after.addingTimeInterval(30), 0)] {
