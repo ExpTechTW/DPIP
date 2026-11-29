@@ -106,7 +106,9 @@ PR 不需要它，例如只改文件的 PR 不會 build App。
 | `checks` | `ci.yml` | 每個 PR | commit 訊息、分支已 rebase 到 base、workflow 語法／workflow 安全／layering／l10n／storage／wall-clock／通知音效／lockfile／tooling 各道 gate、format + analyze、codegen 是最新、report-picture C ABI 測試 |
 | `test (1/4)` … `test (4/4)` | `ci.yml` | 每個 PR，與 `checks` 同時跑 | 完整測試的四分之一（依路徑排序，每四個測試檔取一個），含覆蓋率；四個合起來剛好是全部測試檔，各跑一次 |
 | `changes` | `android.yml`、`ios.yml` | 每個 PR | 判斷這個 PR 需不需要 build Android／iOS |
-| `Android` | `android.yml` | 動到 `android/`、`assets/`、`lib/`、`packages/`、`pubspec.yaml`，或右欄單元測試的任一個輸入 | Android lint、Android 能 build（前一欄那五項）；原生 Widget 單元測試只在動到 `android/`、`packages/`、`pubspec.yaml`、`pubspec.lock`、`mise.toml`、SDK patch、`tool/dev/test_android.sh`、`tool/dev/_lib.sh` 或 `android.yml` 時跑 |
+| `Android` | `android.yml` | 每個 PR，等下面兩個 Android job 結束 | 彙總：`Android unit tests` 與 `Android lint and release APK` 都是 pass 或 skipped 才過，任一個（含 `changes`）失敗或被取消就失敗；分支規則要求的是這一項 |
+| `Android unit tests` | `android.yml` | 動到 `android/`、`packages/`、`pubspec.yaml`、`pubspec.lock`、`mise.toml`、SDK patch、`tool/dev/test_android.sh`、`tool/dev/_lib.sh` 或 `android.yml`；與下一個同時跑 | 原生 Widget 的 JVM 單元測試（`tool/dev/test_android.sh`） |
+| `Android lint and release APK` | `android.yml` | 動到 `android/`、`native/eq_report_pic/`、`assets/`、`lib/`、`packages/`、`pubspec.yaml`，或 report picture 的驗證腳本 | Android lint、release build 能 build、APK 內的 production renderer 正確，APK 上傳成 artifact |
 | `Instrumented` | `android.yml` | 只動到 `android/`、`android.yml` 或 `tool/dev/test_android_device.sh`，不受 release 決策影響 | 在 Android 35 模擬器驗證 Widget metadata、RemoteViews 與 SQLite |
 | `iOS` | `ios.yml` | 每個 PR，等下面兩個 iOS job 結束 | 彙總：`iOS build` 與 `iOS widget UI tests` 都是 pass 或 skipped 才過，任一個（含 `changes`）失敗或被取消就失敗；分支規則要求的是這一項 |
 | `iOS build` | `ios.yml` | 動到 `ios/`、`assets/`、`lib/`、`pubspec.yaml` | iOS 能 build；`ios/RunnerTests` 只在動到 `ios/`、`pubspec.yaml`、`pubspec.lock`、`mise.toml`、SDK patch、`tool/dev/test_ios.sh`、`tool/dev/_lib.sh` 或 `ios.yml` 時跑 |

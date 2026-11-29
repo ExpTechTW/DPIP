@@ -28,10 +28,8 @@ jobs:
     permissions:
       contents: read
     outputs:
-      android: ${{ steps.filter.outputs.android }}
-      unit_tests: ${{ steps.filter.outputs.unit_tests }}
+      jobs: ${{ steps.plan.outputs.jobs }}
       native: ${{ steps.filter.outputs.native }}
-      release: ${{ steps.release.outputs.builds }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,7 +97,7 @@ jobs:
               - '.github/workflows/android.yml'
               - 'tool/dev/test_android_device.sh'
 
-      # Whether release.yml builds this push, for the job below. It publishes
+      # Whether release.yml builds this push, for the plan below. It publishes
       # a snapshot only when a commit since the last tag carries a changelog
       # entry; asked here of the push's own commits, which are always within
       # that range. So "yes" here is always "yes" there, and a push this
@@ -118,18 +116,45 @@ jobs:
             echo "no changelog entry in this push: no snapshot, so it is built here"
           fi
 
-  # The required `Android` check. It holds two things with different inputs —
-  # the JVM Widget suite on `unit_tests`, and lint plus the APK on `android` —
-  # so it runs when either filter matches and gates each step on its own. A
-  # skipped step leaves the job green, which is what a pull request that
-  # touches only one side should read as. Neither half runs on a push
-  # release.yml builds, as before.
-  Android:
+      # The jobs `build` runs, as its matrix: the JVM Widget suite on
+      # `unit_tests`, and lint with the APK on `android`, neither on a push
+      # release.yml builds. An empty list skips `build`, which `Android` reads
+      # as passing.
+      - name: Which Android jobs run
+        id: plan
+        env:
+          ANDROID: ${{ steps.filter.outputs.android }}
+          UNIT_TESTS: ${{ steps.filter.outputs.unit_tests }}
+          RELEASE: ${{ steps.release.outputs.builds }}
+        run: |
+          planned=()
+          if [[ $RELEASE != true && $UNIT_TESTS == true ]]; then
+            planned+=('{"name": "Android unit tests", "task": "test"}')
+          fi
+          if [[ $RELEASE != true && $ANDROID == true ]]; then
+            planned+=('{"name": "Android lint and release APK", "task": "apk"}')
+          fi
+          echo "jobs=[$(IFS=,; echo "${planned[*]}")]" | tee -a "$GITHUB_OUTPUT"
+
+  # The unit tests on one runner, lint and the release APK on another. In one
+  # job the three ran one after another, 22, 1.5 and 3 minutes, and the job
+  # took 31.5; side by side the slower sets the time. Lint and the APK share a
+  # runner because together they take about as long as the tests do, and the
+  # organisation's 20 concurrent jobs are shared by every workflow. Each job
+  # pays for its own checkout, toolchain and Gradle start, which is what the
+  # caches are for. `Android`, after this one, is the check that gates a merge.
+  build:
+    name: ${{ matrix.name }}
     needs: changes
-    if: ${{ (needs.changes.outputs.android == 'true' || needs.changes.outputs.unit_tests == 'true') && needs.changes.outputs.release != 'true' }}
+    if: needs.changes.outputs.jobs != '[]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    strategy:
+      # Every job runs to the end: a lint failure says nothing about the tests.
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.jobs) }}
 
     steps:
       # Nothing here pushes, so the job token is not left in .git/config.
@@ -212,11 +237,11 @@ jobs:
       # Not covered: what Gradle itself resolves for the suite, such as
       # nativeruntime-dist-compat. That lives in Gradle's cache, whose
       # setup-java entry is saved by whichever job sharing its key ends first
-      # (`Instrumented`, or release.yml's build) and never by this, the
-      # slowest, so it does not hold the unit-test classpath either.
+      # (`Instrumented`, lint and the APK, or release.yml's build) and seldom
+      # by the unit tests, the slowest, so it does not hold their classpath.
       - name: Robolectric runtime cache key
         id: robolectric
-        if: needs.changes.outputs.unit_tests == 'true'
+        if: matrix.task == 'test'
         run: |
           version="$(sed -n 's/.*"org\.robolectric:robolectric:\([^"]*\)".*/\1/p' android/app/build.gradle.kts)"
           sdks="$( {
@@ -231,7 +256,7 @@ jobs:
 
       - name: Restore Robolectric runtimes
         id: robolectric-cache
-        if: needs.changes.outputs.unit_tests == 'true'
+        if: matrix.task == 'test'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository/org/robolectric
@@ -242,7 +267,7 @@ jobs:
       # this step existed, a change to the Widget's JSON decoding, ordering or
       # presentation could ship with every other check green.
       - name: Run native Widget unit tests
-        if: needs.changes.outputs.unit_tests == 'true'
+        if: matrix.task == 'test'
         run: bash tool/dev/test_android.sh
 
       # Lint reads the merged manifest and resources, which the unit tests
@@ -250,7 +275,7 @@ jobs:
       # app. It is a gate on new issues only — the pre-existing ones are in
       # android/app/lint-baseline.xml.
       - name: Run Android lint
-        if: needs.changes.outputs.android == 'true'
+        if: matrix.task == 'apk'
         run: bash tool/dev/lint_android.sh
 
       # No keystore, and deliberately so. This job builds the artifact nobody
@@ -267,11 +292,11 @@ jobs:
       # config when android/key.properties is absent, so what comes out is the
       # same release build, debug-signed.
       - name: Build Release APK
-        if: needs.changes.outputs.android == 'true'
+        if: matrix.task == 'apk'
         run: bash tool/dev/build.sh android
 
       - name: Verify production renderer in the APK
-        if: needs.changes.outputs.android == 'true'
+        if: matrix.task == 'apk'
         run: |
           if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/zipalign" ]]; then
             sdkmanager "build-tools;35.0.0"
@@ -281,7 +306,7 @@ jobs:
             native/eq_report_pic/production "$ANDROID_HOME/build-tools/35.0.0/zipalign"
 
       - name: Upload Artifacts
-        if: needs.changes.outputs.android == 'true'
+        if: matrix.task == 'apk'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: DPIP-Android-Release
@@ -292,11 +317,57 @@ jobs:
       # Last, and from `main` only (see the top of this file). A step that
       # failed above skips it, as the post step of actions/cache did.
       - name: Save Robolectric runtimes
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.unit_tests == 'true' && steps.robolectric-cache.outputs.cache-hit != 'true'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.task == 'test' && steps.robolectric-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository/org/robolectric
           key: ${{ steps.robolectric.outputs.key }}
+
+  # The required check. The `main` ruleset requires a check named `Android`,
+  # and this job is what reports it: the jobs `build` expands to run side by
+  # side and meet here. Renaming `name:` below drops the check from every pull
+  # request, and each one then waits for an `Android` that never reports.
+  #
+  # It fails when `changes` or any `build` job failed or was cancelled, and
+  # passes when each passed or was skipped. Skipped is how a pull request that
+  # touches no Android path, and a push release.yml builds instead, end green.
+  #
+  # `always()`, not the default: a failed job above would otherwise skip this
+  # one, and a skipped required check counts as passing. Not `!cancelled()`
+  # either, which skips this job in a cancelled run. With `always()`, a run a
+  # newer push cancels still reports `Android`, as failed, on the commit that
+  # push replaced, and the newer run reports it for the new head.
+  Android:
+    name: Android
+    needs: [changes, build]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 5
+
+    steps:
+      - name: Every Android job passed or was skipped
+        shell: bash
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          gate=pass
+          report() {
+            printf -- '- %s: %s\n' "$1" "$2" | tee -a "$GITHUB_STEP_SUMMARY"
+            case "$2" in
+              success | skipped) ;;
+              *)
+                echo "::error::$1 finished as $2"
+                gate=fail
+                ;;
+            esac
+          }
+
+          printf '### Android\n\n' >> "$GITHUB_STEP_SUMMARY"
+          report changes "$CHANGES"
+          report 'unit tests, lint and release APK' "$BUILD"
+          [[ "$gate" == pass ]]
 
   # The Widget on a real Android runtime.
   #
