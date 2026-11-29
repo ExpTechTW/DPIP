@@ -20,6 +20,16 @@
 ///
 /// CWA has no note and no disclaimer, so its text is the first two lines.
 ///
+/// **Android 17 and later**, when the notification will be promoted, lays the
+/// same report out with `Notification.MetricStyle` instead ([LiveUpdateMetrics]):
+/// the title, a header naming the source, precision and epicentre, and three
+/// metrics — local intensity · arrival · maximum estimate, the arrival the
+/// critical one the status-bar chip shows. That layout has no room for the
+/// depth, the origin time, the note, the disclaimer or the intensity block,
+/// and the design leaves them out. Unpromoted, MetricStyle collapses into one
+/// line of bare values with no labels, which would not say which intensity is
+/// which; native code then keeps the four-line layout above.
+///
 /// The app's own estimate at the device — the intensity and the S-wave
 /// arrival from `estimateLocalShaking` — is computed outside this layer and
 /// handed in as a [LiveUpdateLocalEstimate]. Native code draws exactly this
@@ -154,6 +164,62 @@ final class LiveUpdateFields {
   final int kindColor;
 }
 
+/// A metric's value on the Android 17 layout.
+sealed class LiveUpdateMetricValue {
+  const LiveUpdateMetricValue();
+}
+
+/// A fixed value — an intensity like `5弱` (the level word is part of the
+/// value, not a unit), or `抵達` / `未提供` / `取消`.
+final class LiveUpdateMetricText extends LiveUpdateMetricValue {
+  const LiveUpdateMetricText(this.text);
+
+  final String text;
+}
+
+/// A countdown to [arrival]; from [arrival] on, the fixed [arrivedText].
+final class LiveUpdateMetricCountdown extends LiveUpdateMetricValue {
+  const LiveUpdateMetricCountdown({
+    required this.arrival,
+    required this.arrivedText,
+  });
+
+  final DateTime arrival;
+  final String arrivedText;
+}
+
+/// One labelled value on the Android 17 layout.
+final class LiveUpdateMetric {
+  const LiveUpdateMetric(this.label, this.value);
+
+  final String label;
+  final LiveUpdateMetricValue value;
+}
+
+/// The Android 17 `MetricStyle` layout: a header and always the same three
+/// metrics in the same places — local intensity, arrival, maximum estimate —
+/// with `—` where a value is missing.
+final class LiveUpdateMetrics {
+  const LiveUpdateMetrics({
+    required this.subText,
+    required this.metrics,
+    required this.criticalIndex,
+  });
+
+  /// Source · precision · epicentre and magnitude; the source alone on a
+  /// cancel.
+  final String subText;
+
+  /// Exactly [count] metrics, in order.
+  final List<LiveUpdateMetric> metrics;
+
+  /// The metric the status-bar chip shows: the arrival.
+  final int criticalIndex;
+
+  static const int count = 3;
+  static const int arrivalIndex = 1;
+}
+
 /// One Live Update, fully decided.
 final class LiveUpdatePresentation {
   const LiveUpdatePresentation({
@@ -168,6 +234,7 @@ final class LiveUpdatePresentation {
     required this.maxMarkerColor,
     required this.tile,
     required this.chip,
+    required this.metrics,
     required this.expiresAt,
     required this.channelName,
     required this.channelDescription,
@@ -201,6 +268,9 @@ final class LiveUpdatePresentation {
 
   final LiveUpdateTile tile;
   final LiveUpdateChip chip;
+
+  /// The same report on Android 17's `MetricStyle` layout.
+  final LiveUpdateMetrics metrics;
 
   /// When the notification removes itself. A report never outlives its
   /// event: an ongoing notification nobody updates would otherwise present an
@@ -475,6 +545,31 @@ LiveUpdatePresentation presentLiveUpdate(
     );
   }
 
+  final place = noSource
+      ? fields.epicenter
+      : '${fields.epicenter} ${fields.magnitude}';
+  final metrics = LiveUpdateMetrics(
+    subText: cancelled
+        ? fields.source
+        : [fields.source, ?fields.precision, place].join(_separator),
+    metrics: [
+      LiveUpdateMetric(
+        fields.localLabel,
+        LiveUpdateMetricText(fields.localIntensity),
+      ),
+      LiveUpdateMetric(l10n.liveUpdateArrivalLabel, switch (chip) {
+        LiveUpdateCountdown(:final arrival, :final arrivedText) =>
+          LiveUpdateMetricCountdown(arrival: arrival, arrivedText: arrivedText),
+        LiveUpdateChipText(:final text) => LiveUpdateMetricText(text),
+      }),
+      LiveUpdateMetric(
+        l10n.liveUpdateMaxEstimate,
+        LiveUpdateMetricText(fields.maxEstimate),
+      ),
+    ],
+    criticalIndex: LiveUpdateMetrics.arrivalIndex,
+  );
+
   return LiveUpdatePresentation(
     key: '${push.source.name}:${push.eventId}',
     serial: report.serial,
@@ -491,6 +586,7 @@ LiveUpdatePresentation presentLiveUpdate(
         : LiveUpdateColors.intensity(maxLevel),
     tile: tile,
     chip: chip,
+    metrics: metrics,
     expiresAt: expiryOf(push, estimate?.arrival, now: now),
     channelName: l10n.liveUpdateChannelName,
     channelDescription: l10n.liveUpdateChannelDescription,

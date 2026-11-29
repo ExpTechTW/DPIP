@@ -2312,5 +2312,6 @@
   "liveUpdateDisclaimer": "Hasil akhir mengikuti yang diumumkan CWA",
   "liveUpdateIntensityLevelSuffix": "",
   "liveUpdateIntensityLowerSuffix": "−",
-  "liveUpdateIntensityUpperSuffix": "+"
+  "liveUpdateIntensityUpperSuffix": "+",
+  "liveUpdateArrivalLabel": "Tiba"
 }

@@ -64,6 +64,7 @@ class LiveUpdateNotifierTest {
         countdownUntil: Long? = NOW + 20_000,
         chipText: String? = null,
         expiresAt: Long = NOW + 240_000,
+        metrics: LiveUpdateSpec.Metrics? = METRICS,
     ) = LiveUpdateSpec(
         key = key,
         serial = serial,
@@ -84,6 +85,7 @@ class LiveUpdateNotifierTest {
         expiresAt = expiresAt,
         channelName = "地震速報即時動態",
         channelDescription = "silent",
+        metrics = metrics,
     )
 
     private fun posted(key: String = "trem:1"): Notification? =
@@ -163,6 +165,22 @@ class LiveUpdateNotifierTest {
             big.indexOf('\n') + 1,
             spanned.getSpanStart(spanned.getSpans(0, big.length, StyleSpan::class.java).single()),
         )
+    }
+
+    /**
+     * The Android 17 layout is sent with every report; below API 37 it is
+     * ignored and the four-line layout is drawn exactly as before.
+     */
+    @Test
+    fun belowAndroid17TheMetricsAreIgnored() {
+        val notification = notifier.build(spec(metrics = METRICS), NOW)
+
+        assertEquals(
+            Notification.BigTextStyle::class.java.name,
+            notification.extras.getString(Notification.EXTRA_TEMPLATE),
+        )
+        assertEquals("TREM · 精度可用", notification.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
+        assertNotNull(notification.getLargeIcon())
     }
 
     @Test
@@ -341,6 +359,16 @@ class LiveUpdateNotifierTest {
 
     companion object {
         const val NOW = 1_785_069_391_000L
+
+        val METRICS = LiveUpdateSpec.Metrics(
+            subText = "TREM · 精度可用 · 臺東縣近海 M6.2",
+            items = listOf(
+                LiveUpdateSpec.Metric("所在地・即時", "5弱", null, null),
+                LiveUpdateSpec.Metric("抵達", null, NOW + 20_000, "抵達"),
+                LiveUpdateSpec.Metric("最大預估", "5弱", null, null),
+            ),
+            critical = 1,
+        )
     }
 }
 

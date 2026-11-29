@@ -17,7 +17,7 @@ data class LiveUpdateSpec(
     val subText: String,
     /** The expanded text: four lines for TREM, two for CWA (no note, no disclaimer). */
     val lines: List<String>,
-    /** The kind's colour, ARGB. */
+    /** The notification's tint (`setColor`), ARGB. */
     val accent: Int,
     /** The colour of the [MAX_MARKER] square on line 2, ARGB. */
     val maxMarkerColor: Int,
@@ -30,6 +30,11 @@ data class LiveUpdateSpec(
     val chipText: String?,
     /** When the notification removes itself. */
     val expiresAt: Long,
+    /**
+     * The same report on Android 17's MetricStyle layout; null when the Dart
+     * side sent none, which keeps every device on the layout above.
+     */
+    val metrics: Metrics?,
     val channelName: String,
     val channelDescription: String,
 ) {
@@ -41,6 +46,25 @@ data class LiveUpdateSpec(
         val foreground: Int,
         /** NSSPE observed the device's township: a white ring around a gap. */
         val ringed: Boolean,
+    )
+
+    /** The Android 17 layout: a header and the three metrics, in order. */
+    data class Metrics(
+        val subText: String,
+        val items: List<Metric>,
+        /** Which of [items] the status-bar chip shows: the arrival. */
+        val critical: Int,
+    )
+
+    /**
+     * One labelled value: fixed [text], or a countdown to [countdownUntil]
+     * (device clock) that reads [arrivedText] from that instant on.
+     */
+    data class Metric(
+        val label: String,
+        val text: String?,
+        val countdownUntil: Long?,
+        val arrivedText: String?,
     )
 
     companion object {
@@ -78,7 +102,31 @@ data class LiveUpdateSpec(
                 expiresAt = map.long("expiresAt") ?: return null,
                 channelName = map.string("channelName") ?: return null,
                 channelDescription = map.string("channelDescription") ?: "",
+                metrics = metricsOf(map["metrics"]),
             ).takeIf { it.chipText != null || (it.countdownUntil != null && it.arrivedText != null) }
+        }
+
+        /**
+         * The Android 17 layout, or null when it is missing or anything in it
+         * is malformed — which costs only that layout, never the notification.
+         */
+        private fun metricsOf(value: Any?): Metrics? {
+            val map = value as? Map<*, *> ?: return null
+            val items = (map["items"] as? List<*>)?.map { raw ->
+                val item = raw as? Map<*, *> ?: return null
+                val metric = Metric(
+                    label = item.string("label") ?: return null,
+                    text = item.string("text"),
+                    countdownUntil = item.long("countdownUntil"),
+                    arrivedText = item.string("arrivedText"),
+                )
+                val countdown = metric.countdownUntil != null && metric.arrivedText != null
+                if (!countdown && metric.text == null) return null
+                metric
+            } ?: return null
+            val critical = map.long("critical")?.toInt() ?: return null
+            if (items.isEmpty() || critical !in items.indices) return null
+            return Metrics(map.string("subText") ?: return null, items, critical)
         }
 
         private fun Map<*, *>.string(name: String): String? = this[name] as? String

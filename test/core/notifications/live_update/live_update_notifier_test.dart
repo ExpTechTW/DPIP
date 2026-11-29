@@ -63,6 +63,29 @@ void main() {
       expect(args['channelDescription'], isNotEmpty);
     });
 
+    test('carry the Android 17 metrics, value by value', () {
+      final p = _present('trem-local-nsspe');
+      final args = liveUpdateArguments(
+        p,
+        clockOffset: const Duration(seconds: 3),
+      );
+      final arrival = (p.chip as LiveUpdateCountdown).arrival;
+
+      expect(args['metrics'], {
+        'subText': 'TREM · 精度可用 · 臺東縣近海 M6.2',
+        'critical': 1,
+        'items': [
+          {'label': '所在地・即時', 'text': '5弱'},
+          {
+            'label': '抵達',
+            'countdownUntil': arrival.millisecondsSinceEpoch - 3000,
+            'arrivedText': '抵達',
+          },
+          {'label': '最大預估', 'text': '5弱'},
+        ],
+      });
+    });
+
     test('a fixed chip sends no countdown', () {
       final args = liveUpdateArguments(
         _present('trem-cancel'),
