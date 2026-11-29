@@ -1969,6 +1969,7 @@
   "notifyTestScenarioTremNoSource": "TREM 无震源参数推定",
   "notifyTestScenarioTremFinal": "TREM 强震到最终报",
   "notifyTestScenarioTremCancel": "TREM 取消报",
+  "notifyTestScenarioTremTwoQuakes": "TREM 同时两个地震",
   "moreBugReports": "已回报的错误",
   "bugTrackerEmpty": "还没有已回报的错误",
   "bugTrackerReplies": "回复",

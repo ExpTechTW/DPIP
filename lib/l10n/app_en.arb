@@ -4090,6 +4090,10 @@
   "@notifyTestScenarioTremCancel": {
     "description": "Scenario: a TREM early warning that is cancelled"
   },
+  "notifyTestScenarioTremTwoQuakes": "TREM, two earthquakes at once",
+  "@notifyTestScenarioTremTwoQuakes": {
+    "description": "Scenario: two TREM early warnings for the user's township at once, each its own Live Activity numbered 1/2 and 2/2, until one ends"
+  },
   "moreBugReports": "Bug reports",
   "bugTrackerEmpty": "No reported bugs yet",
   "@moreBugReports": {

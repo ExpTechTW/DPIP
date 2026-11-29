@@ -3221,6 +3221,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notifyTestScenarioTremCancel => 'TREM 取消報';
 
   @override
+  String get notifyTestScenarioTremTwoQuakes => 'TREM 同時兩個地震';
+
+  @override
   String get moreBugReports => '已回报的错误';
 
   @override
@@ -7399,6 +7402,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get notifyTestScenarioTremCancel => 'TREM 取消报';
+
+  @override
+  String get notifyTestScenarioTremTwoQuakes => 'TREM 同时两个地震';
 
   @override
   String get moreBugReports => '已回报的错误';
@@ -11580,6 +11586,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get notifyTestScenarioTremCancel => 'TREM 取消報';
 
   @override
+  String get notifyTestScenarioTremTwoQuakes => 'TREM 同時兩個地震';
+
+  @override
   String get moreBugReports => '已回報的錯誤';
 
   @override
@@ -15758,6 +15767,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get notifyTestScenarioTremCancel => 'TREM 取消報';
+
+  @override
+  String get notifyTestScenarioTremTwoQuakes => 'TREM 同時兩個地震';
 
   @override
   String get moreBugReports => '已回報的錯誤';

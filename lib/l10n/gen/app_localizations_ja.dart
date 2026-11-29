@@ -3239,6 +3239,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get notifyTestScenarioTremCancel => 'TREM 取消報';
 
   @override
+  String get notifyTestScenarioTremTwoQuakes => 'TREM 同時に2つの地震';
+
+  @override
   String get moreBugReports => '報告済みのバグ';
 
   @override

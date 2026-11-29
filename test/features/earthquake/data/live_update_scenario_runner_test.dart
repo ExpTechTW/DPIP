@@ -202,18 +202,28 @@ void main() {
 
       expect(await launcher.play(scenario), isTrue, reason: scenario.id.name);
       final sent = posts();
-      final ts = [for (final p in sent) p['ts']! as int];
-      for (var i = 1; i < ts.length; i++) {
-        expect(ts[i], greaterThan(ts[i - 1]), reason: scenario.id.name);
-      }
+      // Each quake is its own notification, its ts rising on its own.
+      final keys = {for (final p in sent) p['key']! as String};
+      final source = scenario.source == LiveActivitySource.trem
+          ? 'trem'
+          : 'cwa';
+      final base = 'test-${scenario.id.name}-${_start.millisecondsSinceEpoch}';
       expect(
-        sent.map((p) => p['key']),
-        everyElement(
-          '${scenario.source == LiveActivitySource.trem ? 'trem' : 'cwa'}:'
-          'test-${scenario.id.name}-${_start.millisecondsSinceEpoch}',
-        ),
+        keys,
+        scenario.ending == LiveActivityEnding.twoQuakes
+            ? {'$source:$base-a', '$source:$base-b'}
+            : {'$source:$base'},
         reason: scenario.id.name,
       );
+      for (final key in keys) {
+        final ts = [
+          for (final p in sent)
+            if (p['key'] == key) p['ts']! as int,
+        ];
+        for (var i = 1; i < ts.length; i++) {
+          expect(ts[i], greaterThan(ts[i - 1]), reason: key);
+        }
+      }
       expect(calls.map((c) => c.method), isNot(contains('cancel')));
     }
   });

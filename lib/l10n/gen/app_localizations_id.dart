@@ -3318,6 +3318,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get notifyTestScenarioTremCancel => 'TREM pembatalan';
 
   @override
+  String get notifyTestScenarioTremTwoQuakes => 'TREM, dua gempa sekaligus';
+
+  @override
   String get moreBugReports => 'Bug yang dilaporkan';
 
   @override

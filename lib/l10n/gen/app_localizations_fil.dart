@@ -3330,6 +3330,10 @@ class AppLocalizationsFil extends AppLocalizations {
   String get notifyTestScenarioTremCancel => 'TREM pagkansela';
 
   @override
+  String get notifyTestScenarioTremTwoQuakes =>
+      'TREM, dalawang lindol nang sabay';
+
+  @override
   String get moreBugReports => 'Mga naulat na bug';
 
   @override

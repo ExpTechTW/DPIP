@@ -68,6 +68,8 @@ void main() {
             'firstAlertSerial': report.firstAlertSerial,
             'localNsspe': report.localNsspe,
           },
+          'sequence': report.sequence,
+          'concurrent': report.concurrent,
           'alert': report.isAlert,
           'final': report.isFinal,
           'cancel': report.isCancelled,
@@ -97,6 +99,7 @@ void main() {
         final f = p.fields;
 
         expect(f.kind, expected['kind']);
+        expect(f.concurrency, expected['concurrency']);
         expect(_hex(f.kindColor), expected['kindColor']);
         expect(f.report, expected['report']);
         expect(f.source, expected['source']);

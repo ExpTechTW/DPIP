@@ -1969,6 +1969,7 @@
   "notifyTestScenarioTremNoSource": "TREM không có tham số nguồn",
   "notifyTestScenarioTremFinal": "TREM động đất mạnh đến báo cáo cuối",
   "notifyTestScenarioTremCancel": "TREM hủy bỏ",
+  "notifyTestScenarioTremTwoQuakes": "TREM, hai trận động đất cùng lúc",
   "moreBugReports": "Lỗi đã báo cáo",
   "bugTrackerEmpty": "Chưa có lỗi nào được báo cáo",
   "bugTrackerReplies": "Phản hồi",

@@ -3312,6 +3312,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get notifyTestScenarioTremCancel => 'TREM hủy bỏ';
 
   @override
+  String get notifyTestScenarioTremTwoQuakes =>
+      'TREM, hai trận động đất cùng lúc';
+
+  @override
   String get moreBugReports => 'Lỗi đã báo cáo';
 
   @override

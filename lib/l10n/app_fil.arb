@@ -1969,6 +1969,7 @@
   "notifyTestScenarioTremNoSource": "TREM walang source parameter",
   "notifyTestScenarioTremFinal": "TREM malakas na lindol hanggang huling ulat",
   "notifyTestScenarioTremCancel": "TREM pagkansela",
+  "notifyTestScenarioTremTwoQuakes": "TREM, dalawang lindol nang sabay",
   "moreBugReports": "Mga naulat na bug",
   "bugTrackerEmpty": "Wala pang naulat na bug",
   "bugTrackerReplies": "Mga sagot",

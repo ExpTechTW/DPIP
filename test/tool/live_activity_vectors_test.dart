@@ -60,6 +60,8 @@ const List<String> tremFields = [
   'maxEstimate',
   'firstAlertSerial',
   'localNsspe',
+  'sequence',
+  'concurrent',
 ];
 const List<String> cwaFields = [
   'version',
@@ -72,7 +74,12 @@ const List<String> cwaFields = [
   'magnitude',
   'depth',
   'maxEstimate',
+  'sequence',
+  'concurrent',
 ];
+
+/// The fields a sender that predates §9.5 leaves off the end: 序號 and 同時數.
+const List<String> _lateFields = ['sequence', 'concurrent'];
 
 const String _disclaimer = '最終結果應以氣象署發布之內容為準';
 const String _localEstimate = '所在地預估';
@@ -325,6 +332,28 @@ const List<_Vector> _vectors = [
       'disclaimer': null,
     },
   ),
+  _Vector(
+    name: 'trem-two-quakes',
+    title: '同一鄉鎮同時兩個地震（序號／同時數，§9.5）',
+    provider: 'trem',
+    eventId: '1150000125',
+    action: 'u',
+    d: '1|3|9|1795888105|22.78|121.38|臺東縣近海|6.2|20|4|5|2|5|1|2',
+    display: {
+      'kind': '緊急地震速報',
+      'kindColor': '#ff0000',
+      'report': '#3',
+      'source': 'TREM',
+      'precision': '精度可用',
+      'epicenter': '臺東縣近海',
+      'magnitude': 'M6.2',
+      'depth': '20 km',
+      'maxEstimate': '5弱',
+      'ring': true,
+      'localLabel': _localRealtime,
+      'disclaimer': _disclaimer,
+    },
+  ),
 ];
 
 /// §2.3: empty is undetermined (—), 0 is "not felt" (0級).
@@ -339,13 +368,18 @@ String levelText(int? level) => switch (level) {
 };
 
 /// The §2 string as typed fields: ints, decimals, strings, null for empty.
+/// A string without 序號|同時數 (a sender before §9.5) reads them as null.
 Map<String, Object?> parse(String provider, String d) {
   final names = provider == 'trem' ? tremFields : cwaFields;
   final raw = d.split('|');
-  expect(raw, hasLength(names.length), reason: d);
+  expect(
+    raw.length,
+    anyOf(names.length, names.length - _lateFields.length),
+    reason: d,
+  );
   final parsed = <String, Object?>{};
   for (var i = 0; i < names.length; i++) {
-    final value = raw[i];
+    final value = i < raw.length ? raw[i] : '';
     parsed[names[i]] = value.isEmpty
         ? null
         : switch (names[i]) {
@@ -362,6 +396,16 @@ Map<String, Object?> parse(String provider, String d) {
     'cancel': flags & 4 != 0,
     'hasNsspe': flags & 8 != 0,
   };
+}
+
+/// §3: 「序號/同時數」 after the kind while 同時數 is 2 or more; nothing for 1,
+/// for an empty field, or for a 序號 past 同時數.
+String? _concurrency(Map<String, Object?> parsed) {
+  final sequence = parsed['sequence'] as int?;
+  final concurrent = parsed['concurrent'] as int?;
+  if (sequence == null || concurrent == null || concurrent < 2) return null;
+  if (sequence < 1 || sequence > concurrent) return null;
+  return '$sequence/$concurrent';
 }
 
 /// §3.1, as the spec writes it.
@@ -494,8 +538,11 @@ String generate(SeismicTravelTimeTable table, TownDirectory directory) {
         '`ts` is the sending time in unix seconds, strictly increasing per '
         'event; here originTime + 10 + the vector\'s index, so the vectors '
         'in file order are in send order), the '
-        'fields it parses to (empty = null), and the display in Taiwan '
-        'Chinese at `location`. `expected.arrival` is the S-wave arrival at '
+        'fields it parses to (empty = null; a string without the last two, '
+        '序號 and 同時數, reads them as null), and the display in Taiwan '
+        'Chinese at `location`. `expected.kind` is the kind alone; '
+        '`expected.concurrency` is the 「序號/同時數」 shown after it, or null '
+        'when nothing is. `expected.arrival` is the S-wave arrival at '
         '`location` in unix milliseconds, or the literal text shown instead '
         '(未提供, 取消). `expected.appEstimateLevel`, `sWaveTravelMs`, '
         '`localLevel`, `localIntensity`, `arrival` and `note` depend on the '
@@ -539,7 +586,11 @@ String generate(SeismicTravelTimeTable table, TownDirectory directory) {
               'ts': ts,
             },
             'parsed': parsed,
-            'expected': {...vector.display, ...located},
+            'expected': {
+              ...vector.display,
+              'concurrency': _concurrency(parsed),
+              ...located,
+            },
           };
         }(),
     ],

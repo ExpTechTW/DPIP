@@ -34,6 +34,7 @@ enum LiveActivityScenarioId {
   tremNoSource,
   tremFinal,
   tremCancel,
+  tremTwoQuakes,
 }
 
 /// How a scenario finishes.
@@ -46,10 +47,18 @@ enum LiveActivityEnding {
 
   /// The last report is the cancellation; no arrival.
   cancel,
+
+  /// Two earthquakes from the same source in this township at once (§9.5):
+  /// [LiveActivityScenario.reports] is each one's report. The first starts
+  /// alone (no 「1/2」); the second starts as 2/2 and the first becomes 1/2;
+  /// the first reaches its arrival and ends, and the second, now the only
+  /// one, becomes plain again (1/1) and runs to its own arrival.
+  twoQuakes,
 }
 
-/// One scripted earthquake. [reports] are §2 strings with `{origin}` in the
-/// origin field; the plan fills in the time and marks the epicentre as a test.
+/// One scripted earthquake, or two ([LiveActivityEnding.twoQuakes]). [reports]
+/// are §2 strings with `{origin}` in the origin field; the plan fills in the
+/// time and marks the epicentre as a test.
 final class LiveActivityScenario {
   const LiveActivityScenario({
     required this.id,
@@ -72,7 +81,7 @@ const liveActivityTestMarker = '（測試）';
 /// The origin placeholder in a scenario report.
 const liveActivityOriginField = '{origin}';
 
-/// The seven scenarios. Every one of the nine shared vectors appears in one
+/// The scenarios. Every one of the shared vectors appears in one
 /// of them (`live_activity_scenarios_test.dart` checks).
 const liveActivityScenarios = <LiveActivityScenario>[
   // CWA 地震速報, two reports.
@@ -138,6 +147,18 @@ const liveActivityScenarios = <LiveActivityScenario>[
       '1|2|4|{origin}|||||||||0',
     ],
     ending: LiveActivityEnding.cancel,
+  ),
+  // Two TREM quakes in this township at once, §9.5: 臺東縣近海 alone, then
+  // 花蓮縣近海 as 2/2 and 臺東 as 1/2, then 臺東 ends and 花蓮 is alone
+  // again. Each is its own activity; the plan adds 序號|同時數.
+  LiveActivityScenario(
+    id: LiveActivityScenarioId.tremTwoQuakes,
+    source: LiveActivitySource.trem,
+    reports: [
+      '1|3|9|{origin}|22.78|121.38|臺東縣近海|6.2|20|4|5|2|5',
+      '1|3|0|{origin}|23.95|121.71|花蓮縣近海|5.8|20|4|4||0',
+    ],
+    ending: LiveActivityEnding.twoQuakes,
   ),
 ];
 
@@ -225,29 +246,19 @@ LiveActivityPlan planLiveActivityScenario(
   LatLng? observer,
   SeismicTravelTimeTable? table,
 }) {
+  if (scenario.ending == LiveActivityEnding.twoQuakes) {
+    return _planTwoQuakes(scenario, now: now, observer: observer, table: table);
+  }
   final reports = scenario.reports;
   final arrivalReport = reports.indexWhere(_hasSource);
-  final travel = arrivalReport < 0 || observer == null
-      ? null
-      : _travelTime(reports[arrivalReport], observer, table);
-  final countdownEnds =
-      _reportGap * (arrivalReport < 0 ? 0 : arrivalReport) + _countdown;
-
-  // Whole seconds, rounded down: the arrival is then up to a second before
-  // the countdown's planned end, never after it.
-  final originSeconds =
-      (travel == null ? now.subtract(_lead) : now.add(countdownEnds - travel))
-          .millisecondsSinceEpoch ~/
-      Duration.millisecondsPerSecond;
-  final origin = DateTime.fromMillisecondsSinceEpoch(
-    originSeconds * Duration.millisecondsPerSecond,
-    isUtc: true,
+  final (:originSeconds, :arrival, :arrivalAt) = _timing(
+    arrivalReport < 0 ? null : reports[arrivalReport],
+    countdownEnds:
+        _reportGap * (arrivalReport < 0 ? 0 : arrivalReport) + _countdown,
+    now: now,
+    observer: observer,
+    table: table,
   );
-  final arrival = travel == null ? null : origin.add(travel);
-  // When the S wave arrives, after the scenario starts (never before it).
-  final arrivalAt = arrival == null
-      ? null
-      : _notNegative(arrival.difference(now));
 
   String fill(String template) =>
       _mark(template.replaceFirst(liveActivityOriginField, '$originSeconds'));
@@ -314,6 +325,139 @@ LiveActivityPlan planLiveActivityScenario(
     id: scenario.id,
     source: scenario.source,
     actions: actions,
+  );
+}
+
+/// When one earthquake happened and its S wave arrives, for a countdown that
+/// ends [countdownEnds] after the scenario starts: the origin (unix seconds)
+/// is set so the S wave reaches [observer] then, by the app's own estimate
+/// from [template] — the report with source parameters, or null when there
+/// is none. Without an observer or source there is no arrival, and the
+/// origin is [_lead] back.
+({int originSeconds, DateTime? arrival, Duration? arrivalAt}) _timing(
+  String? template, {
+  required Duration countdownEnds,
+  required DateTime now,
+  LatLng? observer,
+  SeismicTravelTimeTable? table,
+}) {
+  final travel = template == null || observer == null
+      ? null
+      : _travelTime(template, observer, table);
+  // Whole seconds, rounded down: the arrival is then up to a second before
+  // the countdown's planned end, never after it.
+  final originSeconds =
+      (travel == null ? now.subtract(_lead) : now.add(countdownEnds - travel))
+          .millisecondsSinceEpoch ~/
+      Duration.millisecondsPerSecond;
+  final origin = DateTime.fromMillisecondsSinceEpoch(
+    originSeconds * Duration.millisecondsPerSecond,
+    isUtc: true,
+  );
+  final arrival = travel == null ? null : origin.add(travel);
+  return (
+    originSeconds: originSeconds,
+    arrival: arrival,
+    // When the S wave arrives, after the scenario starts (never before it).
+    arrivalAt: arrival == null ? null : _notNegative(arrival.difference(now)),
+  );
+}
+
+/// [LiveActivityEnding.twoQuakes], §9.5, one activity per quake:
+///
+/// | at | first quake | second quake |
+/// |---|---|---|
+/// | 0 s | starts, alone | |
+/// | 6 s | 1/2 | starts, 2/2 |
+/// | its arrival (15 s) | 抵達 | |
+/// | 4 s later | ends | 1/1, alone again |
+/// | its arrival (21 s) | | 抵達 |
+/// | 5 s later | | ends |
+///
+/// Each countdown starts at 14–15 s, as every scenario's does.
+LiveActivityPlan _planTwoQuakes(
+  LiveActivityScenario scenario, {
+  required DateTime now,
+  LatLng? observer,
+  SeismicTravelTimeTable? table,
+}) {
+  final [firstReport, secondReport] = scenario.reports;
+  const secondAt = _reportGap;
+  final first = _timing(
+    firstReport,
+    countdownEnds: _countdown,
+    now: now,
+    observer: observer,
+    table: table,
+  );
+  final second = _timing(
+    secondReport,
+    countdownEnds: secondAt + _countdown,
+    now: now,
+    observer: observer,
+    table: table,
+  );
+  final firstId = _eventId(scenario, now, 'a');
+  final secondId = _eventId(scenario, now, 'b');
+  // 序號|同時數 after the report's own fields (§2).
+  String firstD(int index, int count) => _mark(
+    '${firstReport.replaceFirst(liveActivityOriginField, '${first.originSeconds}')}'
+    '|$index|$count',
+  );
+  String secondD(int index, int count) => _mark(
+    '${secondReport.replaceFirst(liveActivityOriginField, '${second.originSeconds}')}'
+    '|$index|$count',
+  );
+  // Without an observer there is no arrival to compute: the arrival steps
+  // come when the countdown would have ended, stale from then on.
+  var firstArrivalAt = first.arrivalAt ?? _countdown;
+  if (firstArrivalAt < secondAt) firstArrivalAt = secondAt;
+  final firstEndAt = firstArrivalAt + const Duration(seconds: 4);
+  var secondArrivalAt = second.arrivalAt ?? secondAt + _countdown;
+  if (secondArrivalAt < firstEndAt) secondArrivalAt = firstEndAt;
+  final secondEndAt = secondArrivalAt + _settle;
+
+  LiveActivityAction step(
+    Duration at,
+    LiveActivityActionKind kind,
+    String eventId,
+    String d,
+    DateTime? staleAt,
+  ) => LiveActivityAction(
+    at: at,
+    kind: kind,
+    eventId: eventId,
+    d: d,
+    staleAt: staleAt,
+  );
+  const start = LiveActivityActionKind.start;
+  const update = LiveActivityActionKind.update;
+  const end = LiveActivityActionKind.end;
+  return LiveActivityPlan(
+    id: scenario.id,
+    source: scenario.source,
+    actions: [
+      step(Duration.zero, start, firstId, firstD(1, 1), first.arrival),
+      step(secondAt, start, secondId, secondD(2, 2), second.arrival),
+      step(secondAt, update, firstId, firstD(1, 2), first.arrival),
+      step(
+        firstArrivalAt,
+        update,
+        firstId,
+        firstD(1, 2),
+        now.add(firstArrivalAt),
+      ),
+      step(firstEndAt, end, firstId, firstD(1, 2), now.add(firstArrivalAt)),
+      step(firstEndAt, update, secondId, secondD(1, 1), second.arrival),
+      step(
+        secondArrivalAt,
+        update,
+        secondId,
+        secondD(1, 1),
+        now.add(secondArrivalAt),
+      ),
+      step(secondEndAt, end, secondId, secondD(1, 1), now.add(secondArrivalAt)),
+    ],
   );
 }
 
