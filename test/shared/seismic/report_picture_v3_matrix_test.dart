@@ -37,6 +37,7 @@ void main() {
         storyQa: qa,
       );
       expect(bindings.sharePngV3Unavailable(), isNull);
+      expect(bindings.supportsProductionStory9By16, isTrue);
       renderer = EqReportPic.create(bindings, [
         for (final font in [
           'mplus-2p-bold.ttf',
@@ -78,7 +79,7 @@ void main() {
       for (final (format, layout) in [
         (EqShareFormat.landscape16By9, '16x9'),
         (EqShareFormat.information4By5, '4x5'),
-        if (qa) (EqShareFormat.story9By16, '9x16'),
+        (EqShareFormat.story9By16, '9x16'),
       ]) {
         final modes = format == EqShareFormat.information4By5
             ? const [EqMapMode.cluster]

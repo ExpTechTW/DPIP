@@ -1034,6 +1034,17 @@ class AppLocalizationsId extends AppLocalizations {
       'Perender native tidak mendukung format ini.';
 
   @override
+  String get reportShareCoverageTitle => 'Di luar cakupan peta';
+
+  @override
+  String get reportShareCoverageMessage =>
+      'Cakupan peta laporan gempa ini berada di luar wilayah yang didukung. Anda masih dapat membagikan informasi gempa melalui kartu informasi.';
+
+  @override
+  String get reportShareSwitchToInformationCard =>
+      'Beralih ke kartu informasi 4:5';
+
+  @override
   String get reportShareTimeout => 'Waktu pembuatan gambar habis. Coba lagi.';
 
   @override

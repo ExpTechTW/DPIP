@@ -35,7 +35,6 @@ Future<void> main() async {
 }
 
 Future<int> _renderMatrix() async {
-  if (!reportPictureStoryQa) throw StateError('Story QA flavor required');
   final fixture = ReportPictureFixtures.loadVerified();
   final input = fixture.inputV3();
   final sandbox = await getApplicationDocumentsDirectory();
@@ -47,6 +46,10 @@ Future<int> _renderMatrix() async {
   final openUs = stopwatch.elapsedMicroseconds;
   final outputs = <Map<String, Object>>[];
   try {
+    if (!renderer.supportsProductionStory9By16) {
+      throw StateError('Formal Story capability required');
+    }
+
     for (final format in EqShareFormat.values) {
       final modes = format == EqShareFormat.information4By5
           ? const [EqMapMode.cluster]
@@ -102,6 +105,10 @@ Future<int> _renderMatrix() async {
   final output = File('${directory.path}/matrix.json');
   await output.writeAsString(
     const JsonEncoder.withIndent('  ').convert({
+      'profile': reportPictureStoryQa ? 'qa' : 'production',
+      'renderer_revision': ReportPicture.cacheIdentity.revision,
+      'renderer_manifest_sha256': ReportPicture.cacheIdentity.assets,
+      'renderer_library': ReportPicture.cacheIdentity.profile,
       'report_id': fixture.snapshot.report.id,
       'source_sha256': fixture.snapshot.bodySha256,
       'input_sha256': sha256.convert(input.bytes).toString(),

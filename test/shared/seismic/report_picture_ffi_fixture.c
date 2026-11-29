@@ -51,7 +51,13 @@ void eqr_bytes_free(uint8_t *bytes, size_t len) {
   frees++;
 }
 
-const char *eqr_last_error(void) { return "fixture render error"; }
+static _Thread_local const char *last_error = "fixture render error";
+static unsigned int v3_calls;
+static unsigned int qa_v3_calls;
+
+const char *eqr_last_error(void) { return last_error; }
+unsigned int fixture_v3_calls(void) { return v3_calls; }
+unsigned int fixture_qa_v3_calls(void) { return qa_v3_calls; }
 const char *eqr_version(void) { return "test fixture"; }
 
 #ifndef OMIT_ABI
@@ -65,6 +71,7 @@ uint32_t eqr_abi_info(uint64_t *caps) {
 int32_t eqr_render_share_png_v2(const void *renderer, const uint8_t *json,
                                 size_t len, uint32_t mode, uint32_t theme,
                                 uint8_t **out_ptr, size_t *out_len) {
+  last_error = "fixture render error";
   *out_ptr = NULL;
   *out_len = 0;
   if (len == 0) return -1;
@@ -122,10 +129,23 @@ int32_t eqr_qa_render_story_png_v1(
 int32_t eqr_render_share_png_v3(
     const void *renderer, const uint8_t *json, size_t len,
     const EqrShareRenderOptions *options, uint8_t **out_ptr, size_t *out_len) {
+  v3_calls++;
+  last_error = "fixture render error";
+  *out_ptr = NULL;
+  *out_len = 0;
   if (options->size != 16) return -2;
-  if (options->format == 3) return -3;
-  if (options->format != 1 && options->format != 2) return -1;
+  if (options->format == 3 && !(CAPS & (1u << 10))) return -3;
+  if (options->format < 1 || options->format > 3) return -1;
   if (len && json[0] == 2) return -2;
+  if (len && json[0] == 252) return -3;
+  if (len && json[0] == 251) {
+    last_error = "basemap_coverage_outside_verified_region";
+    return -2;
+  }
+  if (len && json[0] == 253 && options->format != 2) {
+    last_error = "basemap_coverage_outside_verified_region";
+    return -3;
+  }
   return eqr_render_share_png_v2(renderer, json, len, options->mode,
                                  options->theme, out_ptr, out_len);
 }
@@ -135,6 +155,8 @@ int32_t eqr_render_share_png_v3(
 int32_t eqr_qa_render_story_png_v2(
     const void *renderer, const uint8_t *json, size_t len,
     const EqrShareRenderOptions *options, uint8_t **out_ptr, size_t *out_len) {
+  qa_v3_calls++;
+  last_error = "fixture render error";
   if (len && json[0] == 2) return -2;
   return eqr_qa_render_story_png_v1(renderer, json, len, options, out_ptr, out_len);
 }

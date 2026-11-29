@@ -150,6 +150,7 @@ class EqReportPicException implements Exception {
 
 /// A machine-readable reason for a share rendering failure.
 enum EqShareRenderError {
+  basemapCoverageOutsideVerifiedRegion,
   invalidArgument,
   unsupportedVersion,
   unsupportedFeature,
@@ -222,6 +223,10 @@ class EqReportPicBindings {
 
   bool get supportsStoryQa => _renderStoryV2 != null;
 
+  /// Whether the loaded v3 renderer supports formal 9:16 output.
+  bool get supportsProductionStory9By16 =>
+      sharePngV3Unavailable() == null && (_abi!.$3 & (1 << 10)) != 0;
+
   (int, int, int)? _readAbi() {
     if (!_lib.providesSymbol(_abiSymbol)) return null;
     final abiInfo = _lib.lookupFunction<_AbiInfoC, _AbiInfoDart>(_abiSymbol);
@@ -243,7 +248,6 @@ class EqReportPicBindings {
     if (abi == null) return 'Missing $_abiSymbol';
     final (major, minor, caps) = abi;
     if (major != 1 || minor < 4) return 'Unsupported native ABI $major.$minor';
-    if (caps & (1 << 10) != 0) return 'Reserved production Story bit 10 is set';
     if (caps & (1 << 11) == 0) return 'Missing EQR_CAP_SHARE_INPUT_V3';
 
     final hasStoryBit = caps & (1 << 12) != 0;
@@ -259,9 +263,10 @@ class EqReportPicBindings {
         'Missing EQR_CAP_PRODUCTION_16_9',
       EqShareFormat.information4By5 when caps & (1 << 9) == 0 =>
         'Missing EQR_CAP_PRODUCTION_4_5',
-      EqShareFormat.story9By16 when !_storyQa =>
-        'Story rendering requires the development QA renderer',
-      EqShareFormat.story9By16 when _renderStoryV3 == null =>
+      EqShareFormat.story9By16 when caps & (1 << 10) == 0 && !_storyQa =>
+        'Missing production Story capability (bit 10)',
+      EqShareFormat.story9By16
+          when caps & (1 << 10) == 0 && _renderStoryV3 == null =>
         'Missing $_v3StorySymbol',
       _ => null,
     };
@@ -335,6 +340,8 @@ class EqReportPicBindings {
     final reason = switch (status) {
       -1 => EqShareRenderError.invalidArgument,
       -2 => EqShareRenderError.unsupportedVersion,
+      -3 when message == 'basemap_coverage_outside_verified_region' =>
+        EqShareRenderError.basemapCoverageOutsideVerifiedRegion,
       -3 => EqShareRenderError.unsupportedFeature,
       -4 => EqShareRenderError.limitExceeded,
       -5 => EqShareRenderError.internal,
@@ -508,14 +515,15 @@ class EqReportPic {
         EqShareRenderError.unsupportedFeature,
       );
     }
-    final story = format == EqShareFormat.story9By16;
+    final useQaStory =
+        format == EqShareFormat.story9By16 && !_b.supportsProductionStory9By16;
     return _renderWithOptions(
       jsonBytes,
       mode,
       theme,
       format,
-      (story ? _b._renderStoryV3 : _b._renderV3)!,
-      story
+      (useQaStory ? _b._renderStoryV3 : _b._renderV3)!,
+      useQaStory
           ? EqReportPicBindings._v3StorySymbol
           : EqReportPicBindings._v3Symbol,
     );

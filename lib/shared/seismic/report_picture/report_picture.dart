@@ -18,15 +18,20 @@ enum _ShareSchema { v2, v3 }
 
 /// Renders Share Render Input into a Dart-owned PNG at a native share format.
 final class ReportPicture {
-  ReportPicture._(this._render, this._release);
+  ReportPicture._(
+    this._render,
+    this._release, {
+    required this.supportsProductionStory9By16,
+  });
 
   @visibleForTesting
   ReportPicture.forTesting(
     Future<Uint8List> Function(Uint8List, EqMapMode, EqTheme, EqShareFormat)
     render,
-    this._release,
-  ) : _render = ((_, input, mode, theme, format) =>
-          render(input, mode, theme, format));
+    this._release, {
+    this.supportsProductionStory9By16 = false,
+  }) : _render = ((_, input, mode, theme, format) =>
+           render(input, mode, theme, format));
 
   static const libraryName = reportPictureStoryQa
       ? 'eq_report_pic_story_qa'
@@ -64,6 +69,9 @@ final class ReportPicture {
   )
   _render;
   final void Function() _release;
+
+  /// Formal Story support advertised by the loaded native renderer.
+  final bool supportsProductionStory9By16;
   Future<void> _pending = Future.value();
   Future<void>? _disposal;
 
@@ -97,6 +105,9 @@ final class ReportPicture {
           (schema, input, mode, theme, format) =>
               _renderInIsolate(address, schema, input, mode, theme, format),
           () => bindings.freeRenderer(address),
+          supportsProductionStory9By16:
+              schema == _ShareSchema.v3 &&
+              bindings.supportsProductionStory9By16,
         ),
       );
     } catch (error) {
@@ -277,6 +288,8 @@ Future<Result<Uint8List>> _renderRequest(
       'report picture: ${error.message} (native status ${error.nativeStatus})',
     );
     final reason = switch (error.reason) {
+      EqShareRenderError.basemapCoverageOutsideVerifiedRegion =>
+        ReportPictureFailureReason.basemapCoverageOutsideVerifiedRegion,
       EqShareRenderError.invalidArgument =>
         ReportPictureFailureReason.invalidInput,
       EqShareRenderError.unsupportedVersion =>

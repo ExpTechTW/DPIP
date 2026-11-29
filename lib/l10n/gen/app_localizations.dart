@@ -1956,6 +1956,24 @@ abstract class AppLocalizations {
   /// **'The native renderer does not support this format.'**
   String get reportShareRendererIncompatible;
 
+  /// No description provided for @reportShareCoverageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside supported map coverage'**
+  String get reportShareCoverageTitle;
+
+  /// No description provided for @reportShareCoverageMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The map extent of this earthquake report is outside the supported area. You can still share earthquake information using the information card.'**
+  String get reportShareCoverageMessage;
+
+  /// No description provided for @reportShareSwitchToInformationCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to 4:5 information card'**
+  String get reportShareSwitchToInformationCard;
+
   /// No description provided for @reportShareTimeout.
   ///
   /// In en, this message translates to:

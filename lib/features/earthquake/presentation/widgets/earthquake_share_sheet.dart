@@ -24,7 +24,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-enum _ShareIssue { language, report, renderer, incompatible, timeout, failed }
+enum _ShareIssue {
+  language,
+  report,
+  renderer,
+  incompatible,
+  coverage,
+  timeout,
+  failed,
+}
 
 enum _ExportFeedback { saved, copied, copyFailed, shareFailed }
 
@@ -105,6 +113,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
   Uint8List? _readyPng;
   _ShareIssue? _issue;
   bool _rendering = false;
+  bool _supportsProductionStory = false;
   Timer? _previewTimer;
   final _cache = EarthquakeSharePngCache<_RenderKey>();
   final _inFlight = <_RenderKey, Future<Uint8List>>{};
@@ -199,6 +208,8 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
         _requested = null;
         ++_generation;
         _issue = _ShareIssue.timeout;
+        _readyPng = null;
+        _rendering = false;
         _replacePreview(null);
       });
     });
@@ -236,6 +247,8 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
       }
       setState(() {
         _issue = _issueFor(error);
+        _readyPng = null;
+        _rendering = false;
         _replacePreview(null);
       });
     } finally {
@@ -306,6 +319,13 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
           final Uint8List png;
           try {
             if (!isPending() || _requested != key) throw _ShareIssue.report;
+            if (_supportsProductionStory !=
+                renderer.supportsProductionStory9By16) {
+              setState(() {
+                _supportsProductionStory =
+                    renderer.supportsProductionStory9By16;
+              });
+            }
             final response = await renderer.renderSharePngV3(
               input,
               mode: key.mode,
@@ -472,6 +492,10 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
   _ShareIssue _issueFor(Object error) => switch (error) {
     _ShareIssue issue => issue,
     EarthquakeReportSourceException() => _ShareIssue.report,
+    ReportPictureFailure(
+      reason: ReportPictureFailureReason.basemapCoverageOutsideVerifiedRegion,
+    ) =>
+      _ShareIssue.coverage,
     ReportPictureFailure(reason: ReportPictureFailureReason.unavailable) =>
       _ShareIssue.renderer,
     ReportPictureFailure(
@@ -494,12 +518,13 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     final generation = _generation;
     final current = widget.isReportCurrent();
     final issue = current ? _issue : _ShareIssue.report;
-    final png = current ? _readyPng : null;
+    final png = current && issue == null ? _readyPng : null;
     final message = switch (issue) {
       _ShareIssue.language => l10n.reportShareUnsupportedLanguage,
       _ShareIssue.report => l10n.reportShareUnsupportedReport,
       _ShareIssue.renderer => l10n.reportShareRendererUnavailable,
       _ShareIssue.incompatible => l10n.reportShareRendererIncompatible,
+      _ShareIssue.coverage => l10n.reportShareCoverageMessage,
       _ShareIssue.timeout => l10n.reportShareTimeout,
       _ShareIssue.failed => l10n.reportShareRenderFailed,
       null => null,
@@ -512,6 +537,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
           final preview = _buildPreview(
             context,
             message: message,
+            coverage: issue == _ShareIssue.coverage,
             canRetry:
                 issue == _ShareIssue.failed || issue == _ShareIssue.timeout,
             maxHeight: constraints.maxHeight * 0.5,
@@ -631,7 +657,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
         options: {
           EqShareFormat.landscape16By9: '16:9',
           EqShareFormat.information4By5: '4:5',
-          if (reportPictureStoryQa) EqShareFormat.story9By16: '9:16',
+          if (_supportsProductionStory) EqShareFormat.story9By16: '9:16',
         },
         value: _format,
         onChanged: _exporting
@@ -677,6 +703,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
   Widget _buildPreview(
     BuildContext context, {
     required String? message,
+    required bool coverage,
     required bool canRetry,
     required double maxHeight,
   }) {
@@ -685,7 +712,34 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (coverage) ...[
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.reportShareCoverageTitle,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
           Semantics(liveRegion: true, child: Text(message)),
+          if (coverage && _options.showsMap)
+            TextButton(
+              onPressed: _exporting
+                  ? null
+                  : () {
+                      if (_issue != _ShareIssue.coverage ||
+                          !_options.showsMap ||
+                          !_isCurrent(_generation)) {
+                        return;
+                      }
+                      setState(() {
+                        _format = EqShareFormat.information4By5;
+                        _start();
+                      });
+                    },
+              child: Text(l10n.reportShareSwitchToInformationCard),
+            ),
           if (canRetry)
             TextButton(
               onPressed: () => setState(_start),
