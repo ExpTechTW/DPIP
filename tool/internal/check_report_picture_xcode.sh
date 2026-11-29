@@ -2,6 +2,12 @@
 # The selected Runner configuration must agree with the explicit native stage.
 set -euo pipefail
 
+if [[ ${DPIP_EQR_REQUIRE_PRODUCTION:-} == YES &&
+      ( ${DPIP_EQR_PROFILE:-production} != production || -z ${DPIP_EQR_PRODUCTION_ROOT:-} ) ]]; then
+  printf 'error: The release build requires a verified production report renderer.\n' >&2
+  exit 1
+fi
+
 if [[ ${DPIP_EQR_PROFILE:-production} == qa ]]; then
   [[ -z ${DPIP_EQR_PRODUCTION_ROOT:-} && -n ${DPIP_EQR_QA_ROOT:-} ]] || {
     printf 'error: Story QA requires a verified QA native stage. Use tool/dev/run_report_sharing.sh.\n' >&2

@@ -135,31 +135,39 @@ ordinary detail flow and is ineligible for v3 sharing.
 
 ### Native build inputs
 
-The native runtime is opt-in. DPIP pins the merged eq-report-pic commit
-`6c2ca6e21c9a50cd386d5c83064a261227a49326`
-([eq-report-pic #19](https://github.com/ExpTechTW/eq-report-pic/pull/19)).
+The native runtime is required for store builds and opt-in for development
+builds. DPIP pins the merged eq-report-pic commit
+`068ce56bab03ccc00b245c613ce4c13002f4ed9a`
+([eq-report-pic #20](https://github.com/ExpTechTW/eq-report-pic/pull/20)).
 The build driver archives that commit and builds from the frozen Cargo lock
 and vendored sources. See the [QA guide](tool/qa/README.md) for launch commands.
 
 - iOS Runner selects one verified static archive for the active SDK.
   `Debug-storyqa` selects the QA archive. Production configurations select
   the production archive. Force-load, linker roots and export-dynamic keep
-  the selected C ABI visible to `DynamicLibrary.process()`.
+  the selected C ABI visible to `DynamicLibrary.process()`. At archive time,
+  the Runner target retains the manifest's exports through symbol stripping.
 - Android Gradle flavors select their own JNI source sets. Story QA is
   debug-only, with a distinct application ID and library SONAME; the
   production flavor uses the original application ID. The NDK pin is
   `28.2.13676358` and the supported ABIs are arm64-v8a and x86_64.
-- Each invocation stages from a candidate package and a separately trusted
-  manifest into a fresh directory. If staging fails, the app build cannot
-  begin. An ordinary build without a stage has no report renderer.
-- Both profiles expose ABI 1.4. Production reports mask `0xb1f` and rejects
-  format 3. QA reports `0x1b1f` and uses the extra Story symbol and bit 12.
-  Bit 10 is disabled in both profiles.
+- Release runners require a candidate production package and a separately
+  trusted manifest before signing or building. The manifest digest pins the
+  exact bytes previously inspected against the pinned source. Local QA
+  staging also runs the pinned upstream verifier. Native-free development
+  and test builds remain available.
+- Both profiles expose ABI 1.4 with 16:9, 4:5 and 9:16 through the public
+  v3 entry point. Production reports `0xf1f` and QA reports `0x1f1f`.
+  QA retains the two legacy QA exports. Older libraries need bit 10 to
+  negotiate formal Story. The legacy v2 API keeps its existing format limits.
+- A map viewport outside verified coverage clears the preview and locks
+  exports. The user can explicitly select the 4:5 card using the same
+  source snapshot.
 - Both profiles pass the same verified fonts to the renderer in order:
   M PLUS 2p Bold, Gen Shin Gothic Bold, then Noto Sans TC Black.
-  The final-app verifier checks the actual bundled font hashes, the iOS link
-  map and signed export trie, or the packaged Android ELF bytes and APK
-  page alignment.
+  The final-app verifier checks the bundled fonts and notices, the iOS
+  archive link map and export trie, or the Android ELF bytes, AAB page
+  alignment policy and ZIP alignment of the standalone and derived APKs.
 
 Distribution of the native runtime requires clearance for its fonts and
 embedded basemap. Story's rendered diagnostic footer records the outstanding

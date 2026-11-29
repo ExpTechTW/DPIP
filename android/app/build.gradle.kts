@@ -67,6 +67,9 @@ android {
 
     // Never read the old unscoped native directory or attach libraries to main.
     val reportStage = providers.environmentVariable("DPIP_EQR_STAGE").orNull?.let { file(it) }
+    if (providers.environmentVariable("DPIP_EQR_REQUIRE_PRODUCTION").orNull == "YES") {
+        check(reportStage?.name == "production") { "The release build requires a verified production report renderer." }
+    }
     if (reportStage != null) {
         val profile = reportStage.name
         require(profile == "production" || profile == "qa") { "Invalid report renderer profile: $profile" }
