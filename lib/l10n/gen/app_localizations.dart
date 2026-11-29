@@ -6144,6 +6144,12 @@ abstract class AppLocalizations {
   /// **'Tap to play a test earthquake for about 30 seconds, then look at the Lock Screen or the Dynamic Island. Its epicenter is marked 「（測試）」 (test).'**
   String get notifyTestLiveActivityHint;
 
+  /// Explains the Live Update scenario rows on Android: a test plays for about 30 seconds, is seen in the status bar and the notification shade, and its epicentre is marked as a test
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to play a test earthquake for about 30 seconds, then look at the status bar or pull down the notification shade. Its epicenter is marked 「（測試）」 (test).'**
+  String get notifyTestLiveUpdateHint;
+
   /// Scenario: a Central Weather Administration early warning with two reports, then the arrival
   ///
   /// In en, this message translates to:

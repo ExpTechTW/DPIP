@@ -3291,6 +3291,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Ketuk untuk memutar gempa uji sekitar 30 detik, lalu lihat Layar Terkunci atau Dynamic Island. Episentrumnya ditandai 「（測試）」.';
 
   @override
+  String get notifyTestLiveUpdateHint =>
+      'Ketuk untuk memutar gempa uji sekitar 30 detik, lalu lihat bilah status atau tarik turun panel notifikasi. Episentrumnya ditandai 「（測試）」.';
+
+  @override
   String get notifyTestScenarioCwaReports => 'CWA peringatan dini';
 
   @override

@@ -183,10 +183,11 @@ class _NotificationTestPageState extends State<NotificationTestPage> {
                       onFire: () => _fire(channel.channelKey!),
                     ),
                 ],
-                // Only where the platform has one to show. A Live Activity
-                // does not need the notification grant, so it is not gated
-                // on it.
-                if (context.read<LiveActivityScenarioLauncher?>()
+                // Only where the platform has one to show — on Android, only
+                // once the API level says it can, so this is watched. A Live
+                // Activity does not need the notification grant, so it is not
+                // gated on it.
+                if (context.watch<LiveActivityScenarioLauncher?>()
                     case final launcher?) ...[
                   SectionHeader(switch (launcher.platform) {
                     LiveActivityPlatform.ios => l10n.notifyTestLiveActivityIos,
@@ -198,7 +199,12 @@ class _NotificationTestPageState extends State<NotificationTestPage> {
                       horizontal: AppSpacing.lg,
                     ),
                     child: Text(
-                      l10n.notifyTestLiveActivityHint,
+                      switch (launcher.platform) {
+                        LiveActivityPlatform.ios =>
+                          l10n.notifyTestLiveActivityHint,
+                        LiveActivityPlatform.android =>
+                          l10n.notifyTestLiveUpdateHint,
+                      },
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),

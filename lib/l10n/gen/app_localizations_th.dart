@@ -3275,6 +3275,10 @@ class AppLocalizationsTh extends AppLocalizations {
       'แตะเพื่อเล่นแผ่นดินไหวทดสอบประมาณ 30 วินาที แล้วดูที่หน้าจอล็อกหรือ Dynamic Island จุดศูนย์กลางจะมีเครื่องหมาย 「（測試）」';
 
   @override
+  String get notifyTestLiveUpdateHint =>
+      'แตะเพื่อเล่นแผ่นดินไหวทดสอบประมาณ 30 วินาที แล้วดูที่แถบสถานะหรือแผงการแจ้งเตือน จุดศูนย์กลางจะมีเครื่องหมาย 「（測試）」';
+
+  @override
   String get notifyTestScenarioCwaReports => 'CWA แจ้งเตือนล่วงหน้า';
 
   @override

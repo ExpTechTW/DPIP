@@ -9,6 +9,7 @@ import 'package:dpip/core/settings/locale_config.dart';
 import 'package:awesome_notifications/awesome_notifications_platform_interface.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/core/settings/settings_store.dart';
+import 'package:dpip/features/earthquake/data/live_update_scenario_runner.dart';
 import 'package:dpip/features/earthquake/domain/live_activity_scenario_player.dart';
 import 'package:dpip/features/earthquake/domain/live_activity_scenarios.dart';
 import 'package:dpip/features/notification/presentation/pages/notification_test_page.dart';
@@ -53,6 +54,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     LiveActivityScenarioLauncher? launcher,
+    Future<LiveActivityScenarioLauncher?>? resolving,
   }) async {
     tester.view.physicalSize = _tall;
     tester.view.devicePixelRatio = 1;
@@ -66,6 +68,12 @@ void main() {
           ),
           if (launcher != null)
             Provider<LiveActivityScenarioLauncher?>.value(value: launcher),
+          // As Android provides it: resolved once the API level is known.
+          if (resolving != null)
+            FutureProvider<LiveActivityScenarioLauncher?>.value(
+              value: resolving,
+              initialData: null,
+            ),
         ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
@@ -191,6 +199,64 @@ void main() {
 
     expect(find.text(l10n.notifyTestLiveActivityAndroid), findsOneWidget);
     expect(find.text(l10n.notifyTestLiveActivityIos), findsNothing);
+    // Where to look is the status bar, not the Lock Screen.
+    expect(find.text(l10n.notifyTestLiveUpdateHint), findsOneWidget);
+    expect(find.text(l10n.notifyTestLiveActivityHint), findsNothing);
+  });
+
+  group('Android shows the group only where it can ever play', () {
+    Future<LiveActivityScenarioLauncher?> at(int sdkInt) =>
+        liveUpdateScenarioLauncher(
+          sdkInt: () async => sdkInt,
+          create: () => _FakeLauncher(LiveActivityPlatform.android),
+        );
+
+    testWidgets('hidden on Android 15 (API 35)', (tester) async {
+      await pump(tester, resolving: at(35));
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+
+      expect(find.text(l10n.notifyTestLiveActivityAndroid), findsNothing);
+      expect(find.text(l10n.notifyTestLiveUpdateHint), findsNothing);
+      expect(find.text(l10n.notifyTestScenarioCwaReports), findsNothing);
+    });
+
+    testWidgets('shown on Android 16 (API 36), once the level is known', (
+      tester,
+    ) async {
+      final level = Completer<int?>();
+      await pump(
+        tester,
+        resolving: liveUpdateScenarioLauncher(
+          sdkInt: () => level.future,
+          create: () => _FakeLauncher(LiveActivityPlatform.android),
+        ),
+      );
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(find.text(l10n.notifyTestLiveActivityAndroid), findsNothing);
+
+      level.complete(36);
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.notifyTestLiveActivityAndroid), findsOneWidget);
+      expect(find.text(l10n.notifyTestScenarioCwaReports), findsOneWidget);
+    });
+
+    testWidgets('the other rows stay where they were when it appears', (
+      tester,
+    ) async {
+      final level = Completer<int?>();
+      await pump(
+        tester,
+        resolving: liveUpdateScenarioLauncher(
+          sdkInt: () => level.future,
+          create: () => _FakeLauncher(LiveActivityPlatform.android),
+        ),
+      );
+      final before = tester.getTopLeft(find.byType(ListTile).first);
+
+      level.complete(36);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byType(ListTile).first), before);
+    });
   });
 }
 

@@ -3196,6 +3196,10 @@ class AppLocalizationsYue extends AppLocalizations {
       '點一下播放約 30 秒的測試地震，到鎖定畫面或動態島查看；震央會標示「（測試）」。';
 
   @override
+  String get notifyTestLiveUpdateHint =>
+      '點一下播放約 30 秒的測試地震，到狀態列或通知欄查看；震央會標示「（測試）」。';
+
+  @override
   String get notifyTestScenarioCwaReports => '氣象署地震速報';
 
   @override

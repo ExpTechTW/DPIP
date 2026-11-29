@@ -3196,6 +3196,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '點一下播放約 30 秒的測試地震，到鎖定畫面或動態島查看；震央會標示「（測試）」。';
 
   @override
+  String get notifyTestLiveUpdateHint =>
+      '點一下播放約 30 秒的測試地震，到狀態列或通知欄查看；震央會標示「（測試）」。';
+
+  @override
   String get notifyTestScenarioCwaReports => '氣象署地震速報';
 
   @override
@@ -7370,6 +7374,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get notifyTestLiveActivityHint =>
       '点一下播放约 30 秒的测试地震，到锁定画面或灵动岛查看；震央会标示「（測試）」。';
+
+  @override
+  String get notifyTestLiveUpdateHint =>
+      '点一下播放约 30 秒的测试地震，到状态栏或通知栏查看；震央会标示「（測試）」。';
 
   @override
   String get notifyTestScenarioCwaReports => '气象署地震速报';
@@ -11547,6 +11555,10 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
       '點一下播放約 30 秒的測試地震，到鎖定畫面或動態島查看；震央會標示「（測試）」。';
 
   @override
+  String get notifyTestLiveUpdateHint =>
+      '點一下播放約 30 秒的測試地震，到狀態列或通知欄查看；震央會標示「（測試）」。';
+
+  @override
   String get notifyTestScenarioCwaReports => '氣象署地震速報';
 
   @override
@@ -15721,6 +15733,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get notifyTestLiveActivityHint =>
       '點一下播放約 30 秒的測試地震，到鎖定畫面或動態島查看；震央會標示「（測試）」。';
+
+  @override
+  String get notifyTestLiveUpdateHint =>
+      '點一下播放約 30 秒的測試地震，到狀態列或通知欄查看；震央會標示「（測試）」。';
 
   @override
   String get notifyTestScenarioCwaReports => '氣象署地震速報';

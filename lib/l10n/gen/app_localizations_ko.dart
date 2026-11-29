@@ -3214,6 +3214,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '탭하면 약 30초 동안 테스트 지진을 재생합니다. 잠금 화면이나 Dynamic Island에서 확인하세요. 진앙에 「（測試）」가 표시됩니다.';
 
   @override
+  String get notifyTestLiveUpdateHint =>
+      '탭하면 약 30초 동안 테스트 지진을 재생합니다. 상태 표시줄이나 알림 창에서 확인하세요. 진앙에 「（測試）」가 표시됩니다.';
+
+  @override
   String get notifyTestScenarioCwaReports => '기상서 지진속보';
 
   @override
