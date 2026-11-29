@@ -8,7 +8,7 @@
 ///
 /// | where | what |
 /// |---|---|
-/// | title | kind + report number: `緊急地震速報 #3`, `地震速報 #6(最終)`, `取消報 #2(取消)` |
+/// | title | kind, `序號/同時數` while two or more quakes are shown at once, report number: `緊急地震速報 #3`, `緊急地震速報 1/2 #3`, `地震速報 #6(最終)`, `取消報 #2(取消)` |
 /// | header (subText) | source, and TREM's precision: `TREM · 精度可用` |
 /// | status-bar chip | the countdown to the S wave, then `抵達`; or `取消` / `未提供` |
 /// | expanded text, line 1 | epicentre · magnitude · depth · origin time |
@@ -19,6 +19,10 @@
 /// | accent (`setColor`) | the kind's colour |
 ///
 /// CWA has no note and no disclaimer, so its text is the first two lines.
+///
+/// The title is the one place the kind appears, and both layouts — and the
+/// collapsed notification — show it; the status-bar chip never carries the
+/// kind, so `1/2` stays out of it.
 ///
 /// **Android 17 and later**, when the notification will be promoted, lays the
 /// same report out with `Notification.MetricStyle` instead ([LiveUpdateMetrics]):
@@ -120,6 +124,7 @@ final class LiveUpdateTile {
 final class LiveUpdateFields {
   const LiveUpdateFields({
     required this.kind,
+    required this.concurrency,
     required this.report,
     required this.source,
     required this.precision,
@@ -137,6 +142,11 @@ final class LiveUpdateFields {
   });
 
   final String kind;
+
+  /// `序號/同時數` (§3, 多個地震) while the device's township shows two or more
+  /// earthquakes from this source at once — `1/2`; null otherwise.
+  final String? concurrency;
+
   final String report;
   final String source;
 
@@ -467,6 +477,7 @@ LiveUpdatePresentation presentLiveUpdate(
       LiveUpdateKind.forecast => l10n.liveUpdateKindForecast,
       LiveUpdateKind.cancelled => l10n.liveUpdateKindCancelled,
     },
+    concurrency: concurrencyOf(report),
     report: cancelled
         ? l10n.liveUpdateSerialCancelled(report.serial)
         : report.isFinal
@@ -575,7 +586,7 @@ LiveUpdatePresentation presentLiveUpdate(
     ts: push.ts,
     kind: kind,
     fields: fields,
-    title: '${fields.kind} ${fields.report}',
+    title: [fields.kind, ?fields.concurrency, fields.report].join(' '),
     subText: fields.precision == null
         ? fields.source
         : '${fields.source}$_separator${fields.precision}',
@@ -591,6 +602,17 @@ LiveUpdatePresentation presentLiveUpdate(
     channelName: l10n.liveUpdateChannelName,
     channelDescription: l10n.liveUpdateChannelDescription,
   );
+}
+
+/// `序號/同時數` for [report], shown after the kind (§3) only while 同時數 is 2
+/// or more; nothing for 1, for a field that is empty or absent, or for a
+/// 序號 that does not fit within it.
+String? concurrencyOf(LiveUpdateReport report) {
+  final sequence = report.sequence;
+  final concurrent = report.concurrent;
+  if (sequence == null || concurrent == null || concurrent < 2) return null;
+  if (sequence > concurrent) return null;
+  return '$sequence/$concurrent';
 }
 
 /// When the Live Update for [push] removes itself, as of [now], with

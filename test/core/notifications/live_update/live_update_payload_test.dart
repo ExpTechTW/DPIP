@@ -11,11 +11,11 @@ library;
 import 'package:dpip/core/notifications/live_update/live_update_payload.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The §5 example: TREM's 15 fields, the last two (序號, 同時數) not read.
+/// The §5 example: TREM's 15 fields, closing with 序號 and 同時數.
 const _trem =
     't|1795918651|u|1795932182|1|2|9|1795918651|23.95|121.71|花蓮縣近海|5.6|20|3|5|2|3|1|1';
 
-/// CWA's 12 fields, the last two (序號, 同時數) not read.
+/// CWA's 12 fields, closing with 序號 and 同時數.
 const _cwa =
     'c|1150000124|u|1795888115|1|2|1|1795888105|23.95|121.71|花蓮縣近海|6.6|10|5|1|1';
 
@@ -60,6 +60,35 @@ void main() {
     expect(report.rk, isNull);
     expect(report.firstAlertSerial, isNull);
     expect(report.localNsspe, 0);
+  });
+
+  group('序號 and 同時數', () {
+    test('TREM fields 14 and 15, CWA fields 11 and 12', () {
+      expect(LiveUpdatePush.parse(_trem)!.report.sequence, 1);
+      expect(LiveUpdatePush.parse(_trem)!.report.concurrent, 1);
+      expect(LiveUpdatePush.parse(_cwa)!.report.sequence, 1);
+      expect(LiveUpdatePush.parse(_cwa)!.report.concurrent, 1);
+
+      final trem = LiveUpdatePush.parse(
+        _trem.replaceFirst(RegExp(r'\|1\|1$'), '|2|2'),
+      )!.report;
+      expect((trem.sequence, trem.concurrent), (2, 2));
+      final cwa = LiveUpdatePush.parse(
+        _cwa.replaceFirst(RegExp(r'\|1\|1$'), '|1|2'),
+      )!.report;
+      expect((cwa.sequence, cwa.concurrent), (1, 2));
+      // CWA's maximum estimate is still field 10, not shifted by them.
+      expect(cwa.maxEstimate, 5);
+    });
+
+    test('absent, empty or not a count from 1 reads as null', () {
+      for (final tail in ['', '|', '|0|0', '|x|-1', '|1.5|2.0']) {
+        final lu = _trem.replaceFirst(RegExp(r'\|1\|1$'), tail);
+        final report = LiveUpdatePush.parse(lu)!.report;
+        expect(report.sequence, isNull, reason: lu);
+        expect(report.concurrent, isNull, reason: lu);
+      }
+    });
   });
 
   test('reads the lu key of a data map, and nothing else', () {
@@ -156,6 +185,7 @@ void main() {
     test('fields past the ones this version reads are ignored', () {
       final report = LiveUpdatePush.parse('$_trem|7|extra')!.report;
       expect(report.localNsspe, 3);
+      expect(report.concurrent, 1);
     });
 
     test('fields a shorter string leaves out read as empty', () {
@@ -207,6 +237,8 @@ void main() {
 
   test('encoding gives back the fields it read', () {
     for (final lu in [
+      _trem,
+      _cwa,
       't|1795918651|u|1795932182|1|2|9|1795918651|23.95|121.71|花蓮縣近海|5.6|20|3|5|2|3',
       'c|1150000124|u|1795888115|1|2|1|1795888105|23.95|121.71|花蓮縣近海|6.6|10|5',
       't|1150000123|e|1795888115|1|2|4|1795888105|||||||||0',

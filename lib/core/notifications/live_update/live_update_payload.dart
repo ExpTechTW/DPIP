@@ -161,6 +161,8 @@ final class LiveUpdateReport {
     this.maxEstimate,
     this.firstAlertSerial,
     this.localNsspe = 0,
+    this.sequence,
+    this.concurrent,
   });
 
   /// The only version this app reads.
@@ -198,8 +200,19 @@ final class LiveUpdateReport {
   final int? firstAlertSerial;
 
   /// TREM only: the NSSPE level observed in the receiving device's own
-  /// township, 0 when it is not in the list. The only per-township field.
+  /// township, 0 when it is not in the list. Per township, like [sequence]
+  /// and [concurrent].
   final int localNsspe;
+
+  /// 序號: which of the earthquakes shown at once in the device's township,
+  /// from the same source, this one is — 1 for the one that started first
+  /// (§9.5). Null when absent or not a positive number.
+  final int? sequence;
+
+  /// 同時數: how many earthquakes from the same source are shown at once in
+  /// the device's township, 1 or 2. Null when absent or not a positive
+  /// number.
+  final int? concurrent;
 
   bool get isAlert => flags & alertFlag != 0;
   bool get isFinal => flags & finalFlag != 0;
@@ -238,10 +251,13 @@ final class LiveUpdateReport {
       maxEstimate: _level(at(trem ? 10 : 9)),
       firstAlertSerial: trem ? _int(at(11)) : null,
       localNsspe: trem ? _level(at(12)) ?? 0 : 0,
+      sequence: _positive(at(trem ? 13 : 10)),
+      concurrent: _positive(at(trem ? 14 : 11)),
     );
   }
 
-  /// The §2 string for [source], every field in its place.
+  /// The §2 string for [source], every field in its place. 序號 and 同時數
+  /// close the string, so a report without them ends before them.
   String encode(LiveUpdateSource source) {
     String text(Object? value) => value?.toString() ?? '';
     String decimal(double? value, int digits) =>
@@ -263,6 +279,10 @@ final class LiveUpdateReport {
         '$localNsspe',
       ] else
         text(maxEstimate),
+      if (sequence != null || concurrent != null) ...[
+        text(sequence),
+        text(concurrent),
+      ],
     ].join('|');
   }
 }
@@ -274,6 +294,12 @@ int? _int(String? value) => value == null ? null : int.tryParse(value);
 final _digits = RegExp(r'^[0-9]+$');
 
 double? _double(String? value) => value == null ? null : double.tryParse(value);
+
+/// A count from 1; anything else reads as absent.
+int? _positive(String? value) => switch (_int(value)) {
+  final int count when count >= 1 => count,
+  _ => null,
+};
 
 /// A 0–9 scale level; anything else reads as undetermined.
 int? _level(String? value) => switch (_int(value)) {
