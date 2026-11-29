@@ -117,6 +117,13 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
   Timer? _previewTimer;
   final _cache = EarthquakeSharePngCache<_RenderKey>();
   final _inFlight = <_RenderKey, Future<Uint8List>>{};
+
+  /// The renderer this sheet opened, kept until the sheet closes.
+  ///
+  /// Opening one loads ~13.8 MB of fonts and creates the native renderer;
+  /// opened per render, every format, style or theme tap paid for it again.
+  /// One renderer queues its own requests, so every render can share it.
+  Future<Result<ReportPicture>>? _renderer;
   Future<void> _renderTail = Future.value();
   EarthquakeShareInputV3? _input;
   _RenderKey? _requested;
@@ -156,7 +163,20 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     WidgetsBinding.instance.removeObserver(this);
     _previewTimer?.cancel();
     _invalidateSnapshot();
+    // Disposal waits for any render still running natively, then releases.
+    unawaited(_renderer?.then((opened) => opened.valueOrNull?.dispose()));
+    _renderer = null;
     super.dispose();
+  }
+
+  /// The sheet's renderer, opened by the first render that needs one. A
+  /// failed open is not kept, so a retry opens again.
+  Future<ReportPicture> _openRenderer() async {
+    final opening = _renderer ??= widget.openRenderer();
+    final opened = await opening;
+    if (opened.valueOrNull case final renderer?) return renderer;
+    if (identical(_renderer, opening)) _renderer = null;
+    throw opened.failureOrNull!;
   }
 
   @override
@@ -314,36 +334,29 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
           // Only start queued work for the selection the user landed on.
           if (!isPending() || _requested != key) throw _ShareIssue.report;
           final cacheEpoch = _cacheEpoch;
-          final opened = await widget.openRenderer();
-          final renderer = opened.valueOrNull ?? (throw opened.failureOrNull!);
-          final Uint8List png;
-          try {
-            if (!isPending() || _requested != key) throw _ShareIssue.report;
-            if (_supportsProductionStory !=
-                renderer.supportsProductionStory9By16) {
-              setState(() {
-                _supportsProductionStory =
-                    renderer.supportsProductionStory9By16;
-              });
-            }
-            final response = await renderer.renderSharePngV3(
-              input,
-              mode: key.mode,
-              theme: key.theme,
-              format: key.format,
-            );
-            png = (response.valueOrNull ?? (throw response.failureOrNull!))
-                .asUnmodifiableView();
-            if (!isPending()) throw _ShareIssue.report;
-            final validation = await _decodePreview(
-              png,
-              key.format,
-              targetWidth: 256,
-            );
-            validation.dispose();
-          } finally {
-            await renderer.dispose();
+          final renderer = await _openRenderer();
+          if (!isPending() || _requested != key) throw _ShareIssue.report;
+          if (_supportsProductionStory !=
+              renderer.supportsProductionStory9By16) {
+            setState(() {
+              _supportsProductionStory = renderer.supportsProductionStory9By16;
+            });
           }
+          final response = await renderer.renderSharePngV3(
+            input,
+            mode: key.mode,
+            theme: key.theme,
+            format: key.format,
+          );
+          final png = (response.valueOrNull ?? (throw response.failureOrNull!))
+              .asUnmodifiableView();
+          if (!isPending()) throw _ShareIssue.report;
+          final validation = await _decodePreview(
+            png,
+            key.format,
+            targetWidth: 256,
+          );
+          validation.dispose();
 
           // A completed render can be useful on a later selection. Preview
           // publication still depends on the current selection's generation.

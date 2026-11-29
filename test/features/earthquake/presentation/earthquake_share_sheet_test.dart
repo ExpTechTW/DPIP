@@ -347,7 +347,7 @@ void main() {
     await tester.pump();
     expect(shared, darkPng);
     expect(find.text(l10n.reportShareExportFailed), findsNothing);
-    expect(released, 2);
+    expect(released, 0, reason: 'the sheet keeps its renderer until it closes');
     expect(requests, [
       (EqTheme.light, EqShareFormat.information4By5),
       (EqTheme.dark, EqShareFormat.information4By5),
@@ -493,7 +493,68 @@ void main() {
     await waitForImage(tester);
     expect(await previewPixel(tester), 0xFFFFFFFF);
     expect(requests, [EqTheme.light]);
+    expect(releases, 0, reason: 'the renderer lives as long as the sheet');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
     expect(releases, 1);
+  });
+
+  testWidgets('one renderer serves every render and closes with the sheet', (
+    tester,
+  ) async {
+    var opens = 0;
+    var renders = 0;
+    var releases = 0;
+    await tester.pumpWidget(
+      dialog(
+        open: () async {
+          opens++;
+          return Ok(
+            ReportPicture.forTesting((_, _, theme, _) async {
+              renders++;
+              return theme == EqTheme.light ? lightPng : darkPng;
+            }, () => releases++),
+          );
+        },
+      ),
+    );
+    await waitForImage(tester);
+    await tester.tap(find.widgetWithText(ChoiceChip, l10n.themeDark));
+    await tester.pump();
+    await waitForImage(tester);
+    expect(await previewPixel(tester), 0x000000FF);
+    expect(renders, 2);
+    expect(opens, 1, reason: 'opening loads the fonts and the native renderer');
+    expect(releases, 0);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(releases, 1);
+  });
+
+  testWidgets('a failed open is not kept, so a retry opens again', (
+    tester,
+  ) async {
+    var opens = 0;
+    await tester.pumpWidget(
+      dialog(
+        open: () async => ++opens == 1
+            ? const Err(
+                ReportPictureFailure(
+                  ReportPictureFailureReason.renderFailed,
+                  'not yet',
+                ),
+              )
+            : Ok(
+                ReportPicture.forTesting((_, _, _, _) async => lightPng, () {}),
+              ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(retry);
+    await tester.pump();
+    await waitForImage(tester);
+    expect(opens, 2);
   });
 
   testWidgets(
@@ -644,7 +705,8 @@ void main() {
     );
     pending.complete(lightPng);
     await tester.pumpAndSettle();
-    expect(disposed, isTrue);
+    // The renderer is not the report's: it stays for the sheet's next render.
+    expect(disposed, isFalse);
     expect(find.text(l10n.reportShareUnsupportedReport), findsOneWidget);
     expect(find.byType(RawImage), findsNothing);
     expect(canSave(tester), isFalse);
@@ -666,15 +728,16 @@ void main() {
   ) async {
     final pending = Completer<Uint8List>();
     var opens = 0;
+    var renders = 0;
     var releases = 0;
     await tester.pumpWidget(
       dialog(
         timeout: const Duration(seconds: 1),
         open: () async {
-          final attempt = ++opens;
+          opens++;
           return Ok(
             ReportPicture.forTesting(
-              (_, _, _, _) async => attempt == 1 ? pending.future : darkPng,
+              (_, _, _, _) async => ++renders == 1 ? pending.future : darkPng,
               () => releases++,
             ),
           );
@@ -685,11 +748,13 @@ void main() {
     expect(find.text(l10n.reportShareTimeout), findsOneWidget);
     await tester.tap(retry);
     await tester.pump();
-    expect(opens, 1);
+    // The retry waits behind the timed-out native call it cannot cancel.
+    expect(renders, 1);
     pending.complete(lightPng);
     await waitForImage(tester);
-    expect(opens, 2);
-    expect(releases, 2);
+    expect(renders, 2);
+    expect(opens, 1);
+    expect(releases, 0);
     expect(await previewPixel(tester), 0x000000FF);
   });
 
