@@ -455,18 +455,30 @@ jobs:
             mv "$ipa" "DPIP-$DPIP_LABEL.ipa"
           fi
 
-      # Resolved at run time, not hardcoded: the directory carries the AGP task
-      # name (`.../release/mergeReleaseNativeLibs/out/lib`), which is an
-      # implementation detail that has been renamed between AGP versions. An
-      # empty output makes the upload skip symbols rather than fail the release
-      # — losing symbolication is recoverable, losing the build is not.
+      # The variant directory is ours: `productionRelease`, the flavor
+      # pubspec.yaml's `default-flavor` builds — the same variant the AAB path
+      # below names. Under it the directory is resolved at run time, because it
+      # carries the AGP task name (`mergeProductionReleaseNativeLibs/out/lib`),
+      # an implementation detail renamed between AGP versions.
+      #
+      # Nothing found is a broken build configuration rather than a rename to
+      # tolerate: it is how adding the flavors left this step searching
+      # `merged_native_libs/release` and every upload without symbols, with a
+      # warning nobody reads. A release stops here, before Play takes a build
+      # whose native crashes it cannot symbolicate; a snapshot says so as an
+      # error and still reaches internal testing.
       - name: Locate native debug symbols
         id: symbols
         if: matrix.platform == 'android'
+        env:
+          RELEASE_PRERELEASE: ${{ needs.version.outputs.prerelease }}
         run: |
-          dir="$(find build/app/intermediates/merged_native_libs/release \
-                   -type d -name lib -path '*/out/*' 2>/dev/null | head -1)"
-          [ -n "$dir" ] || echo "::warning::no native symbol directory found; uploading without symbols"
+          variant=build/app/intermediates/merged_native_libs/productionRelease
+          dir="$(find "$variant" -type d -name lib -path '*/out/*' 2>/dev/null | head -1)"
+          if [ -z "$dir" ]; then
+            echo "::error::no native debug symbols under $variant; Play would get this build without them"
+            [ "$RELEASE_PRERELEASE" = "true" ] || exit 1
+          fi
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
 
       # Every Android build lands in internal testing. A tag still creates the
