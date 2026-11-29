@@ -216,6 +216,81 @@ tasks.withType<Test>().configureEach {
     maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
 }
 
+// The JVM suite as three CI jobs, `tool/dev/test_android.sh -Pdpip.testShard=<k>/3`
+// each (android.yml). Without the property nothing below applies.
+//
+// More forks cannot make it shorter on their own. Gradle hands a fork whole
+// classes, and the three render-regression matrices below are 86% of the
+// suite's time; the largest is 641 of its 2146 test-seconds, and as one class
+// it is the floor however many forks or jobs there are. Each runs its
+// matrix on API 26 and on API 35, and Robolectric names every variant but the
+// last `<method>[<sdk>]`, so each is cut once more: its `[26]` half, and the
+// rest. A class's halves have to be on different shards, or one fork runs both.
+//
+// Each matrix names the shard that runs its `[26]` half and the shard that runs
+// the rest; the last shard runs every test the others do not. Shard 1 runs
+// Compact's and Roomy's `[26]` halves, one per fork; shard 2 Tight's `[26]`
+// half beside the rest of Compact; shard 3 the rest of Tight and Roomy with
+// everything else. Measured on a 16-core Mac on 2026-11-30 and scheduled onto
+// two forks, as on a runner, that is 179, 245 and 336 s of tests, against
+// 1073 s for the whole suite (the runner's own run took 1056). Three jobs
+// rather than four, because the organisation's 20 concurrent jobs are shared
+// by every workflow.
+//
+// Nothing can fall between the shards. A `[26]` half is included on its own
+// shard and excluded from the last. The rest of a matrix is included, minus
+// `[26]`, on its own shard, and the whole class excluded from the last; or,
+// when the last is its shard, simply left there. Every other test is in the
+// last shard alone, because each other shard includes only what is listed
+// here. A name here that no longer exists fails the build rather than quietly
+// unbalancing the shards; a new heavy class lands in the last shard, which
+// makes it slower but leaves it complete.
+val testShardCount = 3
+val testShardMatrices = mapOf(
+    // class to (shard of its `[26]` half, shard of the rest)
+    "com.exptech.dpip.widget.WidgetCompactAccessibilityTest" to (1 to 2),
+    "com.exptech.dpip.widget.WidgetLargeTightForecastRegressionTest" to (2 to 3),
+    "com.exptech.dpip.widget.WidgetLargeRoomyForecastRegressionTest" to (1 to 3),
+)
+providers.gradleProperty("dpip.testShard").orNull?.let { spec ->
+    val shard = spec.removeSuffix("/$testShardCount").toIntOrNull()
+    require(shard != null && shard in 1..testShardCount) {
+        "dpip.testShard=$spec: expected <k>/$testShardCount, as android/app/build.gradle.kts defines"
+    }
+    for ((name, halves) in testShardMatrices) {
+        val (api26, rest) = halves
+        require(api26 in 1 until testShardCount && rest in 1..testShardCount && api26 != rest) {
+            "testShardMatrices: $name's `[26]` half needs a shard before the last, and its rest another"
+        }
+        require(file("src/test/kotlin/${name.replace('.', '/')}.kt").isFile) {
+            "testShardMatrices names $name, which is not in src/test/kotlin: renamed or deleted?"
+        }
+    }
+    // A shard before the last with nothing listed would include nothing and so
+    // run everything.
+    for (k in 1 until testShardCount) {
+        require(testShardMatrices.values.any { (api26, rest) -> api26 == k || rest == k }) {
+            "testShardMatrices assigns nothing to shard $k/$testShardCount"
+        }
+    }
+    tasks.withType<Test>().configureEach {
+        for ((name, halves) in testShardMatrices) {
+            val (api26, rest) = halves
+            when {
+                shard == testShardCount -> {
+                    filter.excludeTestsMatching("$name.*[26]")
+                    if (rest != testShardCount) filter.excludeTestsMatching(name)
+                }
+                shard == api26 -> filter.includeTestsMatching("$name.*[26]")
+                shard == rest -> {
+                    filter.includeTestsMatching(name)
+                    filter.excludeTestsMatching("$name.*[26]")
+                }
+            }
+        }
+    }
+}
+
 flutter {
     source = "../.."
 }
