@@ -77,6 +77,10 @@ jobs:
             #   - mise.toml, and tool/patches with the script that applies them:
             #     the pinned SDK's Flutter framework, which Runner links too.
             #   - The script itself, the _lib.sh it sources, and this file.
+            #   - test/fixtures/live_activity: the shared payload vectors and
+            #     the test page's scenario strings, which the Live Activity
+            #     tests parse with the widget's own code. A change to either
+            #     alone changes what those tests check.
             runner_tests:
               - 'ios/**'
               - 'pubspec.yaml'
@@ -86,6 +90,7 @@ jobs:
               - 'tool/dev/test_ios.sh'
               - 'tool/internal/apply_sdk_patches.sh'
               - 'tool/patches/**'
+              - 'test/fixtures/live_activity/**'
               - '.github/workflows/ios.yml'
             # ios/WidgetFixtureUITests' filter, narrower again. The WidgetFixture
             # app has no target dependency and links no package and no Flutter:
