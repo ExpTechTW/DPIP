@@ -1,13 +1,13 @@
 # 地震分享圖 QA
 
 在 DPIP 根目錄執行。相鄰的 eq-report-pic checkout 須含有合併提交
-`6c2ca6e21c9a50cd386d5c83064a261227a49326`（Rust #19）。原生 staging
+`068ce56bab03ccc00b245c613ce4c13002f4ed9a`（Rust #20）。原生 staging
 使用此提交的驗證器、固定的 Git tree 與兩份獨立核准的 manifest SHA-256。
 需要 Xcode 與 Android NDK `28.2.13676358`。
 
 ```sh
-export DPIP_EQR_BUILD="/Users/yincheng/development/eq-report-pic/out/v3-post-merge.nh4HTH/native"
-rust_checkout="/Users/yincheng/development/eq-report-pic"
+rust_checkout="$(cd ../eq-report-pic && pwd -P)"
+export DPIP_EQR_BUILD="$rust_checkout/target/pr20-post-merge-068ce56"
 ```
 
 啟動器每次把已驗證的套件放入新的 staging 目錄。Flutter Hot Reload 沿用該次
@@ -123,24 +123,33 @@ tool/dev/qa_report_picture.sh "$ios_device_id" --smoke-story
 tool/dev/qa_report_picture.sh "$android_device_id" --smoke-4x5
 tool/dev/qa_report_picture.sh "$android_device_id" --smoke-story
 tool/dev/qa_report_picture.sh "$device_id" --smoke-matrix
+tool/dev/qa_report_picture.sh "$device_id" --smoke-story --qa
+tool/dev/qa_report_picture.sh "$device_id" --smoke-matrix --qa
 ```
 
 煙霧測試驗證 v3 臺東樣本、支援的版型、原生符號及遮罩，以及工作 isolate 排隊、原生錯誤、重試與釋放。
 矩陣另逐幅解碼十四張圖，記錄尺寸、SHA-256、產圖耗時及程序 RSS。兩個工具 target
 只用於 QA。在 iOS 的 App 沙盒 `Documents/report-picture-matrix`，或 Android 的
-`run-as com.exptech.dpip.storyqa` 下的 `app_flutter/report-picture-matrix`，
+`run-as com.exptech.dpip`（production）或
+`run-as com.exptech.dpip.storyqa`（QA）下的 `app_flutter/report-picture-matrix`，
 可以取得原始 PNG 和 `matrix.json`。完成後再啟動上方的一般詳情頁流程。
 
-主機可對六份來源樣本執行核准 PNG 的位元組比對。每個程序只載入一個 profile。
-下列指令使用交接目錄內的 ABI 1.4 macOS 函式庫與已核准的參考輸出。
+主機矩陣從 DPIP corpus 取六份現代報告，每份驗證十四種格式、模式及主題組合。
+每個 profile 比對 84 張核准 PNG，另驗證三份歷史報告被拒絕，共 87 項。
+QA 參考目錄的六張 `-before-v2.png` 屬於歷史比較。
+`qa_host_library` 須指向以相同核准來源和 `qa-story-ffi` 建置的 macOS 函式庫。
 
 ```sh
-export DPIP_EQR_MATRIX_REFERENCE="$rust_checkout/out/v3-delivery.NTkfMT/matrix-one"
-for profile in production qa; do
-  DPIP_EQR_MATRIX_PROFILE="$profile" \
-    DPIP_EQR_MATRIX_LIBRARY="$(dirname "$DPIP_EQR_BUILD")/host-$profile/release/libeq_report_pic.dylib" \
-    tool/dev/test.sh test/shared/seismic/report_picture_v3_matrix_test.dart
-done
+ulimit -Sn 65536
+matrix_test=test/shared/seismic/report_picture_v3_matrix_test.dart
+DPIP_EQR_MATRIX_PROFILE=production \
+  DPIP_EQR_MATRIX_REFERENCE="$rust_checkout/out/pr20-correction/matrix-default" \
+  DPIP_EQR_MATRIX_LIBRARY="$DPIP_EQR_BUILD/target-host/release/libeq_report_pic.dylib" \
+  tool/dev/test.sh "$matrix_test"
+DPIP_EQR_MATRIX_PROFILE=qa \
+  DPIP_EQR_MATRIX_REFERENCE="$rust_checkout/out/pr20-correction/matrix-qa-story-ffi" \
+  DPIP_EQR_MATRIX_LIBRARY="$qa_host_library" \
+  tool/dev/test.sh "$matrix_test"
 ```
 
 ## 最終套件查核與發行限制
@@ -148,12 +157,33 @@ done
 ```sh
 tool/dev/verify_report_picture_package.sh ios "$app_bundle" "$ios_stage" "$link_map"
 tool/dev/verify_report_picture_package.sh android "$apk" "$android_stage" "$zipalign"
+tool/release/verify_android_report_picture.sh "$apk" "$aab" "$android_stage" "$zipalign"
 ```
 
 `stage` 指 launcher 輸出路徑底下的 `qa` 或 `production` 目錄。iOS 使用同次
 建置的 `Runner-LinkMap-normal-arm64.txt`。Android 使用 SDK Build Tools 的
 `zipalign`。正式設定將啟動參數改成 `production`，候選目錄及 manifest 一併切換。
-正式 app 只提供 16:9 和 4:5。ABI 為 1.4，production 遮罩為 `0xb1f`，QA 為 `0x1b1f`，兩者的 bit 10 皆關閉。
+正式 app 提供 16:9、4:5 和 9:16，依實際載入的原生函式庫能力判斷。
+ABI 維持 1.4，production 遮罩為 `0xf1f`，QA 為 `0x1f1f`。
+兩者均啟用 bit 10，正式 Story 使用 `eqr_render_share_png_v3`。
+QA 專屬符號與 bit 12 仍與正式套件隔離。
+煙霧測試與矩陣預設使用 production，可透過 `--qa` 選擇 QA profile。
+地圖超出已驗證支援範圍時，16:9 與 9:16 拒絕產圖，
+使用者可主動切換至 4:5 資訊卡。
+
+發行工作流程在簽署前，從 release runner 的 `$RUNNER_TEMP/eq-report-pic-input`
+讀取 `packages/production/` 與獨立的 `trusted/production.json`。團隊核准的
+供應步驟可用 repository variable `DPIP_EQR_RELEASE_INPUT` 指定已備妥的根目錄。
+乾淨的 GitHub-hosted runner 目前欠缺私有套件的供應步驟，需維護者核准並接入。
+缺檔、SHA-256 不符、QA 套件或不完整的檔案清單會中止發行。一般 PR CI
+可建置未嵌入 renderer 的 App，並以 C fixture 驗證 ABI。
+
+正式清單固定 SHA-256
+`50ba1fce0ca584ae8f850be6c3f9bed6287e30738075ad2dd1d4ddf34e81b52c`，
+固定來源 tree `ef03fbf29b08cbeaf8108ebab1bf846ab2c25e3e`，並記錄底圖、
+原生函式庫、字型及授權聲明的雜湊。私有供應接入後，兩個 runner 都要取得同一套
+受驗證的檔案。Android 會驗證獨立 APK、AAB 與 bundletool 產生的通用 APK。
+iOS 驗證待發行實體裝置 archive、同次建置的 link map 與匯出後的 IPA。
 
 Story 保留「開發預覽・底圖完整性未驗證」頁尾。底圖與字型散布權利、地理完整性、
 實體裝置簽署版本與公開發行需各自驗收。Rust #17 將臺東樣本標為「小區域有感地震」。

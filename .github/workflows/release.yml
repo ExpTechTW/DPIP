@@ -180,6 +180,22 @@ jobs:
           # .git/config beside them.
           persist-credentials: false
 
+      # The release runner must receive the production package and independent
+      # manifest from the team's approved private supply before this step.
+      # A clean GitHub-hosted runner does not have those inputs by default.
+      - name: Stage the verified production report renderer
+        env:
+          RELEASE_PLATFORM: ${{ matrix.platform }}
+          EQR_INPUT: ${{ vars.DPIP_EQR_RELEASE_INPUT }}
+        run: |
+          input="${EQR_INPUT:-$RUNNER_TEMP/eq-report-pic-input}"
+          if [[ ! -d "$input/packages/production" || ! -f "$input/trusted/production.json" ]]; then
+            echo "::error::Approved production renderer inputs missing on the release runner. See tool/qa/README.md."
+            exit 1
+          fi
+          bash tool/release/stage_report_picture.sh "$RELEASE_PLATFORM" \
+            "$input/packages/production" "$input/trusted/production.json" "$RUNNER_TEMP/eq-report-pic-stage"
+
       # Three caches are restored below — Gradle, pub and Swift packages —
       # into the job that signs and ships, and the workflow lint
       # (tool/check/workflow_security.sh) flags each one, rightly: whoever can
@@ -218,6 +234,13 @@ jobs:
           distribution: "temurin"
           java-version: "25"
           cache: "gradle" # zizmor: ignore[cache-poisoning] — accepted, see above
+
+      - name: Install APK alignment checker
+        if: matrix.platform == 'android'
+        run: |
+          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/zipalign" ]]; then
+            sdkmanager "build-tools;35.0.0"
+          fi
 
       # Keyed on the lockfile, so it is reused until a dependency actually
       # moves. Without it every release re-downloads the full package set —
@@ -369,10 +392,16 @@ jobs:
                   --dart-define=DPIP_CODE=$RELEASE_CODE \
                   --dart-define=DPIP_TRAIN=$RELEASE_TRAIN \
                   --dart-define=DPIP_DATE=$RELEASE_DATE \
-                  --dart-define=DPIP_PRERELEASE=$RELEASE_PRERELEASE"
+                  --dart-define=DPIP_PRERELEASE=$RELEASE_PRERELEASE \
+                  --dart-define=DPIP_EQR_REVISION=$DPIP_EQR_REVISION \
+                  --dart-define=DPIP_EQR_MANIFEST_SHA256=$DPIP_EQR_MANIFEST_SHA256"
           if [ "${{ matrix.platform }}" = "android" ]; then
             bash tool/dev/build.sh android $COMMON
             bash tool/dev/build.sh bundle $COMMON
+            bash tool/release/verify_android_report_picture.sh \
+              build/app/outputs/flutter-apk/app-production-release.apk \
+              build/app/outputs/bundle/productionRelease/app-production-release.aab \
+              "$DPIP_EQR_STAGE" "$ANDROID_HOME/build-tools/35.0.0/zipalign"
             mv build/app/outputs/flutter-apk/app-production-release.apk \
                "DPIP-$DPIP_LABEL.apk"
           else
@@ -390,9 +419,17 @@ jobs:
                   -authenticationKeyPath "$RUNNER_TEMP/private_keys/AuthKey_${{ secrets.APPSTORE_API_KEY_ID }}.p8"
                   -authenticationKeyID "${{ secrets.APPSTORE_API_KEY_ID }}"
                   -authenticationKeyIssuerID "${{ secrets.APPSTORE_ISSUER_ID }}")
+            derived="$HOME/Library/Developer/Xcode/DerivedData/DPIPRelease"
             ( cd ios && xcodebuild -workspace Runner.xcworkspace -scheme Runner \
                 -configuration Release -sdk iphoneos \
+                -derivedDataPath "$derived" \
                 -archivePath "$RUNNER_TEMP/Runner.xcarchive" "${AUTH[@]}" archive )
+
+            link_map="$(find "$derived/Build/Intermediates.noindex/ArchiveIntermediates/Runner" \
+              -name Runner-LinkMap-normal-arm64.txt -type f -print)"
+            archive_app="$RUNNER_TEMP/Runner.xcarchive/Products/Applications/Runner.app"
+            bash tool/dev/verify_report_picture_package.sh ios \
+              "$archive_app" "$DPIP_EQR_STAGE" "$link_map"
 
             # The Runner target's Crashlytics build phase uploads these symbols.
             # Keep the exact archive output too, so a failed upload can be retried
@@ -423,6 +460,9 @@ jobs:
             if [ -z "$ipa" ]; then
               echo "::error::export produced no .ipa"; ls -R "$RUNNER_TEMP/ipa" || true; exit 1
             fi
+            ditto -x -k "$ipa" "$RUNNER_TEMP/verified-ipa"
+            bash tool/dev/verify_report_picture_package.sh ios \
+              "$RUNNER_TEMP/verified-ipa/Payload/Runner.app" "$DPIP_EQR_STAGE" "$link_map"
             mv "$ipa" "DPIP-$DPIP_LABEL.ipa"
           fi
 

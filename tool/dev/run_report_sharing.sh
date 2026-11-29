@@ -40,27 +40,7 @@ if [[ $platform == ios ]]; then
   # Xcode reads this per-invocation file. The project selects the only matching
   # profile, independently of the Flutter flavor passed below.
   export XCODE_XCCONFIG_FILE="$stage/link.xcconfig"
-  prefix="DPIP_EQR_$(tr '[:lower:]' '[:upper:]' <<< "$profile")"
-  framework=EqReportPic
-  stem=libeq_report_pic
-  if [[ $profile == qa ]]; then
-    framework=EqReportPicStoryQA
-    stem=libeq_report_pic_story_qa
-  fi
-  {
-    printf '%s_ROOT = %s\n' "$prefix" "$package"
-    # xcconfig treats // as a comment, including when it occurs in a literal.
-    printf '%s_LINK = -Wl,-force_load,"$(%s_ROOT)/ios/%s.xcframework/$(DPIP_EQR_SLICE)/%s.a" -Wl,-export_dynamic' \
-      "$prefix" "$prefix" "$framework" "$stem"
-    python3 - "$package/manifest.json" <<'PYLINK'
-import json
-import sys
-with open(sys.argv[1]) as manifest:
-    for symbol in json.load(manifest)["symbols"]:
-        print(f" -Wl,-u,_{symbol}", end="")
-print()
-PYLINK
-  } > "$XCODE_XCCONFIG_FILE"
+  eqr_xcode_config "$package" > "$XCODE_XCCONFIG_FILE"
 else
   export DPIP_EQR_STAGE="$package"
 fi

@@ -1521,6 +1521,7 @@
 				LD_EXPORT_SYMBOLS = YES;
 				LD_GENERATE_MAP_FILE = YES;
 				OTHER_LDFLAGS = ("$(inherited)", "$(DPIP_EQR_PRODUCTION_LINK)");
+				STRIPFLAGS = ("$(inherited)", "$(DPIP_EQR_PRODUCTION_STRIP_FLAGS)");
 				PRODUCT_BUNDLE_IDENTIFIER = com.exptech.dpip.dpip;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -2071,6 +2072,7 @@
 				LD_EXPORT_SYMBOLS = YES;
 				LD_GENERATE_MAP_FILE = YES;
 				OTHER_LDFLAGS = ("$(inherited)", "$(DPIP_EQR_PRODUCTION_LINK)");
+				STRIPFLAGS = ("$(inherited)", "$(DPIP_EQR_PRODUCTION_STRIP_FLAGS)");
 				PRODUCT_BUNDLE_IDENTIFIER = com.exptech.dpip.dpip;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Sourced by the native build and launch scripts from the DPIP repository root.
-eqr_revision=6c2ca6e21c9a50cd386d5c83064a261227a49326
-eqr_tree=0d3d04b3d3b3f7ea4fdd9c12ea6653e84271e8a2
+eqr_revision=068ce56bab03ccc00b245c613ce4c13002f4ed9a
+eqr_tree=ef03fbf29b08cbeaf8108ebab1bf846ab2c25e3e
 
 eqr_manifest_hash() {
   case "$1" in
-    production) printf '%s\n' 78d38cb38e7283e5b0799fcc8f4e050f868269c20cc080d0a69c5d05e35f25ce ;;
-    qa) printf '%s\n' 926624600ae90d1ccaab5e9043bf19e9e581a858d8dd9d4ac986e677d0f64ecb ;;
+    production) printf '%s\n' 50ba1fce0ca584ae8f850be6c3f9bed6287e30738075ad2dd1d4ddf34e81b52c ;;
+    qa) printf '%s\n' 0d46280281490a2a56423755dbbf9403f2379cde82d3e5471773bccf4f85dca9 ;;
     *) return 2 ;;
   esac
 }
@@ -78,5 +78,35 @@ for name, source in files.items():
         with source.open("rb") as stream:
             shutil.copyfileobj(stream, temporary)
     os.replace(temporary.name, destination)
+PY
+}
+
+eqr_xcode_config() {
+  local package="$1" prefix=DPIP_EQR_PRODUCTION framework=EqReportPic stem=libeq_report_pic
+  if [[ ${package##*/} == qa ]]; then
+    prefix=DPIP_EQR_QA
+    framework=EqReportPicStoryQA
+    stem=libeq_report_pic_story_qa
+  fi
+  printf '%s_ROOT = %s\n' "$prefix" "$package"
+  printf '%s_LINK = -Wl,-force_load,"$(%s_ROOT)/ios/%s.xcframework/$(DPIP_EQR_SLICE)/%s.a" -Wl,-export_dynamic' \
+    "$prefix" "$prefix" "$framework" "$stem"
+  python3 - "$package/manifest.json" "$prefix" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+manifest = Path(sys.argv[1])
+prefix = sys.argv[2]
+symbols = [f"_{symbol}" for symbol in json.loads(manifest.read_bytes())["symbols"]]
+for symbol in symbols:
+    print(f" -Wl,-u,{symbol}", end="")
+print()
+
+if prefix == "DPIP_EQR_PRODUCTION":
+    # Xcode strips the linked executable again when it creates an archive.
+    keep = manifest.parent.parent / "strip-keep-symbols.txt"
+    keep.write_text("".join(f"{symbol}\n" for symbol in symbols), encoding="utf-8")
+    print(f'{prefix}_STRIP_FLAGS = -s "{keep}"')
 PY
 }
