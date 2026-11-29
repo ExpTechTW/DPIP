@@ -9,8 +9,6 @@ library;
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/features/changelog/domain/store_update_repository.dart';
 
-import 'dart:typed_data';
-
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/platform/install_source.dart';
@@ -22,6 +20,7 @@ import 'package:dpip/features/changelog/domain/release_note.dart';
 import 'package:dpip/features/changelog/presentation/widgets/update_prompt.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -31,13 +30,18 @@ import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 class _FakeStoreRepository implements StoreUpdateRepository {
-  _FakeStoreRepository({this.available = true});
+  _FakeStoreRepository({this.available = true, this.minimumOs});
   final bool available;
+  final String? minimumOs;
 
   @override
   Future<Result<StoreUpdate?>> appStore({required String bundleId}) async => Ok(
     available
-        ? StoreUpdate(version: '3.2.1', releasedAt: DateTime.utc(2020))
+        ? StoreUpdate(
+            version: '3.2.1',
+            releasedAt: DateTime.utc(2020),
+            minimumOsVersion: minimumOs,
+          )
         : null,
   );
 
@@ -206,6 +210,26 @@ void main() {
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(settings.getString(SettingKeys.updatePromptedVersion), 'v3.2.1');
       expect(settings.getInt(SettingKeys.updatePromptedBuild), 1010);
+    });
+  }
+
+  for (final (os, offered) in [('15.8', false), ('16.1', true)]) {
+    testWidgets('a build needing iOS 16 is ${offered ? '' : 'not '}offered '
+        'on iOS $os', (tester) async {
+      const deviceInfo = MethodChannel('com.exptech.dpip/device_info');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        deviceInfo,
+        (_) async => {'osVersion': os},
+      );
+      addTearDown(() => messenger.setMockMethodCallHandler(deviceInfo, null));
+      await _pump(
+        tester,
+        version: '3.2.0',
+        storeRepository: _FakeStoreRepository(minimumOs: '16.0'),
+      );
+      expect(find.byType(AlertDialog), offered ? findsOneWidget : findsNothing);
     });
   }
 

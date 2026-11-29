@@ -29,6 +29,7 @@ void main() {
           'bundleId': 'com.exptech.dpip.dpip',
           'version': '26.5',
           'currentVersionReleaseDate': '2026-11-03T10:00:00Z',
+          'minimumOsVersion': '15.0',
         },
       ],
     };
@@ -66,6 +67,7 @@ void main() {
     )).valueOrNull;
     expect(update?.version, '26.5');
     expect(update?.releasedAt, DateTime.utc(2026, 11, 3, 10));
+    expect(update?.minimumOsVersion, '15.0');
   });
 
   test('accepts Apple text/javascript JSON', () async {

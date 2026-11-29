@@ -8,6 +8,7 @@ StoreUpdate? findStoreUpdate({
   required String currentVersion,
   required int currentBuild,
   required DateTime now,
+  String? osVersion,
   String? promptedVersion,
   int promptedBuild = 0,
 }) {
@@ -30,6 +31,13 @@ StoreUpdate? findStoreUpdate({
   final version = _storeVersion(update.version);
   final current = _storeVersion(currentVersion);
   if (version == null || current == null || !(version > current)) return null;
+  // A build this iPhone cannot install is not an update for it: the App Store
+  // would open on a listing with nothing to tap. Held back only when both
+  // sides are known — a device that cannot name its OS is not kept from
+  // updates on a guess.
+  final minimumOs = _storeVersion(update.minimumOsVersion);
+  final os = _storeVersion(osVersion);
+  if (minimumOs != null && os != null && os < minimumOs) return null;
   // The store's own prompted key, never the GitHub one: a GitHub prompt for
   // the same release came before the store had it (see
   // `SettingKeys.storeUpdatePromptedVersion`).
