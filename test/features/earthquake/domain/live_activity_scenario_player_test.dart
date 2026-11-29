@@ -1,5 +1,6 @@
 /// A scenario must never leave a test earthquake on screen: finished, stopped
-/// or failed, the activity it started is ended.
+/// or failed, every activity it started is ended — and a scenario of two
+/// quakes keeps both up at once.
 library;
 
 import 'dart:async';
@@ -27,9 +28,9 @@ void main() {
       final plan = _plan(scenario.id);
 
       expect(await player.play(plan), isTrue, reason: scenario.id.name);
-      expect(runner.active, isFalse);
+      expect(runner.active, isEmpty);
       expect(runner.calls.first, startsWith('start '));
-      expect(runner.calls.last, 'end ${LiveActivityPlan.dismissAfter}');
+      expect(runner.calls.last, endsWith(' ${LiveActivityPlan.dismissAfter}'));
       expect(runner.calls, hasLength(plan.actions.length));
       // The waits add up to the plan's own timeline.
       expect(
@@ -50,13 +51,13 @@ void main() {
 
     final playing = player.play(_plan(LiveActivityScenarioId.cwaReports));
     await pumpEventQueue();
-    expect(runner.active, isTrue);
+    expect(runner.active, isNotEmpty);
     expect(player.isPlaying, isTrue);
 
     await player.stop();
     expect(await playing, isFalse);
-    expect(runner.active, isFalse);
-    expect(runner.calls.last, 'end ${Duration.zero}');
+    expect(runner.active, isEmpty);
+    expect(runner.calls.last, endsWith(' ${Duration.zero}'));
     expect(player.isPlaying, isFalse);
   });
 
@@ -68,7 +69,7 @@ void main() {
       await player.play(_plan(LiveActivityScenarioId.cwaReports)),
       isFalse,
     );
-    expect(runner.active, isFalse);
+    expect(runner.active, isEmpty);
   });
 
   test('a runner that throws still has its activity ended', () async {
@@ -79,7 +80,7 @@ void main() {
       await player.play(_plan(LiveActivityScenarioId.cwaReports)),
       isFalse,
     );
-    expect(runner.active, isFalse);
+    expect(runner.active, isEmpty);
   });
 
   test('a start the platform refuses ends nothing and plays nothing', () async {
@@ -91,7 +92,7 @@ void main() {
       isFalse,
     );
     expect(runner.calls, hasLength(1));
-    expect(runner.active, isFalse);
+    expect(runner.active, isEmpty);
   });
 
   test('one scenario at a time', () async {
@@ -110,24 +111,112 @@ void main() {
     );
     await player.stop();
     await first;
-    expect(runner.active, isFalse);
+    expect(runner.active, isEmpty);
     await player.stop(); // nothing playing: a no-op
+  });
+
+  group('two quakes at once', () {
+    LiveActivityAction action(
+      int seconds,
+      LiveActivityActionKind kind,
+      String eventId,
+      String d,
+    ) => LiveActivityAction(
+      at: Duration(seconds: seconds),
+      kind: kind,
+      eventId: eventId,
+      d: d,
+    );
+    final plan = LiveActivityPlan(
+      id: LiveActivityScenarioId.tremCancel,
+      source: LiveActivitySource.trem,
+      actions: [
+        action(0, LiveActivityActionKind.start, 'test-a', 'a 1/1'),
+        action(5, LiveActivityActionKind.start, 'test-b', 'b 2/2'),
+        action(5, LiveActivityActionKind.update, 'test-a', 'a 1/2'),
+        action(10, LiveActivityActionKind.end, 'test-a', 'a 1/2'),
+        action(10, LiveActivityActionKind.update, 'test-b', 'b 1/1'),
+        action(15, LiveActivityActionKind.end, 'test-b', 'b 1/1'),
+      ],
+    );
+
+    test(
+      'each action acts on its own activity; both are up together',
+      () async {
+        final runner = _FakeRunner();
+        final seen = <Set<String>>[];
+        final player = LiveActivityScenarioPlayer(
+          runner,
+          sleep: (_) async => seen.add({...runner.active.keys}),
+        );
+
+        expect(plan.eventIds, ['test-a', 'test-b']);
+        expect(await player.play(plan), isTrue);
+        expect(runner.calls, [
+          'start test-a',
+          'start test-b',
+          'update test-a a 1/2',
+          'end test-a ${LiveActivityPlan.dismissAfter}',
+          'update test-b b 1/1',
+          'end test-b ${LiveActivityPlan.dismissAfter}',
+        ]);
+        expect(seen, anyElement(equals({'test-a', 'test-b'})));
+        expect(runner.active, isEmpty);
+      },
+    );
+
+    test('stopped with both up, both are ended at once', () async {
+      final runner = _FakeRunner();
+      final gate = Completer<void>();
+      var waits = 0;
+      final player = LiveActivityScenarioPlayer(
+        runner,
+        sleep: (_) => ++waits < 2 ? Future<void>.value() : gate.future,
+      );
+
+      final playing = player.play(plan);
+      await pumpEventQueue();
+      expect(runner.active, {'test-a': 'a 1/2', 'test-b': 'b 2/2'});
+
+      await player.stop();
+      expect(await playing, isFalse);
+      expect(runner.active, isEmpty);
+      expect(runner.calls.where((c) => c.startsWith('end ')), {
+        'end test-a ${Duration.zero}',
+        'end test-b ${Duration.zero}',
+      });
+    });
+
+    test('one that went away takes the other down too', () async {
+      final runner = _FakeRunner(goneOnUpdate: {'test-b'});
+      final player = LiveActivityScenarioPlayer(runner, sleep: (_) async {});
+
+      expect(await player.play(plan), isFalse);
+      expect(runner.active, isEmpty);
+    });
   });
 }
 
-/// An activity that is either up or not, recording what it was asked.
+/// Activities that are either up or not, by eventId, recording what they
+/// were asked.
 final class _FakeRunner implements LiveActivityRunner {
   _FakeRunner({
     this.starts = true,
     this.updates = true,
     this.throwOnUpdate = false,
+    this.goneOnUpdate = const {},
   });
 
   final bool starts;
   final bool updates;
   final bool throwOnUpdate;
+
+  /// These eventIds' activities are gone by their first update.
+  final Set<String> goneOnUpdate;
   final calls = <String>[];
-  bool active = false;
+
+  /// What each activity up shows.
+  final active = <String, String>{};
 
   @override
   LiveActivityPlatform get platform => LiveActivityPlatform.ios;
@@ -140,21 +229,29 @@ final class _FakeRunner implements LiveActivityRunner {
     DateTime? staleAt,
   }) async {
     calls.add('start $eventId');
-    active = starts;
+    if (starts) active[eventId] = d;
     return starts;
   }
 
   @override
-  Future<bool> update(String d, {DateTime? staleAt}) async {
-    calls.add('update');
+  Future<bool> update(String eventId, String d, {DateTime? staleAt}) async {
+    calls.add('update $eventId $d');
     if (throwOnUpdate) throw StateError('runner failed');
-    if (!updates) active = false;
-    return updates;
+    if (!updates || goneOnUpdate.contains(eventId)) {
+      active.remove(eventId);
+      return false;
+    }
+    active[eventId] = d;
+    return true;
   }
 
   @override
-  Future<void> end(String d, {required Duration dismissAfter}) async {
-    calls.add('end $dismissAfter');
-    active = false;
+  Future<void> end(
+    String eventId,
+    String d, {
+    required Duration dismissAfter,
+  }) async {
+    calls.add('end $eventId $dismissAfter');
+    active.remove(eventId);
   }
 }

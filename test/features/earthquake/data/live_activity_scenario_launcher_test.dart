@@ -36,8 +36,8 @@ void main() {
       ),
       isTrue,
     );
-    expect(await runner.update('1|2', staleAt: null), isTrue);
-    await runner.end('1|2', dismissAfter: const Duration(seconds: 4));
+    expect(await runner.update('test-x', '1|2', staleAt: null), isTrue);
+    await runner.end('test-x', '1|2', dismissAfter: const Duration(seconds: 4));
 
     expect(calls.map((c) => c.method), ['start', 'update', 'end']);
     expect(calls[0].arguments, {
@@ -46,8 +46,16 @@ void main() {
       'd': '1|1',
       'staleAt': 1795888108000,
     });
-    expect(calls[1].arguments, {'d': '1|2', 'staleAt': null});
-    expect(calls[2].arguments, {'d': '1|2', 'dismissAfterMs': 4000});
+    expect(calls[1].arguments, {
+      'eventId': 'test-x',
+      'd': '1|2',
+      'staleAt': null,
+    });
+    expect(calls[2].arguments, {
+      'eventId': 'test-x',
+      'd': '1|2',
+      'dismissAfterMs': 4000,
+    });
   });
 
   test('the iOS runner reports a missing or failing plugin as false', () async {
@@ -57,7 +65,7 @@ void main() {
     messenger.setMockMethodCallHandler(channel, (call) async {
       throw PlatformException(code: 'boom');
     });
-    expect(await runner.update('1'), isFalse);
+    expect(await runner.update('test-x', '1'), isFalse);
   });
 
   test('the launcher plans with the observer and table, then plays', () async {
@@ -129,10 +137,15 @@ final class _RecordingRunner implements LiveActivityRunner {
   }
 
   @override
-  Future<bool> update(String d, {DateTime? staleAt}) async => true;
+  Future<bool> update(String eventId, String d, {DateTime? staleAt}) async =>
+      true;
 
   @override
-  Future<void> end(String d, {required Duration dismissAfter}) async {
+  Future<void> end(
+    String eventId,
+    String d, {
+    required Duration dismissAfter,
+  }) async {
     ended = true;
   }
 }

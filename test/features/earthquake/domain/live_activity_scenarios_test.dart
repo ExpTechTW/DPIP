@@ -85,7 +85,13 @@ void main() {
           );
         }
       }
-      expect(plan.eventId, startsWith('test-'));
+      expect(plan.eventIds, isNotEmpty);
+      for (final eventId in plan.eventIds) {
+        expect(eventId, startsWith('test-'));
+      }
+      for (final action in plan.actions) {
+        expect(plan.eventIds, contains(action.eventId));
+      }
     }
   });
 
@@ -268,7 +274,7 @@ void main() {
             for (final plan in plans()) {
                 'id': plan.id.name,
                 'provider': plan.source.provider,
-                'eventId': plan.eventId,
+                'eventIds': plan.eventIds,
                 'd': [for (final action in plan.actions) action.d],
               },
           ],

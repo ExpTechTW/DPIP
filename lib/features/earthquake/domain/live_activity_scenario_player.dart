@@ -14,13 +14,15 @@ enum LiveActivityPlatform {
   android,
 }
 
-/// The one thing a platform supplies: an activity it can start, update and
-/// end, one at a time, generated on the device with no server and no push.
+/// The one thing a platform supplies: activities it can start, update and
+/// end, generated on the device with no server and no push. Each is known by
+/// its eventId, and several can be up at once (a scenario of two quakes);
+/// starting one leaves the others alone.
 abstract interface class LiveActivityRunner {
   LiveActivityPlatform get platform;
 
-  /// Starts the activity; false when the platform cannot (switched off,
-  /// unsupported).
+  /// Starts [eventId]'s activity; false when the platform cannot (switched
+  /// off, unsupported).
   Future<bool> start(
     LiveActivitySource source,
     String eventId,
@@ -28,12 +30,12 @@ abstract interface class LiveActivityRunner {
     DateTime? staleAt,
   });
 
-  /// Shows [d]; false when the activity is gone (dismissed, or the system
-  /// ended it when the app ran out of background time).
-  Future<bool> update(String d, {DateTime? staleAt});
+  /// Shows [d] on [eventId]'s activity; false when it is gone (dismissed, or
+  /// the system ended it when the app ran out of background time).
+  Future<bool> update(String eventId, String d, {DateTime? staleAt});
 
-  /// Ends the activity, removing it [dismissAfter] later.
-  Future<void> end(String d, {required Duration dismissAfter});
+  /// Ends [eventId]'s activity, removing it [dismissAfter] later.
+  Future<void> end(String eventId, String d, {required Duration dismissAfter});
 }
 
 /// The test page's handle: play a scenario on this device.
@@ -49,7 +51,8 @@ abstract interface class LiveActivityScenarioLauncher {
 }
 
 /// Drives one plan at a time, and always ends what it started: a scenario
-/// that finishes, fails or is stopped leaves no activity behind.
+/// that finishes, fails or is stopped leaves no activity behind, however many
+/// it had up.
 final class LiveActivityScenarioPlayer {
   LiveActivityScenarioPlayer(
     this._runner, {
@@ -66,9 +69,8 @@ final class LiveActivityScenarioPlayer {
   Future<bool> play(LiveActivityPlan plan) async {
     if (_stop != null) return false;
     final stop = _stop = Completer<void>();
-    var started = false;
-    var ended = false;
-    String? shown;
+    // What each activity started and not yet ended shows, by eventId.
+    final shown = <String, String>{};
     var elapsed = Duration.zero;
     try {
       for (final action in plan.actions) {
@@ -80,25 +82,30 @@ final class LiveActivityScenarioPlayer {
         if (stop.isCompleted) return false;
         switch (action.kind) {
           case LiveActivityActionKind.start:
-            started = await _runner.start(
+            final started = await _runner.start(
               plan.source,
-              plan.eventId,
+              action.eventId,
               action.d,
               staleAt: action.staleAt,
             );
             if (!started) return false;
+            shown[action.eventId] = action.d;
           case LiveActivityActionKind.update:
-            if (!await _runner.update(action.d, staleAt: action.staleAt)) {
-              return false;
-            }
+            final updated = await _runner.update(
+              action.eventId,
+              action.d,
+              staleAt: action.staleAt,
+            );
+            if (!updated) return false;
+            shown[action.eventId] = action.d;
           case LiveActivityActionKind.end:
-            ended = true;
+            shown.remove(action.eventId);
             await _runner.end(
+              action.eventId,
               action.d,
               dismissAfter: LiveActivityPlan.dismissAfter,
             );
         }
-        shown = action.d;
       }
       return true;
     } on Object {
@@ -106,10 +113,11 @@ final class LiveActivityScenarioPlayer {
       // activity down.
       return false;
     } finally {
-      // Cut short, by a stop or an activity that went away: take it down now
-      // rather than leave a test earthquake on the Lock Screen.
-      if (started && !ended && shown != null) {
-        await _runner.end(shown, dismissAfter: Duration.zero);
+      // Cut short, by a stop or an activity that went away: take every one
+      // still up down now rather than leave a test earthquake on the Lock
+      // Screen.
+      for (final MapEntry(key: eventId, value: d) in shown.entries) {
+        await _runner.end(eventId, d, dismissAfter: Duration.zero);
       }
       _stop = null;
     }

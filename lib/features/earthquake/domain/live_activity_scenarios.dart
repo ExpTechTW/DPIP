@@ -148,6 +148,7 @@ final class LiveActivityAction {
   const LiveActivityAction({
     required this.at,
     required this.kind,
+    required this.eventId,
     required this.d,
     this.staleAt,
   });
@@ -155,6 +156,9 @@ final class LiveActivityAction {
   /// After the scenario starts.
   final Duration at;
   final LiveActivityActionKind kind;
+
+  /// The activity it acts on: one per earthquake in the scenario.
+  final String eventId;
 
   /// The §2 string the activity shows from this action on.
   final String d;
@@ -169,14 +173,18 @@ final class LiveActivityPlan {
   const LiveActivityPlan({
     required this.id,
     required this.source,
-    required this.eventId,
     required this.actions,
   });
 
   final LiveActivityScenarioId id;
   final LiveActivitySource source;
-  final String eventId;
   final List<LiveActivityAction> actions;
+
+  /// The activities it plays, one per earthquake, in the order they start.
+  List<String> get eventIds => [
+    for (final action in actions)
+      if (action.kind == LiveActivityActionKind.start) action.eventId,
+  ];
 
   /// How long the activity stays after its end action.
   static const dismissAfter = Duration(seconds: 4);
@@ -244,6 +252,7 @@ LiveActivityPlan planLiveActivityScenario(
   String fill(String template) =>
       _mark(template.replaceFirst(liveActivityOriginField, '$originSeconds'));
 
+  final eventId = _eventId(scenario, now);
   final actions = <LiveActivityAction>[];
   void report(Duration at, String template, {required bool first}) {
     actions.add(
@@ -252,6 +261,7 @@ LiveActivityPlan planLiveActivityScenario(
         kind: first
             ? LiveActivityActionKind.start
             : LiveActivityActionKind.update,
+        eventId: eventId,
         d: fill(template),
         staleAt: arrival,
       ),
@@ -283,6 +293,7 @@ LiveActivityPlan planLiveActivityScenario(
       LiveActivityAction(
         at: at,
         kind: LiveActivityActionKind.update,
+        eventId: eventId,
         d: actions.last.d,
         staleAt: now.add(at),
       ),
@@ -293,6 +304,7 @@ LiveActivityPlan planLiveActivityScenario(
     LiveActivityAction(
       at: endAt,
       kind: LiveActivityActionKind.end,
+      eventId: eventId,
       d: actions.last.d,
       staleAt: actions.last.staleAt,
     ),
@@ -301,10 +313,16 @@ LiveActivityPlan planLiveActivityScenario(
   return LiveActivityPlan(
     id: scenario.id,
     source: scenario.source,
-    eventId: 'test-${scenario.id.name}-${now.millisecondsSinceEpoch}',
     actions: actions,
   );
 }
+
+/// A scenario earthquake's eventId: `test-` (the guard every platform keeps,
+/// so a test can never touch a real activity), the scenario, the start time,
+/// and [quake] when the scenario has more than one.
+String _eventId(LiveActivityScenario scenario, DateTime now, [String? quake]) =>
+    'test-${scenario.id.name}-${now.millisecondsSinceEpoch}'
+    '${quake == null ? '' : '-$quake'}';
 
 List<String> _fields(String d) => d.split('|');
 
