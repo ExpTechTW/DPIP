@@ -208,13 +208,34 @@ jobs:
       # to whatever stable is on the day, so this job could ship an artifact
       # built against an SDK nobody chose, and nothing in the build log would
       # say so. See AGENTS.md → Toolchain.
+      #
+      # Caches: every cache in this file is restored on any run and saved only
+      # by a push to `main`. A pull request's entry is scoped to that pull
+      # request, so saving one only added a copy nobody else can read: on
+      # 2026-11-29 one pull request's entries held 7.3 of the 9.6 GB in use
+      # against the repository's 10 GB budget, and `main`'s own SDK entry had
+      # been evicted, so the next pull request missed everything.
+      #
+      # The SDK is cached by mise-action itself, keyed on mise.toml. This job is
+      # the one that saves it (the widget job only restores the same key), and
+      # after the job rather than after the install, so the entry carries the
+      # SDK as the job left it: the patches from tool/patches applied and the
+      # iOS artifacts the build fetched. The patches' hash is in the key, so a
+      # changed patch never meets an SDK that holds the old one. release.yml
+      # restores none of this (see the comment there).
       - name: Install toolchain (mise)
         uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          cache_key_prefix: mise-v1-patches-${{ hashFiles('tool/patches/**') }}
+          cache_save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          cache_save_post: true
 
       # The iOS build uses Swift Package Manager, not CocoaPods (there is no
       # Podfile). Cache SPM's clone/artifact store keyed on the resolved pins.
-      - name: Cache Swift Packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Restored here, saved by the step at the end of the job, on `main` only.
+      - name: Restore Swift Packages
+        id: spm
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           # build/ios/SourcePackages, not DerivedData. Flutter always passes
           # -clonedSourcePackagesDirPath pointing there (ios/xcodeproj.dart), so
@@ -261,16 +282,19 @@ jobs:
       #
       # Under RUNNER_TEMP rather than Xcode's default inside DerivedData: the
       # test step builds into a fresh DerivedData every run, and this has to
-      # outlive it. release.yml does not restore it — the job that signs and
-      # ships takes no cache it can do without (see the comment there).
+      # outlive it. Saved after the tests, on `main` only, and only while it is
+      # under 3 GB on disk (see that step). release.yml does not restore it —
+      # the job that signs and ships takes no cache it can do without (see the
+      # comment there).
       - name: Read the Xcode build number
         id: xcode
         if: needs.changes.outputs.runner_tests == 'true'
         run: printf 'build=%s\n' "$(xcodebuild -version | awk '/^Build version/ { print $3 }')" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Xcode compilation results
+      - name: Restore Xcode compilation results
+        id: cas
         if: needs.changes.outputs.runner_tests == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/xcode-compilation-cache
           key: ${{ runner.os }}-xcode-cas-runner-tests-${{ steps.xcode.outputs.build }}-${{ hashFiles('ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'pubspec.lock', 'mise.toml') }}
@@ -337,6 +361,31 @@ jobs:
               codes=("${PIPESTATUS[@]}")
               exit "$((codes[0] != 0 ? codes[0] : codes[1]))"
             }
+
+      # On `main` only, like every cache here, and only an entry that is still
+      # bounded: COMPILATION_CACHE_LIMIT_SIZE keeps the store near 2 GB, and
+      # one past 3 GB on disk is left unsaved rather than stored and carried
+      # forward. Expected: ~1.0 GB on disk and ~0.4 GB compressed for the
+      # whole app (measured locally, 2026-11-30).
+      - name: Measure the compilation cache
+        id: cas_size
+        if: needs.changes.outputs.runner_tests == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cas.outputs.cache-hit != 'true'
+        run: |
+          kb="$(du -sk "$RUNNER_TEMP/xcode-compilation-cache" | cut -f1)"
+          printf 'Compilation cache: %d MB on disk\n' "$((kb / 1024))"
+          if ((kb > 3 * 1024 * 1024)); then
+            echo "::warning::The compilation cache is $((kb / 1024)) MB, past the 3 GB this job saves; not saving it."
+            echo 'fits=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'fits=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save Xcode compilation results
+        if: needs.changes.outputs.runner_tests == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cas.outputs.cache-hit != 'true' && steps.cas_size.outputs.fits == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/xcode-compilation-cache
+          key: ${{ steps.cas.outputs.cache-primary-key }}
 
       # Summarize RunnerTests.
       - name: Summarize RunnerTests
@@ -409,6 +458,18 @@ jobs:
           retention-days: 7
           compression-level: 6
 
+      # The packages the build above cloned, on `main` only. This job alone
+      # saves them: the widget job resolves the same set and only restores it.
+      - name: Save Swift Packages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.spm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            build/ios/SourcePackages
+            ~/Library/Developer/Xcode/DerivedData/**/SourcePackages
+          key: ${{ steps.spm.outputs.cache-primary-key }}
+
   # ios/WidgetFixtureUITests, on a runner of its own so the suite runs beside
   # the build above instead of after it. Its result reaches the required `iOS`
   # check through the job below. Gated on `widget_ui_tests`, every path of
@@ -468,18 +529,23 @@ jobs:
             printf 'udid=%s\n' "$udid" >> "$GITHUB_OUTPUT"
           } 2>&1 | tee "$diagnostics/simulator-startup.log"
 
+      # The build job's SDK entry, restored and never saved from here: see the
+      # comment on the build job's toolchain step.
       - name: Install toolchain (mise)
         uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          cache_key_prefix: mise-v1-patches-${{ hashFiles('tool/patches/**') }}
+          cache_save: false
 
-      - name: Cache Swift Packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Restored only: the build job saves this entry on `main`.
+      - name: Restore Swift Packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           # The same list as the build job's above and release.yml's, line for
           # line, and it has to stay that way. A cache entry's version is a
           # hash of these paths, so a different list is a different cache under
-          # the same key: this job would miss the entry main saved and store a
-          # fresh ~880 MB copy per pull request. The DerivedData line is
-          # release.yml's; nothing in this job writes it.
+          # the same key, and this job would miss the entry main saved. The
+          # DerivedData line is release.yml's; nothing in this job writes it.
           path: |
             ~/Library/Caches/org.swift.swiftpm
             build/ios/SourcePackages
@@ -495,8 +561,9 @@ jobs:
         id: xcode
         run: printf 'build=%s\n' "$(xcodebuild -version | awk '/^Build version/ { print $3 }')" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Xcode compilation results
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Xcode compilation results
+        id: cas
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/xcode-compilation-cache
           key: ${{ runner.os }}-xcode-cas-widget-fixture-${{ steps.xcode.outputs.build }}-${{ hashFiles('ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'pubspec.lock', 'mise.toml') }}
@@ -561,6 +628,30 @@ jobs:
               codes=("${PIPESTATUS[@]}")
               exit "$((codes[0] != 0 ? codes[0] : codes[1]))"
             }
+
+      # See the build job's save step. On `main` only, like every cache here, and only an entry that is still
+      # bounded: COMPILATION_CACHE_LIMIT_SIZE keeps the store near 2 GB, and
+      # one past 3 GB on disk is left unsaved rather than stored and carried
+      # forward. Expected: ~155 MB on disk for the fixture.
+      - name: Measure the compilation cache
+        id: cas_size
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cas.outputs.cache-hit != 'true'
+        run: |
+          kb="$(du -sk "$RUNNER_TEMP/xcode-compilation-cache" | cut -f1)"
+          printf 'Compilation cache: %d MB on disk\n' "$((kb / 1024))"
+          if ((kb > 3 * 1024 * 1024)); then
+            echo "::warning::The compilation cache is $((kb / 1024)) MB, past the 3 GB this job saves; not saving it."
+            echo 'fits=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'fits=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save Xcode compilation results
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cas.outputs.cache-hit != 'true' && steps.cas_size.outputs.fits == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/xcode-compilation-cache
+          key: ${{ steps.cas.outputs.cache-primary-key }}
 
       - name: Summarize WidgetFixtureUITests
         if: ${{ !cancelled() && (steps.simulator.outcome == 'success' || steps.simulator.outcome == 'failure') }}
