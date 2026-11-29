@@ -1953,6 +1953,7 @@
   "notifyTestLiveActivityIos": "即時動態",
   "notifyTestLiveActivityAndroid": "Live Update",
   "notifyTestLiveActivityHint": "點一下播放約 30 秒的測試地震，到鎖定畫面或動態島查看；震央會標示「（測試）」。",
+  "notifyTestLiveUpdateHint": "點一下播放約 30 秒的測試地震，到狀態列或通知欄查看；震央會標示「（測試）」。",
   "notifyTestScenarioCwaReports": "氣象署地震速報",
   "notifyTestScenarioCwaUpgrade": "氣象署升級為緊急地震速報",
   "notifyTestScenarioTremPrecision": "TREM 精度提升",

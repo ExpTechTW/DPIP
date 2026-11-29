@@ -4058,6 +4058,10 @@
   "@notifyTestLiveActivityHint": {
     "description": "Explains the Live Activity scenario rows: a test plays for about 30 seconds and its epicentre is marked as a test"
   },
+  "notifyTestLiveUpdateHint": "Tap to play a test earthquake for about 30 seconds, then look at the status bar or pull down the notification shade. Its epicenter is marked 「（測試）」 (test).",
+  "@notifyTestLiveUpdateHint": {
+    "description": "Explains the Live Update scenario rows on Android: a test plays for about 30 seconds, is seen in the status bar and the notification shade, and its epicentre is marked as a test"
+  },
   "notifyTestScenarioCwaReports": "CWA early warning",
   "@notifyTestScenarioCwaReports": {
     "description": "Scenario: a Central Weather Administration early warning with two reports, then the arrival"

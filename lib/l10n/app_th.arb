@@ -1961,6 +1961,7 @@
   "notifyTestLiveActivityIos": "กิจกรรมสด",
   "notifyTestLiveActivityAndroid": "Live Update",
   "notifyTestLiveActivityHint": "แตะเพื่อเล่นแผ่นดินไหวทดสอบประมาณ 30 วินาที แล้วดูที่หน้าจอล็อกหรือ Dynamic Island จุดศูนย์กลางจะมีเครื่องหมาย 「（測試）」",
+  "notifyTestLiveUpdateHint": "แตะเพื่อเล่นแผ่นดินไหวทดสอบประมาณ 30 วินาที แล้วดูที่แถบสถานะหรือแผงการแจ้งเตือน จุดศูนย์กลางจะมีเครื่องหมาย 「（測試）」",
   "notifyTestScenarioCwaReports": "CWA แจ้งเตือนล่วงหน้า",
   "notifyTestScenarioCwaUpgrade": "CWA ยกระดับเป็นการเตือนภัย",
   "notifyTestScenarioTremPrecision": "TREM ความแม่นยำดีขึ้น",

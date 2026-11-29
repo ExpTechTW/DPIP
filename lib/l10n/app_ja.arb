@@ -1961,6 +1961,7 @@
   "notifyTestLiveActivityIos": "ライブアクティビティ",
   "notifyTestLiveActivityAndroid": "Live Update",
   "notifyTestLiveActivityHint": "タップすると約30秒のテスト地震を再生します。ロック画面またはダイナミックアイランドで確認してください。震央には「（測試）」と表示されます。",
+  "notifyTestLiveUpdateHint": "タップすると約30秒のテスト地震を再生します。ステータスバーか通知シェードで確認してください。震央には「（測試）」と表示されます。",
   "notifyTestScenarioCwaReports": "気象署 地震速報",
   "notifyTestScenarioCwaUpgrade": "気象署 緊急地震速報への切り替え",
   "notifyTestScenarioTremPrecision": "TREM 精度の向上",

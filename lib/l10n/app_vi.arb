@@ -1961,6 +1961,7 @@
   "notifyTestLiveActivityIos": "Hoạt động trực tiếp",
   "notifyTestLiveActivityAndroid": "Live Update",
   "notifyTestLiveActivityHint": "Chạm để phát một trận động đất thử trong khoảng 30 giây, rồi xem trên Màn hình khóa hoặc Dynamic Island. Tâm chấn được đánh dấu 「（測試）」.",
+  "notifyTestLiveUpdateHint": "Chạm để phát một trận động đất thử trong khoảng 30 giây, rồi xem trên thanh trạng thái hoặc kéo bảng thông báo xuống. Tâm chấn được đánh dấu 「（測試）」.",
   "notifyTestScenarioCwaReports": "CWA cảnh báo sớm",
   "notifyTestScenarioCwaUpgrade": "CWA nâng lên cảnh báo khẩn",
   "notifyTestScenarioTremPrecision": "TREM độ chính xác tăng",

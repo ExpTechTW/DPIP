@@ -3303,6 +3303,10 @@ class AppLocalizationsFil extends AppLocalizations {
       'I-tap para magpatugtog ng pansubok na lindol nang mga 30 segundo, saka tingnan sa Lock Screen o Dynamic Island. May markang 「（測試）」 ang episentro.';
 
   @override
+  String get notifyTestLiveUpdateHint =>
+      'I-tap para magpatugtog ng pansubok na lindol nang mga 30 segundo, saka tingnan sa status bar o hilahin pababa ang notification shade. May markang 「（測試）」 ang episentro.';
+
+  @override
   String get notifyTestScenarioCwaReports => 'CWA maagang babala';
 
   @override

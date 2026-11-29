@@ -3214,6 +3214,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'タップすると約30秒のテスト地震を再生します。ロック画面またはダイナミックアイランドで確認してください。震央には「（測試）」と表示されます。';
 
   @override
+  String get notifyTestLiveUpdateHint =>
+      'タップすると約30秒のテスト地震を再生します。ステータスバーか通知シェードで確認してください。震央には「（測試）」と表示されます。';
+
+  @override
   String get notifyTestScenarioCwaReports => '気象署 地震速報';
 
   @override

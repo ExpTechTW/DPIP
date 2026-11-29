@@ -1961,6 +1961,7 @@
   "notifyTestLiveActivityIos": "Mga Live Activity",
   "notifyTestLiveActivityAndroid": "Live Update",
   "notifyTestLiveActivityHint": "I-tap para magpatugtog ng pansubok na lindol nang mga 30 segundo, saka tingnan sa Lock Screen o Dynamic Island. May markang 「（測試）」 ang episentro.",
+  "notifyTestLiveUpdateHint": "I-tap para magpatugtog ng pansubok na lindol nang mga 30 segundo, saka tingnan sa status bar o hilahin pababa ang notification shade. May markang 「（測試）」 ang episentro.",
   "notifyTestScenarioCwaReports": "CWA maagang babala",
   "notifyTestScenarioCwaUpgrade": "CWA itinaas sa alerto",
   "notifyTestScenarioTremPrecision": "TREM bumuti ang katumpakan",

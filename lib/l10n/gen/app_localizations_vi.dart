@@ -3285,6 +3285,10 @@ class AppLocalizationsVi extends AppLocalizations {
       'Chạm để phát một trận động đất thử trong khoảng 30 giây, rồi xem trên Màn hình khóa hoặc Dynamic Island. Tâm chấn được đánh dấu 「（測試）」.';
 
   @override
+  String get notifyTestLiveUpdateHint =>
+      'Chạm để phát một trận động đất thử trong khoảng 30 giây, rồi xem trên thanh trạng thái hoặc kéo bảng thông báo xuống. Tâm chấn được đánh dấu 「（測試）」.';
+
+  @override
   String get notifyTestScenarioCwaReports => 'CWA cảnh báo sớm';
 
   @override

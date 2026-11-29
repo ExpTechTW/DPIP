@@ -1961,6 +1961,7 @@
   "notifyTestLiveActivityIos": "Aktivitas Langsung",
   "notifyTestLiveActivityAndroid": "Live Update",
   "notifyTestLiveActivityHint": "Ketuk untuk memutar gempa uji sekitar 30 detik, lalu lihat Layar Terkunci atau Dynamic Island. Episentrumnya ditandai 「（測試）」.",
+  "notifyTestLiveUpdateHint": "Ketuk untuk memutar gempa uji sekitar 30 detik, lalu lihat bilah status atau tarik turun panel notifikasi. Episentrumnya ditandai 「（測試）」.",
   "notifyTestScenarioCwaReports": "CWA peringatan dini",
   "notifyTestScenarioCwaUpgrade": "CWA dinaikkan menjadi peringatan",
   "notifyTestScenarioTremPrecision": "TREM presisi membaik",

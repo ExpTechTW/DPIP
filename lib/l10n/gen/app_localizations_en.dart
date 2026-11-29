@@ -3285,6 +3285,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap to play a test earthquake for about 30 seconds, then look at the Lock Screen or the Dynamic Island. Its epicenter is marked 「（測試）」 (test).';
 
   @override
+  String get notifyTestLiveUpdateHint =>
+      'Tap to play a test earthquake for about 30 seconds, then look at the status bar or pull down the notification shade. Its epicenter is marked 「（測試）」 (test).';
+
+  @override
   String get notifyTestScenarioCwaReports => 'CWA early warning';
 
   @override

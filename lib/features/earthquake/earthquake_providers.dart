@@ -3,11 +3,13 @@ import 'dart:io';
 import 'package:dpip/core/build/demo_flags.dart';
 import 'package:dpip/core/di/shared_deps.dart';
 import 'package:dpip/core/network/sse_mux.dart';
+import 'package:dpip/core/platform/device_info.dart';
 import 'package:dpip/core/platform/eew_live_activity_data.dart';
 import 'package:dpip/core/settings/eew_cwa_only_settings.dart';
 import 'package:dpip/core/settings/eew_spoken_announcement_settings.dart';
 import 'package:dpip/core/storage/ml_model_store.dart';
 import 'package:dpip/core/storage/trem_station_store.dart';
+import 'package:dpip/core/notifications/live_update/live_update_notifier.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/realtime/elapsed.dart';
 import 'package:dpip/core/realtime/realtime_channel.dart';
@@ -23,6 +25,7 @@ import 'package:dpip/features/earthquake/data/eew_ml_max_source.dart';
 import 'package:dpip/features/earthquake/data/eew_realtime_source.dart';
 import 'package:dpip/features/earthquake/data/eew_repository_impl.dart';
 import 'package:dpip/features/earthquake/data/live_update_estimator.dart';
+import 'package:dpip/features/earthquake/data/live_update_scenario_runner.dart';
 import 'package:dpip/features/earthquake/data/ml_intensity_service.dart';
 import 'package:dpip/features/earthquake/data/monitor_demo.dart';
 import 'package:dpip/features/earthquake/data/rts_box_grid_source.dart';
@@ -179,22 +182,35 @@ List<SingleChildWidget> earthquakeProviders(SharedDeps deps) {
       value: eewController,
     ),
     Provider<Future<SeismicTravelTimeTable>>.value(value: travelTimeTable),
-    // The notification test page's Live Activity scenarios. iOS only for
-    // now; Android's Live Update runner plugs in behind the same interface.
-    Provider<LiveActivityScenarioLauncher?>.value(
-      value: Platform.isIOS
-          ? DeviceLiveActivityScenarioLauncher(
-              runner: const IosLiveActivityRunner(),
-              table: travelTimeTable,
-              // The widget estimates for what is stored in the App Group,
-              // not for what the app would resolve now: plan with the same.
-              observer: const EewLiveActivityData().observer,
-              // wall-clock: the widget counts a scenario down against the
-              // device clock, so its origin has to be on that clock too.
-              now: () => DateTime.now(),
-            )
-          : null,
-    ),
+    // The notification test page's scenarios: a Live Activity on iOS, a
+    // Live Update on Android 16 and later, behind the same interface.
+    if (Platform.isAndroid)
+      // Only on a device that can ever draw one. The API level is asked when
+      // the test page first reads this, not at startup; until it answers the
+      // page shows no group, and the group — last on the page — moves
+      // nothing above it when it appears.
+      FutureProvider<LiveActivityScenarioLauncher?>(
+        create: (_) => liveUpdateScenarioLauncher(
+          sdkInt: () async => (await DeviceInfoService.load()).sdkInt,
+          create: () => _liveUpdateScenarios(travelTimeTable),
+        ),
+        initialData: null,
+      )
+    else
+      Provider<LiveActivityScenarioLauncher?>.value(
+        value: Platform.isIOS
+            ? DeviceLiveActivityScenarioLauncher(
+                runner: const IosLiveActivityRunner(),
+                table: travelTimeTable,
+                // The widget estimates for what is stored in the App Group,
+                // not for what the app would resolve now: plan with the same.
+                observer: const EewLiveActivityData().observer,
+                // wall-clock: the widget counts a scenario down against the
+                // device clock, so its origin has to be on that clock too.
+                now: () => DateTime.now(),
+              )
+            : null,
+      ),
     Provider<Future<RtsBoxGrid>>.value(value: boxGrid),
     Provider<TremStationRepository>.value(value: tremStations),
     Provider<RtsLiveDemand>.value(value: rtsLiveDemand),
@@ -203,4 +219,26 @@ List<SingleChildWidget> earthquakeProviders(SharedDeps deps) {
     Provider<RtsStationEncoder>.value(value: rtsWorker),
     Provider<MlIntensityEstimator>.value(value: mlIntensity),
   ];
+}
+
+/// The Android scenarios: each step goes through the push entry point's own
+/// handler, estimated at the position a real push is estimated at
+/// (`LiveUpdateObserver.kt`) over the table the app already loaded, and
+/// planned on the calibrated clock a push is drawn on.
+LiveActivityScenarioLauncher _liveUpdateScenarios(
+  Future<SeismicTravelTimeTable> table,
+) {
+  final notifier = LiveUpdateNotifier();
+  return DeviceLiveActivityScenarioLauncher(
+    runner: AndroidLiveUpdateRunner(
+      estimator: EewLiveUpdateEstimator(
+        table: () => table,
+        observer: notifier.observer,
+      ),
+      notifier: notifier,
+    ),
+    table: table,
+    observer: notifier.observer,
+    now: () => AppTime.utc,
+  );
 }
