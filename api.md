@@ -412,6 +412,8 @@ App 的圖層選擇器為每個 channel 註冊一個獨立圖層（`satellite` �
 後端回 `204`，照這台裝置的鄉鎮保存起來，目前還不會用它啟動任何 Live Activity。
 
 - **什麼時候送**：（推播 token、push-to-start token、開關）跟上次收到 2xx 的那組不同，或距上次 2xx 滿 6 小時。只有 2xx 會清掉。
+- **開關怎麼讀**：`LiveActivityTokenPlugin` 在 listen 時讀一次，之後 App 每次回到前景（`didBecomeActive`）都重讀，只有跟上次送出的不同才發事件。
+  使用者是在「設定」裡、App 暫停時關掉的，`activityEnablementUpdates` 不保證之後補送，所以不能只靠它；不重讀的話 server 會一直以為開著，直到下次冷啟動。
 - **排在後面**：在 lane 裡是 `deferred`，位置回報、裝置註冊、通知設定有在等的都先走；啟動與回到前景時，位置那邊還在拿定位、
   還沒排進來的時候也先等它（`holdDeferred`）。所以兩個不會落在同一秒，也就不會互相吃到 `429`。
 - **還沒註冊就不送**：推播 token 還沒有位置回報拿到 2xx（`registeredTokenHash` 對不上）時不送，那次位置回報成功後才送，
@@ -422,7 +424,8 @@ App 的圖層選擇器為每個 channel 註冊一個獨立圖層（`satellite` �
 後端的完整規格在 notify-server-go 的 `docs/LIVE_ACTIVITY.md` §10–11。
 
 `reportLiveUpdate` 只在 Android 16 以上送（`LiveUpdateRegistration`）：這台裝置能不能顯示地震速報的 Live Update。
-`1`＝系統允許 App 的 promoted 通知（`canPostPromotedNotifications()`）而且通知權限開著，否則 `0`。
+`1`＝系統允許 App 的 promoted 通知（`canPostPromotedNotifications()`）、通知權限開著，而且 `eew_live_update` 頻道沒被封鎖，否則 `0`。
+在通知上長按「關閉這類通知」封鎖的就是這個頻道，所以要算進去，不然 server 會繼續送一則顯示不出來的推播。
 後端照它把裝置現有的 GCM endpoint 訂上 `la-*` topic，`lu` 推播就是發到那裡；沒有這個回報，Android 一則都收不到。
 `lu` 是 `<t|c>|<eventId>|<u|e>|<ts>|<§2 報文>`：`ts` 是送出時間（unix 秒，同一事件嚴格遞增，跟 iOS 的 `aps.timestamp` 同一個值），
 App 對每個事件只套用 `ts` 比上次套用過的大的那一則，其餘丟掉（見 ARCHITECTURE.md 的 Live Update 段）。
