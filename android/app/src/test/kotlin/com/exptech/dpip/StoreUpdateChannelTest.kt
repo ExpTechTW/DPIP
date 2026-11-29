@@ -40,10 +40,27 @@ class StoreUpdateChannelTest {
     }
 
     @Test
+    fun playThatCannotServeThisInstallIsNoUpdate() {
+        for (code in listOf(
+            InstallErrorCode.ERROR_APP_NOT_OWNED,
+            InstallErrorCode.ERROR_API_NOT_AVAILABLE,
+            InstallErrorCode.ERROR_PLAY_STORE_NOT_FOUND,
+        )) {
+            val manager = FakeAppUpdateManager(context)
+            manager.setInstallErrorCode(code)
+            val result = invoke(manager)
+            assertEquals("$code", "store_unavailable", result.errorCode)
+            assertEquals("$code", code, result.errorDetails)
+        }
+    }
+
+    @Test
     fun playFailureIsAnErrorNotNoUpdate() {
         val manager = FakeAppUpdateManager(context)
-        manager.setInstallErrorCode(InstallErrorCode.ERROR_API_NOT_AVAILABLE)
-        assertEquals("store_update_failed", invoke(manager).errorCode)
+        manager.setInstallErrorCode(InstallErrorCode.ERROR_INTERNAL_ERROR)
+        val result = invoke(manager)
+        assertEquals("store_update_failed", result.errorCode)
+        assertEquals(InstallErrorCode.ERROR_INTERNAL_ERROR, result.errorDetails)
     }
 
     @Test
@@ -65,6 +82,7 @@ class StoreUpdateChannelTest {
         var completed = false
         var value: Any? = null
         var errorCode: String? = null
+        var errorDetails: Any? = null
         var notImplemented = false
 
         override fun success(result: Any?) {
@@ -75,6 +93,7 @@ class StoreUpdateChannelTest {
         override fun error(errorCode: String, errorMessage: String?, errorDetails: Any?) {
             completed = true
             this.errorCode = errorCode
+            this.errorDetails = errorDetails
         }
 
         override fun notImplemented() {

@@ -120,6 +120,31 @@ void main() {
     expect((await repository.playStore()).valueOrNull, isNull);
   });
 
+  // A signed-out App Store, a storefront Apple's lookup cannot name, or a
+  // Play that does not own this install: states that hold on every launch.
+  // They are "no update", not failures to report.
+  for (final code in [
+    'storefront_unavailable',
+    'storefront_country_invalid',
+    'store_unavailable',
+  ]) {
+    test('the expected refusal $code is no update, not a failure', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (_) async {
+            throw PlatformException(code: code);
+          });
+      final appStore = await repository.appStore(
+        bundleId: 'com.exptech.dpip.dpip',
+      );
+      final play = await repository.playStore();
+      expect(appStore.failureOrNull, isNull);
+      expect(appStore.valueOrNull, isNull);
+      expect(play.failureOrNull, isNull);
+      expect(play.valueOrNull, isNull);
+      expect(requests, 0);
+    });
+  }
+
   test('native errors become failures, not GitHub fallbacks', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (_) async {
