@@ -184,6 +184,17 @@ jobs:
           cache_save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           cache_save_post: true
 
+      # Read-only, from the entry release.yml saves on main under this exact key
+      # and path (see the comment there for why the key is the lockfile and
+      # nothing looser). Restored here and never saved, so nothing this
+      # workflow runs — a pull request's code included — can write what a
+      # release build restores. A miss costs the download it always cost.
+      - name: Restore pub packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-pub-${{ hashFiles('pubspec.lock') }}
+
       - name: Install dependencies
         run: bash tool/dev/deps.sh
 
@@ -265,6 +276,13 @@ jobs:
         uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
         with:
           cache_save: false
+
+      # Read-only, the same entry as in `checks`; see there.
+      - name: Restore pub packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-pub-${{ hashFiles('pubspec.lock') }}
 
       - name: Install dependencies
         run: bash tool/dev/deps.sh
