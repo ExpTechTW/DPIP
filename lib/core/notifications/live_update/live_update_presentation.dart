@@ -571,7 +571,7 @@ LiveUpdatePresentation presentLiveUpdate(
   );
 
   return LiveUpdatePresentation(
-    key: '${push.source.name}:${push.eventId}',
+    key: liveUpdateKey(push.source, push.eventId),
     ts: push.ts,
     kind: kind,
     fields: fields,

@@ -14,6 +14,8 @@ import io.flutter.plugin.common.MethodChannel
  *
  * - `post` draws one report and answers what became of it
  *   ([LiveUpdateNotifier.Outcome.wire]).
+ * - `cancel` takes the one for a key down now (the test page's scenario,
+ *   cut short).
  * - `availability` answers whether one could be drawn right now, without
  *   drawing anything.
  * - `observer` answers where the device is as the app stored it
@@ -36,6 +38,16 @@ class LiveUpdateChannel(
                     return
                 }
                 result.success(notifier.post(spec).wire)
+            }
+
+            "cancel" -> {
+                val key = call.arguments as? String
+                if (key == null) {
+                    result.error("invalid_key", "cancel needs the notification key", null)
+                    return
+                }
+                notifier.cancel(key)
+                result.success(null)
             }
 
             "availability" -> result.success(notifier.availability().wire)

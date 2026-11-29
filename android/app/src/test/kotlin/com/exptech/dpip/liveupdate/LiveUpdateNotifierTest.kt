@@ -477,6 +477,22 @@ class LiveUpdateNotifierTest {
     }
 
     @Test
+    fun cancelTakesItDownAtOnceAndForgetsNothing() {
+        notifier.post(spec(ts = TS, countdownUntil = NOW + 20_000))
+        notifier.cancel("trem:1")
+        assertNull(posted())
+
+        // The arrival redraw went with it.
+        clock = NOW + 20_000
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(20))
+        assertNull(posted())
+
+        // The event's order is kept: an older push still stays out.
+        assertEquals(LiveUpdateNotifier.Outcome.OUTDATED, notifier.post(spec(ts = TS)))
+        assertEquals(LiveUpdateNotifier.Outcome.POSTED, notifier.post(spec(ts = TS + 1)))
+    }
+
+    @Test
     fun aSwipeCancelsThePendingRedraw() {
         notifier.post(spec(countdownUntil = NOW + 20_000))
         notifier.dismissed("trem:1")
