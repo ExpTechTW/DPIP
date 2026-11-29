@@ -123,6 +123,34 @@ void main() {
     ]);
   });
 
+  test(
+    'each return re-reads the switches, and reports only a change',
+    () async {
+      // Every resume asks again (notifications, the Live Update channel,
+      // promotion — all inside `capable`); only a different answer costs a
+      // request.
+      await start();
+      await registration.ensure('resume');
+      await registration.ensure('resume');
+      expect(sent, hasLength(1));
+
+      // Turned off in the system settings while away.
+      capable = false;
+      await registration.ensure('resume');
+      await registration.ensure('resume');
+      expect(sent, [
+        (token: 'push-token-a', enabled: true),
+        (token: 'push-token-a', enabled: false),
+      ]);
+
+      capable = true;
+      await registration.ensure('resume');
+      await registration.ensure('resume');
+      expect(sent, hasLength(3));
+      expect(sent.last.enabled, isTrue);
+    },
+  );
+
   test('an unchanged report is repeated after six hours, not before', () async {
     await start();
     now = now.add(const Duration(hours: 5, minutes: 59));

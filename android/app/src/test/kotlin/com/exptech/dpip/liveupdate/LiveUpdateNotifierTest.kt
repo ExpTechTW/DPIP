@@ -435,6 +435,27 @@ class LiveUpdateNotifierTest {
         assertNull(posted())
     }
 
+    /**
+     * Turning off "these notifications" on a posted Live Update blocks its
+     * channel. That has to count as off — for the post, and for the capability
+     * reported to the backend — or the pushes keep coming to a channel that
+     * shows nothing.
+     */
+    @Test
+    fun aBlockedChannelIsOff() {
+        assertEquals(LiveUpdateNotifier.Outcome.POSTED, notifier.post(spec(ts = TS)))
+        manager.createNotificationChannel(
+            android.app.NotificationChannel(
+                LiveUpdateNotifier.CHANNEL_ID,
+                "地震速報即時動態",
+                NotificationManager.IMPORTANCE_NONE,
+            ),
+        )
+
+        assertEquals(LiveUpdateNotifier.Outcome.DISABLED, notifier.availability())
+        assertEquals(LiveUpdateNotifier.Outcome.DISABLED, notifier.post(spec(ts = TS + 1)))
+    }
+
     @Test
     fun nothingWhenNotificationsAreOff() {
         shadowOf(manager).setNotificationsEnabled(false)

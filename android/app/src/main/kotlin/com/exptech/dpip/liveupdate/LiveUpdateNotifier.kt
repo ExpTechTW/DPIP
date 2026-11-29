@@ -37,7 +37,8 @@ import com.exptech.dpip.R
  * BigTextStyle, ongoing, a content title, the promotion request, no
  * `setColorized` and no custom views — and the app must declare
  * `POST_PROMOTED_NOTIFICATIONS`. Nothing is posted below Android 16, or when
- * the user has turned promotion off for the app.
+ * the user has turned off promotion for the app, its notifications, or the
+ * Live Update's own channel.
  *
  * Android 17 lays a promoted one out with MetricStyle instead
  * ([LiveUpdateLayout], [LiveUpdateMetricStyle]); everything else keeps the
@@ -64,7 +65,11 @@ class LiveUpdateNotifier internal constructor(
         /** Below Android 16. */
         UNSUPPORTED("unsupported"),
 
-        /** Notifications are off for the app. */
+        /**
+         * Notifications are off for the app, or the user blocked the Live
+         * Update's own channel — long-pressing one and turning it off does
+         * exactly that.
+         */
         DISABLED("disabled"),
 
         /** The user turned off promoted notifications for the app. */
@@ -83,13 +88,24 @@ class LiveUpdateNotifier internal constructor(
     /** The newest spec per key, for the redraw when its countdown ends. */
     private val latest = mutableMapOf<String, LiveUpdateSpec>()
 
-    /** Whether a Live Update could be posted at all right now. */
+    /**
+     * Whether a Live Update could be posted at all right now — and so what the
+     * app reports to the backend (`LiveUpdateRegistration`): every switch the
+     * user can turn it off with counts, the channel's included.
+     */
     fun availability(): Outcome = when {
         Build.VERSION.SDK_INT < MIN_SDK -> Outcome.UNSUPPORTED
-        !manager.areNotificationsEnabled() -> Outcome.DISABLED
+        !manager.areNotificationsEnabled() || channelBlocked() -> Outcome.DISABLED
         !canPostPromoted() -> Outcome.NOT_PROMOTABLE
         else -> Outcome.POSTED
     }
+
+    /**
+     * The user turned the Live Update's channel off. It exists once one has
+     * been posted; before that there is nothing to block.
+     */
+    private fun channelBlocked(): Boolean =
+        manager.getNotificationChannel(CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE
 
     fun post(spec: LiveUpdateSpec): Outcome {
         if (Build.VERSION.SDK_INT < MIN_SDK) return Outcome.UNSUPPORTED
