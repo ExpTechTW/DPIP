@@ -154,10 +154,14 @@ jobs:
           path: |
             /usr/local/lib/android/sdk/platforms/android-31
             /usr/local/lib/android/sdk/platforms/android-33
-          key: ${{ runner.os }}-android-platforms-${{ env.cache-name }}-${{ hashFiles('android/gradle.properties') }}
+            /usr/local/lib/android/sdk/platforms/android-37.0
+          key: ${{ runner.os }}-android-platforms-${{ env.cache-name }}-${{ hashFiles('android/gradle.properties', 'android/app/build.gradle.kts') }}
           restore-keys: |
             ${{ runner.os }}-build-${{ env.cache-name }}-
             ${{ runner.os }}-build-
+
+      - name: Install the Android platform the app compiles against
+        run: bash tool/internal/android_platform.sh
 
       - name: Install dependencies and run build_runner
         run: |
@@ -279,6 +283,9 @@ jobs:
 
       - name: Install toolchain (mise)
         uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+
+      - name: Install the Android platform the app compiles against
+        run: bash tool/internal/android_platform.sh
 
       - name: Install dependencies
         run: bash tool/dev/deps.sh

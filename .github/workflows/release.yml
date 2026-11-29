@@ -278,6 +278,10 @@ jobs:
       # with it can be "updated" by anyone — on a disaster app that is not a
       # theoretical objection. The quoted heredoc keeps a `$` in a password from
       # being eaten by the shell.
+      - name: Install the Android platform the app compiles against
+        if: matrix.platform == 'android'
+        run: bash tool/internal/android_platform.sh
+
       - name: Install the upload key
         if: matrix.platform == 'android'
         run: |
