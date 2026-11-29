@@ -1,8 +1,10 @@
-/// The update dialog: that it appears, that it appears *once*, and that its
-/// buttons lead where they say.
+/// The update prompt: that it appears, that it appears *once*, and that its
+/// buttons lead where they say — on each of the three paths to it. The App
+/// Store and Play answer for themselves and remember what they offered under
+/// their own keys; a sideload asks GitHub and remembers under the old ones.
 ///
 /// The once-per-version rule is the part worth pinning — it is enforced by a
-/// persisted key written before the dialog is shown, which is easy to break
+/// persisted key written before the prompt is shown, which is easy to break
 /// into a nag that returns on every launch.
 library;
 
@@ -153,6 +155,41 @@ Future<SettingsStore> _pump(
   return store;
 }
 
+/// The prompt, however it is drawn.
+final Finder _prompt = find.byType(AlertDialog);
+
+/// What showing the prompt records on each path — and what it leaves alone,
+/// because a store's keys and GitHub's are kept apart (see `SettingKeys`).
+void _expectRecorded(SettingsStore settings, InstallSource source) {
+  const reason = 'recorded when shown, not when acted on';
+  final fromStore = source != InstallSource.github;
+  expect(
+    settings.getString(SettingKeys.storeUpdatePromptedVersion),
+    source == InstallSource.appStore ? '3.2.1' : isNull,
+    reason: reason,
+  );
+  expect(
+    settings.getInt(SettingKeys.storeUpdatePromptedBuild),
+    source == InstallSource.playStore ? 1010 : isNull,
+    reason: reason,
+  );
+  expect(
+    settings.getInt(SettingKeys.storeUpdatePromptedAtMs),
+    fromStore ? isNotNull : isNull,
+    reason: reason,
+  );
+  expect(
+    settings.getString(SettingKeys.updatePromptedVersion),
+    fromStore ? isNull : 'v3.2.1',
+    reason: reason,
+  );
+  expect(
+    settings.getInt(SettingKeys.updatePromptedBuild),
+    fromStore ? isNull : 1010,
+    reason: reason,
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -170,7 +207,7 @@ void main() {
       version: '3.2.0',
       storeRepository: _FakeStoreRepository(available: false),
     );
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(_prompt, findsNothing);
   });
 
   testWidgets('Play availability does not depend on GitHub notes', (
@@ -182,7 +219,7 @@ void main() {
       source: InstallSource.playStore,
       repository: _ThrowingRepository(),
     );
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(_prompt, findsOneWidget);
     expect(settings.getInt(SettingKeys.storeUpdatePromptedBuild), 1010);
     expect(
       settings.getInt(SettingKeys.updatePromptedBuild),
@@ -197,7 +234,7 @@ void main() {
       source: InstallSource.playStore,
       settings: settings,
     );
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(_prompt, findsNothing);
   });
 
   // Before the store check, a store install was prompted from GitHub the
@@ -216,7 +253,7 @@ void main() {
           SettingKeys.updatePromptedBuild.name: 1010,
         }),
       );
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(_prompt, findsOneWidget);
       expect(settings.getString(SettingKeys.updatePromptedVersion), 'v3.2.1');
       expect(settings.getInt(SettingKeys.updatePromptedBuild), 1010);
     });
@@ -238,7 +275,7 @@ void main() {
         version: '3.2.0',
         storeRepository: _FakeStoreRepository(minimumOs: '16.0'),
       );
-      expect(find.byType(AlertDialog), offered ? findsOneWidget : findsNothing);
+      expect(_prompt, offered ? findsOneWidget : findsNothing);
     });
   }
 
@@ -290,7 +327,7 @@ void main() {
         );
 
         await launch();
-        expect(find.byType(AlertDialog), findsNothing);
+        expect(_prompt, findsNothing);
         expect(store.calls, 0, reason: 'held before the store is asked');
 
         final threeDaysAgo = ago(const Duration(days: 3, minutes: 1));
@@ -299,7 +336,7 @@ void main() {
           threeDaysAgo,
         );
         await launch();
-        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(_prompt, findsOneWidget);
         expect(
           settings.getInt(SettingKeys.storeUpdatePromptedAtMs),
           greaterThan(threeDaysAgo),
@@ -320,7 +357,7 @@ void main() {
           SettingKeys.storeUpdateCheckedAtMs.name: ago(Duration.zero),
         }),
       );
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(_prompt, findsOneWidget);
     });
   });
 
@@ -372,18 +409,129 @@ void main() {
     });
   });
 
-  testWidgets('names the new version and offers all three ways out', (
-    tester,
-  ) async {
-    await _pump(tester, version: '3.2.0');
+  // Everything a user meets holds on each path. Play names a version code,
+  // never a version, so its prompt says so instead of naming one.
+  for (final source in [
+    InstallSource.appStore,
+    InstallSource.playStore,
+    InstallSource.github,
+  ]) {
+    group('${source.name}:', () {
+      Future<SettingsStore> pump(
+        WidgetTester tester, {
+        SettingsStore? settings,
+        ChangelogRepository? repository,
+        StoreUpdateRepository? storeRepository,
+        List<String>? visited,
+        String version = '3.2.0',
+      }) => _pump(
+        tester,
+        version: version,
+        source: source,
+        settings: settings,
+        repository: repository,
+        storeRepository: storeRepository,
+        visited: visited,
+      );
 
-    expect(find.text('Update available'), findsOneWidget);
-    expect(find.text('Version v3.2.1 is out.'), findsOneWidget);
-    expect(find.text('Skip this one'), findsOneWidget);
-    expect(find.text('View changes'), findsOneWidget);
-    // The update button names its destination, which follows the installer.
-    expect(find.text('App Store'), findsOneWidget);
-  });
+      testWidgets('names the update and offers all three ways out', (
+        tester,
+      ) async {
+        await pump(tester);
+        expect(find.text('Update available'), findsOneWidget);
+        expect(
+          find.text(
+            source == InstallSource.playStore
+                ? 'A new update is available in the store.'
+                : 'Version v3.2.1 is out.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Skip this one'), findsOneWidget);
+        expect(find.text('View changes'), findsOneWidget);
+        // The update button names its destination, which follows the
+        // installer.
+        expect(
+          find.text(switch (source) {
+            InstallSource.appStore => 'App Store',
+            InstallSource.playStore => 'Play Store',
+            _ => 'Download',
+          }),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('offers a build once, however the prompt ended', (
+        tester,
+      ) async {
+        final settings = await pump(tester);
+        _expectRecorded(settings, source);
+        await tester.tap(find.text('Skip this one'));
+        await tester.pumpAndSettle();
+        expect(_prompt, findsNothing);
+
+        // A fresh launch with the same state must stay silent. The store's
+        // rate limits are cleared first, so what keeps it quiet is the
+        // prompted key itself.
+        await settings.remove(SettingKeys.storeUpdatePromptedAtMs);
+        await settings.remove(SettingKeys.storeUpdateCheckedAtMs);
+        await pump(tester, settings: settings);
+        expect(_prompt, findsNothing);
+      });
+
+      testWidgets('"View changes" opens the changelog', (tester) async {
+        final visited = <String>[];
+        await pump(tester, visited: visited);
+        await tester.tap(find.text('View changes'));
+        await tester.pumpAndSettle();
+        expect(visited, [AppRoutes.changelog]);
+      });
+
+      testWidgets('dismissing it is not an update and not a changelog', (
+        tester,
+      ) async {
+        final visited = <String>[];
+        await pump(tester, visited: visited);
+        await tester.tapAt(const Offset(8, 8));
+        await tester.pumpAndSettle();
+        expect(_prompt, findsNothing);
+        expect(visited, isEmpty);
+      });
+
+      testWidgets('says nothing when the build is already current', (
+        tester,
+      ) async {
+        // Current by *ordinal* where there is one, which is what decides now
+        // — the version string cannot, because a snapshot named for a later
+        // week legitimately precedes the release it led to.
+        AppBuild.debugSet(label: '3.2.1', code: 1010);
+        await pump(tester, version: '3.2.1');
+        expect(_prompt, findsNothing);
+      });
+
+      testWidgets('a failed check is silent, not an error', (tester) async {
+        await pump(
+          tester,
+          repository: _FailingRepository(),
+          storeRepository: _FailingStore(),
+        );
+        expect(_prompt, findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('a check that throws is swallowed the same way', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          repository: _ThrowingRepository(),
+          storeRepository: _ThrowingStore(),
+        );
+        expect(_prompt, findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    });
+  }
 
   testWidgets('keeps phone-width actions in two intentional rows', (
     tester,
@@ -418,66 +566,9 @@ void main() {
       ]),
     );
 
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(_prompt, findsNothing);
     expect(find.text('TestFlight'), findsNothing);
     expect(find.text('App Store'), findsNothing);
-  });
-
-  testWidgets('says nothing when the build is already current', (tester) async {
-    // Current by *ordinal*, which is what decides now — the version string
-    // cannot, because a snapshot named for a later week legitimately precedes
-    // the release it led to.
-    AppBuild.debugSet(label: '3.2.1', code: 1010);
-    await _pump(tester, version: '3.2.1');
-    expect(find.byType(AlertDialog), findsNothing);
-  });
-
-  testWidgets('offers a version once, however the dialog ended', (
-    tester,
-  ) async {
-    final store = await _pump(tester, version: '3.2.0');
-    expect(
-      store.getString(SettingKeys.storeUpdatePromptedVersion),
-      '3.2.1',
-      reason: 'recorded when shown, not when acted on',
-    );
-    await tester.tap(find.text('Skip this one'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
-
-    // A fresh launch with the same state must stay silent.
-    await _pump(tester, version: '3.2.0', settings: store);
-    expect(find.byType(AlertDialog), findsNothing);
-  });
-
-  testWidgets('"View changes" opens the changelog', (tester) async {
-    final visited = <String>[];
-    await _pump(tester, version: '3.2.0', visited: visited);
-    await tester.tap(find.text('View changes'));
-    await tester.pumpAndSettle();
-    expect(visited, [AppRoutes.changelog]);
-  });
-
-  testWidgets('a failed check is silent, not an error', (tester) async {
-    await _pump(
-      tester,
-      version: '3.2.0',
-      source: InstallSource.github,
-      repository: _FailingRepository(),
-    );
-    expect(find.byType(AlertDialog), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a check that throws is swallowed the same way', (tester) async {
-    await _pump(
-      tester,
-      version: '3.2.0',
-      source: InstallSource.github,
-      repository: _ThrowingRepository(),
-    );
-    expect(find.byType(AlertDialog), findsNothing);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a tag without a v is still spoken as a version', (tester) async {
@@ -505,15 +596,6 @@ void main() {
 
     await _pump(tester, version: '3.2.0', source: InstallSource.development);
     expect(find.text(l10n.updateDownload), findsOneWidget);
-  });
-
-  testWidgets('dismissing the dialog is not an update and not a changelog', (
-    tester,
-  ) async {
-    await _pump(tester, version: '3.2.0');
-    await tester.tapAt(const Offset(8, 8));
-    await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
   });
 
   testWidgets('a store the OS will not open is logged, not thrown', (
@@ -599,4 +681,24 @@ class _FailingRepository implements ChangelogRepository {
   @override
   Future<Result<Uint8List>> avatarBytes(String login) async =>
       const Err(NetworkFailure('offline'));
+}
+
+class _FailingStore implements StoreUpdateRepository {
+  @override
+  Future<Result<StoreUpdate?>> appStore({required String bundleId}) async =>
+      const Err(NetworkFailure('offline'));
+
+  @override
+  Future<Result<StoreUpdate?>> playStore() async =>
+      const Err(NetworkFailure('offline'));
+}
+
+class _ThrowingStore implements StoreUpdateRepository {
+  @override
+  Future<Result<StoreUpdate?>> appStore({required String bundleId}) async =>
+      throw StateError('store down');
+
+  @override
+  Future<Result<StoreUpdate?>> playStore() async =>
+      throw StateError('store down');
 }
