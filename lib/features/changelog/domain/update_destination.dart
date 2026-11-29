@@ -19,8 +19,10 @@ class UpdateDestination {
   final String web;
 }
 
-/// The App Store item id for DPIP (also the id TestFlight uses).
-const String _appStoreId = '6468026362';
+/// The App Store item id for DPIP — the id TestFlight uses, and the `trackId`
+/// Apple's lookup answers with, so the store check and the update button can
+/// never point at two different listings.
+const int appStoreId = 6468026362;
 
 /// The Android application id.
 const String _androidPackage = 'com.exptech.dpip';
@@ -37,8 +39,8 @@ UpdateDestination updateDestinationFor(
   switch (source) {
     case InstallSource.appStore:
       return const UpdateDestination(
-        scheme: 'itms-apps://apps.apple.com/app/id$_appStoreId',
-        web: 'https://apps.apple.com/tw/app/dpip/id$_appStoreId',
+        scheme: 'itms-apps://apps.apple.com/app/id$appStoreId',
+        web: 'https://apps.apple.com/tw/app/dpip/id$appStoreId',
       );
     case InstallSource.testFlight:
       // TestFlight has no per-app deep link that works without a public join
@@ -46,7 +48,7 @@ UpdateDestination updateDestinationFor(
       // screen, and DPIP is on it. Better than sending a tester to the App
       // Store, which would only ever offer them the stable build.
       return const UpdateDestination(
-        scheme: 'itms-beta://beta.itunes.apple.com/v1/app/$_appStoreId',
+        scheme: 'itms-beta://beta.itunes.apple.com/v1/app/$appStoreId',
         web: 'https://testflight.apple.com/',
       );
     case InstallSource.playStore:
