@@ -324,6 +324,15 @@ final class EEWContentStateTests: XCTestCase {
         XCTAssertFalse(Runner.EEWLiveActivityJanitor.isExpired(.init(d: "1|3|0|"), provider: "trem", now: .distantFuture))
     }
 
+    /// The age the janitor logs is the one it decided by: seconds since the
+    /// report's origin, or nil for a report it leaves alone.
+    func testJanitorAgeIsSecondsSinceTheOrigin() throws {
+        let state = Runner.EEWActivityAttributes.ContentState(d: "1|3|0|1795888105|23.95|121.71|x|5.8|20|4|4||0")
+        let age = try XCTUnwrap(Runner.EEWLiveActivityJanitor.age(state, provider: "trem", now: origin.addingTimeInterval(35)))
+        XCTAssertEqual(age, 35, accuracy: 0.001)
+        XCTAssertNil(Runner.EEWLiveActivityJanitor.age(.init(d: "1|3|0|"), provider: "trem", now: origin))
+    }
+
     // MARK: - Layout
 
     /// Every kind of report the layouts must hold, at its widest.

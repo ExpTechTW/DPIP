@@ -195,6 +195,32 @@ final class EEWArrivalUpdaterTests: XCTestCase {
         XCTAssertEqual(EEWArrivalScheduler.arrival(provider: "trem", d: final, now: now, store: store), arrival)
     }
 
+    /// When there is nothing to catch, the log says which reason it was:
+    /// a passed arrival and by how much, a cancellation, or what the App
+    /// Group is missing — the cases a device log could not tell apart.
+    func testTheLogSaysWhyThereIsNothingToCatch() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = Runner.EEWLiveActivityStore(directory: directory)
+        let now = Date(timeIntervalSince1970: 1_795_888_110)
+        let d = "1|3|9|1795888105|22.78|121.38|臺東縣近海（測試）|6.2|20|4|5|2|5"
+        func explain(_ d: String, at now: Date) -> String {
+            EEWArrivalScheduler.explain(provider: "trem", d: d, now: now, store: store)
+        }
+
+        XCTAssertEqual(explain(d, at: now), "no travel-time table, no position")
+        try store.writeTable(EEWLocalEstimateTests.packedBundledTable(), version: 1)
+        XCTAssertEqual(explain(d, at: now), "no position")
+        try store.updateObserver { $0.fix = .init(lat: 23.98, lng: 121.61) }
+        XCTAssertEqual(explain(d, at: now), "arrival still ahead")
+        let arrival = try XCTUnwrap(EEWArrivalScheduler.arrival(provider: "trem", d: d, now: now, store: store))
+        XCTAssertEqual(explain(d, at: arrival.addingTimeInterval(2.5)), "arrival passed 2.5 s ago")
+        XCTAssertEqual(explain("1|3|4|1795888105|||||||||0", at: now), "cancelled")
+        XCTAssertEqual(explain("2|3|0|1", at: now), "report unreadable")
+        XCTAssertEqual(
+            EEWArrivalScheduler.explain(provider: "trem", d: d, now: now, store: nil), "no App Group")
+    }
+
     /// The update sends the content exactly as it is: the state, the
     /// stale-date (the sender's backstop, which an update without one would
     /// clear) and the relevance.
