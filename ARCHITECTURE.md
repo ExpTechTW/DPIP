@@ -553,7 +553,11 @@ natively (`liveupdate/LiveUpdateNotifier.kt`): one notification per source
 and event on a silent channel, nothing below Android 16 or with promotion
 turned off, a swiped one never brought back, a report older than the one on
 screen refused, and every report timed out with its event so an ongoing
-notification never outlives the earthquake. Android 16+ devices tell the
+notification never outlives the earthquake. On Android 16 it is BigTextStyle;
+on Android 17, when it will be promoted, `MetricStyle` with three fixed
+metrics — local intensity, arrival (the status-bar chip), maximum estimate
+(`LiveUpdateLayout.kt`) — because unpromoted that style collapses into
+unlabelled values. Android 16+ devices tell the
 backend whether they can show it (`LiveUpdateRegistration`, see api.md), or
 it never subscribes them to the topics `lu` pushes go to; that report shares
 the iOS Live Activity token report's machinery (`NotifyReportRegistration`).
