@@ -12,14 +12,26 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Three jobs side by side, and a fourth where they meet:
+#
+#   checks       every gate that is not the test suite, cheapest first
+#   test (K/N)   a share of the test suite each, with coverage
+#   build        the required check: green only when every job above is, and
+#                the one that sends Codecov the shards' reports, merged
+#
+# The suite used to be one 16-minute step at the end of one job, behind every
+# other gate, and almost all of it was test files being compiled one after
+# another (tool/dev/coverage.sh says why). The shards split that queue, and the
+# other gates run beside them instead of before them. Each is as hard a gate as
+# it was: `build` fails unless every one of them passed.
 jobs:
-  build:
+  checks:
     runs-on: ubuntu-latest
-    # Naming any permission sets every one not listed to none, so the checkout's
-    # read is spelled out beside the OIDC token the Codecov upload signs with.
+    # Naming any permission sets every one not listed to none. The checkout's
+    # read is all this job uses; the Codecov upload, and the OIDC token it signs
+    # with, moved to `build`.
     permissions:
       contents: read
-      id-token: write
     steps:
       # Full history: the commit gate walks the range this push or PR adds, and
       # a shallow clone has no base to compare against.
@@ -187,25 +199,129 @@ jobs:
             exit 1
           }
 
+      # The report-picture FFI group skips itself in a plain `flutter test` (it
+      # needs a C test double compiled by `cc`), so without this step the only
+      # tests that exercise buffer ownership and ABI negotiation would never
+      # run in CI. No Rust or mobile artifact is required, and no SQLite: none
+      # of its three files opens a database.
+      - name: Report-picture C ABI tests
+        run: bash tool/dev/test_report_picture.sh
+
+  # The test suite, a share per job, each share with coverage. The coverage run
+  # *is* the test run — a failing test fails its shard exactly as
+  # tool/dev/test.sh would — and tool/dev/coverage.sh deals the files out, so
+  # the shards between them run every test file once, and only once.
+  #
+  # The shard count is the length of the list below, and nothing else needs to
+  # know it: each job takes its share as `<shard>/<number of jobs>`. Dealt four
+  # ways, the per-file times of the last single run (944 s) come to 230-247 s a
+  # shard, and with its setup a shard still takes a little longer than
+  # `checks`. Each shard is a whole job — its own toolchain restore, its own
+  # cold first compile, and one of the 20 jobs the organisation's free plan
+  # runs at once across all its repositories — so each one added buys less
+  # than the last.
+  test:
+    name: test (${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      # Every shard runs to the end, so one red run names every failing test,
+      # as the single job did.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      # Full history: tool/release/build_info.sh counts commits and reads tags.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # Nothing here pushes, and the steps below run the branch's code.
+          persist-credentials: false
+
+      - name: Install toolchain (mise)
+        uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+
+      - name: Install dependencies
+        run: bash tool/dev/deps.sh
+
+      # The real build_info.g.dart, not the committed stub, as the suite has
+      # always been run against: the generator alone, since `checks` is where
+      # the stub and the generator are compared.
+      - name: Build info
+        run: bash tool/release/build_info.sh
+
       # The ETag-cache tests run SQLite on the host via sqflite_common_ffi;
       # ubuntu ships libsqlite3.so.0 but not the unversioned symlink its loader
       # needs, so install the dev package.
       - name: Install SQLite
         run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
 
-      # The report-picture FFI group skips itself in a plain `flutter test` (it
-      # needs a C test double compiled by `cc`), so without this step the only
-      # tests that exercise buffer ownership and ABI negotiation would never
-      # run in CI. No Rust or mobile artifact is required.
-      - name: Report-picture C ABI tests
-        run: bash tool/dev/test_report_picture.sh
-
-      # The test suite, run once, with coverage. The coverage run *is* the test
-      # run — a failing test fails this step exactly as tool/dev/test.sh would —
-      # so the lcov below costs a few seconds of instrumentation rather than a
-      # second pass over the suite.
+      # Through the environment, like every other value here.
       - name: Test (with coverage)
-        run: bash tool/dev/coverage.sh
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+        run: bash tool/dev/coverage.sh --shard "$SHARD/$SHARDS"
+
+      # Only from a shard that passed: `build` merges these only when every
+      # shard did. `overwrite`, because re-running a whole run re-runs shards
+      # that already uploaded their report under this name.
+      - name: Keep this shard's coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lcov-${{ matrix.shard }}
+          path: coverage/lcov.info
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  # The required check. The `main` ruleset requires a check named `build`, and
+  # this job is what reports it: it used to be the one job this workflow had,
+  # and the jobs above now meet here. Renaming it drops the check from every
+  # pull request, and each one then waits for a `build` that never reports.
+  #
+  # It fails unless `checks` and every `test` shard passed. Nothing in this
+  # workflow is skipped on purpose, so a skipped job is a failure here too.
+  #
+  # `always()`, not the default: a failed job above would otherwise skip this
+  # one, and a skipped required check counts as passing. With `always()`, a run
+  # that a newer push cancels still reports `build`, as failed, on the commit
+  # that push replaced, and the newer run reports it for the new head.
+  build:
+    needs: [checks, test]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    # Naming any permission sets every one not listed to none, so the checkout's
+    # read is spelled out beside the OIDC token the Codecov upload signs with.
+    permissions:
+      contents: read
+      id-token: write
+    timeout-minutes: 10
+    steps:
+      # For tool/internal/merge_lcov.sh, and for the Codecov uploader, which
+      # maps the report's paths onto the files in the checkout. Its commit comes
+      # from the event, not from git, so no history is needed.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.test.result == 'success'
+        with:
+          persist-credentials: false
+
+      - name: Collect the shards' coverage
+        if: needs.test.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: lcov-*
+          path: coverage/shards
+
+      # Only when every shard passed, which is also when every shard uploaded a
+      # report: a shard that failed or never finished would leave its share of
+      # lib/ looking untested, and Codecov would report that as a drop. The
+      # single job used to upload after failing tests too; the check those
+      # numbers would decorate is red either way.
+      - name: Merge coverage
+        if: needs.test.result == 'success'
+        run: bash tool/internal/merge_lcov.sh coverage/lcov.info coverage/shards/*/lcov.info
 
       # Codecov is where the badge in the README, its sunburst graph and the
       # pull-request comment all come from; codecov.yml holds the settings.
@@ -223,3 +339,26 @@ jobs:
           files: coverage/lcov.info
           disable_search: true
           fail_ci_if_error: false
+
+      # `always()` here as well, so that the verdict is given even in a run
+      # that was cancelled, or after a coverage step above failed.
+      - name: Every job passed
+        if: ${{ always() }}
+        shell: bash
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          gate=pass
+          report() {
+            printf -- '- %s: %s\n' "$1" "$2" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [[ "$2" != success ]]; then
+              echo "::error::$1 finished as $2"
+              gate=fail
+            fi
+          }
+
+          printf '### build\n\n' >> "$GITHUB_STEP_SUMMARY"
+          report checks "$CHECKS"
+          report 'test (every shard)' "$TEST"
+          [[ "$gate" == pass ]]
