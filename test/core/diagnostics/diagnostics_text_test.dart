@@ -184,6 +184,24 @@ void main() {
     }
 
     test(
+      'includes the renderer status in the App section and copied text',
+      () async {
+        final report = await collect();
+        final app = report.sections.singleWhere(
+          (section) => section.title == 'App',
+        );
+        expect(
+          app.fields,
+          contains((label: 'eq-report-pic', value: 'Unavailable')),
+        );
+        expect(
+          diagnosticsText(report.sections),
+          contains('eq-report-pic: Unavailable'),
+        );
+      },
+    );
+
+    test(
       'formats every reachable background, storage and cache branch',
       () async {
         final cacheDb = openMemoryDb();

@@ -1,4 +1,19 @@
-// Imported only by the active Xcode invocation via XCODE_XCCONFIG_FILE.
-// The legacy shared native directory is never searched.
 DPIP_EQR_SLICE[sdk=iphoneos*] = ios-arm64
 DPIP_EQR_SLICE[sdk=iphonesimulator*] = ios-arm64_x86_64-simulator
+DPIP_EQR_PRODUCTION_ROOT = $(SRCROOT)/../native/eq_report_pic/production
+DPIP_EQR_PRODUCTION_ARCHIVE = $(DPIP_EQR_PRODUCTION_ROOT)/ios/EqReportPic.xcframework/$(DPIP_EQR_SLICE)/libeq_report_pic.a
+
+// Keep the manifest's C exports through both linking and archive stripping.
+DPIP_EQR_PRODUCTION_LINK = -Wl,-force_load,"$(DPIP_EQR_PRODUCTION_ARCHIVE)" -Wl,-export_dynamic \
+    -Wl,-u,_eqr_abi_info \
+    -Wl,-u,_eqr_bytes_free \
+    -Wl,-u,_eqr_last_error \
+    -Wl,-u,_eqr_render_png \
+    -Wl,-u,_eqr_render_share_png \
+    -Wl,-u,_eqr_render_share_png_v2 \
+    -Wl,-u,_eqr_render_share_png_v3 \
+    -Wl,-u,_eqr_render_share_png_with_options \
+    -Wl,-u,_eqr_renderer_free \
+    -Wl,-u,_eqr_renderer_new \
+    -Wl,-u,_eqr_version
+DPIP_EQR_PRODUCTION_STRIP_FLAGS = -s "$(SRCROOT)/Flutter/ReportPictureExports.txt"

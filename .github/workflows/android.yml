@@ -37,6 +37,9 @@ jobs:
           filters: |
             android:
               - 'android/**'
+              - 'native/eq_report_pic/**'
+              - 'tool/internal/verify_report_picture_package.py'
+              - 'tool/dev/verify_report_picture_package.sh'
               - 'assets/**'
               - 'lib/**'
               - 'packages/**'
@@ -241,6 +244,16 @@ jobs:
       - name: Build Release APK
         if: needs.changes.outputs.android == 'true'
         run: bash tool/dev/build.sh android
+
+      - name: Verify production renderer in the APK
+        if: needs.changes.outputs.android == 'true'
+        run: |
+          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/zipalign" ]]; then
+            sdkmanager "build-tools;35.0.0"
+          fi
+          bash tool/dev/verify_report_picture_package.sh android \
+            build/app/outputs/flutter-apk/app-production-release.apk \
+            native/eq_report_pic/production "$ANDROID_HOME/build-tools/35.0.0/zipalign"
 
       - name: Upload Artifacts
         if: needs.changes.outputs.android == 'true'

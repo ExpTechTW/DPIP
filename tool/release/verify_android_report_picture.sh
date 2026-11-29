@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify the standalone APK, the Play input, and an APK made from that input.
+# Verify the standalone APK, the Play input, and the universal and split APKs made from that input.
 source "$(dirname "${BASH_SOURCE[0]}")/../dev/_lib.sh"
 cd "$(repo_root)"
 if [[ $# != 4 ]]; then
@@ -26,3 +26,5 @@ tool/dev/verify_report_picture_package.sh aab "$bundle" "$stage" "$jar"
 java -jar "$jar" build-apks --bundle="$bundle" --output="$scratch/bundle.apks" --mode=universal
 unzip -p "$scratch/bundle.apks" universal.apk > "$scratch/universal.apk"
 tool/dev/verify_report_picture_package.sh android "$scratch/universal.apk" "$stage" "$zipalign"
+java -jar "$jar" build-apks --bundle="$bundle" --output="$scratch/split.apks"
+tool/dev/verify_report_picture_package.sh apks "$scratch/split.apks" "$stage" "$zipalign"

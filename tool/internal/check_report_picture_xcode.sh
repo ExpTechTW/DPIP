@@ -1,25 +1,22 @@
 #!/usr/bin/env bash
-# The selected Runner configuration must agree with the explicit native stage.
+# The selected Runner configuration must agree with the linked native profile.
 set -euo pipefail
-
-if [[ ${DPIP_EQR_REQUIRE_PRODUCTION:-} == YES &&
-      ( ${DPIP_EQR_PROFILE:-production} != production || -z ${DPIP_EQR_PRODUCTION_ROOT:-} ) ]]; then
-  printf 'error: The release build requires a verified production report renderer.\n' >&2
-  exit 1
-fi
+cd "$SRCROOT/.."
 
 if [[ ${DPIP_EQR_PROFILE:-production} == qa ]]; then
-  [[ -z ${DPIP_EQR_PRODUCTION_ROOT:-} && -n ${DPIP_EQR_QA_ROOT:-} ]] || {
+  if [[ -z ${DPIP_EQR_QA_ROOT:-} ||
+        ! -s "$DPIP_EQR_QA_ROOT/ios/EqReportPicStoryQA.xcframework/$DPIP_EQR_SLICE/libeq_report_pic_story_qa.a" ]]; then
     printf 'error: Story QA requires a verified QA native stage. Use tool/dev/run_report_sharing.sh.\n' >&2
     exit 1
-  }
-  [[ -s "$DPIP_EQR_QA_ROOT/ios/EqReportPicStoryQA.xcframework/$DPIP_EQR_SLICE/libeq_report_pic_story_qa.a" ]]
+  fi
 else
-  [[ -z ${DPIP_EQR_QA_ROOT:-} ]] || {
+  if [[ -n ${DPIP_EQR_QA_ROOT:-} ]]; then
     printf 'error: The production configuration rejects the Story QA native stage.\n' >&2
     exit 1
-  }
-  if [[ -n ${DPIP_EQR_PRODUCTION_ROOT:-} ]]; then
-    [[ -s "$DPIP_EQR_PRODUCTION_ROOT/ios/EqReportPic.xcframework/$DPIP_EQR_SLICE/libeq_report_pic.a" ]]
   fi
+fi
+
+if ! python3 tool/internal/verify_report_picture_package.py vendored; then
+  printf 'error: Vendored production report renderer verification failed.\n' >&2
+  exit 1
 fi

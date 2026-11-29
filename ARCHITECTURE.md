@@ -135,12 +135,10 @@ ordinary detail flow and is ineligible for v3 sharing.
 
 ### Native build inputs
 
-The native runtime is required for store builds and opt-in for development
-builds. DPIP pins the merged eq-report-pic commit
-`068ce56bab03ccc00b245c613ce4c13002f4ed9a`
-([eq-report-pic #20](https://github.com/ExpTechTW/eq-report-pic/pull/20)).
-The build driver archives that commit and builds from the frozen Cargo lock
-and vendored sources. See the [QA guide](tool/qa/README.md) for launch commands.
+DPIP vendors the production artifacts from the independently versioned
+eq-report-pic library. Android and iOS builds verify the checked-in package
+identity and use it directly. See the [QA guide](tool/qa/README.md) for the
+pinned source, package verification and manual update procedure.
 
 - iOS Runner selects one verified static archive for the active SDK.
   `Debug-storyqa` selects the QA archive. Production configurations select
@@ -151,11 +149,9 @@ and vendored sources. See the [QA guide](tool/qa/README.md) for launch commands.
   debug-only, with a distinct application ID and library SONAME; the
   production flavor uses the original application ID. The NDK pin is
   `28.2.13676358` and the supported ABIs are arm64-v8a and x86_64.
-- Release runners require a candidate production package and a separately
-  trusted manifest before signing or building. The manifest digest pins the
-  exact bytes previously inspected against the pinned source. Local QA
-  staging also runs the pinned upstream verifier. Native-free development
-  and test builds remain available.
+- The approved manifest digest binds the exact bytes inspected against the
+  pinned Rust tree. Production and QA share one set of font and notice assets.
+  Explicit local QA staging runs the pinned upstream verifier.
 - Both profiles expose ABI 1.4 with 16:9, 4:5 and 9:16 through the public
   v3 entry point. Production reports `0xf1f` and QA reports `0x1f1f`.
   QA retains the two legacy QA exports. Older libraries need bit 10 to
@@ -169,8 +165,9 @@ and vendored sources. See the [QA guide](tool/qa/README.md) for launch commands.
   archive link map and export trie, or the Android ELF bytes, AAB page
   alignment policy and ZIP alignment of the standalone and derived APKs.
 
-Distribution of the native runtime requires clearance for its fonts and
-embedded basemap. Story's rendered diagnostic footer records the outstanding
+Debug info reads the library version through `eqr_version()` after checking
+ABI compatibility. The source revision and ABI remain separate from the
+reported library version. Story's diagnostic footer records the outstanding
 geographic validation.
 
 ### Installed and offline QA

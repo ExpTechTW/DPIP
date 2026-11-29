@@ -49,6 +49,9 @@ jobs:
           filters: |
             ios:
               - 'ios/**'
+              - 'native/eq_report_pic/**'
+              - 'tool/internal/verify_report_picture_package.py'
+              - 'tool/dev/verify_report_picture_package.sh'
               - 'assets/**'
               - 'lib/**'
               - 'pubspec.yaml'
@@ -293,6 +296,10 @@ jobs:
       - name: Build iOS App and create IPA
         run: |
           bash tool/dev/build.sh ios --debug
+          link_map="$(find "$HOME/Library/Developer/Xcode/DerivedData" \
+            -path '*/Debug-iphoneos/Runner.build/Runner-LinkMap-normal-arm64.txt' -type f -print)"
+          bash tool/dev/verify_report_picture_package.sh ios-unsigned \
+            build/ios/iphoneos/Runner.app native/eq_report_pic/production "$link_map"
           mkdir -p Payload
           cp -R build/ios/iphoneos/Runner.app Payload/Runner.app
           zip -qr DPIP.ipa Payload

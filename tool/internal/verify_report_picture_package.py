@@ -1,9 +1,9 @@
 """Check the selected EQR implementation in the final mobile application."""
 import hashlib
+import io
 import json
 import plistlib
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,6 +17,11 @@ REPORT_ASSETS = {
     "third-party-notices.txt": "third-party-notices.txt",
     "rust-library-copyright.html": "COPYRIGHT-library.html",
 }
+ROOT = Path(__file__).resolve().parents[2]
+NATIVE_ROOT = ROOT / "native/eq_report_pic"
+VENDORED = NATIVE_ROOT / "production"
+ASSETS = ROOT / "assets/fonts/report"
+SUPPLEMENTAL_NOTICES = ("GenShinGothic-OFL.txt", "NotoSansTC-OFL.txt", "README.md")
 BASEMAP = "d15da3febf0202b267481cecf179dfdffc9ff8fa89e48352a51ce22ffde511ca"
 
 
@@ -29,14 +34,22 @@ def run(*args):
     return subprocess.check_output(args, text=True)
 
 
+def sha256(path):
+    with path.open("rb") as stream:
+        digest = hashlib.sha256()
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+        return digest.hexdigest()
+
+
 def check_assets(read, expected):
     for name, source in REPORT_ASSETS.items():
         check(
             hashlib.sha256(read(name)).hexdigest() == expected[source],
             f"Packaged report asset differs from the manifest: {name}",
         )
-    for notice in ("OFL.txt", "README.md"):
-        check(read(notice) == (Path("assets/fonts/report") / notice).read_bytes(),
+    for notice in SUPPLEMENTAL_NOTICES:
+        check(read(notice) == (ASSETS / notice).read_bytes(),
               f"Packaged font notice differs from DPIP source: {notice}")
 
 
@@ -54,47 +67,42 @@ def approved_manifest(contents, revision, tree, digest, profile):
     return manifest
 
 
-def stage_production(candidate, trusted, root, revision, tree, digest):
-    # The independently pinned manifest binds the exact ELF and XCFramework
-    # bytes inspected by the upstream verifier on the reviewed source tree.
-    # Runners can check that identity without access to the Rust checkout.
-    check(candidate.is_dir() and not candidate.is_symlink(), "Missing production renderer package")
-    candidate = candidate.resolve()
-    check(candidate not in trusted.parents, "Trusted manifest must be outside the package")
-    root.mkdir(parents=True, exist_ok=True)
-    check(candidate != root and candidate not in root.parents and root not in candidate.parents,
-          "Renderer input and stage must be separate")
-    contents = trusted.read_bytes()
-    manifest = approved_manifest(contents, revision, tree, digest, "production")
+def verify_vendored(manifest):
+    # Upstream inspected ABI metadata and native symbol inventories on these
+    # exact bytes. Validate all manifest files even when building one platform.
     expected = manifest["files_sha256"]
-    destination = root / "production"
-    with tempfile.TemporaryDirectory(dir=root, prefix=".eqr-stage-") as directory:
-        snapshot = Path(directory) / "production"
-        shutil.copytree(candidate, snapshot, symlinks=True)
-        files = set()
-        for path in snapshot.rglob("*"):
-            check(not path.is_symlink(), f"Unexpected symlink in renderer package: {path.name}")
-            if path.is_file():
-                files.add(path.relative_to(snapshot).as_posix())
-        check(files == set(expected) | {"manifest.json"}, "Unexpected renderer package inventory")
-        check((snapshot / "manifest.json").read_bytes() == contents, "Package and trusted manifests differ")
-        for path, sha256 in expected.items():
-            with (snapshot / path).open("rb") as file:
-                matches = hashlib.file_digest(file, "sha256").hexdigest() == sha256
-            check(matches, f"Renderer artifact hash mismatch: {path}")
-        destination.mkdir()
-        try:
-            snapshot.rename(destination)
-        except OSError:
-            destination.rmdir()
-            raise
-    print(f"Verified production renderer {revision} ({digest}) at {destination}")
+    packaged_assets = set(REPORT_ASSETS.values())
+    native_files = set(expected) - packaged_assets
+    files = set()
+    check(VENDORED.is_dir() and not VENDORED.is_symlink(),
+          f"Missing production renderer: {VENDORED}")
+    for path in VENDORED.rglob("*"):
+        name = path.relative_to(VENDORED).as_posix()
+        check(not path.is_symlink(), f"Unexpected renderer symlink: {name}")
+        if path.is_file():
+            files.add(name)
+    check(files == native_files | {"manifest.json"},
+          f"Unexpected renderer inventory: missing {sorted(native_files - files)}, "
+          f"extra {sorted(files - native_files - {'manifest.json'})}")
+    for name in sorted(native_files):
+        check(sha256(VENDORED / name) == expected[name],
+              f"Renderer artifact hash mismatch: {name}")
+    for name in REPORT_ASSETS.keys() | set(SUPPLEMENTAL_NOTICES):
+        check(not (ASSETS / name).is_symlink(), f"Unexpected renderer asset symlink: {name}")
+    check_assets(lambda name: (ASSETS / name).read_bytes(), expected)
+    xcconfig = ROOT / "ios/Flutter/ReportPicture.xcconfig"
+    strip_list = ROOT / "ios/Flutter/ReportPictureExports.txt"
+    symbols = [f"_{symbol}" for symbol in manifest["symbols"]]
+    check(strip_list.read_text().splitlines() == symbols, "Wrong Xcode strip symbol list")
+    check(re.findall(r"-Wl,-u,(_eqr_\w+)", xcconfig.read_text()) == symbols,
+          "Wrong Xcode renderer linker roots")
 
 
-def check_ios(app, link_map, stage, manifest):
+def check_ios(app, link_map, stage, manifest, *, signed):
     metadata = plistlib.loads((app / "Info.plist").read_bytes())
     executable = app / metadata["CFBundleExecutable"]
-    subprocess.run(["codesign", "--verify", "--strict", str(app)], check=True)
+    if signed:
+        subprocess.run(["codesign", "--verify", "--strict", str(app)], check=True)
     expected = set(manifest["symbols"])
     exports = run("xcrun", "dyld_info", "-exports", executable)
     actual = set(re.findall(r"\b_(eqr_\w+)\b", exports))
@@ -103,7 +111,7 @@ def check_ios(app, link_map, stage, manifest):
     stem = "libeq_report_pic_story_qa" if manifest["profile"] == "qa" else "libeq_report_pic"
     roots = set(re.findall(r"\s(/[^\n]+libeq_report_pic\w*\.a)\(", link_map.read_text(errors="replace")))
     check(len(roots) == 1, f"Expected one renderer archive in link map, found {roots}")
-    archive = Path(roots.pop())
+    archive = Path(roots.pop()).resolve()
     check(archive.name == stem + ".a", f"Wrong linked archive: {archive}")
     relative = archive.relative_to(stage)
     platform = metadata["DTPlatformName"]
@@ -114,7 +122,7 @@ def check_ios(app, link_map, stage, manifest):
     allowed = {"arm64"} if platform == "iphoneos" else {"arm64", "x86_64"}
     check(bool(architectures) and architectures <= allowed, f"Wrong iOS architectures: {architectures}")
     check(
-        hashlib.sha256(archive.read_bytes()).hexdigest() == manifest["files_sha256"][relative.as_posix()],
+        sha256(archive) == manifest["files_sha256"][relative.as_posix()],
         "Linked archive differs from its verified stage",
     )
     fonts = app / "Frameworks/App.framework/flutter_assets/assets/fonts/report"
@@ -122,48 +130,104 @@ def check_ios(app, link_map, stage, manifest):
     return f"{executable}, {platform} {', '.join(sorted(architectures))}, {len(expected)} exports, {relative}"
 
 
-def check_android(artifact, inspection, manifest, *, bundle=False):
+ANDROID_ABIS = ("arm64-v8a", "x86_64")
+
+
+def check_android_entries(package, manifest, *, abis, module="", assets=False, stored=True):
     stem = "libeq_report_pic_story_qa" if manifest["profile"] == "qa" else "libeq_report_pic"
-    module = "base/" if bundle else ""
-    expected_libraries = {
-        f"{module}lib/{abi}/{stem}.so" for abi in ("arm64-v8a", "x86_64")
-    }
-    with zipfile.ZipFile(artifact) as package:
-        names = package.namelist()
-        check(len(names) == len(set(names)), "Duplicate Android ZIP entries")
-        libraries = sorted(name for name in names if re.search(r"(?:^|/)libeq_report_pic[^/]*\.so$", name))
-        check(set(libraries) == expected_libraries, f"Unexpected Android renderer libraries: {libraries}")
-        for library in libraries:
-            _, abi, name = library.removeprefix(module).split("/")
-            expected = manifest["files_sha256"][f"android/{abi}/{name}"]
-            actual = hashlib.sha256(package.read(library)).hexdigest()
-            check(actual == expected, f"Unexpected ELF: {library}")
-            if not bundle:
-                check(package.getinfo(library).compress_type == zipfile.ZIP_STORED, f"Compressed ELF: {library}")
+    expected_libraries = {f"{module}lib/{abi}/{stem}.so" for abi in abis}
+    names = package.namelist()
+    check(len(names) == len(set(names)), "Duplicate Android ZIP entries")
+    libraries = {name for name in names if re.search(r"(?:^|/)libeq_report_pic[^/]*\.so$", name)}
+    check(libraries == expected_libraries, f"Unexpected Android renderer libraries: {sorted(libraries)}")
+    for library in sorted(libraries):
+        _, abi, name = library.removeprefix(module).split("/")
+        expected = manifest["files_sha256"][f"android/{abi}/{name}"]
+        actual = hashlib.sha256(package.read(library)).hexdigest()
+        check(actual == expected, f"Unexpected ELF: {library}")
+        if stored:
+            check(package.getinfo(library).compress_type == zipfile.ZIP_STORED, f"Compressed ELF: {library}")
+    if assets:
         prefix = f"{module}assets/flutter_assets/assets/fonts/report/"
         check_assets(lambda name: package.read(prefix + name), manifest["files_sha256"])
+    return ", ".join(sorted(libraries))
+
+
+def check_android(artifact, inspection, manifest, *, bundle=False):
+    with zipfile.ZipFile(artifact) as package:
+        libraries = check_android_entries(package, manifest, abis=ANDROID_ABIS,
+                                          module="base/" if bundle else "", assets=True, stored=not bundle)
     if bundle:
-        config = run("java", "-jar", inspection, "dump", "config", f"--bundle={artifact}")
-        check(re.search(r'(?:"alignment"|\balignment)\s*:\s*"?PAGE_ALIGNMENT_16K\b', config),
-              "The AAB does not request 16 KiB page alignment")
+        config = json.loads(run("java", "-jar", inspection, "dump", "config", f"--bundle={artifact}"))
+        native = config["optimizations"]["uncompressNativeLibraries"]
+        check(native.get("enabled") is True and native.get("alignment") == "PAGE_ALIGNMENT_16K",
+              "The AAB does not request uncompressed native libraries with 16 KiB page alignment")
         alignment = "PAGE_ALIGNMENT_16K"
     else:
         subprocess.run([inspection, "-c", "-P", "16", "4", artifact], check=True)
         alignment = "zipalign -P 16 OK"
-    return f"{artifact}, {', '.join(libraries)}, {alignment}"
+    return f"{artifact}, {libraries}, {alignment}"
+
+
+def check_android_splits(artifact, inspection, manifest):
+    targets = {"master": (), **{abi.replace("-", "_"): (abi,) for abi in ANDROID_ABIS}}
+    split_name = re.compile(r"splits/base-(master|arm64_v8a|x86_64)(_\d+)?\.apk")
+    variants = {}
+    with zipfile.ZipFile(artifact) as apks, tempfile.TemporaryDirectory(prefix="dpip-eqr-splits-") as directory:
+        names = apks.namelist()
+        check(len(names) == len(set(names)), "Duplicate bundletool APK entries")
+        for name in names:
+            if not name.endswith(".apk"):
+                continue
+            contents = apks.read(name)
+            split = split_name.fullmatch(name)
+            target = split[1] if split else None
+            with zipfile.ZipFile(io.BytesIO(contents)) as package:
+                check_android_entries(package, manifest, abis=targets.get(target, ()),
+                                      assets=target == "master")
+            if split:
+                variants.setdefault(split[2], set()).add(target)
+                apk = Path(directory) / Path(name).name
+                apk.write_bytes(contents)
+                subprocess.run([inspection, "-c", "-P", "16", "4", apk], check=True)
+    check(variants and all(variant == targets.keys() for variant in variants.values()),
+          f"Missing base master or ABI APK splits: {variants}")
+    return f"{artifact}, {len(variants)} sets of base master and ABI splits, zipalign -P 16 OK"
+
+
+def main():
+    identity = json.loads((NATIVE_ROOT / "approved.json").read_bytes())
+    revision, tree = identity["revision"], identity["tree"]
+    command, *args = sys.argv[1:]
+    if command == "identity" and not args:
+        print(revision, tree, identity["production"], identity["qa"])
+        return
+    if command == "vendored" and not args:
+        manifest = approved_manifest((VENDORED / "manifest.json").read_bytes(),
+                                     revision, tree, identity["production"], "production")
+        verify_vendored(manifest)
+        print(f"Verified vendored production renderer {revision}")
+        return
+
+    check(command in {"ios", "ios-unsigned", "android", "aab", "apks"} and len(args) == 3,
+          "Expected vendored or {ios|ios-unsigned|android|aab|apks} <app or package> <profile directory> <inspection tool>")
+    artifact, directory, inspection = args
+    stage = Path(directory).resolve()
+    profile = stage.name
+    check(profile in {"production", "qa"}, f"Invalid renderer profile: {profile}")
+    manifest = approved_manifest((stage / "manifest.json").read_bytes(),
+                                 revision, tree, identity[profile], profile)
+    if command in {"ios", "ios-unsigned"}:
+        result = check_ios(Path(artifact), Path(inspection), stage, manifest, signed=command == "ios")
+    elif command == "apks":
+        result = check_android_splits(Path(artifact), Path(inspection), manifest)
+    else:
+        result = check_android(Path(artifact), Path(inspection), manifest, bundle=command == "aab")
+    print(f"{command} {profile} {revision}: {result}")
 
 
 if __name__ == "__main__":
-    platform, artifact, directory, inspection, revision, tree, digest = sys.argv[1:]
-    if platform == "stage-production":
-        stage_production(Path(artifact).absolute(), Path(inspection).resolve(),
-                         Path(directory).resolve(), revision, tree, digest)
-        sys.exit(0)
-    stage = Path(directory).resolve()
-    manifest = approved_manifest((stage / "manifest.json").read_bytes(),
-                                 revision, tree, digest, stage.name)
-    if platform == "ios":
-        result = check_ios(Path(artifact), Path(inspection), stage, manifest)
-    else:
-        result = check_android(Path(artifact), Path(inspection), manifest, bundle=platform == "aab")
-    print(f'{platform} {stage.name} {revision}: {result}')
+    try:
+        main()
+    except (KeyError, OSError, ValueError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
+        sys.exit(f"Report renderer verification failed: {error}")
