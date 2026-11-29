@@ -226,6 +226,57 @@ jobs:
       - name: Install dependencies
         run: bash tool/dev/deps.sh
 
+      # Gradle's build cache, for the unit tests: what a task produced, keyed
+      # by its inputs, so a task whose inputs have not changed is copied in
+      # rather than run: the Flutter Gradle plugin, every plugin's Kotlin and
+      # Java, their resources. Every shard compiles the same debug build, and
+      # this is what keeps that from costing each of them the full compile.
+      # Locally, from a clean build/ with dependencies already downloaded, it
+      # took a shard's Gradle run up to its first test from 18.5 s to 12.6 s,
+      # 186 of 294 tasks copied rather than run. On a runner that part took
+      # 4.7 minutes, about 2.5 of them in tasks. The entry is about 10 MB.
+      #
+      # It lives in ~/.gradle-build-cache, outside ~/.gradle/caches, so that
+      # setup-java's entry, which release.yml restores into the job that signs
+      # and ships, never carries it. And no test result is ever copied from
+      # it: a test task runs on every run, whatever its inputs, so a flaky or
+      # clock-dependent test cannot pass by having passed once.
+      #
+      # Keyed on what decides most of its contents — the plugins, the
+      # toolchain and the build scripts — and saved from `main` only when that
+      # key is new, so it grows by one entry per dependency change, not per
+      # push. A run restores the entry for its key or, failing that, the
+      # newest older one: what does not match is simply not used.
+      - name: Turn on Gradle's build cache
+        if: matrix.task == 'test'
+        run: |
+          mkdir -p ~/.gradle/init.d
+          echo 'org.gradle.caching=true' >> ~/.gradle/gradle.properties
+          cat > ~/.gradle/init.d/build-cache.gradle <<'EOF'
+          gradle.settingsEvaluated { settings ->
+              settings.buildCache {
+                  local {
+                      directory = new File(System.getProperty('user.home'), '.gradle-build-cache')
+                  }
+              }
+          }
+          allprojects {
+              tasks.withType(Test).configureEach {
+                  outputs.doNotCacheIf('CI runs every test on every run') { true }
+              }
+          }
+          EOF
+
+      - name: Restore Gradle's build cache
+        id: build-cache
+        if: matrix.task == 'test'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle-build-cache
+          key: ${{ runner.os }}-gradle-build-cache-unit-tests-${{ hashFiles('pubspec.lock', 'mise.toml', 'android/**/*.gradle.kts', 'android/gradle.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-build-cache-unit-tests-
+
       # Robolectric's Android runtimes: an android-all-instrumented jar per
       # SDK level the suite runs on, 90-200 MB each. Robolectric fetches them
       # itself, at test time, into ~/.m2/repository — not through Gradle, so
@@ -353,6 +404,13 @@ jobs:
         with:
           path: ~/.m2/repository/org/robolectric
           key: ${{ steps.robolectric.outputs.key }}
+
+      - name: Save Gradle's build cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.task == 'test' && steps.build-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle-build-cache
+          key: ${{ steps.build-cache.outputs.cache-primary-key }}
 
   # The required check. The `main` ruleset requires a check named `Android`,
   # and this job is what reports it: the jobs `build` expands to run side by
