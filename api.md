@@ -424,6 +424,8 @@ App 的圖層選擇器為每個 channel 註冊一個獨立圖層（`satellite` �
 `reportLiveUpdate` 只在 Android 16 以上送（`LiveUpdateRegistration`）：這台裝置能不能顯示地震速報的 Live Update。
 `1`＝系統允許 App 的 promoted 通知（`canPostPromotedNotifications()`）而且通知權限開著，否則 `0`。
 後端照它把裝置現有的 GCM endpoint 訂上 `la-*` topic，`lu` 推播就是發到那裡；沒有這個回報，Android 一則都收不到。
+`lu` 是 `<t|c>|<eventId>|<u|e>|<ts>|<§2 報文>`：`ts` 是送出時間（unix 秒，同一事件嚴格遞增，跟 iOS 的 `aps.timestamp` 同一個值），
+App 對每個事件只套用 `ts` 比上次套用過的大的那一則，其餘丟掉（見 ARCHITECTURE.md 的 Live Update 段）。
 
 - **跟 `reportLiveActivity` 共用同一套**（`NotifyReportRegistration`）：（推播 token、`0`／`1`）跟上次 2xx 的不同或滿 6 小時才送；
   lane 裡是 `deferred`，遵守 `holdDeferred`；還沒註冊不送，`401` 不記，等下一次位置回報成功；其他 4xx 記下來，6 小時內不再送。
