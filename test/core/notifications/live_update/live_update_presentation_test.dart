@@ -101,20 +101,29 @@ void main() {
     test('a cancel is grey whatever else it says', () {
       final p = _present(_trem(flags: 1 | 4));
       expect(p.kind, LiveUpdateKind.cancelled);
-      expect(p.accent, 0xFF48484A);
+      expect(p.fields.kindColor, 0xFF48484A);
     });
 
     test('an alert is red, from either source', () {
-      expect(_present(_trem(flags: 1, rk: '1')).accent, 0xFFFF0000);
-      expect(_present(_cwa(flags: 1)).accent, 0xFFFF0000);
+      expect(_present(_trem(flags: 1, rk: '1')).fields.kindColor, 0xFFFF0000);
+      expect(_present(_cwa(flags: 1)).fields.kindColor, 0xFFFF0000);
     });
 
     test('a forecast: CWA orange; TREM yellow when usable, else blue', () {
+      expect(_present(_cwa()).fields.kindColor, 0xFFFFAA00);
+      expect(_present(_trem(rk: '3')).fields.kindColor, 0xFFFFC800);
+      expect(_present(_trem(rk: '2')).fields.kindColor, 0xFF003264);
+      expect(_present(_trem(mag: '1.0')).fields.kindColor, 0xFF003264);
+      expect(_present(_trem(rk: '')).fields.kindColor, 0xFF003264);
+    });
+
+    test('the tint lifts the navy and the grey, as the Android cards do', () {
       expect(_present(_cwa()).accent, 0xFFFFAA00);
+      expect(_present(_trem(flags: 1)).accent, 0xFFFF0000);
       expect(_present(_trem(rk: '3')).accent, 0xFFFFC800);
-      expect(_present(_trem(rk: '2')).accent, 0xFF003264);
-      expect(_present(_trem(mag: '1.0')).accent, 0xFF003264);
-      expect(_present(_trem(rk: '')).accent, 0xFF003264);
+      expect(_present(_trem(rk: '2')).accent, 0xFF4A8FE7);
+      expect(_present(_trem(mag: '1.0')).accent, 0xFF4A8FE7);
+      expect(_present(_trem(flags: 4)).accent, 0xFF8E8E93);
     });
   });
 

@@ -96,7 +96,7 @@ void main() {
         final f = p.fields;
 
         expect(f.kind, expected['kind']);
-        expect(_hex(p.accent), expected['kindColor']);
+        expect(_hex(f.kindColor), expected['kindColor']);
         expect(f.report, expected['report']);
         expect(f.source, expected['source']);
         expect(f.precision, expected['precision']);
