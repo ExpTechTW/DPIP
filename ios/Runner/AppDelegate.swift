@@ -21,6 +21,9 @@ import UserNotifications
     if #available(iOS 16.2, *) {
       EEWArrivalUpdater.shared.launch()
     }
+    // Before any scene connects: a launch for the server's daily ping holds
+    // the Dart startup until the app first comes forward (see PingLaunch).
+    PingLaunch.shared.launch(launchOptions)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -82,6 +85,7 @@ import UserNotifications
       with: registry.registrar(forPlugin: "BackgroundExecutionPlugin")!)
     WidgetSnapshotPlugin.register(with: registry.registrar(forPlugin: "WidgetSnapshotPlugin")!)
     NativeLogPlugin.register(with: registry.registrar(forPlugin: "NativeLogPlugin")!)
+    PingLaunch.register(with: registry.registrar(forPlugin: "PingLaunch")!)
     NotificationSettingsLinkPlugin.register(
       with: registry.registrar(forPlugin: "NotificationSettingsLinkPlugin")!)
     EEWLiveActivityDataPlugin.register(
