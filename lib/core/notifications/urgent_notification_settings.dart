@@ -44,15 +44,27 @@ class UrgentNotificationStatus {
 }
 
 class UrgentNotificationSettings {
-  UrgentNotificationSettings([MethodChannel? channel])
-    : _channel =
-          channel ??
-          const MethodChannel('com.exptech.dpip/permission_settings');
+  /// [postsTo] names the channel each urgent alert is really posted to — its
+  /// volume twin when the user chose the twin's volume (`AlertVolumes`) — so
+  /// that the channel checked for Do Not Disturb, and opened to change it, is
+  /// the one the alert will ring on. Without it, the catalogue's own.
+  UrgentNotificationSettings([
+    MethodChannel? channel,
+    String Function(String channelKey)? postsTo,
+  ]) : _channel =
+           channel ??
+           const MethodChannel('com.exptech.dpip/permission_settings'),
+       _postsTo = postsTo;
 
   final MethodChannel _channel;
+  final String Function(String channelKey)? _postsTo;
 
   Future<UrgentNotificationStatus> status() async {
-    final keys = NotificationChannels.urgentChannelKeys.toList(growable: false);
+    final postsTo = _postsTo;
+    final keys = [
+      for (final key in NotificationChannels.urgentChannelKeys)
+        postsTo == null ? key : postsTo(key),
+    ];
     try {
       final response = await _channel.invokeMapMethod<String, Object?>(
         'urgentNotificationChannelStatus',

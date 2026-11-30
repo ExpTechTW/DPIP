@@ -14,6 +14,7 @@ import 'dart:async';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:awesome_notifications/awesome_notifications_platform_interface.dart';
 import 'package:awesome_notifications_fcm/awesome_notifications_fcm.dart';
+import 'package:dpip/core/notifications/alert_volumes.dart';
 import 'package:dpip/core/notifications/notification_channels.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/core/notifications/notification_settings_link.dart';
@@ -429,6 +430,66 @@ void main() {
     final other = await registered(android: false);
     expect(other, hasLength(NotificationChannels.channels.length));
     expect(other.where((key) => '$key'.contains('.')), isEmpty);
+  });
+
+  test('Android hands the volume routes over on every start, after the '
+      'channels', () async {
+    const routes = MethodChannel('test/alert_volume');
+    final order = <String>[];
+    messenger.setMockMethodCallHandler(routes, (call) async {
+      order.add(call.method);
+      return 0;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(routes, null));
+    final store = SettingsStore.inMemory({
+      SettingKeys.alertVolumes.name: ['eew=notification'],
+    });
+    final service = NotificationService(
+      store,
+      plainChannels: PlainChannels(isAndroid: false),
+      alertVolumes: AlertVolumes(store, channel: routes, isAndroid: true),
+      isAndroid: true,
+    );
+    addTearDown(service.foregroundEewGate.dispose);
+
+    await service.init().catchError((Object _) {});
+
+    expect(order, ['setRoutes']);
+    expect(initializeCalls, greaterThan(0));
+  });
+
+  test('a test alert plays on the volume the user chose', () async {
+    final store = SettingsStore.inMemory({
+      SettingKeys.alertVolumes.name: ['eew=notification', 'report=alarm'],
+    });
+    final service = NotificationService(
+      store,
+      alertVolumes: AlertVolumes(store, isAndroid: true),
+    );
+    addTearDown(service.foregroundEewGate.dispose);
+    String? postedTo() =>
+        ((lastCreated!['content']! as Map<Object?, Object?>)['channelKey'])
+            as String?;
+
+    expect(await service.showTest('eew-important-v2'), isTrue);
+    expect(postedTo(), 'eew-important-v2.notify');
+    expect(await service.showTest('report-general-v2'), isTrue);
+    expect(postedTo(), 'report-general-v2.alarm');
+    // A category on its default, and a silent channel, stay where they are.
+    expect(await service.showTest('eq-v2'), isTrue);
+    expect(postedTo(), 'eq-v2');
+    expect(await service.showTest('eew-silence-v2'), isTrue);
+    expect(postedTo(), 'eew-silence-v2');
+
+    // The sample and its id are the catalogue channel's either way.
+    final twin = testNotificationContent(
+      'eew-important-v2',
+      postTo: 'eew-important-v2.notify',
+    )!;
+    final own = testNotificationContent('eew-important-v2')!;
+    expect(twin.channelKey, 'eew-important-v2.notify');
+    expect(twin.id, own.id);
+    expect(twin.body, own.body);
   });
 
   test('init still finishes when every channel is rejected', () async {

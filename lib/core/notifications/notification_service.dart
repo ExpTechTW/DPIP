@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:awesome_notifications_fcm/awesome_notifications_fcm.dart';
 import 'package:dpip/core/logging/log.dart';
+import 'package:dpip/core/notifications/alert_volumes.dart';
 import 'package:dpip/core/permissions/permission_outcome.dart';
 import 'package:dpip/core/permissions/system_settings.dart';
 import 'package:dpip/core/notifications/notification_channels.dart';
@@ -46,12 +47,15 @@ class NotificationService {
     NotificationSettingsLink? settingsLink,
     Future<void> Function(FcmSilentData)? silentDataHandler,
     PlainChannels? plainChannels,
+    AlertVolumes? alertVolumes,
     bool? isAndroid,
   }) : foregroundEewGate = foregroundEewGate ?? ForegroundEewAnnouncementGate(),
        settingsLink = settingsLink ?? NotificationSettingsLink(),
        _silentDataHandler = silentDataHandler ?? onFcmSilentData,
        _plainChannels = plainChannels ?? PlainChannels(),
-       _isAndroid = isAndroid ?? Platform.isAndroid {
+       _isAndroid = isAndroid ?? Platform.isAndroid,
+       alertVolumes =
+           alertVolumes ?? AlertVolumes(_settings, isAndroid: isAndroid) {
     _foregroundEewGate = this.foregroundEewGate;
   }
 
@@ -83,6 +87,10 @@ class NotificationService {
 
   /// The Android channels under the plain keys FCM's own renderer looks up.
   final PlainChannels _plainChannels;
+
+  /// The volume each alert category plays on (Android), and so the channel
+  /// every alert this app posts itself goes to — [showTest]'s included.
+  final AlertVolumes alertVolumes;
 
   /// The alert channels that play on another volume than this version gives
   /// them — an older build created them, and Android does not let the app
@@ -151,6 +159,11 @@ class NotificationService {
   /// once at start-up; safe to await best-effort (a failure just means no push).
   Future<void> init() async {
     final channels = await _initChannels();
+    // After the channels, so that the twins the routes name exist — though a
+    // push is never moved to a twin that does not (`AlertVolumeRoutes.kt`).
+    // On every start: the table lives natively, for pushes that arrive with
+    // no engine, and a write that failed last time is repaired here.
+    await alertVolumes.mirror();
     await AwesomeNotifications().setListeners(
       onActionReceivedMethod: NotificationTaps.onActionReceived,
       // Kept for operational visibility, not for one bug. `created` fires when
@@ -358,8 +371,15 @@ class NotificationService {
   /// * **Tapping it navigates**, through the same [NotificationTaps] route
   ///   table as a real alert — so the test covers the tap as well, and the user
   ///   lands wherever the real one would have taken them.
+  ///
+  /// Posted to the channel the user's volume choice picks
+  /// ([AlertVolumes.channelKeyFor]) — the one a real push for [channelKey]
+  /// would be moved to — so the test plays on the volume the real alert will.
   Future<bool> showTest(String channelKey) async {
-    final content = testNotificationContent(channelKey);
+    final content = testNotificationContent(
+      channelKey,
+      postTo: alertVolumes.channelKeyFor(channelKey),
+    );
     if (content == null) return false;
     try {
       return await AwesomeNotifications().createNotification(content: content);
@@ -551,7 +571,7 @@ class NotificationService {
       final created = await AwesomeNotifications().createNotification(
         content: NotificationContent(
           id: 570057,
-          channelKey: 'eew_alert-important-v2',
+          channelKey: alertVolumes.channelKeyFor('eew_alert-important-v2'),
           title: title,
           body: body,
           wakeUpScreen: true,
@@ -659,15 +679,22 @@ const String testBodyMarker = '＊＊＊這是測試訊息＊＊＊';
 /// The notification a test tap posts for [channelKey], or null when the
 /// channel has no sample to reproduce.
 ///
+/// [postTo] is the channel it actually goes to, when that is not [channelKey]
+/// itself: its volume twin, when the user chose the twin's volume. The sample
+/// and the id stay [channelKey]'s either way.
+///
 /// Split out from [NotificationService.showTest] so the part that decides what
 /// the user sees can be tested without a platform channel — the same split
 /// [contentFromData] already uses in this file.
-NotificationContent? testNotificationContent(String channelKey) {
+NotificationContent? testNotificationContent(
+  String channelKey, {
+  String? postTo,
+}) {
   final sample = NotificationSamples.of(channelKey);
   if (sample == null) return null;
   return NotificationContent(
     id: _testId(channelKey),
-    channelKey: channelKey,
+    channelKey: postTo ?? channelKey,
     title: '$testTitlePrefix${sample.title}',
     // The separator is `<br>` on Android and a newline on iOS because awesome
     // renders the Android body through `android.text.Html` (`Html.fromHtml`

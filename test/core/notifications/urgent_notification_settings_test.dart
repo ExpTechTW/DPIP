@@ -32,6 +32,38 @@ void main() {
     );
   });
 
+  test('checks the channel each urgent alert is really posted to', () async {
+    Object? asked;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      asked = (call.arguments as Map<Object?, Object?>)['channelIds'];
+      return {
+        'supportsChannelSettings': true,
+        'channels': {
+          'eew-important-v2.notify': {
+            'id': 'eew-important-v2.notify',
+            'name': '地震速報(重大)・通知音量',
+            'bypassesDnd': false,
+          },
+        },
+      };
+    });
+
+    final status = await UrgentNotificationSettings(
+      channel,
+      (key) => key == 'eew-important-v2' ? '$key.notify' : key,
+    ).status();
+
+    expect(asked, [
+      for (final key in NotificationChannels.urgentChannelKeys)
+        key == 'eew-important-v2' ? '$key.notify' : key,
+    ]);
+    final twin = status.channels.singleWhere(
+      (channel) => channel.requestedId == 'eew-important-v2.notify',
+    );
+    expect(twin.name, '地震速報(重大)・通知音量');
+    expect(twin.state, UrgentNotificationChannelState.doesNotBypass);
+  });
+
   test('parses bypassing, DND-following, and missing channel states', () async {
     messenger.setMockMethodCallHandler(channel, (call) async {
       expect(call.method, 'urgentNotificationChannelStatus');
