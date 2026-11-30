@@ -5454,5 +5454,53 @@
   "notifyVolumeMismatchOpenAppInfo": "Open app info",
   "@notifyVolumeMismatchOpenAppInfo": {
     "description": "Button that opens DPIP's page in the system app settings"
+  },
+  "notifyVolumeSection": "Volume",
+  "@notifyVolumeSection": {
+    "description": "Heading of the volume choices in a notification category sheet (Android)"
+  },
+  "notifyVolumeExplain": "Alarm volume usually still sounds when the phone is silenced or on vibrate. Notification volume follows the phone's notification volume and stays quiet when it is silenced.",
+  "@notifyVolumeExplain": {
+    "description": "One line on how the alarm volume and the notification volume differ on Android"
+  },
+  "notifyVolumeChoiceAlarm": "Alarm volume",
+  "@notifyVolumeChoiceAlarm": {
+    "description": "A volume choice: Android's alarm volume"
+  },
+  "notifyVolumeChoiceNotification": "Notification volume",
+  "@notifyVolumeChoiceNotification": {
+    "description": "A volume choice: Android's notification volume"
+  },
+  "notifyVolumeChoiceByLevel": "By alert level",
+  "@notifyVolumeChoiceByLevel": {
+    "description": "A volume choice: major alerts on the alarm volume and the rest on the notification volume"
+  },
+  "notifyVolumeChoiceByLevelDetail": "Major alerts on the alarm volume, the rest on the notification volume",
+  "@notifyVolumeChoiceByLevelDetail": {
+    "description": "Explains notifyVolumeChoiceByLevel"
+  },
+  "notifyVolumeChoiceDefault": "{volume} (default)",
+  "@notifyVolumeChoiceDefault": {
+    "description": "Marks the volume choice a category starts on",
+    "placeholders": {
+      "volume": {
+        "type": "String",
+        "example": "Alarm volume"
+      }
+    }
+  },
+  "notifyOptionWithVolume": "{option} · {volume}",
+  "@notifyOptionWithVolume": {
+    "description": "A notification category row's subtitle: what it receives, then its volume",
+    "placeholders": {
+      "option": {
+        "type": "String",
+        "example": "My area, intensity 4 and above"
+      },
+      "volume": {
+        "type": "String",
+        "example": "Alarm volume"
+      }
+    }
   }
 }

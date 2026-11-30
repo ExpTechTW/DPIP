@@ -312,7 +312,16 @@ class _ChannelRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    var behaviour = NotificationChannels.behaviourOf(channel);
+    // Described as the channel the tap really posts to: on Android, the twin
+    // on the volume the user chose, which is what decides whether it sounds
+    // through silent mode.
+    final postsTo = context
+        .read<NotificationService>()
+        .alertVolumes
+        .channelKeyFor(channel.channelKey!);
+    var behaviour = NotificationChannels.behaviourOf(
+      NotificationChannels.byKey(postsTo) ?? channel,
+    );
 
     // A channel that claims to override silent mode only does so on iOS if the
     // user granted the critical alert. Saying otherwise on a device that

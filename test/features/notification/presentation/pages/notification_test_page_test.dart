@@ -7,7 +7,9 @@ import 'dart:async';
 
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:awesome_notifications/awesome_notifications_platform_interface.dart';
+import 'package:dpip/core/notifications/alert_volumes.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
+import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/earthquake/data/live_update_scenario_runner.dart';
 import 'package:dpip/features/earthquake/domain/live_activity_scenario_player.dart';
@@ -30,6 +32,7 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   var allowed = false;
   bool? created;
+  Map<Object?, Object?>? lastCreated;
 
   setUp(() {
     allowed = false;
@@ -39,7 +42,10 @@ void main() {
     messenger.setMockMethodCallHandler(_awesome, (call) async {
       return switch (call.method) {
         'isNotificationAllowed' => allowed,
-        'createNewNotification' => created,
+        'createNewNotification' => () {
+          lastCreated = call.arguments as Map<Object?, Object?>?;
+          return created;
+        }(),
         _ => null,
       };
     });
@@ -55,6 +61,7 @@ void main() {
     WidgetTester tester, {
     LiveActivityScenarioLauncher? launcher,
     Future<LiveActivityScenarioLauncher?>? resolving,
+    NotificationService? service,
   }) async {
     tester.view.physicalSize = _tall;
     tester.view.devicePixelRatio = 1;
@@ -64,7 +71,8 @@ void main() {
       MultiProvider(
         providers: [
           Provider(
-            create: (_) => NotificationService(SettingsStore.inMemory()),
+            create: (_) =>
+                service ?? NotificationService(SettingsStore.inMemory()),
           ),
           if (launcher != null)
             Provider<LiveActivityScenarioLauncher?>.value(value: launcher),
@@ -105,6 +113,44 @@ void main() {
     await tester.tap(find.text(l10n.permissionOpenSettings));
     await tester.pumpAndSettle();
     expect(find.text(l10n.notifyTestPermissionOff), findsOneWidget);
+  });
+
+  testWidgets('a row is described, and fired, on the volume the user chose', (
+    tester,
+  ) async {
+    allowed = true;
+    final store = SettingsStore.inMemory({
+      SettingKeys.alertVolumes.name: ['eew=notification', 'report=alarm'],
+    });
+    await pump(
+      tester,
+      service: NotificationService(
+        store,
+        alertVolumes: AlertVolumes(store, isAndroid: true),
+      ),
+    );
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    Finder row(String name) =>
+        find.ancestor(of: find.text(name), matching: find.byType(ListTile));
+    String subtitle(String name) =>
+        (tester.widget<ListTile>(row(name)).subtitle! as Text).data!;
+
+    // A major EEW on the notification volume no longer sounds through silent
+    // mode, and a report on the alarm volume now does.
+    expect(subtitle('緊急地震速報(重大)'), l10n.notifyTestBehaviourAlerts);
+    expect(subtitle('地震報告(一般)'), l10n.notifyTestBehaviourOverrides);
+    // A category on its default reads as it always has.
+    expect(subtitle('山區暴雨(重大)'), l10n.notifyTestBehaviourOverrides);
+    expect(subtitle('強震監視器(一般)'), l10n.notifyTestBehaviourAlerts);
+
+    await tester.tap(row('緊急地震速報(重大)'));
+    await tester.pump();
+    expect(
+      (lastCreated!['content']! as Map<Object?, Object?>)['channelKey'],
+      'eew_alert-important-v2.notify',
+    );
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('an allowed grant fires a sample and reports a refusal', (

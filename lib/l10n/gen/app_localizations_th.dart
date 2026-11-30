@@ -4508,4 +4508,34 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get notifyVolumeMismatchOpenAppInfo => 'เปิดข้อมูลแอป';
+
+  @override
+  String get notifyVolumeSection => 'ระดับเสียง';
+
+  @override
+  String get notifyVolumeExplain =>
+      'ระดับเสียงนาฬิกาปลุกมักยังดังแม้โทรศัพท์ปิดเสียงหรือตั้งเป็นสั่น ส่วนระดับเสียงการแจ้งเตือนจะเป็นไปตามระดับเสียงการแจ้งเตือนของโทรศัพท์ และไม่ดังเมื่อปิดเสียง';
+
+  @override
+  String get notifyVolumeChoiceAlarm => 'ระดับเสียงนาฬิกาปลุก';
+
+  @override
+  String get notifyVolumeChoiceNotification => 'ระดับเสียงการแจ้งเตือน';
+
+  @override
+  String get notifyVolumeChoiceByLevel => 'ตามระดับการเตือนภัย';
+
+  @override
+  String get notifyVolumeChoiceByLevelDetail =>
+      'การเตือนภัยร้ายแรงใช้ระดับเสียงนาฬิกาปลุก ที่เหลือใช้ระดับเสียงการแจ้งเตือน';
+
+  @override
+  String notifyVolumeChoiceDefault(String volume) {
+    return '$volume (ค่าเริ่มต้น)';
+  }
+
+  @override
+  String notifyOptionWithVolume(String option, String volume) {
+    return '$option · $volume';
+  }
 }

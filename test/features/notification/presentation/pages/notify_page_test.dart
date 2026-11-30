@@ -9,6 +9,8 @@ import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/location_mode.dart';
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/notifications/alert_volume_category.dart';
+import 'package:dpip/core/notifications/alert_volumes.dart';
 import 'package:dpip/core/notifications/notification_channels.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/core/notifications/plain_channels.dart';
@@ -106,6 +108,7 @@ Future<void> _pump(
   LocationMode? mode,
   PermissionHealth? health,
   PlainChannels? plainChannels,
+  AlertVolumes? volumes,
 }) async {
   tester.view.physicalSize = _tall;
   tester.view.devicePixelRatio = 1;
@@ -140,6 +143,10 @@ Future<void> _pump(
             store,
             // Off Android unless a test says otherwise: the host is not one.
             plainChannels: plainChannels ?? PlainChannels(isAndroid: false),
+            // Off Android too, unless a test brings its own.
+            alertVolumes:
+                volumes ??
+                AlertVolumes(SettingsStore.inMemory(), isAndroid: false),
           ),
         ),
         ChangeNotifierProvider<LocationMode>.value(
@@ -162,6 +169,7 @@ Future<void> _pump(
 void main() {
   presetTests();
   channelVolumeTests();
+  volumeChoiceTests();
 
   testWidgets('the alert area reads automatic and opens its page', (
     tester,
@@ -642,6 +650,163 @@ void channelVolumeTests() {
 
       expect(find.text(l10n.notifyUnavailable), findsOneWidget);
       expect(find.text(l10n.notifyVolumeMismatchTitle), findsOneWidget);
+    });
+  });
+}
+
+/// The volume each row's alerts play on (Android): said on the row, chosen in
+/// its sheet, kept on this phone and handed to the native side that moves the
+/// pushes — never sent to the server, and nowhere at all where there is no
+/// volume to choose.
+void volumeChoiceTests() {
+  group('the volume choice', () {
+    const native = MethodChannel('test/alert_volume');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    late List<Map<Object?, Object?>> sent;
+
+    setUp(() {
+      sent = [];
+      messenger.setMockMethodCallHandler(native, (call) async {
+        sent.add(
+          (call.arguments as Map<Object?, Object?>)['routes']!
+              as Map<Object?, Object?>,
+        );
+        return 0;
+      });
+    });
+    tearDown(() => messenger.setMockMethodCallHandler(native, null));
+
+    testWidgets('Android: the row says it, and its sheet changes it', (
+      tester,
+    ) async {
+      final store = SettingsStore.inMemory();
+      final volumes = AlertVolumes(store, channel: native, isAndroid: true);
+      final repo = _Repo(Ok(_settings()));
+      await _pump(tester, repo: repo, token: 'token', volumes: volumes);
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      final option = notifyOptionLabel(NotifyOptionKind.localIntensity4, l10n);
+
+      // Today's volume, before anything is chosen.
+      expect(
+        find.text(
+          l10n.notifyOptionWithVolume(option, l10n.notifyVolumeChoiceAlarm),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text(notifyChannelTitle(NotifyChannel.eew, l10n)));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.notifyVolumeSection), findsOneWidget);
+      expect(find.text(l10n.notifyVolumeExplain), findsOneWidget);
+      expect(
+        find.text(l10n.notifyVolumeChoiceDefault(l10n.notifyVolumeChoiceAlarm)),
+        findsOneWidget,
+      );
+      // Every EEW alert is on the alarm volume, so there is no split to offer.
+      expect(find.text(l10n.notifyVolumeChoiceByLevel), findsNothing);
+
+      await tester.tap(find.text(l10n.notifyVolumeChoiceNotification));
+      await tester.pumpAndSettle();
+
+      expect(
+        volumes.choiceOf(AlertVolumeCategory.eew),
+        ChannelAudioUsage.notification,
+      );
+      expect(store.getStringList(SettingKeys.alertVolumes), [
+        'eew=notification',
+      ]);
+      expect(sent.last['eew-important-v2'], 'eew-important-v2.notify');
+      expect(repo.sets, 0, reason: 'a volume never goes to the server');
+      expect(
+        find.text(
+          l10n.notifyOptionWithVolume(
+            option,
+            l10n.notifyVolumeChoiceNotification,
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      // The sheet opens on the choice now in force, and the default comes back.
+      await tester.tap(find.text(notifyChannelTitle(NotifyChannel.eew, l10n)));
+      await tester.pumpAndSettle();
+      final current = tester.widget<ListTile>(
+        find.ancestor(
+          of: find.text(l10n.notifyVolumeChoiceNotification),
+          matching: find.byType(ListTile),
+        ),
+      );
+      expect(current.trailing, isA<Icon>());
+      await tester.tap(
+        find.text(l10n.notifyVolumeChoiceDefault(l10n.notifyVolumeChoiceAlarm)),
+      );
+      await tester.pumpAndSettle();
+      expect(volumes.choiceOf(AlertVolumeCategory.eew), isNull);
+      expect(store.getStringList(SettingKeys.alertVolumes), isNull);
+    });
+
+    testWidgets('a category split by level offers the split as its default', (
+      tester,
+    ) async {
+      final volumes = AlertVolumes(
+        SettingsStore.inMemory(),
+        channel: native,
+        isAndroid: true,
+      );
+      await _pump(
+        tester,
+        repo: _Repo(Ok(_settings())),
+        token: 'token',
+        volumes: volumes,
+      );
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      final option = notifyOptionLabel(NotifyOptionKind.tsunamiWarning, l10n);
+      expect(
+        find.text(
+          l10n.notifyOptionWithVolume(option, l10n.notifyVolumeChoiceByLevel),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.text(notifyChannelTitle(NotifyChannel.tsunami, l10n)),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          l10n.notifyVolumeChoiceDefault(l10n.notifyVolumeChoiceByLevel),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.notifyVolumeChoiceByLevelDetail), findsOneWidget);
+
+      await tester.tap(find.text(l10n.notifyVolumeChoiceAlarm));
+      await tester.pumpAndSettle();
+      expect(
+        volumes.choiceOf(AlertVolumeCategory.tsunami),
+        ChannelAudioUsage.alarm,
+      );
+      expect(sent.last['tsunami-general-v2'], 'tsunami-general-v2.alarm');
+      expect(
+        find.text(
+          l10n.notifyOptionWithVolume(option, l10n.notifyVolumeChoiceAlarm),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('off Android there is no volume to choose', (tester) async {
+      await _pump(tester, repo: _Repo(Ok(_settings())), token: 'token');
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      final option = notifyOptionLabel(NotifyOptionKind.localIntensity4, l10n);
+
+      expect(find.text(option), findsOneWidget);
+      await tester.tap(find.text(notifyChannelTitle(NotifyChannel.eew, l10n)));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.notifyVolumeSection), findsNothing);
+      expect(find.text(l10n.notifyVolumeChoiceNotification), findsNothing);
+      expect(sent, isEmpty);
     });
   });
 }

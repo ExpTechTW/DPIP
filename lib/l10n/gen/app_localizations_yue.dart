@@ -4364,4 +4364,33 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get notifyVolumeMismatchOpenAppInfo => '開啟應用程式資料';
+
+  @override
+  String get notifyVolumeSection => '音量';
+
+  @override
+  String get notifyVolumeExplain =>
+      '鬧鐘音量喺手機靜音或者震動嗰陣通常都仲會響；通知音量跟手機嘅通知音量，靜音或者震動嗰陣唔會響。';
+
+  @override
+  String get notifyVolumeChoiceAlarm => '鬧鐘音量';
+
+  @override
+  String get notifyVolumeChoiceNotification => '通知音量';
+
+  @override
+  String get notifyVolumeChoiceByLevel => '按警報等級';
+
+  @override
+  String get notifyVolumeChoiceByLevelDetail => '重大警報用鬧鐘音量，其他用通知音量';
+
+  @override
+  String notifyVolumeChoiceDefault(String volume) {
+    return '$volume（預設）';
+  }
+
+  @override
+  String notifyOptionWithVolume(String option, String volume) {
+    return '$option · $volume';
+  }
 }

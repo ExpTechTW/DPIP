@@ -4408,4 +4408,33 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get notifyVolumeMismatchOpenAppInfo => '앱 정보 열기';
+
+  @override
+  String get notifyVolumeSection => '음량';
+
+  @override
+  String get notifyVolumeExplain =>
+      '알람 음량은 휴대폰이 무음이나 진동 모드여도 대개 울립니다. 알림 음량은 휴대폰의 알림 음량을 따르며 무음일 때는 울리지 않습니다.';
+
+  @override
+  String get notifyVolumeChoiceAlarm => '알람 음량';
+
+  @override
+  String get notifyVolumeChoiceNotification => '알림 음량';
+
+  @override
+  String get notifyVolumeChoiceByLevel => '경보 등급에 따라';
+
+  @override
+  String get notifyVolumeChoiceByLevelDetail => '중대 경보는 알람 음량, 나머지는 알림 음량';
+
+  @override
+  String notifyVolumeChoiceDefault(String volume) {
+    return '$volume (기본)';
+  }
+
+  @override
+  String notifyOptionWithVolume(String option, String volume) {
+    return '$option · $volume';
+  }
 }

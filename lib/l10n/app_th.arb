@@ -2368,5 +2368,13 @@
   "notifyVolumeMismatchFix": "หากต้องการเปลี่ยน ให้ล้างพื้นที่เก็บข้อมูลของ DPIP จากหน้าข้อมูลแอป หรือถอนการติดตั้งแล้วติดตั้ง DPIP ใหม่",
   "notifyVolumeMismatchWarning": "ทั้งสองวิธีจะลบการตั้งค่าทั้งหมดของ DPIP และคุณจะต้องตั้งค่าแอปใหม่อีกครั้ง",
   "notifyVolumeMismatchOptional": "หากระดับเสียงตอนนี้ใช้ได้ดีอยู่แล้ว ก็ไม่ต้องทำอะไร",
-  "notifyVolumeMismatchOpenAppInfo": "เปิดข้อมูลแอป"
+  "notifyVolumeMismatchOpenAppInfo": "เปิดข้อมูลแอป",
+  "notifyVolumeSection": "ระดับเสียง",
+  "notifyVolumeExplain": "ระดับเสียงนาฬิกาปลุกมักยังดังแม้โทรศัพท์ปิดเสียงหรือตั้งเป็นสั่น ส่วนระดับเสียงการแจ้งเตือนจะเป็นไปตามระดับเสียงการแจ้งเตือนของโทรศัพท์ และไม่ดังเมื่อปิดเสียง",
+  "notifyVolumeChoiceAlarm": "ระดับเสียงนาฬิกาปลุก",
+  "notifyVolumeChoiceNotification": "ระดับเสียงการแจ้งเตือน",
+  "notifyVolumeChoiceByLevel": "ตามระดับการเตือนภัย",
+  "notifyVolumeChoiceByLevelDetail": "การเตือนภัยร้ายแรงใช้ระดับเสียงนาฬิกาปลุก ที่เหลือใช้ระดับเสียงการแจ้งเตือน",
+  "notifyVolumeChoiceDefault": "{volume} (ค่าเริ่มต้น)",
+  "notifyOptionWithVolume": "{option} · {volume}"
 }
