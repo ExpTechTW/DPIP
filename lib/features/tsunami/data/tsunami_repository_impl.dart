@@ -18,7 +18,12 @@ class TsunamiRepositoryImpl implements TsunamiRepository {
   @override
   Future<Result<List<TsunamiBulletin>>> bulletins() => guardResult(() async {
     final index = await _api.getReports();
-    return TsunamiBulletin.newestEvent((index['reports'] as List?) ?? const []);
+    final reports = [
+      for (final row in (index['reports'] as List?) ?? const [])
+        TsunamiBulletin.fromJson(row as Map<String, dynamic>),
+    ];
+    reports.sort((a, b) => b.sent.compareTo(a.sent));
+    return reports;
   });
 
   @override

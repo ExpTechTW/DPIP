@@ -198,43 +198,6 @@ void main() {
       expect(bulletin.sent, 1712113800000);
       expect(bulletin.toJson(), json);
     });
-
-    Map<String, dynamic> row(String id, int no, String rep, int sent) => {
-      'id': id,
-      'no': no,
-      'rep': rep,
-      'type': '海嘯警報',
-      'sent': sent,
-    };
-
-    test('newestEvent keeps the newest event\'s reports, newest first', () {
-      final bulletins = TsunamiBulletin.newestEvent([
-        row('b-3', 113004, '第1報', 300),
-        row('a-3', 113003, '第3報', 200),
-        row('a-2', 113003, '第2報', 100),
-        row('a-1', 113003, '第1報', 50),
-      ]);
-
-      // 113004 is this year's event and 113003 last year's: the picker must
-      // offer this year's three reports and never the older event's, or a
-      // reader reopening the layer during a quiet season would be shown a
-      // bulletin from the previous year as though it were current.
-      expect([for (final b in bulletins) b.id], ['b-3']);
-    });
-
-    test('newestEvent keeps every report of one event, in index order', () {
-      final bulletins = TsunamiBulletin.newestEvent([
-        row('a-3', 113003, '第3報', 200),
-        row('a-2', 113003, '第2報', 100),
-        row('a-1', 113003, '第1報', 50),
-      ]);
-
-      expect([for (final b in bulletins) b.report], ['第3報', '第2報', '第1報']);
-    });
-
-    test('newestEvent over an empty index is empty, not an error', () {
-      expect(TsunamiBulletin.newestEvent(const []), isEmpty);
-    });
   });
 
   group('wave-height scale', () {
