@@ -379,6 +379,7 @@ class NotificationService {
     final content = testNotificationContent(
       channelKey,
       postTo: alertVolumes.channelKeyFor(channelKey),
+      android: _isAndroid,
     );
     if (content == null) return false;
     try {
@@ -567,15 +568,17 @@ class NotificationService {
     required String body,
   }) async {
     if (!kDebugMode) return;
+    final channelKey = alertVolumes.channelKeyFor('eew_alert-important-v2');
     await foregroundEewGate.submit(() async {
       final created = await AwesomeNotifications().createNotification(
         content: NotificationContent(
           id: 570057,
-          channelKey: alertVolumes.channelKeyFor('eew_alert-important-v2'),
+          channelKey: channelKey,
           title: title,
           body: body,
           wakeUpScreen: true,
-          category: NotificationCategory.Alarm,
+          // As every alert does now: Alarm on the alarm volume, else none.
+          category: alertCategoryFor(channelKey, android: _isAndroid),
           payload: const {
             'channel': 'eew_alert-important-v2',
             'id': 'demo-monitor-sound',
@@ -681,7 +684,9 @@ const String testBodyMarker = '＊＊＊這是測試訊息＊＊＊';
 ///
 /// [postTo] is the channel it actually goes to, when that is not [channelKey]
 /// itself: its volume twin, when the user chose the twin's volume. The sample
-/// and the id stay [channelKey]'s either way.
+/// and the id stay [channelKey]'s either way. Its category is what a real
+/// alert on that channel gets ([alertCategoryFor]), so a test on the alarm
+/// volume really plays there.
 ///
 /// Split out from [NotificationService.showTest] so the part that decides what
 /// the user sees can be tested without a platform channel — the same split
@@ -689,12 +694,14 @@ const String testBodyMarker = '＊＊＊這是測試訊息＊＊＊';
 NotificationContent? testNotificationContent(
   String channelKey, {
   String? postTo,
+  bool? android,
 }) {
   final sample = NotificationSamples.of(channelKey);
   if (sample == null) return null;
   return NotificationContent(
     id: _testId(channelKey),
     channelKey: postTo ?? channelKey,
+    category: alertCategoryFor(postTo ?? channelKey, android: android),
     title: '$testTitlePrefix${sample.title}',
     // The separator is `<br>` on Android and a newline on iOS because awesome
     // renders the Android body through `android.text.Html` (`Html.fromHtml`
@@ -714,6 +721,30 @@ NotificationContent? testNotificationContent(
     // shade — the opposite of what the page is for.
     notificationLayout: NotificationLayout.BigText,
   );
+}
+
+/// The category an alert posted to [channelKey] needs: `Alarm` on an
+/// alarm-volume channel on Android, and none anywhere else.
+///
+/// Android 16+ devices with the `android.app.restrict_audio_attributes_alarm`
+/// flag play a notification on its channel's alarm volume only when its
+/// category is `Notification.CATEGORY_ALARM`, and move every other one to the
+/// notification volume (`NotificationChannelExtractor` in AOSP) — so without
+/// it, an alert on the alarm volume plays on the notification volume there.
+/// awesome would also make an `Alarm` notification insistent and uncleable;
+/// the build removes that (`AwesomeAlarmFlagsPatch`, android/app/build.gradle.kts).
+/// Pushes get the same category natively (`AlarmCategory.kt`).
+///
+/// The volume comes from the catalogue ([PlainChannels.usageOf]), twins
+/// included. [android] defaults to the platform; iOS has no such rule and
+/// keeps its notifications as they were.
+NotificationCategory? alertCategoryFor(String channelKey, {bool? android}) {
+  if (!(android ?? Platform.isAndroid)) return null;
+  final channel = NotificationChannels.byKey(channelKey);
+  if (channel == null) return null;
+  return PlainChannels.usageOf(channel) == ChannelAudioUsage.alarm
+      ? NotificationCategory.Alarm
+      : null;
 }
 
 /// A stable, per-channel notification id reserved for tests.
@@ -755,6 +786,7 @@ NotificationContent? contentFromData(
   Map<String, dynamic> data, {
   String? fallbackTitle,
   String? fallbackBody,
+  bool? android,
 }) {
   final nested = _nestedContent(data);
   String? nestedField(String name) => switch (nested?[name]) {
@@ -787,11 +819,13 @@ NotificationContent? contentFromData(
     // symmetrically with the FCM-delivered path.
     payload: {'channel': channelKey, 'id': idText},
     wakeUpScreen: true,
-    // Deliberately NO `category: Alarm` here: awesome turns that into
-    // FLAG_INSISTENT | FLAG_NO_CLEAR, which repeats the channel sound until
-    // the notification is opened — reported as "the alert loops forever".
-    // Insistence is a per-channel policy decision, not something every push
-    // should inherit from a hardcoded default.
+    // `Alarm` on an alarm-volume channel only, which Android 16+ requires to
+    // play it there ([alertCategoryFor]). Never on every push: awesome turns
+    // `Alarm` into FLAG_INSISTENT | FLAG_NO_CLEAR — the sound repeats until
+    // the notification is opened, reported as "the alert loops forever" —
+    // which the build now removes (`AwesomeAlarmFlagsPatch`), but a category
+    // still says what the alert is, and only an alarm-volume one is an alarm.
+    category: alertCategoryFor(channelKey, android: android),
   );
 }
 

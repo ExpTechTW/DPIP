@@ -9,9 +9,11 @@ library;
 
 import 'dart:io';
 
+import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:dpip/core/notifications/notification_channels.dart';
 import 'package:dpip/core/notifications/notification_samples.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
+import 'package:dpip/core/notifications/plain_channels.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -82,5 +84,78 @@ void main() {
       if (content == null) continue;
       expect(content.channelKey, key);
     }
+  });
+
+  group('the category, which decides the volume on Android 16+', () {
+    NotificationCategory? categoryOf(String key, {String? postTo}) =>
+        testNotificationContent(key, postTo: postTo, android: true)!.category;
+
+    test(
+      'Alarm exactly when the channel it posts to is on the alarm volume',
+      () {
+        // The catalogue as it ships: the major alerts on the alarm volume.
+        expect(
+          categoryOf('eew_alert-important-v2'),
+          NotificationCategory.Alarm,
+        );
+        expect(categoryOf('tsunami-important-v2'), NotificationCategory.Alarm);
+        expect(categoryOf('report-general-v2'), isNull);
+        expect(categoryOf('eq-v2'), isNull);
+        expect(categoryOf('eew-silence-v2'), isNull);
+        // And as the user's volume choice moves it: by the twin it posts to.
+        expect(
+          categoryOf('eew-important-v2', postTo: 'eew-important-v2.notify'),
+          isNull,
+        );
+        expect(
+          categoryOf('report-general-v2', postTo: 'report-general-v2.alarm'),
+          NotificationCategory.Alarm,
+        );
+      },
+    );
+
+    test('every channel agrees with the volume it is created on', () {
+      for (final channel in NotificationChannels.androidChannels) {
+        final key = channel.channelKey!;
+        expect(
+          alertCategoryFor(key, android: true),
+          PlainChannels.usageOf(channel) == ChannelAudioUsage.alarm
+              ? NotificationCategory.Alarm
+              : null,
+          reason: key,
+        );
+      }
+    });
+
+    test('none off Android, and none for a channel nobody created', () {
+      expect(
+        testNotificationContent(
+          'eew_alert-important-v2',
+          android: false,
+        )!.category,
+        isNull,
+      );
+      expect(alertCategoryFor('nope', android: true), isNull);
+    });
+
+    test('a push the app draws itself gets the same', () {
+      NotificationCategory? pushed(String channel) => contentFromData({
+        'channel': channel,
+        'title': 't',
+        'body': 'b',
+      }, android: true)!.category;
+
+      expect(pushed('eew-important-v2'), NotificationCategory.Alarm);
+      expect(pushed('eew-important-v2.notify'), isNull);
+      expect(pushed('report-general-v2.alarm'), NotificationCategory.Alarm);
+      expect(pushed('report-general-v2'), isNull);
+      expect(
+        contentFromData({
+          'channel': 'eew-important-v2',
+          'title': 't',
+        }, android: false)!.category,
+        isNull,
+      );
+    });
   });
 }

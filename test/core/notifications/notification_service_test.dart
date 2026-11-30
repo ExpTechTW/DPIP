@@ -465,21 +465,36 @@ void main() {
     final service = NotificationService(
       store,
       alertVolumes: AlertVolumes(store, isAndroid: true),
+      plainChannels: PlainChannels(isAndroid: false),
+      isAndroid: true,
     );
     addTearDown(service.foregroundEewGate.dispose);
-    String? postedTo() =>
-        ((lastCreated!['content']! as Map<Object?, Object?>)['channelKey'])
-            as String?;
+    Map<Object?, Object?> posted() =>
+        lastCreated!['content']! as Map<Object?, Object?>;
+    String? postedTo() => posted()['channelKey'] as String?;
+    // Alarm exactly where the volume is the alarm's: Android 16+ plays it
+    // there only with that category.
+    Object? category() => posted()['category'];
 
     expect(await service.showTest('eew-important-v2'), isTrue);
     expect(postedTo(), 'eew-important-v2.notify');
+    expect(category(), isNull);
     expect(await service.showTest('report-general-v2'), isTrue);
     expect(postedTo(), 'report-general-v2.alarm');
+    expect(category(), 'Alarm');
+    expect(await service.showTest('eew_alert-important-v2'), isTrue);
+    expect(postedTo(), 'eew_alert-important-v2.notify');
+    expect(category(), isNull);
+    expect(await service.showTest('tsunami-important-v2'), isTrue);
+    expect(postedTo(), 'tsunami-important-v2');
+    expect(category(), 'Alarm');
     // A category on its default, and a silent channel, stay where they are.
     expect(await service.showTest('eq-v2'), isTrue);
     expect(postedTo(), 'eq-v2');
+    expect(category(), isNull);
     expect(await service.showTest('eew-silence-v2'), isTrue);
     expect(postedTo(), 'eew-silence-v2');
+    expect(category(), isNull);
 
     // The sample and its id are the catalogue channel's either way.
     final twin = testNotificationContent(
