@@ -39,7 +39,13 @@ import me.carda.awesome_notifications_fcm.DartFcmService
 @SuppressLint("MissingFirebaseInstanceTokenRefresh")
 class DpipFcmService : DartFcmService() {
     override fun handleIntent(intent: Intent) {
-        AlertVolumeRemap.apply(applicationContext, intent)
+        // The remap is a preference; delivering the alert is not. Whatever
+        // escapes it — an Error as much as an Exception — the push still goes
+        // to awesome, on the channel it already names.
+        try {
+            AlertVolumeRemap.apply(applicationContext, intent)
+        } catch (_: Throwable) {
+        }
         super.handleIntent(intent)
     }
 }
