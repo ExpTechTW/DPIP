@@ -3557,6 +3557,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapLayerTsunami => 'Tsunami';
 
   @override
+  String get tsunamiCurrent => 'Current';
+
+  @override
+  String get tsunamiHistory => 'History';
+
+  @override
   String get tsunamiLegendEpicenter => 'Earthquake epicentre';
 
   @override

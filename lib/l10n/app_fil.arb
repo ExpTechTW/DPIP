@@ -2043,6 +2043,14 @@
   "@mapLayerTsunami": {
     "description": "Tsunami feature string: mapLayerTsunami"
   },
+  "tsunamiCurrent": "Kasalukuyan",
+  "@tsunamiCurrent": {
+    "description": "Tab label for current tsunami information"
+  },
+  "tsunamiHistory": "Kasaysayan",
+  "@tsunamiHistory": {
+    "description": "Tab label for historical tsunami information"
+  },
   "tsunamiLegendEpicenter": "Episentro ng lindol",
   "@tsunamiLegendEpicenter": {
     "description": "Tsunami feature string: tsunamiLegendEpicenter"

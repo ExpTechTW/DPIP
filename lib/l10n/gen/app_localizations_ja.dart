@@ -3474,6 +3474,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mapLayerTsunami => '津波警報';
 
   @override
+  String get tsunamiCurrent => '現在';
+
+  @override
+  String get tsunamiHistory => '履歴';
+
+  @override
   String get tsunamiLegendEpicenter => '震央';
 
   @override

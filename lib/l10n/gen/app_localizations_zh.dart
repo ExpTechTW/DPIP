@@ -3451,6 +3451,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mapLayerTsunami => '海嘯警報';
 
   @override
+  String get tsunamiCurrent => '目前';
+
+  @override
+  String get tsunamiHistory => '歷史';
+
+  @override
   String get tsunamiLegendEpicenter => '地震震央';
 
   @override
@@ -7802,6 +7808,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get mapLayerTsunami => 'Tsunami';
+
+  @override
+  String get tsunamiCurrent => '目前';
+
+  @override
+  String get tsunamiHistory => '历史';
 
   @override
   String get tsunamiLegendEpicenter => 'Earthquake epicentre';
@@ -12156,6 +12168,12 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get mapLayerTsunami => '海嘯警報';
 
   @override
+  String get tsunamiCurrent => '目前';
+
+  @override
+  String get tsunamiHistory => '歷史';
+
+  @override
   String get tsunamiLegendEpicenter => '地震震央';
 
   @override
@@ -16507,6 +16525,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get mapLayerTsunami => '海嘯警報';
+
+  @override
+  String get tsunamiCurrent => '目前';
+
+  @override
+  String get tsunamiHistory => '歷史';
 
   @override
   String get tsunamiLegendEpicenter => '地震震央';

@@ -3569,6 +3569,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get mapLayerTsunami => 'Peringatan tsunami';
 
   @override
+  String get tsunamiCurrent => 'Saat ini';
+
+  @override
+  String get tsunamiHistory => 'Riwayat';
+
+  @override
   String get tsunamiLegendEpicenter => 'Episentrum gempa';
 
   @override

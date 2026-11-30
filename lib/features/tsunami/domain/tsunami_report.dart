@@ -98,25 +98,6 @@ abstract class TsunamiBulletin with _$TsunamiBulletin {
 
   factory TsunamiBulletin.fromJson(Map<String, dynamic> json) =>
       _$TsunamiBulletinFromJson(json);
-
-  /// The **newest event's** reports from the raw index rows, newest first.
-  ///
-  /// An event, not the whole index: the index mixes past years in (the only
-  /// rows CWA serves outside an event are old ones), so "the current event" is
-  /// the newest row's `no` and its reports are the rows sharing it. Filtering
-  /// by `no` rather than by an id prefix is deliberate — the id carries the
-  /// event *and* the report (`…11300303-2024-0403-111000`), so a prefix match
-  /// would re-derive a serial CWA already gives us. An index with nothing in it
-  /// is an empty list, which is the calm case rather than a failure.
-  static List<TsunamiBulletin> newestEvent(List<dynamic> rows) {
-    if (rows.isEmpty) return const [];
-    final event = (rows.first as Map<String, dynamic>)['no'];
-    return [
-      for (final row in rows)
-        if ((row as Map<String, dynamic>)['no'] == event)
-          TsunamiBulletin.fromJson(row),
-    ];
-  }
 }
 
 /// One complete CWA tsunami bulletin.

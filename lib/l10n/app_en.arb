@@ -4320,6 +4320,14 @@
   "@mapLayerTsunami": {
     "description": "Tsunami feature string: mapLayerTsunami"
   },
+  "tsunamiCurrent": "Current",
+  "@tsunamiCurrent": {
+    "description": "Tab label for current tsunami information"
+  },
+  "tsunamiHistory": "History",
+  "@tsunamiHistory": {
+    "description": "Tab label for historical tsunami information"
+  },
   "tsunamiLegendEpicenter": "Earthquake epicentre",
   "@tsunamiLegendEpicenter": {
     "description": "Tsunami feature string: tsunamiLegendEpicenter"

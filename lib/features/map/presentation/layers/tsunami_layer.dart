@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:dpip/core/a11y/color_vision.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/logging/log.dart';
+import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/map/presentation/widgets/tsunami_panel.dart';
 import 'package:dpip/features/tsunami/domain/tsunami_report.dart';
 import 'package:dpip/features/tsunami/domain/tsunami_repository.dart';
@@ -29,7 +30,99 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 /// vector layer (CWA's coast, one line per forecast region, keyed by
 /// `AREANAME`) is recoloured by predicted height and blinked.
 class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
-  TsunamiMapLayer(this.repository);
+  TsunamiMapLayer(this.repository, {DateTime Function()? now})
+    : _now = now ?? (() => AppTime.utc);
+
+  final DateTime Function() _now;
+  static const retention = Duration(days: 7);
+  List<TsunamiBulletin> _index = const [];
+  Timer? _expiry;
+  AppLifecycleListener? _lifecycle;
+
+  /// One newest report per event, including the current event if any.
+  final events = ValueNotifier<List<TsunamiBulletin>>(const []);
+
+  /// History can be open before an event has been selected.
+  final viewingHistory = ValueNotifier(false);
+  final selectedEvent = ValueNotifier<int?>(null);
+
+  Future<void> selectHistory() => _enqueue(() async {
+    viewingHistory.value = true;
+    selectedEvent.value = null;
+    selectedId.value = null;
+    await _showEvent();
+  });
+
+  TsunamiBulletin? get currentEvent {
+    if (events.value.isEmpty) return null;
+    final latest = events.value.first;
+    return _now().millisecondsSinceEpoch <
+            latest.sent + retention.inMilliseconds
+        ? latest
+        : null;
+  }
+
+  List<TsunamiBulletin> get historyEvents => [
+    for (final event in events.value)
+      if (event.number != currentEvent?.number) event,
+  ];
+
+  Future<void> selectEvent(int? number) => _enqueue(() async {
+    viewingHistory.value = number != null;
+    selectedEvent.value = number;
+    selectedId.value = null;
+    await _showEvent();
+  });
+
+  void _scheduleExpiry() {
+    _expiry?.cancel();
+    final current = currentEvent;
+    if (current == null) return;
+    final remaining = Duration(
+      milliseconds:
+          current.sent +
+          retention.inMilliseconds -
+          _now().millisecondsSinceEpoch,
+    );
+    _expiry = Timer(remaining.isNegative ? Duration.zero : remaining, () {
+      unawaited(_enqueue(_refreshAge));
+    });
+  }
+
+  Future<void> _refreshAge() async {
+    // Re-notify the picker even when the index itself has not changed.
+    events.value = List.of(events.value);
+    if (state.value is! Err &&
+        events.value.isNotEmpty &&
+        bulletins.value.isNotEmpty &&
+        selectedEvent.value == null &&
+        currentEvent == null) {
+      await _showEvent();
+    }
+    _scheduleExpiry();
+  }
+
+  Future<void> _showEvent() async {
+    final number = viewingHistory.value
+        ? selectedEvent.value
+        : currentEvent?.number;
+    final list = [
+      for (final item in _index)
+        if (item.number == number) item,
+    ];
+    bulletins.value = list;
+    if (list.isEmpty) {
+      selectedId.value = null;
+      state.value = const Ok(null);
+      final controller = _controller;
+      if (controller != null) await _draw(controller, null);
+      return;
+    }
+    selectedId.value = list.any((item) => item.id == selectedId.value)
+        ? selectedId.value
+        : list.first.id;
+    await _loadSelected();
+  }
 
   /// Exposed so the sheet's retry and its report picker can drive the fetch
   /// they render.
@@ -37,7 +130,7 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
 
   /// Latest fetch. `null` is "nothing fetched yet" (the panel shows its
   /// loading state and the map is empty); `Ok(null)` is **CWA has issued
-  /// nothing** — an all-clear, which is not a failure and must not be shown as
+  /// no current event** — not a failure and must not be shown as
   /// one; `Ok(report)` is the picked bulletin; `Err` is a failed fetch.
   final ValueNotifier<Result<TsunamiReport?>?> state = ValueNotifier(null);
 
@@ -154,20 +247,20 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
       state.value = Err(result.failureOrNull!);
       return;
     }
-    bulletins.value = list;
-    if (list.isEmpty) {
-      selectedId.value = null;
-      state.value = const Ok(null);
-      return;
+    _index = list;
+    final seen = <int>{};
+    events.value = [
+      for (final item in _index)
+        if (seen.add(item.number)) item,
+    ];
+    if (!events.value.any((item) => item.number == selectedEvent.value)) {
+      selectedEvent.value = null;
     }
-    // A reload (a style rebuild, a retry) keeps the report the user picked when
-    // it is still part of the event; only a report that is gone falls back to
-    // the newest, so a refresh mid-event never yanks the reader back to 最新報.
-    final keep = list.any((bulletin) => bulletin.id == selectedId.value)
-        ? selectedId.value!
-        : list.first.id;
-    selectedId.value = keep;
-    await _loadSelected();
+    _lifecycle ??= AppLifecycleListener(
+      onResume: () => unawaited(_enqueue(_refreshAge)),
+    );
+    _scheduleExpiry();
+    await _showEvent();
   }
 
   Future<void> _loadSelected() async {
@@ -338,6 +431,7 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
       _blink = null;
       return;
     }
+    unawaited(_enqueue(_refreshAge));
     final bands = _blinkBands;
     if (bands != null) _startBlink(bands);
   }
@@ -425,8 +519,15 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
 
   @override
   Future<void> clear(MapLibreMapController controller) async {
+    _expiry?.cancel();
+    _lifecycle?.dispose();
+    _lifecycle = null;
     await _remove(controller);
     _controller = null;
+    _index = const [];
+    events.value = const [];
+    viewingHistory.value = false;
+    selectedEvent.value = null;
     state.value = null;
     bulletins.value = const [];
     selectedId.value = null;

@@ -3581,6 +3581,12 @@ class AppLocalizationsFil extends AppLocalizations {
   String get mapLayerTsunami => 'Babala sa tsunami';
 
   @override
+  String get tsunamiCurrent => 'Kasalukuyan';
+
+  @override
+  String get tsunamiHistory => 'Kasaysayan';
+
+  @override
   String get tsunamiLegendEpicenter => 'Episentro ng lindol';
 
   @override

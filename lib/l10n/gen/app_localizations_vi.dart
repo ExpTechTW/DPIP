@@ -3561,6 +3561,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get mapLayerTsunami => 'Cảnh báo sóng thần';
 
   @override
+  String get tsunamiCurrent => 'Hiện tại';
+
+  @override
+  String get tsunamiHistory => 'Lịch sử';
+
+  @override
   String get tsunamiLegendEpicenter => 'Tâm chấn động đất';
 
   @override

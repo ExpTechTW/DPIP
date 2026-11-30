@@ -65,14 +65,21 @@ class _TsunamiPanelState extends State<TsunamiPanel> {
         // The picker sits above the report it picks, so it is reachable at the
         // sheet's resting height — switching 第1報 / 第3報 must not require
         // dragging the sheet open first.
+        _EventPicker(layer: widget.layer),
         _ReportPicker(layer: widget.layer),
-        ValueListenableBuilder<Result<TsunamiReport?>?>(
-          valueListenable: widget.layer.state,
-          builder: (context, state, _) => switch (state) {
+        ListenableBuilder(
+          listenable: Listenable.merge([
+            widget.layer.state,
+            widget.layer.viewingHistory,
+            widget.layer.selectedEvent,
+          ]),
+          builder: (context, _) => switch (widget.layer.state.value) {
             null => const _Pending(),
             // `Ok(null)` is CWA having issued nothing: an all-clear, not an
             // error, so it gets the calm empty state rather than a retry button
             // that would only fetch the same nothing.
+            Ok(value: null) when widget.layer.viewingHistory.value =>
+              const SizedBox.shrink(),
             Ok(value: null) => Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
               child: EmptyView(
@@ -104,6 +111,91 @@ class _Pending extends StatelessWidget {
   );
 }
 
+/// Matching tabs keep the historical list separate from current bulletins.
+class _EventPicker extends StatelessWidget {
+  const _EventPicker({required this.layer});
+
+  final TsunamiMapLayer layer;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        layer.events,
+        layer.selectedEvent,
+        layer.viewingHistory,
+      ]),
+      builder: (context, _) {
+        if (layer.events.value.isEmpty) return const SizedBox.shrink();
+        final history = layer.historyEvents;
+        return Material(
+          type: MaterialType.transparency,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                child: Wrap(
+                  spacing: AppSpacing.sm,
+                  children: [
+                    SelectablePill(
+                      label: l10n.tsunamiCurrent,
+                      selected: !layer.viewingHistory.value,
+                      onTap: () => layer.selectEvent(null),
+                    ),
+                    SelectablePill(
+                      label: l10n.tsunamiHistory,
+                      selected: layer.viewingHistory.value,
+                      onTap: layer.selectHistory,
+                    ),
+                  ],
+                ),
+              ),
+              if (layer.viewingHistory.value && history.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: PopupMenuButton<int>(
+                      position: PopupMenuPosition.under,
+                      tooltip: l10n.tsunamiHistory,
+                      onSelected: (number) => layer.selectEvent(number),
+                      itemBuilder: (context) => [
+                        for (final event in history)
+                          CheckedPopupMenuItem(
+                            value: event.number,
+                            checked: layer.selectedEvent.value == event.number,
+                            child: Text(
+                              '${DateFormat('yyyy/MM/dd HH:mm', intlDateLocale(Localizations.localeOf(context))).format(AppTime.taipei(DateTime.fromMillisecondsSinceEpoch(event.sent, isUtc: true)))} · ${event.number}',
+                            ),
+                          ),
+                      ],
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.sm,
+                          horizontal: AppSpacing.md,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(l10n.tsunamiHistory),
+                            const SizedBox(width: AppSpacing.xs),
+                            const Icon(Icons.arrow_drop_down),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// 第N報 pills for the newest event's reports, newest first.
 ///
 /// One request per report is what CWA's index is for (`reports` carries the
@@ -128,7 +220,7 @@ class _ReportPicker extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,
-            0,
+            8,
             AppSpacing.lg,
             AppSpacing.sm,
           ),

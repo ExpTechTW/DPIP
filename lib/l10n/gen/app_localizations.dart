@@ -6618,6 +6618,18 @@ abstract class AppLocalizations {
   /// **'Tsunami'**
   String get mapLayerTsunami;
 
+  /// Tab label for current tsunami information
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get tsunamiCurrent;
+
+  /// Tab label for historical tsunami information
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get tsunamiHistory;
+
   /// Tsunami feature string: tsunamiLegendEpicenter
   ///
   /// In en, this message translates to:

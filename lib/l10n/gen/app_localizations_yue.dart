@@ -3452,6 +3452,12 @@ class AppLocalizationsYue extends AppLocalizations {
   String get mapLayerTsunami => '海嘯警報';
 
   @override
+  String get tsunamiCurrent => '而家';
+
+  @override
+  String get tsunamiHistory => '歷史';
+
+  @override
   String get tsunamiLegendEpicenter => '地震震央';
 
   @override

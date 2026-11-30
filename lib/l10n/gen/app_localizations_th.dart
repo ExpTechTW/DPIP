@@ -3549,6 +3549,12 @@ class AppLocalizationsTh extends AppLocalizations {
   String get mapLayerTsunami => 'เตือนภัยสึนามิ';
 
   @override
+  String get tsunamiCurrent => 'ปัจจุบัน';
+
+  @override
+  String get tsunamiHistory => 'ประวัติ';
+
+  @override
   String get tsunamiLegendEpicenter => 'ศูนย์กลางแผ่นดินไหว';
 
   @override
