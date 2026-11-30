@@ -5,9 +5,11 @@ import android.content.Intent
 import me.carda.awesome_notifications_fcm.DartFcmService
 
 /**
- * awesome_notifications_fcm's FCM service, with one step in front of it: the
+ * awesome_notifications_fcm's FCM service, with two steps in front of it: the
  * push is moved to the channel this device's volume choice asks for
- * ([AlertVolumeRemap]) before awesome reads a byte of it.
+ * ([AlertVolumeRemap]), and a push on an alarm-volume channel is given the
+ * alarm category Android 16+ needs to play it there ([AlarmCategory]) —
+ * both before awesome reads a byte of it.
  *
  * **Why here.** The plugin registers `DartFcmService` for
  * `com.google.firebase.MESSAGING_EVENT`, and its base, `AwesomeFcmService`
@@ -44,6 +46,13 @@ class DpipFcmService : DartFcmService() {
         // to awesome, on the channel it already names.
         try {
             AlertVolumeRemap.apply(applicationContext, intent)
+        } catch (_: Throwable) {
+        }
+        // After the remap, so it reads the channel the push will really post
+        // to; and every push, chosen volume or not — the default major alerts
+        // are on the alarm volume too.
+        try {
+            AlarmCategory.apply(applicationContext, intent)
         } catch (_: Throwable) {
         }
         super.handleIntent(intent)
