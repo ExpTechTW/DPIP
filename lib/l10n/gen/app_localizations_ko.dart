@@ -3498,6 +3498,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mapLayerTsunami => '지진해일 경보';
 
   @override
+  String get tsunamiCurrent => '현재';
+
+  @override
+  String get tsunamiHistory => '이력';
+
+  @override
   String get tsunamiLegendEpicenter => '지진 진앙';
 
   @override
