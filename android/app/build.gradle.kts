@@ -329,6 +329,17 @@ dependencies {
     implementation("androidx.work:work-runtime:2.11.2")
     // Backports java.time/etc. for awesome_notifications (see compileOptions).
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    // DpipFcmService extends awesome_notifications_fcm's DartFcmService. The
+    // plugin puts that class on this module's compile classpath but not its
+    // supertypes — AwesomeFcmService and firebase-messaging's
+    // FirebaseMessagingService — which it depends on as `implementation`.
+    // Compile-only: the APK already carries both through the plugin, at the
+    // versions it resolves. Keep these at the plugin's own (its
+    // android/build.gradle, and FirebaseSDKVersion in firebase_core's
+    // gradle.properties for the BoM that picks firebase-messaging) when
+    // pubspec moves either; DpipFcmServiceTest checks the hook at runtime.
+    compileOnly("me.carda:AndroidAwnFcmCore:0.12.0")
+    compileOnly("com.google.firebase:firebase-messaging:25.1.0")
 
     // The Widget's native unit tests.
     //

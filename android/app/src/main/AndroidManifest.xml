@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Network changes (NetworkChannel): a normal permission, granted at
          install, that the default-network callback requires. Declared here
@@ -167,6 +168,23 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Every FCM push, before awesome_notifications_fcm reads it:
+             DpipFcmService is the plugin's own DartFcmService with the
+             volume choice applied in front (AlertVolumeRemap). The plugin's
+             registration is removed so that exactly one service answers
+             MESSAGING_EVENT — two would leave which one runs to the system.
+             Same filter and attributes as the plugin's. -->
+        <service
+            android:name="me.carda.awesome_notifications_fcm.DartFcmService"
+            tools:node="remove" />
+        <service
+            android:name=".DpipFcmService"
+            android:exported="false"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT"/>
+            </intent-filter>
+        </service>
         <!-- A low-power EXIT geofence fires this receiver on real moves. -->
         <receiver
             android:name=".GeofenceReceiver"

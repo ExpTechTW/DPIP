@@ -116,6 +116,11 @@ class MainActivity : FlutterActivity() {
         MethodChannel(messenger, PlainChannelsChannel.NAME)
             .setMethodCallHandler(PlainChannelsChannel(applicationContext))
 
+        // Where each alert's pushes go by the volume chosen; read back by
+        // DpipFcmService, which runs without any engine.
+        MethodChannel(messenger, AlertVolumeChannel.NAME)
+            .setMethodCallHandler(AlertVolumeChannel(applicationContext))
+
         MethodChannel(messenger, NativeLogChannel.NAME)
             .setMethodCallHandler(NativeLogChannel(applicationContext))
 
