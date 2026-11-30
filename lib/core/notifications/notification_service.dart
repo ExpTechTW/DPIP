@@ -46,14 +46,25 @@ class NotificationService {
     NotificationSettingsLink? settingsLink,
     Future<void> Function(FcmSilentData)? silentDataHandler,
     PlainChannels? plainChannels,
+    bool? isAndroid,
   }) : foregroundEewGate = foregroundEewGate ?? ForegroundEewAnnouncementGate(),
        settingsLink = settingsLink ?? NotificationSettingsLink(),
        _silentDataHandler = silentDataHandler ?? onFcmSilentData,
-       _plainChannels = plainChannels ?? PlainChannels() {
+       _plainChannels = plainChannels ?? PlainChannels(),
+       _isAndroid = isAndroid ?? Platform.isAndroid {
     _foregroundEewGate = this.foregroundEewGate;
   }
 
   final SettingsStore _settings;
+
+  final bool _isAndroid;
+
+  /// The channels this platform registers: on Android the catalogue and its
+  /// volume twins, elsewhere the catalogue alone — a twin exists only so that
+  /// Android can play an alert on the other volume.
+  List<NotificationChannel> get _channels => _isAndroid
+      ? NotificationChannels.androidChannels
+      : NotificationChannels.channels;
 
   /// What every data push is handed to, on whichever engine it arrives —
   /// [onFcmSilentData] unless the app wires one that reads a push of its own
@@ -77,7 +88,7 @@ class NotificationService {
   /// them — an older build created them, and Android does not let the app
   /// change them. Empty off Android and when everything matches.
   Future<List<ChannelUsageMismatch>> channelUsageMismatches() =>
-      _plainChannels.usageMismatches(NotificationChannels.channels);
+      _plainChannels.usageMismatches(_channels);
 
   /// Sequences foreground EEW speech before the notification channel sound.
   /// Background and terminated delivery bypass this object entirely.
@@ -359,7 +370,7 @@ class NotificationService {
   }
 
   Future<({int total, int rejected})> _initChannels() async {
-    final channels = NotificationChannels.channels;
+    final channels = _channels;
 
     // First, before awesome registers anything. Whoever creates a plain id
     // first decides how it sounds for good — Android freezes a channel's

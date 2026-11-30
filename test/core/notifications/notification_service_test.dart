@@ -17,6 +17,7 @@ import 'package:awesome_notifications_fcm/awesome_notifications_fcm.dart';
 import 'package:dpip/core/notifications/notification_channels.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/core/notifications/notification_settings_link.dart';
+import 'package:dpip/core/notifications/plain_channels.dart';
 import 'package:dpip/core/permissions/permission_outcome.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
@@ -48,6 +49,7 @@ void main() {
   var removeFailures = 0;
   var setChannelFailures = 0;
   var initializeCalls = 0;
+  List<Object?>? initializedChannels;
   String? firebaseToken = 'fcm-token-12345678';
 
   void reset() {
@@ -66,6 +68,7 @@ void main() {
     removeFailures = 0;
     setChannelFailures = 0;
     initializeCalls = 0;
+    initializedChannels = null;
     firebaseToken = 'fcm-token-12345678';
   }
 
@@ -99,6 +102,9 @@ void main() {
           return createOk;
         case 'initialize':
           initializeCalls++;
+          initializedChannels ??=
+              (call.arguments as Map<Object?, Object?>)['initializeChannels']
+                  as List<Object?>?;
           if (initializeFailures > 0) {
             initializeFailures--;
             throw PlatformException(code: 'channel');
@@ -396,6 +402,33 @@ void main() {
     await _push(messenger, 'newFcmToken', '');
     await _settle();
     expect(store.getString(SettingKeys.pushToken), 'fcm-from-refresh');
+  });
+
+  test('Android registers the volume twins, and nothing else does', () async {
+    Future<Set<Object?>> registered({required bool android}) async {
+      reset();
+      final service = NotificationService(
+        SettingsStore.inMemory(),
+        plainChannels: PlainChannels(isAndroid: false),
+        isAndroid: android,
+      );
+      addTearDown(service.foregroundEewGate.dispose);
+      await service.init().catchError((Object _) {});
+      await _settle();
+      return {
+        for (final channel in initializedChannels!)
+          (channel! as Map<Object?, Object?>)['channelKey'],
+      };
+    }
+
+    final android = await registered(android: true);
+    expect(android, hasLength(NotificationChannels.androidChannels.length));
+    expect(android, contains('eew-important-v2.notify'));
+    expect(android, contains('report-general-v2.alarm'));
+
+    final other = await registered(android: false);
+    expect(other, hasLength(NotificationChannels.channels.length));
+    expect(other.where((key) => '$key'.contains('.')), isEmpty);
   });
 
   test('init still finishes when every channel is rejected', () async {

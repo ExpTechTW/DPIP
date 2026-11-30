@@ -1,4 +1,6 @@
 import 'package:awesome_notifications/awesome_notifications.dart';
+import 'package:dpip/core/notifications/alert_volume_category.dart';
+import 'package:dpip/core/notifications/plain_channels.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The DPIP notification channel + group catalogue.
@@ -11,9 +13,18 @@ import 'package:material_ui/material_ui.dart';
 /// definition changes to force a re-create on next launch. (Adding a brand-new
 /// channel needs no bump — `initialize` creates it without touching the others.)
 ///
+/// On Android every audible alert channel also has a twin on the other volume
+/// ([volumeTwins]), so that the volume an alert plays on can be chosen at all;
+/// [androidChannels] is the two together.
+///
 /// Renaming or dropping a channel is not finished here: Android keeps the old
 /// one on every upgraded device until the app deletes it, so its key goes into
-/// `RetiredChannels.keys` (`retired_channels.dart`).
+/// `RetiredChannels.keys` (`retired_channels.dart`). **Renaming one is not
+/// harmless either**, even keeping its key: awesome answers a new name on an
+/// existing channel by creating `<key>_<digest>` beside it, on the notification
+/// volume, and then posts there (`ChannelManager.saveAndroidChannel` in
+/// AndroidAwnCore 0.12.1). That is why the catalogue's own names never carry
+/// the volume, and only the twins' do.
 abstract final class NotificationChannels {
   const NotificationChannels._();
 
@@ -417,6 +428,105 @@ abstract final class NotificationChannels {
       locked: true,
     ),
   ];
+
+  /// What a twin appends to its channel's key: the volume it plays on.
+  ///
+  /// A `.`, never a `_`. awesome looks a channel up by its key and, failing
+  /// that, by any id that starts `<key>_` (`ChannelManager.getAndroidChannel`),
+  /// so a twin named `<key>_…` could answer for the channel it twins.
+  static String twinSuffix(ChannelAudioUsage usage) => switch (usage) {
+    ChannelAudioUsage.alarm => '.alarm',
+    ChannelAudioUsage.notification => '.notify',
+  };
+
+  /// Every alert channel with a volume choice ([AlertVolumeCategory]), again,
+  /// on the other volume — Android only.
+  ///
+  /// The catalogue channel keeps its key and the volume it has always had, so
+  /// nothing an install already has is re-created or migrated; the twin is
+  /// the new channel. It is the same channel in every other respect except two:
+  /// its name says which volume it is on (`地震速報(重大)・通知音量`), and
+  /// `criticalAlerts` follows the volume, so that on Android, as in the
+  /// catalogue, exactly the alarm-volume channels carry it, and [behaviourOf]
+  /// describes a twin by the volume it is really on.
+  static final List<NotificationChannel> volumeTwins = List.unmodifiable(
+    _twinByKey.values,
+  );
+
+  /// Everything an Android install registers: [channels], then [volumeTwins].
+  static final List<NotificationChannel> androidChannels = List.unmodifiable([
+    ...channels,
+    ...volumeTwins,
+  ]);
+
+  /// The twin of the catalogue channel [channelKey], or null when it has none.
+  static NotificationChannel? twinOf(String channelKey) =>
+      _twinByKey[channelKey];
+
+  /// The catalogue channel [channelKey] stands for: itself, or the channel a
+  /// twin twins. Anything that keys on what an alert *is* — a tap's
+  /// destination, its sample, its test id — keys on this.
+  static String logicalKeyOf(String channelKey) =>
+      _logicalByTwin[channelKey] ?? channelKey;
+
+  /// The registered channel named [channelKey], catalogue or twin.
+  static NotificationChannel? byKey(String channelKey) => _byKey[channelKey];
+
+  static final Map<String, NotificationChannel> _twinByKey = {
+    for (final channel in channels) channel.channelKey!: ?_twinFor(channel),
+  };
+
+  static final Map<String, String> _logicalByTwin = {
+    for (final MapEntry(:key, :value) in _twinByKey.entries)
+      value.channelKey!: key,
+  };
+
+  static final Map<String, NotificationChannel> _byKey = {
+    for (final channel in androidChannels) channel.channelKey!: channel,
+  };
+
+  static NotificationChannel? _twinFor(NotificationChannel channel) {
+    final key = channel.channelKey;
+    if (key == null || AlertVolumeCategory.of(key) == null) return null;
+    final usage = switch (PlainChannels.usageOf(channel)) {
+      ChannelAudioUsage.alarm => ChannelAudioUsage.notification,
+      ChannelAudioUsage.notification => ChannelAudioUsage.alarm,
+      null => null,
+    };
+    if (usage == null) return null;
+    final alarm = usage == ChannelAudioUsage.alarm;
+    return NotificationChannel(
+      channelKey: '$key${twinSuffix(usage)}',
+      // Chinese like every other name here: Android shows them as they were
+      // created, in whatever language the device is in.
+      channelName: '${channel.channelName}・${alarm ? '鬧鐘音量' : '通知音量'}',
+      channelDescription: channel.channelDescription,
+      channelGroupKey: channel.channelGroupKey,
+      channelShowBadge: channel.channelShowBadge,
+      importance: channel.importance,
+      playSound: true,
+      soundSource: channel.soundSource,
+      // What `PlainChannels.usageOf` reads to pick the volume.
+      defaultRingtoneType: alarm
+          ? DefaultRingtoneType.Alarm
+          : DefaultRingtoneType.Notification,
+      enableVibration: channel.enableVibration,
+      vibrationPattern: channel.vibrationPattern,
+      enableLights: channel.enableLights,
+      ledColor: channel.ledColor,
+      ledOnMs: channel.ledOnMs,
+      ledOffMs: channel.ledOffMs,
+      groupKey: channel.groupKey,
+      groupSort: channel.groupSort,
+      groupAlertBehavior: channel.groupAlertBehavior,
+      icon: channel.icon,
+      defaultColor: channel.defaultColor,
+      locked: channel.locked,
+      onlyAlertOnce: channel.onlyAlertOnce,
+      defaultPrivacy: channel.defaultPrivacy,
+      criticalAlerts: alarm,
+    );
+  }
 
   /// Android channels whose system settings should be reviewed for Do Not
   /// Disturb bypass. The two general EEW channels also use `criticalAlerts`,
