@@ -143,6 +143,8 @@
 		LR0S00000000000000000004 /* LocationReportSenderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LR0S00000000000000000003 /* LocationReportSenderTests.swift */; };
 		RH0B00000000000000000002 /* ReportHeartbeat.swift in Sources */ = {isa = PBXBuildFile; fileRef = RH0B00000000000000000001 /* ReportHeartbeat.swift */; };
 		RH0B00000000000000000004 /* ReportHeartbeatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = RH0B00000000000000000003 /* ReportHeartbeatTests.swift */; };
+		PL0L00000000000000000002 /* PingLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = PL0L00000000000000000001 /* PingLaunch.swift */; };
+		PL0L00000000000000000004 /* PingLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = PL0L00000000000000000003 /* PingLaunchTests.swift */; };
 		PP0G00000000000000000002 /* PingPush.swift in Sources */ = {isa = PBXBuildFile; fileRef = PP0G00000000000000000001 /* PingPush.swift */; };
 		PP0G00000000000000000004 /* PingPushTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = PP0G00000000000000000003 /* PingPushTests.swift */; };
 		NL0G00000000000000000002 /* NativeLogPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = NL0G00000000000000000001 /* NativeLogPlugin.swift */; };
@@ -363,6 +365,8 @@
 		LR0S00000000000000000003 /* LocationReportSenderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationReportSenderTests.swift; sourceTree = "<group>"; };
 		RH0B00000000000000000001 /* ReportHeartbeat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportHeartbeat.swift; sourceTree = "<group>"; };
 		RH0B00000000000000000003 /* ReportHeartbeatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportHeartbeatTests.swift; sourceTree = "<group>"; };
+		PL0L00000000000000000001 /* PingLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PingLaunch.swift; sourceTree = "<group>"; };
+		PL0L00000000000000000003 /* PingLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PingLaunchTests.swift; sourceTree = "<group>"; };
 		PP0G00000000000000000001 /* PingPush.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PingPush.swift; sourceTree = "<group>"; };
 		PP0G00000000000000000003 /* PingPushTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PingPushTests.swift; sourceTree = "<group>"; };
 		NL0G00000000000000000001 /* NativeLogPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeLogPlugin.swift; sourceTree = "<group>"; };
@@ -682,6 +686,7 @@
 				SK0S00000000000000000003 /* SecretStorePluginTests.swift */,
 				AABB00000000000000000003 /* StoreUpdatePluginTests.swift */,
 				RH0B00000000000000000003 /* ReportHeartbeatTests.swift */,
+				PL0L00000000000000000003 /* PingLaunchTests.swift */,
 				PP0G00000000000000000003 /* PingPushTests.swift */,
 				NSE000000000000000000011 /* NotificationDeliveryBreadcrumbTests.swift */,
 				270FCEA4305CD2D6003D1E62 /* CurrentWeatherSnapshotAddressTests.swift */,
@@ -781,6 +786,7 @@
 				CAC4EF00000000000000C002 /* BackgroundLocationPlugin.swift */,
 				LR0S00000000000000000001 /* LocationReportSender.swift */,
 				RH0B00000000000000000001 /* ReportHeartbeat.swift */,
+				PL0L00000000000000000001 /* PingLaunch.swift */,
 				PP0G00000000000000000001 /* PingPush.swift */,
 				CAC4EF00000000000000C102 /* BackgroundExecutionPlugin.swift */,
 				CAC4EF00000000000000E102 /* WidgetSnapshotPlugin.swift */,
@@ -1253,6 +1259,7 @@
 				SK0S00000000000000000004 /* SecretStorePluginTests.swift in Sources */,
 				AABB00000000000000000004 /* StoreUpdatePluginTests.swift in Sources */,
 				RH0B00000000000000000004 /* ReportHeartbeatTests.swift in Sources */,
+				PL0L00000000000000000004 /* PingLaunchTests.swift in Sources */,
 				PP0G00000000000000000004 /* PingPushTests.swift in Sources */,
 				NSE000000000000000000012 /* NotificationDeliveryBreadcrumbTests.swift in Sources */,
 				270FCEF5305D1EB2003D1E62 /* WidgetSnapshotFileTests.swift in Sources */,
@@ -1356,6 +1363,7 @@
 				CAC4EF00000000000000C001 /* BackgroundLocationPlugin.swift in Sources */,
 				LR0S00000000000000000002 /* LocationReportSender.swift in Sources */,
 				RH0B00000000000000000002 /* ReportHeartbeat.swift in Sources */,
+				PL0L00000000000000000002 /* PingLaunch.swift in Sources */,
 				PP0G00000000000000000002 /* PingPush.swift in Sources */,
 				CAC4EF00000000000000C101 /* BackgroundExecutionPlugin.swift in Sources */,
 				CAC4EF00000000000000E101 /* WidgetSnapshotPlugin.swift in Sources */,

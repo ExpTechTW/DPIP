@@ -30,6 +30,7 @@ import 'package:dpip/core/geo/location_mode.dart';
 import 'package:dpip/core/platform/background_location.dart';
 import 'package:dpip/core/platform/install_source.dart';
 import 'package:dpip/core/platform/network_changes.dart';
+import 'package:dpip/core/platform/ping_launch.dart';
 import 'package:dpip/core/platform/widget_location_catalog_coordinator.dart';
 import 'package:dpip/core/platform/widget_snapshot_writer.dart';
 import 'package:dpip/core/network/dio_client.dart';
@@ -197,6 +198,12 @@ Future<void> bootstrap() async {
   Log.installErrorHandlers();
   Log.info('DPIP starting up');
   _refuseUnlessLaunchedByTool();
+  // A launch iOS made in the background only to deliver the server's daily
+  // ping waits here until someone opens the app: everything below starts
+  // requests, and nothing needs them before then. Every other launch goes
+  // straight through. The clock restarts so the launch numbers below measure
+  // the startup, not the wait.
+  if (await PingLaunch.waitForForeground()) Log.startClock();
   // Benchmark builds only (`tool/dev/bench_map.sh`, `tool/dev/bench_sky.sh`);
   // compiled out otherwise. The sky pin has to be in memory before the first
   // frame — the home backdrop reads it while building.
