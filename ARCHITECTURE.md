@@ -493,6 +493,23 @@ only for a push whose `aps` has `"mutable-content": 1`** alongside an alert;
 until the backend sets that field, the extension is installed and never
 started, and pushes behave exactly as before.
 
+**Daily ping.** At 08:00 the notify server sends every device a push with
+nothing in it for the app — data-only `{"type":"ping"}` at normal priority on
+Android, `content-available` alone at priority 5 on iOS — so that APNs and FCM
+report the tokens of uninstalled apps dead. The app answers it with nothing:
+no notification, no Live Update or Live Activity, no request, no write.
+`isPingPush` (`core/notifications/ping_push.dart`) drops it at the top of
+`onPushData` and `onFcmSilentData`, on either engine. On iOS it never gets
+that far: `PingPushGate` (`ios/Runner/PingPush.swift`) is registered ahead of
+every pub plugin and answers it `.noData` before awesome_notifications_fcm can
+start a Flutter engine for it — a plugin delegate, not an `AppDelegate`
+override, because an override would change how GoogleUtilities' app-delegate
+proxy routes every other background push. And a process iOS launched for the
+ping holds `bootstrap` until the app first comes to the foreground
+(`PingLaunch`, `core/platform/ping_launch.dart` and its Swift side), so a
+background launch for it starts no requests; native seeing the foreground,
+Flutter's `resumed`, or 30 s lets it go.
+
 **Live Update (Android 16).** A push whose data carries `lu` —
 `<source t|c>|<event id>|<action u|e>|<ts>|<report>`, `ts` the sending time
 in unix seconds, the report a `|`-separated
@@ -501,8 +518,8 @@ string in notify-server-go's `docs/LIVE_ACTIVITY_PAYLOAD.md` format, and no
 drops it silently — is one EEW report for a promoted ongoing notification
 shown **beside** the ordinary alert, never in its place. Every data push
 enters through `onPushData` (`app/push/push_entry.dart`, handed to
-`NotificationService` by bootstrap), which reads `lu` first and passes
-anything else to `onFcmSilentData` unchanged. Everything the notification
+`NotificationService` by bootstrap), which drops the daily ping, reads `lu`
+next and passes anything else to `onFcmSilentData` unchanged. Everything the notification
 says is decided in Dart (`core/notifications/live_update/`: the parser, the
 spec's §3 rules, the words through `AppLocalizations` in the device's
 language), with the local intensity and the S-wave arrival from the app's
