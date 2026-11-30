@@ -1,5 +1,15 @@
+import com.android.build.api.instrumentation.AsmClassVisitorFactory
+import com.android.build.api.instrumentation.ClassContext
+import com.android.build.api.instrumentation.ClassData
+import com.android.build.api.instrumentation.FramesComputationMode
+import com.android.build.api.instrumentation.InstrumentationParameters
+import com.android.build.api.instrumentation.InstrumentationScope
 import java.io.FileInputStream
 import java.util.Properties
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.Label
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
 
 plugins {
     id("com.android.application")
@@ -167,6 +177,37 @@ tasks.matching { it.name.startsWith("preProduction") && it.name.endsWith("Build"
 androidComponents {
     beforeVariants(selector().withFlavor("reportRenderer" to "storyqa")) { variant ->
         variant.enable = variant.buildType == "debug"
+    }
+    // See AwesomeAlarmFlagsPatch below. The unit tests get the same classes as
+    // the APK, so AwesomeAlarmFlagsPatchTest checks the patch the app ships.
+    onVariants { variant ->
+        val components = listOf(variant) + variant.hostTests.values
+        for (instrumentation in components.map { it.instrumentation }) {
+            instrumentation.transformClassesWith(
+                AwesomeAlarmFlagsPatch::class.java,
+                InstrumentationScope.ALL,
+            ) {}
+            // The patch adds a branch, so the patched method needs new stack
+            // map frames; every other class is copied as it is.
+            instrumentation.setAsmFramesComputationMode(
+                FramesComputationMode.COMPUTE_FRAMES_FOR_INSTRUMENTED_METHODS,
+            )
+        }
+    }
+}
+
+// The patch below was read off awesome_notifications 0.12.1's AndroidAwnCore
+// (0.12.1) and holds for exactly that. Any other version stops the build here
+// rather than shipping a patch nobody checked against it — see the class.
+run {
+    val verified = "0.12.1"
+    val lock = rootProject.file("../pubspec.lock").readText()
+    val resolved = Regex("""\n  awesome_notifications:\n(?:    .*\n)*?    version: "([^"]+)"""")
+        .find(lock)?.groupValues?.get(1)
+    check(resolved == verified) {
+        "awesome_notifications is $resolved, but AwesomeAlarmFlagsPatch (android/app/build.gradle.kts) " +
+            "was verified against $verified. Re-read NotificationBuilder.setCategoryFlags in the new " +
+            "AndroidAwnCore with javap, adjust the patch, run AwesomeAlarmFlagsPatchTest, then update `verified`."
     }
 }
 
@@ -361,4 +402,116 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:rules:1.6.1")
+}
+
+/**
+ * Stops awesome_notifications from making an alarm-category notification
+ * insistent and uncleable — and only that.
+ *
+ * **Why the category at all.** Android 16+ devices with the
+ * `android.app.restrict_audio_attributes_alarm` flag (a Pixel 9 on Android 17,
+ * for one) let a notification play on its channel's `USAGE_ALARM` only when
+ * its category is `Notification.CATEGORY_ALARM`; every other one is quietly
+ * moved to `USAGE_NOTIFICATION` (`NotificationChannelExtractor.process` in
+ * AOSP). So every DPIP alert on an alarm-volume channel has to carry that
+ * category, or it plays on the notification volume.
+ *
+ * **Why the patch.** awesome's only way to set it is its own
+ * `NotificationCategory.Alarm`, and `NotificationBuilder.setCategoryFlags`
+ * (AndroidAwnCore 0.12.1) answers that with `FLAG_INSISTENT | FLAG_NO_CLEAR`:
+ * the sound repeats until the notification is opened, and "clear all" will
+ * not remove it — the "alert loops forever" report that made the app stop
+ * setting the category at all (`lib/core/notifications/notification_service.dart`,
+ * `contentFromData`). This returns from that method before it touches the
+ * flags when the category is `Alarm`; `Call` and every other category go
+ * through it unchanged.
+ *
+ * **What it depends on, and what stops a silent no-op.** The method's name and
+ * descriptor, and that it reads `NotificationContentModel.category` and writes
+ * `Notification.flags`: the visitor fails the build when it meets the class
+ * without that method or that shape. A class renamed or moved is never met at
+ * all, which `AwesomeAlarmFlagsPatchTest` catches — it runs the patched method
+ * and fails when the class, the method or the patch is missing. The version
+ * check above stops the build on any other awesome_notifications.
+ *
+ * **On upgrade:** `javap -c -p` the new AndroidAwnCore's
+ * `me.carda.awesome_notifications.core.builders.NotificationBuilder`, check
+ * `setCategoryFlags` still applies the Alarm flags the same way (or that the
+ * plugin no longer does, and delete this), then update `verified` above.
+ *
+ * A class in this script rather than in buildSrc: it is the only one, and it
+ * is read beside the one place that applies it.
+ */
+abstract class AwesomeAlarmFlagsPatch : AsmClassVisitorFactory<InstrumentationParameters.None> {
+    companion object {
+        const val TARGET = "me.carda.awesome_notifications.core.builders.NotificationBuilder"
+        const val METHOD = "setCategoryFlags"
+        const val DESCRIPTOR =
+            "(Landroid/content/Context;Lme/carda/awesome_notifications/core/models/NotificationModel;Landroid/app/Notification;)V"
+        const val MODEL = "me/carda/awesome_notifications/core/models/NotificationModel"
+        const val CONTENT = "me/carda/awesome_notifications/core/models/NotificationContentModel"
+        const val CATEGORY = "me/carda/awesome_notifications/core/enumerators/NotificationCategory"
+    }
+
+    override fun isInstrumentable(classData: ClassData): Boolean = classData.className == TARGET
+
+    override fun createClassVisitor(
+        classContext: ClassContext,
+        nextClassVisitor: ClassVisitor,
+    ): ClassVisitor = object : ClassVisitor(Opcodes.ASM9, nextClassVisitor) {
+        private var found = false
+
+        override fun visitMethod(
+            access: Int,
+            name: String,
+            descriptor: String,
+            signature: String?,
+            exceptions: Array<out String>?,
+        ): MethodVisitor {
+            val next = super.visitMethod(access, name, descriptor, signature, exceptions)
+            if (name != METHOD) return next
+            check(descriptor == DESCRIPTOR) {
+                "AwesomeAlarmFlagsPatch: $TARGET.$METHOD is now $descriptor, not $DESCRIPTOR"
+            }
+            found = true
+            return object : MethodVisitor(Opcodes.ASM9, next) {
+                private var readsCategory = false
+                private var writesFlags = false
+
+                // if (model.content.category == NotificationCategory.Alarm) return;
+                override fun visitCode() {
+                    super.visitCode()
+                    val original = Label()
+                    super.visitVarInsn(Opcodes.ALOAD, 2)
+                    super.visitFieldInsn(Opcodes.GETFIELD, MODEL, "content", "L$CONTENT;")
+                    super.visitFieldInsn(Opcodes.GETFIELD, CONTENT, "category", "L$CATEGORY;")
+                    super.visitFieldInsn(Opcodes.GETSTATIC, CATEGORY, "Alarm", "L$CATEGORY;")
+                    super.visitJumpInsn(Opcodes.IF_ACMPNE, original)
+                    super.visitInsn(Opcodes.RETURN)
+                    super.visitLabel(original)
+                }
+
+                override fun visitFieldInsn(opcode: Int, owner: String, name: String, descriptor: String) {
+                    if (opcode == Opcodes.GETFIELD && owner == CONTENT && name == "category") readsCategory = true
+                    if (opcode == Opcodes.PUTFIELD && owner == "android/app/Notification" && name == "flags") {
+                        writesFlags = true
+                    }
+                    super.visitFieldInsn(opcode, owner, name, descriptor)
+                }
+
+                override fun visitEnd() {
+                    check(readsCategory && writesFlags) {
+                        "AwesomeAlarmFlagsPatch: $TARGET.$METHOD no longer reads the category and " +
+                            "writes Notification.flags — re-verify the patch against this awesome version"
+                    }
+                    super.visitEnd()
+                }
+            }
+        }
+
+        override fun visitEnd() {
+            check(found) { "AwesomeAlarmFlagsPatch: $TARGET has no $METHOD$DESCRIPTOR" }
+            super.visitEnd()
+        }
+    }
 }
