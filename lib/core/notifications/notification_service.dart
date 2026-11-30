@@ -12,6 +12,7 @@ import 'package:dpip/core/notifications/foreground_eew_announcement_gate.dart';
 import 'package:dpip/core/notifications/notification_samples.dart';
 import 'package:dpip/core/notifications/notification_settings_link.dart';
 import 'package:dpip/core/notifications/notification_taps.dart';
+import 'package:dpip/core/notifications/ping_push.dart';
 import 'package:dpip/core/notifications/plain_channels.dart';
 import 'package:dpip/core/notifications/retired_channels.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
@@ -912,6 +913,12 @@ Future<void> onNotificationDisplayed(ReceivedNotification notification) async {
 @pragma('vm:entry-point')
 Future<void> onFcmSilentData(FcmSilentData silentData) async {
   final data = silentData.data;
+  // The server's daily ping is for APNs and FCM, not for this app: never a
+  // notification — a terminated app's would otherwise go to awesome below.
+  if (isPingPush(data)) {
+    Log.debug('push: ping, ignored');
+    return;
+  }
   if (data == null || data.isEmpty) return;
 
   if (silentData.createdLifeCycle == NotificationLifeCycle.Terminated) {
