@@ -510,6 +510,29 @@ ping holds `bootstrap` until the app first comes to the foreground
 background launch for it starts no requests; native seeing the foreground,
 Flutter's `resumed`, or 30 s lets it go.
 
+**Alert volume (Android).** Android fixes a channel's volume — alarm or
+notification — when the channel is created, so the user's choice of volume
+per alert category (通知設定, one per row) is a choice of channel. Every
+audible alert channel has a twin on the other volume
+(`NotificationChannels.volumeTwins`: `<key>.alarm` or `<key>.notify`, named
+`…・鬧鐘音量` / `…・通知音量`); the catalogue channel keeps its key, name and
+volume, so nothing an install has is re-created, and no choice is exactly
+the old behaviour. The choice is a `SettingKey` (`AlertVolumes`), and pushes
+go to shared topics, so the app moves them itself: `AlertVolumes` hands the
+native side a table of where each channel's pushes go, on every start and
+change, and `DpipFcmService` — awesome_notifications_fcm's `DartFcmService`
+with one step in front, registered in its place in AndroidManifest.xml —
+rewrites the push's channel (`gcm.n.android_channel_id`, its
+`gcm.notification.` spelling, `content.channelKey`, `channel`) before awesome
+reads it (`AlertVolumeRemap.kt`). It moves a push only to a twin that exists
+and is on, and leaves anything it cannot read exactly as it came; a push Play
+services proxies as the notification delegate never reaches it and plays on
+the server's channel. Alerts the app posts itself, the test page's included,
+ask `AlertVolumes.channelKeyFor`; taps and samples key on
+`NotificationChannels.logicalKeyOf`, so a twin routes as its channel. Never
+rename a catalogue channel to say its volume: awesome answers a new name by
+creating `<key>_<digest>` on the notification volume and posting there.
+
 **Live Update (Android 16).** A push whose data carries `lu` —
 `<source t|c>|<event id>|<action u|e>|<ts>|<report>`, `ts` the sending time
 in unix seconds, the report a `|`-separated
