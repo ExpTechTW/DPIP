@@ -102,8 +102,14 @@ class _PermissionChecklistState extends State<PermissionChecklist>
   final UnusedAppRestrictionsService _unusedApp =
       UnusedAppRestrictionsService();
   final BackgroundExecutionService _execution = BackgroundExecutionService();
-  final UrgentNotificationSettings _urgentSettings =
-      UrgentNotificationSettings();
+
+  /// The urgent channels as the user's volume choice routes them: the twin
+  /// an alert really rings on is the one whose Do Not Disturb matters.
+  late final UrgentNotificationSettings _urgentSettings =
+      UrgentNotificationSettings(
+        null,
+        context.read<NotificationService>().alertVolumes.channelKeyFor,
+      );
 
   bool _notify = false;
   bool _critical = false;

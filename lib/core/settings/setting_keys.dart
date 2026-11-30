@@ -197,6 +197,12 @@ abstract final class SettingKeys {
     'notification.channelVersion',
   );
 
+  /// The volume chosen per alert category on Android, one
+  /// `<category>=<alarm|notification>` per category that is not on its
+  /// default (absent = every category on its default). See `AlertVolumes`.
+  static const SettingKey<List<String>> alertVolumes =
+      SettingKey<List<String>>._('notification.alertVolumes');
+
   /// The township code the user pinned as their location by hand; absent while
   /// the location comes from the device (GPS). See `LocationMode`.
   static const SettingKey<String> manualLocationTown = SettingKey<String>._(
