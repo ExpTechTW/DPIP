@@ -52,6 +52,10 @@ import UserNotifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     let registry = engineBridge.pluginRegistry
+    // First, before any pub plugin: background pushes go to the plugins in
+    // the order they registered, and this one answers the server's daily
+    // ping so that none of them ever sees it (see PingPushGate).
+    PingPushGate.register(with: registry.registrar(forPlugin: "PingPushGate")!)
     // Firebase and other pub plugins.
     GeneratedPluginRegistrant.register(with: registry)
 
