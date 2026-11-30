@@ -4403,4 +4403,33 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get notifyVolumeMismatchOpenAppInfo => 'アプリ情報を開く';
+
+  @override
+  String get notifyVolumeSection => '音量';
+
+  @override
+  String get notifyVolumeExplain =>
+      'アラームの音量は、マナーモードやバイブレーションのときも通常は鳴ります。通知の音量は端末の通知音量に従い、消音中は鳴りません。';
+
+  @override
+  String get notifyVolumeChoiceAlarm => 'アラームの音量';
+
+  @override
+  String get notifyVolumeChoiceNotification => '通知の音量';
+
+  @override
+  String get notifyVolumeChoiceByLevel => '警報のレベルに応じて';
+
+  @override
+  String get notifyVolumeChoiceByLevelDetail => '重大な警報はアラームの音量、それ以外は通知の音量';
+
+  @override
+  String notifyVolumeChoiceDefault(String volume) {
+    return '$volume（デフォルト）';
+  }
+
+  @override
+  String notifyOptionWithVolume(String option, String volume) {
+    return '$option · $volume';
+  }
 }

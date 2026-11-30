@@ -8315,6 +8315,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open app info'**
   String get notifyVolumeMismatchOpenAppInfo;
+
+  /// Heading of the volume choices in a notification category sheet (Android)
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get notifyVolumeSection;
+
+  /// One line on how the alarm volume and the notification volume differ on Android
+  ///
+  /// In en, this message translates to:
+  /// **'Alarm volume usually still sounds when the phone is silenced or on vibrate. Notification volume follows the phone\'s notification volume and stays quiet when it is silenced.'**
+  String get notifyVolumeExplain;
+
+  /// A volume choice: Android's alarm volume
+  ///
+  /// In en, this message translates to:
+  /// **'Alarm volume'**
+  String get notifyVolumeChoiceAlarm;
+
+  /// A volume choice: Android's notification volume
+  ///
+  /// In en, this message translates to:
+  /// **'Notification volume'**
+  String get notifyVolumeChoiceNotification;
+
+  /// A volume choice: major alerts on the alarm volume and the rest on the notification volume
+  ///
+  /// In en, this message translates to:
+  /// **'By alert level'**
+  String get notifyVolumeChoiceByLevel;
+
+  /// Explains notifyVolumeChoiceByLevel
+  ///
+  /// In en, this message translates to:
+  /// **'Major alerts on the alarm volume, the rest on the notification volume'**
+  String get notifyVolumeChoiceByLevelDetail;
+
+  /// Marks the volume choice a category starts on
+  ///
+  /// In en, this message translates to:
+  /// **'{volume} (default)'**
+  String notifyVolumeChoiceDefault(String volume);
+
+  /// A notification category row's subtitle: what it receives, then its volume
+  ///
+  /// In en, this message translates to:
+  /// **'{option} · {volume}'**
+  String notifyOptionWithVolume(String option, String volume);
 }
 
 class _AppLocalizationsDelegate

@@ -1,10 +1,12 @@
 /// The notification-settings page: a preset picker, then the per-channel push
-/// filters grouped by domain — and, on an Android install whose alert channels
-/// an older version created on the wrong volume, an entry saying so.
+/// filters grouped by domain, each with the volume its alerts play on
+/// (Android) — and, on an Android install whose alert channels an older
+/// version created on the wrong volume, an entry saying so.
 library;
 
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/geo/location_mode.dart';
+import 'package:dpip/core/notifications/alert_volumes.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/core/notifications/plain_channels.dart';
 import 'package:dpip/core/permissions/permission_health.dart';
@@ -42,6 +44,11 @@ class NotifyPage extends StatelessWidget {
             context.read<NotifyRepository>(),
             context.read<NotificationService>().token,
           )..load(),
+        ),
+        // The volume each row's alerts play on: local to this phone, so it
+        // changes at once and never waits for the server.
+        ChangeNotifierProvider<AlertVolumes>.value(
+          value: context.read<NotificationService>().alertVolumes,
         ),
         // Once per visit: a channel's volume cannot change while the app runs.
         FutureProvider<List<ChannelUsageMismatch>>(
@@ -483,8 +490,9 @@ class _PresetSection extends StatelessWidget {
   }
 }
 
-/// One channel row — its title, current selection, and (while a save is in
-/// flight) a spinner. Tapping opens the option sheet.
+/// One channel row — its title, current selection, the volume its alerts
+/// play on (Android), and (while a save is in flight) a spinner. Tapping opens
+/// the option sheet.
 class _ChannelTile extends StatelessWidget {
   const _ChannelTile({required this.controller, required this.channel});
 
@@ -499,11 +507,23 @@ class _ChannelTile extends StatelessWidget {
     // Locked during a preset too: its writes share this token's rate limit,
     // and a row changed mid-preset would be overwritten a moment later.
     final busy = controller.busy;
+    final volumes = context.watch<AlertVolumes>();
+    final option = notifyOptionLabel(settings.kindOf(channel), l10n);
 
     return ListTile(
       leading: Icon(notifyChannelIcon(channel)),
       title: Text(notifyChannelTitle(channel, l10n)),
-      subtitle: Text(notifyOptionLabel(settings.kindOf(channel), l10n)),
+      subtitle: Text(
+        volumes.applies
+            ? l10n.notifyOptionWithVolume(
+                option,
+                notifyVolumeLabel(
+                  _VolumeChoice.of(volumes, channel).current,
+                  l10n,
+                ),
+              )
+            : option,
+      ),
       trailing: saving
           ? const InlineLoading(size: 20)
           : const Icon(Icons.chevron_right),
@@ -516,13 +536,28 @@ class _ChannelTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final current = controller.settings!.optionOf(channel);
+    final volumes = context.read<AlertVolumes>();
 
-    final chosen = await showModalBottomSheet<int>(
+    final picked = await showModalBottomSheet<_Pick>(
       context: context,
       showDragHandle: true,
-      builder: (_) => _OptionSheet(channel: channel, current: current),
+      builder: (_) => _OptionSheet(
+        channel: channel,
+        current: current,
+        volume: volumes.applies ? _VolumeChoice.of(volumes, channel) : null,
+      ),
     );
-    if (chosen == null) return;
+    final int chosen;
+    switch (picked) {
+      case null:
+        return;
+      case _VolumePick(:final usage):
+        // On this phone only: nothing to send, nothing that can fail visibly.
+        await volumes.choose(notifyVolumeCategory(channel), usage);
+        return;
+      case _OptionPick(:final index):
+        chosen = index;
+    }
 
     final ok = await controller.setChannel(channel, chosen);
     if (!ok && context.mounted) {
@@ -531,6 +566,61 @@ class _ChannelTile extends StatelessWidget {
         ..showSnackBar(SnackBar(content: Text(l10n.notifySetFailed)));
     }
   }
+}
+
+/// What the option sheet pops: a filter option for the server, or a volume
+/// for this phone.
+sealed class _Pick {
+  const _Pick();
+}
+
+final class _OptionPick extends _Pick {
+  const _OptionPick(this.index);
+
+  /// The option's wire index.
+  final int index;
+}
+
+final class _VolumePick extends _Pick {
+  const _VolumePick(this.usage);
+
+  /// Null: the category's default, where its alerts differ.
+  final ChannelAudioUsage? usage;
+}
+
+/// A row's volume choice as the sheet shows it.
+///
+/// A category whose alerts all play on one volume offers the two volumes,
+/// that one marked as the default. A category whose major alert is on the
+/// alarm volume and the rest are not offers that split as a third choice,
+/// and it is the default: choosing either volume moves all of its alerts.
+class _VolumeChoice {
+  const _VolumeChoice({
+    required this.options,
+    required this.fallback,
+    required this.current,
+  });
+
+  factory _VolumeChoice.of(AlertVolumes volumes, NotifyChannel channel) {
+    final category = notifyVolumeCategory(channel);
+    final fallback = AlertVolumes.defaultOf(category);
+    return _VolumeChoice(
+      options: [
+        if (fallback == null) null,
+        ChannelAudioUsage.alarm,
+        ChannelAudioUsage.notification,
+      ],
+      fallback: fallback,
+      current: volumes.choiceOf(category) ?? fallback,
+    );
+  }
+
+  final List<ChannelAudioUsage?> options;
+
+  /// The choice the category starts on.
+  final ChannelAudioUsage? fallback;
+
+  final ChannelAudioUsage? current;
 }
 
 /// The bottom sheet listing a channel's options; tapping one pops its wire
@@ -558,62 +648,115 @@ class _ChannelTile extends StatelessWidget {
 /// [ColorScheme.primary], the same role [SectionHeader] uses for this page's
 /// own category labels, so the sheet's title reads as the same kind of
 /// heading rather than a differently-styled one-off.
+///
+/// On Android a second group follows: the volume the channel's alerts play
+/// on, with one line on what the difference is. Tapping a volume pops it
+/// instead of an option; it is this phone's, so it applies at once.
 class _OptionSheet extends StatelessWidget {
-  const _OptionSheet({required this.channel, required this.current});
+  const _OptionSheet({
+    required this.channel,
+    required this.current,
+    this.volume,
+  });
 
   final NotifyChannel channel;
   final int current;
+
+  /// The volume choice; null where there is none to make (off Android).
+  final _VolumeChoice? volume;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final options = notifyOptionsForDisplay(channel);
+    final volume = this.volume;
+    final check = Icon(Icons.check, color: theme.colorScheme.primary);
 
     return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.sm,
-              AppSpacing.lg,
-              AppSpacing.sm,
-            ),
-            child: Text(
-              notifyChannelTitle(channel, l10n),
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: theme.colorScheme.primary,
+      // The volume group makes this taller than a sheet's default height on a
+      // small phone.
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
+              child: Text(
+                notifyChannelTitle(channel, l10n),
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.primary,
+                ),
               ),
             ),
-          ),
-          for (final (wireIndex, kind) in options) ...[
-            if (kind == NotifyOptionKind.off)
+            for (final (wireIndex, kind) in options) ...[
+              if (kind == NotifyOptionKind.off)
+                const Divider(
+                  height: 1,
+                  indent: AppSpacing.lg,
+                  endIndent: AppSpacing.lg,
+                ),
+              ListTile(
+                iconColor: kind == NotifyOptionKind.off
+                    ? theme.colorScheme.onSurfaceVariant
+                    : null,
+                textColor: kind == NotifyOptionKind.off
+                    ? theme.colorScheme.onSurfaceVariant
+                    : null,
+                leading: Icon(notifyOptionIcon(kind)),
+                title: Text(notifyOptionLabel(kind, l10n)),
+                trailing: wireIndex == current ? check : null,
+                onTap: () => Navigator.pop(context, _OptionPick(wireIndex)),
+              ),
+            ],
+            if (volume != null) ...[
               const Divider(
                 height: 1,
                 indent: AppSpacing.lg,
                 endIndent: AppSpacing.lg,
               ),
-            ListTile(
-              iconColor: kind == NotifyOptionKind.off
-                  ? theme.colorScheme.onSurfaceVariant
-                  : null,
-              textColor: kind == NotifyOptionKind.off
-                  ? theme.colorScheme.onSurfaceVariant
-                  : null,
-              leading: Icon(notifyOptionIcon(kind)),
-              title: Text(notifyOptionLabel(kind, l10n)),
-              trailing: wireIndex == current
-                  ? Icon(Icons.check, color: theme.colorScheme.primary)
-                  : null,
-              onTap: () => Navigator.pop(context, wireIndex),
-            ),
+              SectionHeader(l10n.notifyVolumeSection),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
+                child: Text(
+                  l10n.notifyVolumeExplain,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              for (final usage in volume.options)
+                ListTile(
+                  leading: Icon(notifyVolumeIcon(usage)),
+                  title: Text(
+                    usage == volume.fallback
+                        ? l10n.notifyVolumeChoiceDefault(
+                            notifyVolumeLabel(usage, l10n),
+                          )
+                        : notifyVolumeLabel(usage, l10n),
+                  ),
+                  subtitle: usage == null
+                      ? Text(l10n.notifyVolumeChoiceByLevelDetail)
+                      : null,
+                  trailing: usage == volume.current ? check : null,
+                  onTap: () => Navigator.pop(context, _VolumePick(usage)),
+                ),
+            ],
+            const SizedBox(height: AppSpacing.sm),
           ],
-          const SizedBox(height: AppSpacing.sm),
-        ],
+        ),
       ),
     );
   }

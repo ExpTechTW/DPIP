@@ -2368,5 +2368,13 @@
   "notifyVolumeMismatchFix": "如果想改，可以喺 DPIP 嘅應用程式資料頁面清除儲存空間，或者解除安裝之後再重新安裝 DPIP。",
   "notifyVolumeMismatchWarning": "兩個方法都會清走 DPIP 所有設定，之後要重新設定一次。",
   "notifyVolumeMismatchOptional": "如果而家嘅音量啱你用，就唔使做任何嘢。",
-  "notifyVolumeMismatchOpenAppInfo": "開啟應用程式資料"
+  "notifyVolumeMismatchOpenAppInfo": "開啟應用程式資料",
+  "notifyVolumeSection": "音量",
+  "notifyVolumeExplain": "鬧鐘音量喺手機靜音或者震動嗰陣通常都仲會響；通知音量跟手機嘅通知音量，靜音或者震動嗰陣唔會響。",
+  "notifyVolumeChoiceAlarm": "鬧鐘音量",
+  "notifyVolumeChoiceNotification": "通知音量",
+  "notifyVolumeChoiceByLevel": "按警報等級",
+  "notifyVolumeChoiceByLevelDetail": "重大警報用鬧鐘音量，其他用通知音量",
+  "notifyVolumeChoiceDefault": "{volume}（預設）",
+  "notifyOptionWithVolume": "{option} · {volume}"
 }

@@ -4363,6 +4363,35 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get notifyVolumeMismatchOpenAppInfo => '開啟應用程式資訊';
+
+  @override
+  String get notifyVolumeSection => '音量';
+
+  @override
+  String get notifyVolumeExplain =>
+      '鬧鐘音量在手機靜音或震動時通常仍會響；通知音量跟著手機的通知音量，靜音或震動時不會響。';
+
+  @override
+  String get notifyVolumeChoiceAlarm => '鬧鐘音量';
+
+  @override
+  String get notifyVolumeChoiceNotification => '通知音量';
+
+  @override
+  String get notifyVolumeChoiceByLevel => '依警報等級';
+
+  @override
+  String get notifyVolumeChoiceByLevelDetail => '重大警報用鬧鐘音量，其他用通知音量';
+
+  @override
+  String notifyVolumeChoiceDefault(String volume) {
+    return '$volume（預設）';
+  }
+
+  @override
+  String notifyOptionWithVolume(String option, String volume) {
+    return '$option · $volume';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -8720,6 +8749,35 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get notifyVolumeMismatchOpenAppInfo => '打开应用信息';
+
+  @override
+  String get notifyVolumeSection => '音量';
+
+  @override
+  String get notifyVolumeExplain =>
+      '闹钟音量在手机静音或振动时通常仍会响；通知音量跟随手机的通知音量，静音或振动时不会响。';
+
+  @override
+  String get notifyVolumeChoiceAlarm => '闹钟音量';
+
+  @override
+  String get notifyVolumeChoiceNotification => '通知音量';
+
+  @override
+  String get notifyVolumeChoiceByLevel => '按警报等级';
+
+  @override
+  String get notifyVolumeChoiceByLevelDetail => '重大警报用闹钟音量，其他用通知音量';
+
+  @override
+  String notifyVolumeChoiceDefault(String volume) {
+    return '$volume（默认）';
+  }
+
+  @override
+  String notifyOptionWithVolume(String option, String volume) {
+    return '$option · $volume';
+  }
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -13078,6 +13136,35 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get notifyVolumeMismatchOpenAppInfo => '開啟應用程式資料';
+
+  @override
+  String get notifyVolumeSection => '音量';
+
+  @override
+  String get notifyVolumeExplain =>
+      '鬧鐘音量在手機靜音或震動時通常仍會響；通知音量跟著手機的通知音量，靜音或震動時不會響。';
+
+  @override
+  String get notifyVolumeChoiceAlarm => '鬧鐘音量';
+
+  @override
+  String get notifyVolumeChoiceNotification => '通知音量';
+
+  @override
+  String get notifyVolumeChoiceByLevel => '依警報等級';
+
+  @override
+  String get notifyVolumeChoiceByLevelDetail => '重大警報用鬧鐘音量，其他用通知音量';
+
+  @override
+  String notifyVolumeChoiceDefault(String volume) {
+    return '$volume（預設）';
+  }
+
+  @override
+  String notifyOptionWithVolume(String option, String volume) {
+    return '$option · $volume';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -17436,4 +17523,33 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get notifyVolumeMismatchOpenAppInfo => '開啟應用程式資訊';
+
+  @override
+  String get notifyVolumeSection => '音量';
+
+  @override
+  String get notifyVolumeExplain =>
+      '鬧鐘音量在手機靜音或震動時通常仍會響；通知音量跟著手機的通知音量，靜音或震動時不會響。';
+
+  @override
+  String get notifyVolumeChoiceAlarm => '鬧鐘音量';
+
+  @override
+  String get notifyVolumeChoiceNotification => '通知音量';
+
+  @override
+  String get notifyVolumeChoiceByLevel => '依警報等級';
+
+  @override
+  String get notifyVolumeChoiceByLevelDetail => '重大警報用鬧鐘音量，其他用通知音量';
+
+  @override
+  String notifyVolumeChoiceDefault(String volume) {
+    return '$volume（預設）';
+  }
+
+  @override
+  String notifyOptionWithVolume(String option, String volume) {
+    return '$option · $volume';
+  }
 }

@@ -4532,4 +4532,34 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get notifyVolumeMismatchOpenAppInfo => 'Buka info aplikasi';
+
+  @override
+  String get notifyVolumeSection => 'Volume';
+
+  @override
+  String get notifyVolumeExplain =>
+      'Volume alarm biasanya tetap berbunyi saat ponsel dalam mode senyap atau getar. Volume notifikasi mengikuti volume notifikasi ponsel dan tidak berbunyi saat senyap.';
+
+  @override
+  String get notifyVolumeChoiceAlarm => 'Volume alarm';
+
+  @override
+  String get notifyVolumeChoiceNotification => 'Volume notifikasi';
+
+  @override
+  String get notifyVolumeChoiceByLevel => 'Menurut tingkat peringatan';
+
+  @override
+  String get notifyVolumeChoiceByLevelDetail =>
+      'Peringatan besar memakai volume alarm, sisanya volume notifikasi';
+
+  @override
+  String notifyVolumeChoiceDefault(String volume) {
+    return '$volume (bawaan)';
+  }
+
+  @override
+  String notifyOptionWithVolume(String option, String volume) {
+    return '$option · $volume';
+  }
 }

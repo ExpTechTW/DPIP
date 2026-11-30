@@ -4549,4 +4549,34 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get notifyVolumeMismatchOpenAppInfo => 'Buksan ang app info';
+
+  @override
+  String get notifyVolumeSection => 'Volume';
+
+  @override
+  String get notifyVolumeExplain =>
+      'Karaniwang tumutunog pa rin ang volume ng alarm kahit naka-silent o naka-vibrate ang phone. Sumusunod ang volume ng notification sa volume ng notification ng phone at hindi tumutunog kapag naka-silent.';
+
+  @override
+  String get notifyVolumeChoiceAlarm => 'Volume ng alarm';
+
+  @override
+  String get notifyVolumeChoiceNotification => 'Volume ng notification';
+
+  @override
+  String get notifyVolumeChoiceByLevel => 'Ayon sa antas ng alerto';
+
+  @override
+  String get notifyVolumeChoiceByLevelDetail =>
+      'Volume ng alarm para sa malalaking alerto, volume ng notification para sa iba';
+
+  @override
+  String notifyVolumeChoiceDefault(String volume) {
+    return '$volume (default)';
+  }
+
+  @override
+  String notifyOptionWithVolume(String option, String volume) {
+    return '$option · $volume';
+  }
 }

@@ -2368,5 +2368,13 @@
   "notifyVolumeMismatchFix": "변경하려면 DPIP의 앱 정보 페이지에서 저장공간을 삭제하거나, DPIP를 삭제한 후 다시 설치하세요.",
   "notifyVolumeMismatchWarning": "어느 방법이든 DPIP의 모든 설정이 지워지며, 앱을 다시 설정해야 합니다.",
   "notifyVolumeMismatchOptional": "지금 음량으로 문제가 없다면 아무것도 하지 않아도 됩니다.",
-  "notifyVolumeMismatchOpenAppInfo": "앱 정보 열기"
+  "notifyVolumeMismatchOpenAppInfo": "앱 정보 열기",
+  "notifyVolumeSection": "음량",
+  "notifyVolumeExplain": "알람 음량은 휴대폰이 무음이나 진동 모드여도 대개 울립니다. 알림 음량은 휴대폰의 알림 음량을 따르며 무음일 때는 울리지 않습니다.",
+  "notifyVolumeChoiceAlarm": "알람 음량",
+  "notifyVolumeChoiceNotification": "알림 음량",
+  "notifyVolumeChoiceByLevel": "경보 등급에 따라",
+  "notifyVolumeChoiceByLevelDetail": "중대 경보는 알람 음량, 나머지는 알림 음량",
+  "notifyVolumeChoiceDefault": "{volume} (기본)",
+  "notifyOptionWithVolume": "{option} · {volume}"
 }

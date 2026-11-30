@@ -3,6 +3,8 @@
 /// sheets share.
 library;
 
+import 'package:dpip/core/notifications/alert_volume_category.dart';
+import 'package:dpip/core/notifications/plain_channels.dart';
 import 'package:dpip/features/notification/domain/notify_preset.dart';
 import 'package:dpip/features/notification/domain/notify_settings.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
@@ -34,6 +36,37 @@ IconData notifyChannelIcon(NotifyChannel channel) => switch (channel) {
   NotifyChannel.evacuation => Icons.directions_run_outlined,
   NotifyChannel.tsunami => Icons.tsunami_outlined,
   NotifyChannel.announcement => Icons.campaign_outlined,
+};
+
+/// The volume category behind [channel]'s row. Every row has one: each of
+/// these categories carries an alert with a sound.
+AlertVolumeCategory notifyVolumeCategory(NotifyChannel channel) =>
+    switch (channel) {
+      NotifyChannel.eew => AlertVolumeCategory.eew,
+      NotifyChannel.monitor => AlertVolumeCategory.monitor,
+      NotifyChannel.report => AlertVolumeCategory.report,
+      NotifyChannel.intensity => AlertVolumeCategory.intensity,
+      NotifyChannel.thunderstorm => AlertVolumeCategory.thunderstorm,
+      NotifyChannel.weatherAdvisory => AlertVolumeCategory.weatherAdvisory,
+      NotifyChannel.evacuation => AlertVolumeCategory.evacuation,
+      NotifyChannel.tsunami => AlertVolumeCategory.tsunami,
+      NotifyChannel.announcement => AlertVolumeCategory.announcement,
+    };
+
+/// The label of a volume choice. Null is the default of a category whose
+/// alerts differ — the major one on the alarm volume, the rest not.
+String notifyVolumeLabel(ChannelAudioUsage? usage, AppLocalizations l10n) =>
+    switch (usage) {
+      ChannelAudioUsage.alarm => l10n.notifyVolumeChoiceAlarm,
+      ChannelAudioUsage.notification => l10n.notifyVolumeChoiceNotification,
+      null => l10n.notifyVolumeChoiceByLevel,
+    };
+
+/// A volume choice's leading icon.
+IconData notifyVolumeIcon(ChannelAudioUsage? usage) => switch (usage) {
+  ChannelAudioUsage.alarm => Icons.alarm_outlined,
+  ChannelAudioUsage.notification => Icons.notifications_outlined,
+  null => Icons.tune_outlined,
 };
 
 /// The label for one option kind.

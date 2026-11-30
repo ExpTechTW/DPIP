@@ -4517,4 +4517,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifyVolumeMismatchOpenAppInfo => 'Open app info';
+
+  @override
+  String get notifyVolumeSection => 'Volume';
+
+  @override
+  String get notifyVolumeExplain =>
+      'Alarm volume usually still sounds when the phone is silenced or on vibrate. Notification volume follows the phone\'s notification volume and stays quiet when it is silenced.';
+
+  @override
+  String get notifyVolumeChoiceAlarm => 'Alarm volume';
+
+  @override
+  String get notifyVolumeChoiceNotification => 'Notification volume';
+
+  @override
+  String get notifyVolumeChoiceByLevel => 'By alert level';
+
+  @override
+  String get notifyVolumeChoiceByLevelDetail =>
+      'Major alerts on the alarm volume, the rest on the notification volume';
+
+  @override
+  String notifyVolumeChoiceDefault(String volume) {
+    return '$volume (default)';
+  }
+
+  @override
+  String notifyOptionWithVolume(String option, String volume) {
+    return '$option · $volume';
+  }
 }

@@ -4522,4 +4522,34 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get notifyVolumeMismatchOpenAppInfo => 'Mở thông tin ứng dụng';
+
+  @override
+  String get notifyVolumeSection => 'Âm lượng';
+
+  @override
+  String get notifyVolumeExplain =>
+      'Âm lượng báo thức thường vẫn kêu khi điện thoại ở chế độ im lặng hoặc rung. Âm lượng thông báo theo âm lượng thông báo của điện thoại và không kêu khi im lặng.';
+
+  @override
+  String get notifyVolumeChoiceAlarm => 'Âm lượng báo thức';
+
+  @override
+  String get notifyVolumeChoiceNotification => 'Âm lượng thông báo';
+
+  @override
+  String get notifyVolumeChoiceByLevel => 'Theo mức cảnh báo';
+
+  @override
+  String get notifyVolumeChoiceByLevelDetail =>
+      'Cảnh báo nghiêm trọng dùng âm lượng báo thức, còn lại dùng âm lượng thông báo';
+
+  @override
+  String notifyVolumeChoiceDefault(String volume) {
+    return '$volume (mặc định)';
+  }
+
+  @override
+  String notifyOptionWithVolume(String option, String volume) {
+    return '$option · $volume';
+  }
 }

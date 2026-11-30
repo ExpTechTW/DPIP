@@ -2368,5 +2368,13 @@
   "notifyVolumeMismatchFix": "Để thay đổi, hãy xóa bộ nhớ của DPIP trong trang thông tin ứng dụng, hoặc gỡ cài đặt rồi cài lại DPIP.",
   "notifyVolumeMismatchWarning": "Cả hai cách đều xóa mọi cài đặt của DPIP và bạn sẽ cần thiết lập lại ứng dụng.",
   "notifyVolumeMismatchOptional": "Nếu âm lượng hiện tại vẫn phù hợp với bạn, bạn không cần làm gì cả.",
-  "notifyVolumeMismatchOpenAppInfo": "Mở thông tin ứng dụng"
+  "notifyVolumeMismatchOpenAppInfo": "Mở thông tin ứng dụng",
+  "notifyVolumeSection": "Âm lượng",
+  "notifyVolumeExplain": "Âm lượng báo thức thường vẫn kêu khi điện thoại ở chế độ im lặng hoặc rung. Âm lượng thông báo theo âm lượng thông báo của điện thoại và không kêu khi im lặng.",
+  "notifyVolumeChoiceAlarm": "Âm lượng báo thức",
+  "notifyVolumeChoiceNotification": "Âm lượng thông báo",
+  "notifyVolumeChoiceByLevel": "Theo mức cảnh báo",
+  "notifyVolumeChoiceByLevelDetail": "Cảnh báo nghiêm trọng dùng âm lượng báo thức, còn lại dùng âm lượng thông báo",
+  "notifyVolumeChoiceDefault": "{volume} (mặc định)",
+  "notifyOptionWithVolume": "{option} · {volume}"
 }
