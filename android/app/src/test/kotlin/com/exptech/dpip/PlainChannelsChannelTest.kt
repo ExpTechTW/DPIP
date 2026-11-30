@@ -186,6 +186,57 @@ class PlainChannelsChannelTest {
         )
     }
 
+    /**
+     * What Dart sends for an alert with a volume choice: the catalogue channel
+     * on its own volume and its twin on the other (`NotificationChannels.volumeTwins`).
+     * Both have to exist side by side, each on its own volume, for the choice
+     * to mean anything — and an install that already has the catalogue channel
+     * gains only the twin.
+     */
+    @Test
+    fun `a channel and its volume twin are created side by side, each on its own volume`() {
+        ensure(entry("eew-important-v2", "usage" to 4, "sound" to "eew", "group" to "group_eew"))
+
+        val result = ensure(
+            entry("eew-important-v2", "usage" to 4, "sound" to "eew", "group" to "group_eew"),
+            entry(
+                "eew-important-v2.notify",
+                "name" to "地震速報(重大)・通知音量",
+                "usage" to 5,
+                "sound" to "eew",
+                "group" to "group_eew",
+            ),
+            entry("report-general-v2", "usage" to 5, "sound" to "report"),
+            entry("report-general-v2.alarm", "usage" to 4, "sound" to "report"),
+            groups = listOf(mapOf("id" to "group_eew", "name" to "地震速報")),
+        )
+
+        assertEquals(3, result.value)
+        val twin = manager.getNotificationChannel("eew-important-v2.notify")
+        assertEquals("地震速報(重大)・通知音量", twin.name)
+        assertEquals("group_eew", twin.group)
+        assertEquals(manager.getNotificationChannel("eew-important-v2").sound, twin.sound)
+        assertEquals(
+            mapOf(
+                "eew-important-v2" to AudioAttributes.USAGE_ALARM,
+                "eew-important-v2.notify" to AudioAttributes.USAGE_NOTIFICATION,
+                "report-general-v2" to AudioAttributes.USAGE_NOTIFICATION,
+                "report-general-v2.alarm" to AudioAttributes.USAGE_ALARM,
+            ),
+            call(
+                "usages",
+                mapOf(
+                    "ids" to listOf(
+                        "eew-important-v2",
+                        "eew-important-v2.notify",
+                        "report-general-v2",
+                        "report-general-v2.alarm",
+                    ),
+                ),
+            ).value,
+        )
+    }
+
     @Test
     fun `usages leaves out a missing channel and one that plays nothing`() {
         ensure(entry("eew_alert-silent-v2", "playSound" to false))

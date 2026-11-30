@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dpip/core/notifications/notification_channels.dart';
 import 'package:flutter/foundation.dart';
 
 /// A tapped notification, normalised from either ingress (FCM `message.data` or
@@ -43,6 +44,10 @@ class NotificationTap {
   ///
   /// `content`, `payload` and `extra` are containers, not values, so none of
   /// them appears in [data] under its own name.
+  ///
+  /// The channel is the catalogue's, never a volume twin: an alert posted to
+  /// `eew-important-v2.notify` is still an `eew-important-v2` tap, and routes
+  /// where that one does.
   factory NotificationTap.fromData(
     Map<String, dynamic>? raw, {
     String? channelKey,
@@ -64,7 +69,10 @@ class NotificationTap {
     put(_decode(content['payload'] ?? raw?['payload']));
 
     return NotificationTap(
-      channelKey: channelKey ?? data['channel'] ?? data['channelKey'],
+      channelKey: switch (channelKey ?? data['channel'] ?? data['channelKey']) {
+        final String key => NotificationChannels.logicalKeyOf(key),
+        null => null,
+      },
       data: data,
     );
   }

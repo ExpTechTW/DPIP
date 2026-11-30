@@ -37,6 +37,12 @@ import io.flutter.plugin.common.MethodChannel
  * awesome would, except for the audio usage, which the catalogue decides
  * (`usage`, from `PlainChannels.usageOf` in Dart).
  *
+ * The freeze is also why every audible alert channel comes with a twin on the
+ * other volume (`<key>.alarm` or `<key>.notify`, `NotificationChannels.volumeTwins`
+ * in Dart): the only way to let the user choose a volume is to have both
+ * channels and choose between them. This side creates a twin like any other
+ * channel; which of the two an alert is posted to is decided elsewhere.
+ *
  * The same freeze is why [usages] exists: an install whose plain ids an older
  * build created keeps that build's volumes through every update, and the only
  * way to know is to ask the system what each channel actually has. Dart compares
