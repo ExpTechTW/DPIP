@@ -21,7 +21,6 @@ final class EEWPresentationTests: XCTestCase {
 
     func testIslandSymbolsKeepArrivalSemantics() {
         XCTAssertEqual(EEWPresentation.islandArrivalSymbol(for: .countdown(epoch)), "clock")
-        XCTAssertEqual(EEWPresentation.islandArrivalSymbol(for: .expected(epoch)), "clock")
         XCTAssertEqual(EEWPresentation.islandArrivalSymbol(for: .unavailable), "clock.badge.questionmark")
         XCTAssertEqual(EEWPresentation.islandArrivalSymbol(for: .arrived), "checkmark")
         XCTAssertEqual(EEWPresentation.islandArrivalSymbol(for: .cancelled), "xmark")

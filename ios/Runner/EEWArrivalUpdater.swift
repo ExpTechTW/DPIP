@@ -316,7 +316,7 @@ final class EEWArrivalScheduler {
         case .arrived:
             guard let date = report.arrivalDate else { return "arrival passed" }
             return "arrival passed \(seconds(now.timeIntervalSince(date))) ago"
-        case .countdown, .expected:
+        case .countdown:
             return "arrival still ahead"
         case .unavailable:
             let missing = [table == nil ? "no travel-time table" : nil, point == nil ? "no position" : nil]

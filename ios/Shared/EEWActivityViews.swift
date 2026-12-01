@@ -354,8 +354,7 @@ extension EnvironmentValues {
     }
 }
 
-/// What sits under 震波預計抵達: the countdown, the expected time (a final
-/// report), 抵達, 未提供 or 取消.
+/// What sits under 震波預計抵達: the countdown, 抵達, 未提供 or 取消.
 @available(iOS 16.1, *)
 struct EEWArrivalSlot: View {
     struct Metrics {
@@ -377,14 +376,6 @@ struct EEWArrivalSlot: View {
             EEWCountdown(
                 arrival: arrival, now: report.now, metrics: metrics.countdown, unit: report.strings.secondsUnit)
                 .foregroundStyle(.primary)
-        case .expected:
-            // A clock time, not a count: nothing draws this card again.
-            Text(verbatim: report.strings.slot(report.arrival) ?? "")
-                .font(.system(size: metrics.text, weight: .bold))
-                .monospacedDigit()
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
         case .arrived:
             HStack(spacing: 6) {
                 Image(systemName: "checkmark")
@@ -758,7 +749,7 @@ struct EEWIslandCompactLeading: View {
     }
 }
 
-/// Compact, trailing: the countdown, the expected time, 抵達, 未提供 or 取消,
+/// Compact, trailing: the countdown, 抵達, 未提供 or 取消,
 /// then the same a size smaller; a symbol only when even that does not fit.
 @available(iOS 16.1, *)
 struct EEWIslandCompactTrailing: View {
@@ -785,12 +776,6 @@ struct EEWIslandCompactTrailing: View {
                 arrival: arrival, now: report.now, metrics: EEWCountdown.Metrics.compact.scaled(scale),
                 unit: report.strings.secondsUnit)
                 .foregroundStyle(.primary)
-        case .expected:
-            Text(verbatim: report.strings.slot(report.arrival) ?? "")
-                .font(.system(size: 13 * scale, weight: .bold))
-                .monospacedDigit()
-                .foregroundStyle(.primary)
-                .accessibilityLabel(Text(verbatim: report.arrivalLabel))
         case .arrived:
             HStack(spacing: 3) {
                 Image(systemName: "checkmark")
@@ -829,7 +814,7 @@ struct EEWIslandArrivalSymbol: View {
                 case .countdown(let arrival):
                     EEWCountdown(
                         arrival: arrival, now: report.now, metrics: .compact, unit: report.strings.secondsUnit)
-                case .expected, .arrived, .unavailable, .cancelled:
+                case .arrived, .unavailable, .cancelled:
                     Text(verbatim: report.strings.slot(report.arrival) ?? "")
                         .accessibilityLabel(Text(verbatim: report.arrivalLabel))
                 }
@@ -866,7 +851,7 @@ struct EEWIslandMinimal: View {
         case .countdown(let arrival):
             EEWCountdown(arrival: arrival, now: report.now, metrics: .minimal, unit: report.strings.secondsUnit)
                 .foregroundStyle(.primary)
-        case .expected, .arrived, .unavailable, .cancelled:
+        case .arrived, .unavailable, .cancelled:
             EEWIslandArrivalSymbol(report: report)
         }
     }
