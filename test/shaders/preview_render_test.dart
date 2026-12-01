@@ -12,6 +12,7 @@ import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_clouds.d
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_keyframe.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_keyframe_data.dart';
+import 'package:dpip/shared/fragment_shader_floats.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -265,7 +266,7 @@ void main() {
 ui.Image _bakeTransmittance(ui.FragmentProgram program, ResolvedSky sky) {
   final s = program.fragmentShader();
   var i = 0;
-  void f(double v) => s.setFloat(i++, v);
+  void f(double v) => s.setFloatAt(i++, v);
   f(SkyConstants.transmittanceWidth.toDouble());
   f(SkyConstants.transmittanceHeight.toDouble());
   f(SkyConstants.rayleighScatter.$1);
@@ -296,7 +297,7 @@ ui.Image _bakeSkyLut(
 ) {
   final s = program.fragmentShader();
   var i = 0;
-  void f(double v) => s.setFloat(i++, v);
+  void f(double v) => s.setFloatAt(i++, v);
   f(SkyConstants.skyLutWidth.toDouble());
   f(SkyConstants.skyLutHeight.toDouble());
   f(SkyConstants.rayleighScatter.$1);
@@ -362,7 +363,7 @@ Future<ui.Image> _renderScene(
   if (night > 0.01) {
     final sh = galaxyProgram.fragmentShader();
     var k = 0;
-    void f(double v) => sh.setFloat(k++, v);
+    void f(double v) => sh.setFloatAt(k++, v);
     f(size.width);
     f(size.height);
     f(0.38);
@@ -386,7 +387,7 @@ Future<ui.Image> _renderScene(
   if (day > 0.02) {
     final sh = sunProgram.fragmentShader();
     var k = 0;
-    void f(double v) => sh.setFloat(k++, v);
+    void f(double v) => sh.setFloatAt(k++, v);
     // Quarter-resolution buffer, as the reference does — the softness comes from the
     // 4x upscale afterwards.
     final q = Size(
@@ -457,7 +458,7 @@ Future<ui.Image> _renderScene(
     final sprite = sprites[p.sprite % sprites.length];
     final shader = cloudProgram.fragmentShader();
     var i = 0;
-    void f(double v) => shader.setFloat(i++, v);
+    void f(double v) => shader.setFloatAt(i++, v);
     f(p.width);
     f(p.height);
     // Sun direction: swings with the sun's height across the sky.
@@ -637,7 +638,7 @@ ui.FragmentShader _skyShader(
   final fr = _frustum(sky.cameraYaw);
   final s = program.fragmentShader();
   var i = 0;
-  void f(double v) => s.setFloat(i++, v);
+  void f(double v) => s.setFloatAt(i++, v);
   f(size.width);
   f(size.height);
   f(fr.a[0]);

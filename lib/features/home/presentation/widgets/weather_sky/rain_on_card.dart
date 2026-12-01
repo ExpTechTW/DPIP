@@ -10,6 +10,7 @@ import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_lut_cach
 import 'package:dpip/features/home/presentation/widgets/weather_sky/card_water_field.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/weather_raster.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/rain_on_glass.dart';
+import 'package:dpip/shared/fragment_shader_floats.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart' show rootBundle;
@@ -998,7 +999,7 @@ class _CardWaterPainter extends CustomPainter {
     final halfWidth = (field.width - _RainOnCardState._fieldGutter) / 2;
     final halfHeight = field.height.toDouble();
     var i = 0;
-    void set(double v) => shader.setFloat(i++, v);
+    void set(double v) => shader.setFloatAt(i++, v);
     set(halfWidth);
     set(halfHeight);
     // The sky at the panel band — the reference's `uBgLightTex` row. Until the first

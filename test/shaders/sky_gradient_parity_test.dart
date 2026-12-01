@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_keyframe.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_keyframe_data.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_lut_cache.dart';
+import 'package:dpip/shared/fragment_shader_floats.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -45,7 +46,7 @@ void main() {
     final fr = buildFrustum(sky.cameraYaw);
     final s = view.fragmentShader();
     var i = 0;
-    void set(double v) => s.setFloat(i++, v);
+    void set(double v) => s.setFloatAt(i++, v);
     set(width.toDouble());
     set((rows * 2).toDouble());
     set(fr.top[0]);

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:dpip/features/home/presentation/widgets/weather_sky/rain_on_glass.dart';
+import 'package:dpip/shared/fragment_shader_floats.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -66,7 +67,7 @@ void main() {
       );
       final sh = prog.fragmentShader();
       var i = 0;
-      void f(double v) => sh.setFloat(i++, v);
+      void f(double v) => sh.setFloatAt(i++, v);
       f(w.toDouble());
       f(h.toDouble());
       f(1080);

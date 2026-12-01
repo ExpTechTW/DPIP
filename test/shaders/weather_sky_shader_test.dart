@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:dpip/shared/fragment_shader_floats.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -208,7 +209,7 @@ void main() {
       final program = await ui.FragmentProgram.fromAsset(c.asset);
       final shader = program.fragmentShader();
       for (var i = 0; i < c.floats.length; i++) {
-        shader.setFloat(i, c.floats[i]);
+        shader.setFloatAt(i, c.floats[i]);
       }
       for (var i = 0; i < c.samplers; i++) {
         shader.setImageSampler(i, lut);
@@ -242,8 +243,8 @@ void main() {
       'shaders/weather/night_field.frag',
     );
     final shader = program.fragmentShader();
-    shader.setFloat(0, size.toDouble());
-    shader.setFloat(1, size.toDouble());
+    shader.setFloatAt(0, size.toDouble());
+    shader.setFloatAt(1, size.toDouble());
     final recorder = ui.PictureRecorder();
     ui.Canvas(recorder).drawRect(
       Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()),
