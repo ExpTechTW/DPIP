@@ -4364,6 +4364,14 @@
   "@tsunamiEmpty": {
     "description": "Tsunami feature string: tsunamiEmpty"
   },
+  "tsunamiHistoryEmpty": "No past tsunami events",
+  "@tsunamiHistoryEmpty": {
+    "description": "Tsunami feature string: tsunamiHistoryEmpty"
+  },
+  "tsunamiNoCurrent": "No tsunami event in the last 7 days",
+  "@tsunamiNoCurrent": {
+    "description": "Tsunami feature string: tsunamiNoCurrent"
+  },
   "tsunamiReportNumber": "Report {n}",
   "@tsunamiReportNumber": {
     "description": "Tsunami feature string: tsunamiReportNumber",

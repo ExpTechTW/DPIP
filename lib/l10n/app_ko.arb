@@ -2087,6 +2087,14 @@
   "@tsunamiEmpty": {
     "description": "Tsunami feature string: tsunamiEmpty"
   },
+  "tsunamiHistoryEmpty": "과거 지진해일 정보가 없습니다",
+  "@tsunamiHistoryEmpty": {
+    "description": "Tsunami feature string: tsunamiHistoryEmpty"
+  },
+  "tsunamiNoCurrent": "최근 7일 동안 지진해일 사건이 없습니다",
+  "@tsunamiNoCurrent": {
+    "description": "Tsunami feature string: tsunamiNoCurrent"
+  },
   "tsunamiReportNumber": "제 {n} 보",
   "@tsunamiReportNumber": {
     "description": "Tsunami feature string: tsunamiReportNumber",

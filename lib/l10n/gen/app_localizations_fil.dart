@@ -3615,6 +3615,13 @@ class AppLocalizationsFil extends AppLocalizations {
   String get tsunamiEmpty => 'Walang inilabas na bulletin ng tsunami sa ngayon';
 
   @override
+  String get tsunamiHistoryEmpty => 'Walang nakaraang kaganapan ng tsunami';
+
+  @override
+  String get tsunamiNoCurrent =>
+      'Walang kaganapan ng tsunami sa nakaraang 7 araw';
+
+  @override
   String tsunamiReportNumber(int n) {
     return 'Ulat $n';
   }

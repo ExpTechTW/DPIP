@@ -2087,6 +2087,14 @@
   "@tsunamiEmpty": {
     "description": "Tsunami feature string: tsunamiEmpty"
   },
+  "tsunamiHistoryEmpty": "過去の津波情報はありません",
+  "@tsunamiHistoryEmpty": {
+    "description": "Tsunami feature string: tsunamiHistoryEmpty"
+  },
+  "tsunamiNoCurrent": "過去 7 日間に津波の事象はありません",
+  "@tsunamiNoCurrent": {
+    "description": "Tsunami feature string: tsunamiNoCurrent"
+  },
   "tsunamiReportNumber": "第 {n} 報",
   "@tsunamiReportNumber": {
     "description": "Tsunami feature string: tsunamiReportNumber",

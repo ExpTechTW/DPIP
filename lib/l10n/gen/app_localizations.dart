@@ -6684,6 +6684,18 @@ abstract class AppLocalizations {
   /// **'No tsunami bulletin has been issued'**
   String get tsunamiEmpty;
 
+  /// Tsunami feature string: tsunamiHistoryEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'No past tsunami events'**
+  String get tsunamiHistoryEmpty;
+
+  /// Tsunami feature string: tsunamiNoCurrent
+  ///
+  /// In en, this message translates to:
+  /// **'No tsunami event in the last 7 days'**
+  String get tsunamiNoCurrent;
+
   /// Tsunami feature string: tsunamiReportNumber
   ///
   /// In en, this message translates to:

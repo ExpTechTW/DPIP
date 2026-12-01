@@ -3596,6 +3596,12 @@ class AppLocalizationsVi extends AppLocalizations {
       'Hiện chưa có bản tin sóng thần nào được phát hành';
 
   @override
+  String get tsunamiHistoryEmpty => 'Không có sự kiện sóng thần trong quá khứ';
+
+  @override
+  String get tsunamiNoCurrent => 'Không có sự kiện sóng thần trong 7 ngày qua';
+
+  @override
   String tsunamiReportNumber(int n) {
     return 'Bản tin $n';
   }

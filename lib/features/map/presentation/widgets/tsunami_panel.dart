@@ -70,29 +70,43 @@ class _TsunamiPanelState extends State<TsunamiPanel> {
         ListenableBuilder(
           listenable: Listenable.merge([
             widget.layer.state,
+            widget.layer.events,
             widget.layer.viewingHistory,
-            widget.layer.selectedEvent,
           ]),
-          builder: (context, _) => switch (widget.layer.state.value) {
-            null => const _Pending(),
-            // `Ok(null)` is CWA having issued nothing: an all-clear, not an
-            // error, so it gets the calm empty state rather than a retry button
-            // that would only fetch the same nothing.
-            Ok(value: null) when widget.layer.viewingHistory.value =>
-              const SizedBox.shrink(),
-            Ok(value: null) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
-              child: EmptyView(
-                icon: Icons.check_circle_outline,
-                message: AppLocalizations.of(context).tsunamiEmpty,
+          builder: (context, _) {
+            final l10n = AppLocalizations.of(context);
+            final layer = widget.layer;
+            final hasHistory = layer.events.value.isNotEmpty;
+            return switch (layer.state.value) {
+              null => const _Pending(),
+              // History with nothing picked, or with no past events at all, is
+              // an empty state — never the blank sheet this used to render.
+              Ok(value: null) when layer.viewingHistory.value => Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                child: EmptyView(
+                  icon: Icons.history,
+                  message: l10n.tsunamiHistoryEmpty,
+                ),
               ),
-            ),
-            Err(:final failure) => ErrorView(
-              headline: AppLocalizations.of(context).commonFetchFailed,
-              detail: failure.message,
-              onRetry: widget.layer.load,
-            ),
-            Ok(:final value?) => _Bulletin(report: value),
+              // Nothing current is not an all-clear: either CWA has issued
+              // nothing at all, or the newest event aged out of the seven-day
+              // window and is still browsable under History.
+              Ok(value: null) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                child: EmptyView(
+                  icon: hasHistory ? Icons.history : Icons.check_circle_outline,
+                  message: hasHistory
+                      ? l10n.tsunamiNoCurrent
+                      : l10n.tsunamiEmpty,
+                ),
+              ),
+              Err(:final failure) => ErrorView(
+                headline: l10n.commonFetchFailed,
+                detail: failure.message,
+                onRetry: layer.load,
+              ),
+              Ok(:final value?) => _Bulletin(report: value),
+            };
           },
         ),
       ],
@@ -129,6 +143,7 @@ class _EventPicker extends StatelessWidget {
       builder: (context, _) {
         if (layer.events.value.isEmpty) return const SizedBox.shrink();
         final history = layer.historyEvents;
+        final selected = layer.selectedEvent.value;
         return Material(
           type: MaterialType.transparency,
           child: Column(
@@ -165,10 +180,8 @@ class _EventPicker extends StatelessWidget {
                         for (final event in history)
                           CheckedPopupMenuItem(
                             value: event.number,
-                            checked: layer.selectedEvent.value == event.number,
-                            child: Text(
-                              '${DateFormat('yyyy/MM/dd HH:mm', intlDateLocale(Localizations.localeOf(context))).format(AppTime.taipei(DateTime.fromMillisecondsSinceEpoch(event.sent, isUtc: true)))} · ${event.number}',
-                            ),
+                            checked: selected == event.number,
+                            child: Text(_eventLabel(context, event)),
                           ),
                       ],
                       child: Padding(
@@ -179,7 +192,12 @@ class _EventPicker extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(l10n.tsunamiHistory),
+                            // The trigger names the event it opens, so the pill
+                            // above it is not repeated and the selected event is
+                            // readable without opening the menu.
+                            Text(
+                              _triggerLabel(context, l10n, history, selected),
+                            ),
                             const SizedBox(width: AppSpacing.xs),
                             const Icon(Icons.arrow_drop_down),
                           ],
@@ -194,9 +212,33 @@ class _EventPicker extends StatelessWidget {
       },
     );
   }
+
+  /// One event's label: its send time in Taipei, the only thing that tells two
+  /// events apart for a reader (`no` is CWA's internal event code).
+  String _eventLabel(BuildContext context, TsunamiBulletin event) =>
+      DateFormat(
+        'yyyy/MM/dd HH:mm',
+        intlDateLocale(Localizations.localeOf(context)),
+      ).format(
+        AppTime.taipei(
+          DateTime.fromMillisecondsSinceEpoch(event.sent, isUtc: true),
+        ),
+      );
+
+  String _triggerLabel(
+    BuildContext context,
+    AppLocalizations l10n,
+    List<TsunamiBulletin> history,
+    int? selected,
+  ) {
+    for (final event in history) {
+      if (event.number == selected) return _eventLabel(context, event);
+    }
+    return l10n.tsunamiHistory;
+  }
 }
 
-/// 第N報 pills for the newest event's reports, newest first.
+/// 第N報 pills for the selected event's reports, newest first.
 ///
 /// One request per report is what CWA's index is for (`reports` carries the
 /// summaries), and it is the only way to read the predictions at all: an event
@@ -220,7 +262,7 @@ class _ReportPicker extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,
-            8,
+            AppSpacing.sm,
             AppSpacing.lg,
             AppSpacing.sm,
           ),

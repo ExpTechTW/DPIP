@@ -3590,6 +3590,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tsunamiEmpty => 'No tsunami bulletin has been issued';
 
   @override
+  String get tsunamiHistoryEmpty => 'No past tsunami events';
+
+  @override
+  String get tsunamiNoCurrent => 'No tsunami event in the last 7 days';
+
+  @override
   String tsunamiReportNumber(int n) {
     return 'Report $n';
   }
