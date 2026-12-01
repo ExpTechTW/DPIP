@@ -34,7 +34,7 @@ void main() {
       );
       expect(runner.active, isEmpty);
       expect(runner.calls.first, startsWith('start '));
-      expect(runner.calls.last, endsWith(' ${LiveActivityPlan.dismissAfter}'));
+      expect(runner.calls.last, endsWith(' kept'));
       expect(runner.calls, hasLength(plan.actions.length));
       // The waits add up to the plan's own timeline.
       expect(
@@ -61,7 +61,7 @@ void main() {
     await player.stop();
     expect(await playing, LiveActivityPlayResult.failed);
     expect(runner.active, isEmpty);
-    expect(runner.calls.last, endsWith(' ${Duration.zero}'));
+    expect(runner.calls.last, endsWith(' removed'));
     expect(player.isPlaying, isFalse);
   });
 
@@ -160,9 +160,9 @@ void main() {
           'start test-a',
           'start test-b',
           'update test-a a 1/2',
-          'end test-a ${LiveActivityPlan.dismissAfter}',
+          'end test-a kept',
           'update test-b b 1/1',
-          'end test-b ${LiveActivityPlan.dismissAfter}',
+          'end test-b kept',
         ]);
         expect(seen, anyElement(equals({'test-a', 'test-b'})));
         expect(runner.active, isEmpty);
@@ -186,8 +186,8 @@ void main() {
       expect(await playing, LiveActivityPlayResult.failed);
       expect(runner.active, isEmpty);
       expect(runner.calls.where((c) => c.startsWith('end ')), {
-        'end test-a ${Duration.zero}',
-        'end test-b ${Duration.zero}',
+        'end test-a removed',
+        'end test-b removed',
       });
     });
 
@@ -200,10 +200,10 @@ void main() {
         'start test-a',
         'start test-b',
         'update test-a a 1/2',
-        'end test-a ${LiveActivityPlan.dismissAfter}',
+        'end test-a kept',
         'update test-b b 1/1',
         // Made sure of at the end.
-        'end test-b ${Duration.zero}',
+        'end test-b removed',
       ]);
       expect(runner.active, isEmpty);
     });
@@ -222,7 +222,7 @@ void main() {
         'start test-a',
         'start test-b',
         'update test-a a 1/2',
-        'end test-a ${LiveActivityPlan.dismissAfter}',
+        'end test-a kept',
       ]);
       expect(runner.active, isEmpty);
     });
@@ -233,7 +233,7 @@ void main() {
 
       expect(await player.play(plan), LiveActivityPlayResult.failed);
       expect(runner.calls, hasLength(4));
-      expect(runner.calls.last, 'end test-a ${LiveActivityPlan.dismissAfter}');
+      expect(runner.calls.last, 'end test-a kept');
     });
   });
 }
@@ -290,12 +290,8 @@ final class _FakeRunner implements LiveActivityRunner {
   }
 
   @override
-  Future<void> end(
-    String eventId,
-    String d, {
-    required Duration dismissAfter,
-  }) async {
-    calls.add('end $eventId $dismissAfter');
+  Future<void> end(String eventId, String d, {required bool keep}) async {
+    calls.add('end $eventId ${keep ? 'kept' : 'removed'}');
     active.remove(eventId);
   }
 }

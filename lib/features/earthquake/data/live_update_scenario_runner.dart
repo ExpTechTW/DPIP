@@ -87,19 +87,15 @@ final class AndroidLiveUpdateRunner implements LiveActivityRunner {
   Future<bool> update(String eventId, String d, {DateTime? staleAt}) =>
       _send(eventId, LiveUpdateAction.update, d);
 
-  /// Sends the end, which leaves the card in the notification shade for the
-  /// user to swipe away, as a real end does; a scenario cut short
-  /// ([dismissAfter] zero) takes it down at once.
+  /// Sends the end, `e`, which leaves the card in the notification shade for
+  /// the user to swipe away, as a real end does; a scenario cut short (not
+  /// [keep]) takes it down at once.
   @override
-  Future<void> end(
-    String eventId,
-    String d, {
-    required Duration dismissAfter,
-  }) async {
+  Future<void> end(String eventId, String d, {required bool keep}) async {
     final source = _source;
     await _send(eventId, LiveUpdateAction.end, d);
     _ts.remove(eventId);
-    if (source != null && dismissAfter <= Duration.zero) {
+    if (source != null && !keep) {
       await _notifier.cancel(liveUpdateKey(source, eventId));
     }
   }

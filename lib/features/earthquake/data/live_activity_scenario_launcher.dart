@@ -108,15 +108,8 @@ final class IosLiveActivityRunner implements LiveActivityRunner {
   );
 
   @override
-  Future<void> end(
-    String eventId,
-    String d, {
-    required Duration dismissAfter,
-  }) => _call('end', {
-    'eventId': eventId,
-    'd': d,
-    'dismissAfterMs': dismissAfter.inMilliseconds,
-  });
+  Future<void> end(String eventId, String d, {required bool keep}) =>
+      _call('end', {'eventId': eventId, 'd': d, 'keep': keep});
 
   Future<bool> _call(String method, Map<String, Object?> arguments) async {
     try {

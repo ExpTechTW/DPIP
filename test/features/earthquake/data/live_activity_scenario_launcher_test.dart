@@ -37,7 +37,7 @@ void main() {
       LiveActivityStart.started,
     );
     expect(await runner.update('test-x', '1|2', staleAt: null), isTrue);
-    await runner.end('test-x', '1|2', dismissAfter: const Duration(seconds: 4));
+    await runner.end('test-x', '1|2', keep: true);
 
     expect(calls.map((c) => c.method), ['start', 'update', 'end']);
     expect(calls[0].arguments, {
@@ -51,11 +51,7 @@ void main() {
       'd': '1|2',
       'staleAt': null,
     });
-    expect(calls[2].arguments, {
-      'eventId': 'test-x',
-      'd': '1|2',
-      'dismissAfterMs': 4000,
-    });
+    expect(calls[2].arguments, {'eventId': 'test-x', 'd': '1|2', 'keep': true});
   });
 
   test(
@@ -175,11 +171,7 @@ final class _RecordingRunner implements LiveActivityRunner {
       true;
 
   @override
-  Future<void> end(
-    String eventId,
-    String d, {
-    required Duration dismissAfter,
-  }) async {
+  Future<void> end(String eventId, String d, {required bool keep}) async {
     ended = true;
   }
 }
