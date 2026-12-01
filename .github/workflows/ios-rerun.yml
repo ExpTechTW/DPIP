@@ -1,0 +1,112 @@
+name: Rerun iOS jobs that got no runner
+
+# Sometimes GitHub never hands a macOS job a runner. Fifteen minutes after
+# queueing it, GitHub itself cancels the job, with "The job was not acquired
+# by Runner of type hosted even after multiple attempts" and "Due to capacity
+# constraints, jobs targeting macOS arm64 runners may experience longer queue
+# times" as its only annotations, and the required `iOS` check fails on a
+# change nobody has looked at yet (run 46661095231, 2026-12-01). Nothing in
+# ios.yml does that: no job there has a timeout of its own, and timeout-minutes
+# only starts counting once a runner has the job.
+#
+# This reruns such a run's failed jobs, once, when every job that failed or
+# was cancelled — other than the `iOS` gate, which only reports the others —
+# never got a runner, and waited at least ten minutes for one. A job that ran
+# and failed is a failure somebody has to read. One cancelled sooner was
+# cancelled by a person, or by a newer push through ios.yml's concurrency
+# group, and so is a pull request's run that a newer one has replaced:
+# rerunning it would cancel the newer run, through that same group.
+#
+# Once: only attempt 1 is looked at, and a rerun is attempt 2, so this cannot
+# loop. android.yml and ci.yml are not covered: their jobs run on Linux runners,
+# where this has not happened. release.yml is never rerun from here.
+#
+# Nothing is checked out, and nothing from the run is executed or interpolated:
+# the API answers, and the values reach the script as environment variables.
+# That is what makes a workflow_run trigger safe here. Its token can rerun
+# workflows (actions: write) and do nothing else.
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] — no checkout, API only; see above
+    workflows: [Build iOS]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  rerun:
+    name: Rerun jobs that got no runner
+    if: >-
+      github.event.workflow_run.run_attempt == 1 &&
+      (github.event.workflow_run.conclusion == 'failure' ||
+       github.event.workflow_run.conclusion == 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+
+    steps:
+      - name: Rerun the failed jobs if none of them got a runner
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          EVENT: ${{ github.event.workflow_run.event }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_REPO_ID: ${{ github.event.workflow_run.head_repository.id }}
+          # ios.yml's required check. It needs the jobs above it and fails
+          # when one of them did; it is rerun with them, never the reason.
+          GATE: iOS
+          # GitHub gives up on a runner at 15 minutes; a job cancelled sooner
+          # was cancelled by someone.
+          MIN_QUEUED_SECONDS: 600
+        run: |
+          say() { printf '%s\n' "$*" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          say "### Run $RUN_ID, attempt 1"
+
+          # Every job that failed, was cancelled or timed out, but the gate:
+          # how long it waited, and whether it ever had a runner.
+          jobs="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/1/jobs?per_page=100" |
+            jq -c --arg gate "$GATE" '
+              [ .jobs[]
+                | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
+                | select(.name != $gate)
+                | { name, id, conclusion,
+                    runner: (.runner_name // ""),
+                    started: ([.steps[]? | select(.started_at != null)] | length),
+                    queued: (((.completed_at // .created_at) | fromdateiso8601) - (.created_at | fromdateiso8601)) }
+                | .ran = (.runner != "" and .started > 0) ]')"
+
+          if [[ $(jq length <<< "$jobs") == 0 ]]; then
+            say "No job but the \`$GATE\` gate failed: nothing to rerun."
+            exit 0
+          fi
+
+          jq -r '.[] | "- \(.name) (job \(.id)): \(.conclusion), runner \"\(.runner)\", \(.started) step(s) started, \(.queued) s from queued to done"' \
+            <<< "$jobs" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          if [[ $(jq 'map(select(.ran)) | length' <<< "$jobs") != 0 ]]; then
+            say "A job had a runner before it failed or was cancelled: not a missing runner, so not rerun."
+            exit 0
+          fi
+          if [[ $(jq --argjson min "$MIN_QUEUED_SECONDS" 'map(select(.queued < $min)) | length' <<< "$jobs") != 0 ]]; then
+            say "A job was cancelled within $MIN_QUEUED_SECONDS s of being queued: by a person or a newer push, not for want of a runner."
+            exit 0
+          fi
+
+          # A pull request's run that a newer one has replaced. A push to
+          # `main` is a concurrency group of its own, so it is rerun even then.
+          if [[ $EVENT == pull_request ]]; then
+            newest="$(gh api -X GET "repos/$GH_REPO/actions/workflows/$WORKFLOW_ID/runs" \
+              -f event=pull_request -f branch="$HEAD_BRANCH" -f per_page=50 |
+              jq -r --argjson repo "$HEAD_REPO_ID" \
+                '[.workflow_runs[] | select(.head_repository.id == $repo) | .id] | max // empty')"
+            if [[ $newest != "$RUN_ID" ]]; then
+              say "Run ${newest:-?} is the newest for this branch, not this one: it is left alone."
+              exit 0
+            fi
+          fi
+
+          say "No job got a runner: rerunning the failed jobs once."
+          gh run rerun "$RUN_ID" --failed
