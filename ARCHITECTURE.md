@@ -577,8 +577,17 @@ feature's, handed in as a `LiveUpdateLocalEstimator`, at the position the
 native location stores hold (`LiveUpdateObserver.kt`). It is only drawn
 natively (`liveupdate/LiveUpdateNotifier.kt`): one notification per source
 and event on a silent channel, nothing below Android 16 or with promotion
-turned off, a swiped one never brought back, and every report timed out with
-its event so an ongoing notification never outlives the earthquake. Pushes
+turned off, and a swiped one never brought back. The server keeps a live card
+current until it ends the event — new reports, a redraw at the arrival, a
+keepalive every 60 s — and sends `e` 250 s after the last TREM report (240 s
+for CWA), so a live card times out only when pushes stop: 200 s after the
+latest one (`liveUpdateTimeout`), past two lost keepalives. On `e` the card
+stays — the same notification, its last content — but is no longer ongoing
+or promoted, so it leaves the status bar the way the iOS Dynamic Island goes,
+has no timeout, and waits in the shade for the user to swipe it away: seeing
+it is how they learn there was an earthquake. Without a chip there, the
+chip's word (`抵達`) leads its header. A push for an earthquake more than 30
+minutes old (`liveUpdateMaxAge`) is not drawn at all. Pushes
 are ordered by `ts` alone, which the sender keeps strictly increasing per
 event: the two sending sites throttle independently, so an update can arrive
 after a newer one or after its event's end, and the report number cannot
@@ -588,7 +597,8 @@ synchronously so it survives the process, and drops (and logs) any `u` or
 `e` whose `ts` is not greater; an `e` records its `ts` too, so an update
 older than the end stays dropped while a restart sent after it is drawn.
 Entries are pruned an hour after their last write — any push for an event
-that old is already past its expiry. On Android 16 it is BigTextStyle;
+that old is past `liveUpdateMaxAge` and refused first, so pruning never lets a
+late `u` revive an ended card or one the user swiped away. On Android 16 it is BigTextStyle;
 on Android 17, when it will be promoted, `MetricStyle` with three fixed
 metrics — local intensity, arrival (the status-bar chip), maximum estimate
 (`LiveUpdateLayout.kt`) — because unpromoted that style collapses into
