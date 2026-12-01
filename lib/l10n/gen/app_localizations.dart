@@ -1860,14 +1860,26 @@ abstract class AppLocalizations {
   /// No description provided for @reportShareMapMode.
   ///
   /// In en, this message translates to:
-  /// **'Map style'**
+  /// **'Map'**
   String get reportShareMapMode;
 
   /// No description provided for @reportShareTheme.
   ///
   /// In en, this message translates to:
-  /// **'Theme'**
+  /// **'Appearance'**
   String get reportShareTheme;
+
+  /// No description provided for @reportShareFollowApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow App'**
+  String get reportShareFollowApp;
+
+  /// No description provided for @reportShareNoMap.
+  ///
+  /// In en, this message translates to:
+  /// **'No map'**
+  String get reportShareNoMap;
 
   /// No description provided for @reportShareCluster.
   ///

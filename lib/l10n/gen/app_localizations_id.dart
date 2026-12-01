@@ -979,10 +979,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get reportShareFormat => 'Format';
 
   @override
-  String get reportShareMapMode => 'Gaya peta';
+  String get reportShareMapMode => 'Peta';
 
   @override
-  String get reportShareTheme => 'Tema';
+  String get reportShareTheme => 'Tampilan';
+
+  @override
+  String get reportShareFollowApp => 'Ikuti aplikasi';
+
+  @override
+  String get reportShareNoMap => 'Tanpa peta';
 
   @override
   String get reportShareCluster => 'Klaster';
