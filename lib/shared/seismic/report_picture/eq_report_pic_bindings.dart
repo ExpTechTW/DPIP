@@ -227,6 +227,16 @@ class EqReportPicBindings {
   bool get supportsProductionStory9By16 =>
       sharePngV3Unavailable() == null && (_abi!.$3 & (1 << 10)) != 0;
 
+  /// Formal v3 output formats available to the app's sharing flow.
+  /// QA-only entry points do not advertise a production format.
+  Set<EqShareFormat> get supportedShareFormats => Set.unmodifiable({
+    for (final format in EqShareFormat.values)
+      if (format == EqShareFormat.story9By16
+          ? supportsProductionStory9By16
+          : sharePngV3Unavailable(format) == null)
+        format,
+  });
+
   (int, int, int)? _readAbi() {
     if (!_lib.providesSymbol(_abiSymbol)) return null;
     final abiInfo = _lib.lookupFunction<_AbiInfoC, _AbiInfoDart>(_abiSymbol);
