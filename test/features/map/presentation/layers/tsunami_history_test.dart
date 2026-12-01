@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dpip/core/error/result.dart';
+import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/map/presentation/layers/tsunami_layer.dart';
 import 'package:dpip/features/map/presentation/widgets/tsunami_panel.dart';
 import 'package:dpip/features/tsunami/domain/tsunami_report.dart';
@@ -8,10 +9,24 @@ import 'package:dpip/features/tsunami/domain/tsunami_repository.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 
 import '../../raster_timeline_harness.dart';
 
 final _sent = DateTime.utc(2026, 10, 5);
+
+/// The label the event picker renders for [sent] in the English locale — the
+/// same `yMd` + `Hm` pattern the panel builds, so the assertion cannot drift
+/// from the widget's own date order.
+String _eventLabel(DateTime sent) => DateFormat.yMMMd('en').add_Hm().format(
+  AppTime.taipei(
+    DateTime.fromMillisecondsSinceEpoch(
+      sent.millisecondsSinceEpoch,
+      isUtc: true,
+    ),
+  ),
+);
 
 TsunamiBulletin _bulletin(String id, int number, DateTime sent) =>
     TsunamiBulletin(
@@ -82,8 +97,11 @@ class _SlowRepo extends _Repo {
   }
 }
 
-void main() {
+Future<void> main() async {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // The picker formats its dates through intl, which needs the locale's data
+  // loaded before the helper below can build the expected label.
+  await initializeDateFormatting('en');
 
   testWidgets('seven days hides current without fetching historical detail', (
     tester,
@@ -164,6 +182,8 @@ void main() {
   testWidgets(
     'history dropdown selects between events and returns to current',
     (tester) async {
+      final newest = _eventLabel(_sent);
+      final older = _eventLabel(_sent.subtract(const Duration(days: 1)));
       final layer = TsunamiMapLayer(
         _Repo([
           _bulletin('old', 1, _sent),
@@ -185,51 +205,42 @@ void main() {
       // is not an all-clear and the sheet must say so.
       expect(find.text('No tsunami event in the last 7 days'), findsOneWidget);
       expect(find.text('History'), findsOneWidget);
-      expect(find.byType(PopupMenuButton<int>), findsNothing);
+      expect(find.byType(MenuItemButton), findsNothing);
       await tester.tap(find.text('History'));
       await tester.pumpAndSettle();
-      expect(find.byType(PopupMenuButton<int>), findsOneWidget);
-      expect(find.text('No tsunami event in the last 7 days'), findsNothing);
       expect(layer.viewingHistory.value, isTrue);
       // Opening History lands on its newest event instead of a blank sheet.
       expect(layer.selectedEvent.value, 1);
       expect(layer.report?.id, 'old');
+      expect(find.text('No tsunami event in the last 7 days'), findsNothing);
+      expect(find.text(newest), findsOneWidget);
       await tester.drag(
         find.byType(DraggableScrollableSheet),
         const Offset(0, -400),
       );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byType(PopupMenuButton<int>));
+      await tester.ensureVisible(find.text(newest));
       await tester.pumpAndSettle();
-      final trigger = find.byType(PopupMenuButton<int>);
-      final triggerBottom = tester.getBottomLeft(trigger).dy;
-      expect(
-        tester.widget<PopupMenuButton<int>>(trigger).position,
-        PopupMenuPosition.under,
-      );
-      await tester.tap(trigger);
+      await tester.tap(find.text(newest));
       await tester.pumpAndSettle();
-      final newest = find.widgetWithText(
-        CheckedPopupMenuItem<int>,
-        '2026/10/05 08:00',
-      );
-      expect(tester.getTopLeft(newest).dy, greaterThanOrEqualTo(triggerBottom));
-      expect(find.text('2026/10/05 08:00'), findsNWidgets(2));
-      expect(find.text('2026/10/04 08:00'), findsOneWidget);
-      await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<int>, '2026/10/04 08:00'),
-      );
+      // The chip states the pick; the menu lists every past event.
+      expect(find.byType(MenuItemButton), findsNWidgets(2));
+      expect(find.text(newest), findsNWidgets(2));
+      await tester.tap(find.widgetWithText(MenuItemButton, older));
       await tester.pumpAndSettle();
       expect(layer.selectedEvent.value, 2);
       expect(layer.report?.id, 'older');
+      expect(find.text(older), findsOneWidget);
+      expect(find.byType(MenuItemButton), findsNothing);
       await tester.ensureVisible(find.text('Current'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Current'));
       await tester.pumpAndSettle();
       expect(layer.viewingHistory.value, isFalse);
       expect(layer.report, isNull);
-      expect(find.byType(PopupMenuButton<int>), findsNothing);
+      expect(find.byType(MenuItemButton), findsNothing);
       expect(find.text('No tsunami event in the last 7 days'), findsOneWidget);
+      expect(find.text(older), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       await layer.clear(RecordingMapController());
     },

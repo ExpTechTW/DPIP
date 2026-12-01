@@ -2087,6 +2087,10 @@
   "@tsunamiEmpty": {
     "description": "Tsunami feature string: tsunamiEmpty"
   },
+  "tsunamiEvent": "事件",
+  "@tsunamiEvent": {
+    "description": "Tsunami feature string: tsunamiEvent"
+  },
   "tsunamiHistoryEmpty": "沒有歷史海嘯事件",
   "@tsunamiHistoryEmpty": {
     "description": "Tsunami feature string: tsunamiHistoryEmpty"
