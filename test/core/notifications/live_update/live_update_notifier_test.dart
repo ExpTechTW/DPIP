@@ -111,6 +111,7 @@ void main() {
 
       expect(args['countdownUntil'], arrival.millisecondsSinceEpoch - 3000);
       expect(args['expiresAt'], p.expiresAt.millisecondsSinceEpoch - 3000);
+      expect(args['timeoutAt'], p.timeoutAt.millisecondsSinceEpoch - 3000);
     });
   });
 

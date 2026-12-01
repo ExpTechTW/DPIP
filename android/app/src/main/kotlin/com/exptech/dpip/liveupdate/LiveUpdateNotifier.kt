@@ -81,7 +81,7 @@ class LiveUpdateNotifier internal constructor(
         /** A push of the same event with a later or equal `ts` was already applied. */
         OUTDATED("outdated"),
 
-        /** The event is over; drawing it would present it as current. */
+        /** The push is for an earthquake too old to be about anything still going. */
         EXPIRED("expired"),
     }
 
@@ -203,11 +203,12 @@ class LiveUpdateNotifier internal constructor(
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(openApp())
             .setDeleteIntent(LiveUpdateDismissReceiver.intent(context, spec.key))
-            .setTimeoutAfter((spec.expiresAt - now).coerceAtLeast(1))
             // Notification.Builder#setRequestPromotedOngoing arrives in API
             // 36.1; on 36 the request is this extra, which is exactly what
             // that setter and NotificationCompat's write.
             .addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true) })
+
+        spec.timeoutAt?.let { builder.setTimeoutAfter((it - now).coerceAtLeast(1)) }
 
         val metrics = spec.metrics
         val layout = LiveUpdateLayout.choose(Build.VERSION.SDK_INT, canPostPromoted(), metrics != null)

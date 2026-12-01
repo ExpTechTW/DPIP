@@ -98,9 +98,10 @@ class LiveUpdateStore(
 
         /**
          * An earthquake's pushes span minutes; an hour is all any entry is
-         * needed for. A push for an event that old is past its expiry and
-         * refused before the store is asked, so pruning an entry never lets an
-         * older push back in.
+         * needed for. A push for an earthquake more than half that old
+         * (`liveUpdateMaxAge`, the spec's `expiresAt`) is refused before the
+         * store is asked, so pruning an entry never lets an older push back
+         * in, nor brings back a card the user swiped away.
          */
         const val RETENTION_MS = 60 * 60 * 1000L
     }

@@ -36,7 +36,8 @@ enum LiveUpdateOutcome {
   /// applied, so this one was dropped.
   outdated('outdated'),
 
-  /// The event is over; drawing it would present it as current.
+  /// The push is for an earthquake past `liveUpdateMaxAge`, delivered too
+  /// late to be about anything still going.
   expired('expired'),
 
   /// The push's `lu` field could not be read. Never from native code.
@@ -216,6 +217,7 @@ Map<String, Object?> liveUpdateArguments(
       ],
     },
     'expiresAt': onDevice(presentation.expiresAt),
+    'timeoutAt': onDevice(presentation.timeoutAt),
     'channelName': presentation.channelName,
     'channelDescription': presentation.channelDescription,
   };
