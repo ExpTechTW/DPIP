@@ -13,7 +13,15 @@ abstract final class Intensity {
   static double fromPga(double pga) => 2 * (math.log(pga) / math.ln10) + 0.7;
 
   /// Discrete CWA intensity (0–9) from a continuous intensity [value].
+  ///
+  /// A value that is not finite is **0**, never the top of the scale: the
+  /// ladder below is a chain of `<` comparisons, and every one of them is
+  /// false for NaN, so a bare final `return 9` would draw an unreadable
+  /// sample — a station whose reading could not be parsed, an estimate whose
+  /// formula divided by zero — as 7 級. Intensity is safety data; a broken
+  /// reading must look calm, not like the strongest shaking there is.
   static int toScale(double value) {
+    if (!value.isFinite) return 0;
     if (value < 0.5) return 0;
     if (value < 1.5) return 1;
     if (value < 2.5) return 2;
