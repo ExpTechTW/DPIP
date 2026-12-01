@@ -18,11 +18,22 @@ import os
 /// never touched, and one this ends is ended the same way the server ends
 /// one: with the default dismissal, never `.immediate`.
 ///
-/// It also keeps a slot free. iOS lets an app have five Live Activities at
-/// once, and ended cards now stay until cleared, so after a few quakes the
-/// next push-to-start would find no room and start nothing. So the janitor
-/// keeps at most [maxCards], removing the oldest *ended* ones — never a live
-/// one — with `.immediate` ([overflow]).
+/// It also makes room for a new card. iOS lets an app have five Live
+/// Activities at once, and ended cards now stay until cleared, so after a few
+/// quakes a new one would find no slot and not start. So when a new card is
+/// being created — and only then — the oldest *ended* cards, never a live
+/// one, are removed with `.immediate` until at most [maxCards] remain
+/// ([overflow], [makeRoom]):
+///
+/// - before the app itself requests one (a test-page scenario), so it fits;
+/// - when the app sees one it did not request — started by push-to-start
+///   ([watchPushStarts]) — so the next push-to-start finds a slot.
+///
+/// A plain launch, a return to the foreground and the leftover rule above
+/// never remove an ended card. The limit, plainly: the app cannot run before
+/// the system creates a push-to-start card. If all five slots are taken at
+/// that moment — only the first time after this ships, or with five quakes
+/// at once — the system decides which card makes way, not the app.
 ///
 /// It ends and removes cards without being asked to, so every one is logged
 /// with what decided it: when a card a push started is gone, the log says
@@ -123,18 +134,11 @@ enum EEWLiveActivityJanitor {
         return age > lifetime ? .end(age: age) : .leave
     }
 
-    /// A run in progress: launch and becoming active can both start one.
-    @MainActor private static var running = false
-
-    /// Both rules, on every run of the app — launch, a return to the
-    /// foreground, a push-to-start waking it: first the leftover rule, then
-    /// the cap, which counts a card the first just ended as ended.
+    /// The leftover rule, when the app starts: end a card left live without
+    /// its end. Never removes an ended card — that is [makeRoom]'s, and only
+    /// when a new card is coming.
     @MainActor
     static func endExpired(now: Date = Date()) async {
-        guard !running else { return }
-        running = true
-        defer { running = false }
-        var justEnded = Set<String>()
         for activity in Activity<EEWActivityAttributes>.activities {
             let provider = activity.attributes.provider
             let name = "\(activity.id) (\(provider) \(activity.attributes.eventId))"
@@ -152,21 +156,19 @@ enum EEWLiveActivityJanitor {
                 } else {
                     await activity.end(using: nil, dismissalPolicy: dismissal)
                 }
-                justEnded.insert(activity.id)
             }
         }
-        await removeOverflow(justEnded: justEnded, now: now)
     }
 
-    /// The cap ([overflow]) over the activities as they are now, with
-    /// [justEnded] counted as ended whatever state they report yet.
+    /// Removes the oldest ended cards until at most [maxCards] remain
+    /// ([overflow]), because a new card — [reason] — is being created.
     @MainActor
-    private static func removeOverflow(justEnded: Set<String>, now: Date) async {
+    static func makeRoom(for reason: String, now: Date = Date()) async {
         let activities = Activity<EEWActivityAttributes>.activities
         let cards = activities.map { activity in
             Card(
                 id: activity.id,
-                state: justEnded.contains(activity.id) ? .ended : activity.activityState,
+                state: activity.activityState,
                 origin: EEWPayload(activity.contentState.d, provider: activity.attributes.provider)?.origin)
         }
         for id in overflow(cards) {
@@ -174,15 +176,41 @@ enum EEWLiveActivityJanitor {
             let name = "\(activity.id) (\(activity.attributes.provider) \(activity.attributes.eventId))"
             let origin = cards.first { $0.id == id }?.origin
             let age = origin.map { "origin \(Int(now.timeIntervalSince($0).rounded())) s ago" } ?? "report unreadable"
-            note(
-                "removing \(name): ended, \(age); keeping at most \(maxCards) cards "
-                    + "so the next push-to-start finds a slot")
+            note("removing \(name): ended, \(age); keeping at most \(maxCards) cards for \(reason)")
             if #available(iOS 16.2, *) {
                 await activity.end(nil, dismissalPolicy: .immediate)
             } else {
                 await activity.end(using: nil, dismissalPolicy: .immediate)
             }
         }
+    }
+
+    @MainActor private static var watching: Task<Void, Never>?
+
+    /// Makes room ([makeRoom]) each time the app sees a card it did not
+    /// request — one push-to-start created while the app runs — so the next
+    /// one finds a slot. Cards already there when this starts are not new:
+    /// a plain launch removes nothing. Starts once; runs for the process.
+    @MainActor
+    static func watchPushStarts() {
+        guard watching == nil else { return }
+        let known = Set(Activity<EEWActivityAttributes>.activities.map(\.id))
+        watching = Task { @MainActor in
+            for await activity in Activity<EEWActivityAttributes>.activityUpdates {
+                let eventId = activity.attributes.eventId
+                guard isPushStarted(id: activity.id, eventId: eventId, known: known) else { continue }
+                await makeRoom(for: "the push-started \(activity.attributes.provider) \(eventId)")
+            }
+        }
+    }
+
+    /// Whether [id] is a card push-to-start has just created: not one that
+    /// was there when the app began watching ([known]), and not a test-page
+    /// scenario — those the app requests itself, after making room. A real
+    /// eventId never starts with the scenario prefix (notify-server-go
+    /// b49de3a).
+    nonisolated static func isPushStarted(id: String, eventId: String, known: Set<String>) -> Bool {
+        !known.contains(id) && !eventId.hasPrefix(EEWScenarioActivity.eventIdPrefix)
     }
 
     private static let logger = Logger(subsystem: "com.exptech.dpip.dpip", category: "EEWJanitor")
