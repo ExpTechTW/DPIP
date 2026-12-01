@@ -153,7 +153,13 @@ jobs:
     name: iOS build
     needs: changes
     if: ${{ needs.changes.outputs.ios == 'true' && needs.changes.outputs.release != 'true' }}
-    runs-on: macos-latest
+    # The image `macos-latest` named on 2026-12-01 ("Runner Image": macos-26-arm64,
+    # Xcode 26.6, iOS 26.5 simulators), by its own name. `macos-latest` moves
+    # when GitHub decides, and the layout tests measure text, which is wider on
+    # some iOS runtimes than others: the move would arrive as a red pull request
+    # nobody changed. Moving is a change made here, on purpose. The widget job
+    # below names the same image, and release.yml still says `macos-latest`.
+    runs-on: macos-26
     permissions:
       contents: read
 
@@ -549,7 +555,8 @@ jobs:
     name: iOS widget UI tests
     needs: changes
     if: ${{ needs.changes.outputs.widget_ui_tests == 'true' && needs.changes.outputs.release != 'true' }}
-    runs-on: macos-latest
+    # The build job's image: see the comment there.
+    runs-on: macos-26
     permissions:
       contents: read
 
