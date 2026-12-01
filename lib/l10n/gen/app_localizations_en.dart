@@ -975,10 +975,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportShareFormat => 'Format';
 
   @override
-  String get reportShareMapMode => 'Map style';
+  String get reportShareMapMode => 'Map';
 
   @override
-  String get reportShareTheme => 'Theme';
+  String get reportShareTheme => 'Appearance';
+
+  @override
+  String get reportShareFollowApp => 'Follow App';
+
+  @override
+  String get reportShareNoMap => 'No map';
 
   @override
   String get reportShareCluster => 'Clusters';

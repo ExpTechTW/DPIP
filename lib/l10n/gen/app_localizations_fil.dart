@@ -983,10 +983,16 @@ class AppLocalizationsFil extends AppLocalizations {
   String get reportShareFormat => 'Format';
 
   @override
-  String get reportShareMapMode => 'Estilo ng mapa';
+  String get reportShareMapMode => 'Mapa';
 
   @override
-  String get reportShareTheme => 'Tema';
+  String get reportShareTheme => 'Hitsura';
+
+  @override
+  String get reportShareFollowApp => 'Sundin ang app';
+
+  @override
+  String get reportShareNoMap => 'Walang mapa';
 
   @override
   String get reportShareCluster => 'Mga grupo';
