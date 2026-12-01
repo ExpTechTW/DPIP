@@ -34,6 +34,11 @@
 /// line of bare values with no labels, which would not say which intensity is
 /// which; native code then keeps the four-line layout above.
 ///
+/// **Once the event ends** (`e`) the same card stays, with its last content,
+/// but leaves the status bar: it is no longer ongoing or promoted, so it has
+/// no chip, and the chip's word — `抵達`, `取消`, `未提供` — leads the header
+/// instead. It never times out; the user swipes it away ([LiveUpdatePresentation.ended]).
+///
 /// The app's own estimate at the device — the intensity and the S-wave
 /// arrival from `estimateLocalShaking` — is computed outside this layer and
 /// handed in as a [LiveUpdateLocalEstimate]. Native code draws exactly this
@@ -247,6 +252,7 @@ final class LiveUpdatePresentation {
     required this.metrics,
     required this.expiresAt,
     required this.timeoutAt,
+    required this.ended,
     required this.channelName,
     required this.channelDescription,
   });
@@ -290,8 +296,16 @@ final class LiveUpdatePresentation {
   /// When the notification removes itself unless a later push replaces it
   /// ([timeoutOf]): the backstop for an end that never arrives, so an
   /// ongoing notification nobody updates cannot go on presenting an
-  /// earthquake that is over as current.
-  final DateTime timeoutAt;
+  /// earthquake that is over as current. Null once the event has [ended]:
+  /// the card is the user's to clear.
+  final DateTime? timeoutAt;
+
+  /// The event is over (`e`): the card leaves the status bar — no longer
+  /// ongoing or promoted, as the iOS Dynamic Island goes at an end — and
+  /// stays in the notification shade, its last content, until the user
+  /// swipes it away. Seeing it is how they learn there was an earthquake
+  /// (notify-server-go `docs/LIVE_ACTIVITY_PAYLOAD.md` §9.8 rule 6).
+  final bool ended;
 
   final String channelName;
   final String channelDescription;
@@ -336,9 +350,6 @@ abstract final class LiveUpdateColors {
   /// Black on 4, 5弱 and 5強; white on everything else.
   static int onIntensity(int level) => level >= 4 && level <= 6 ? black : white;
 }
-
-/// How long a cancelled or ended report stays before removing itself.
-const Duration liveUpdateEndLinger = Duration(seconds: 5);
 
 /// How long a live card stays after the latest push, if nothing else comes.
 ///
@@ -624,6 +635,7 @@ LiveUpdatePresentation presentLiveUpdate(
     metrics: metrics,
     expiresAt: notAfterOf(push),
     timeoutAt: timeoutOf(push, now: now),
+    ended: push.action == LiveUpdateAction.end,
     channelName: l10n.liveUpdateChannelName,
     channelDescription: l10n.liveUpdateChannelDescription,
   );
@@ -646,16 +658,14 @@ DateTime notAfterOf(LiveUpdatePush push) =>
     push.report.originTime.add(liveUpdateMaxAge);
 
 /// When the card drawn for [push] at [now] removes itself unless a later push
-/// replaces it.
+/// replaces it; null for never.
 ///
-/// An end (`e`) or a cancel goes after [liveUpdateEndLinger]. Anything else —
-/// a final report included, which the server sends as an update and ends with
-/// the rest — stays [liveUpdateTimeout] past this push: each push moves it on,
-/// so the card lasts as long as the server keeps it current, and no longer.
-DateTime timeoutOf(LiveUpdatePush push, {required DateTime now}) =>
-    push.action == LiveUpdateAction.end || push.report.isCancelled
-    ? now.add(liveUpdateEndLinger)
-    : now.add(liveUpdateTimeout);
+/// An end (`e`) never: the ended card is the user's to clear. Anything else —
+/// a final report and a cancel included, which the server follows with its
+/// end — stays [liveUpdateTimeout] past this push: each push moves it on, so a
+/// live card lasts as long as the server keeps it current, and no longer.
+DateTime? timeoutOf(LiveUpdatePush push, {required DateTime now}) =>
+    push.action == LiveUpdateAction.end ? null : now.add(liveUpdateTimeout);
 
 const String _separator = ' · ';
 

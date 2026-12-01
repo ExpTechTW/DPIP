@@ -33,6 +33,12 @@ import com.exptech.dpip.R
  * ([LiveUpdateStore]). One the user swiped away stays away for the rest of its
  * event.
  *
+ * When the event ends (`e`) the card stays: the same notification, its last
+ * content, no longer ongoing or promoted — so it leaves the status bar — and
+ * with no timeout, until the user swipes it away. A live card times out only
+ * if pushes stop coming ([LiveUpdateSpec.timeoutAt]); the server keeps it
+ * current until its end.
+ *
  * Android's rules for a promoted notification, all of which [build] keeps:
  * BigTextStyle, ongoing, a content title, the promotion request, no
  * `setColorized` and no custom views — and the app must declare
@@ -47,8 +53,10 @@ import com.exptech.dpip.R
  * Every instant in the [LiveUpdateSpec] is already on the device clock. The
  * one thing decided here is when the countdown has ended: at that moment the
  * same report is drawn again with `抵達` in the chip. That redraw runs in this
- * process; if the process is gone by then, the chip shows the system's
- * negative count until the next report or the notification's own timeout.
+ * process; if the process is gone by then, the count runs on past zero until
+ * the next push — the server sends a redraw at the arrival and a keepalive
+ * every 60 s while the event lasts — and any draw after the arrival says
+ * `抵達` with the count stopped.
  */
 class LiveUpdateNotifier internal constructor(
     private val context: Context,
@@ -192,26 +200,39 @@ class LiveUpdateNotifier internal constructor(
         manager.createNotificationChannel(channel)
     }
 
+    /**
+     * The card for [spec] at [now]. Live, it is the promoted ongoing
+     * notification. Once its event has ended ([LiveUpdateSpec.ended]) it is
+     * the same notification — same tag, id, channel and content — replaced
+     * by one that is neither ongoing nor promoted, so it leaves the status
+     * bar and the user can swipe it away, and that has no timeout: it stays
+     * until they do. Both alert only once; the channel is silent anyway.
+     */
     @RequiresApi(MIN_SDK)
     internal fun build(spec: LiveUpdateSpec, now: Long): Notification {
         val builder = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_name)
             .setContentTitle(spec.title)
             .setColor(spec.accent)
-            .setOngoing(true)
+            .setOngoing(!spec.ended)
             .setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(openApp())
             .setDeleteIntent(LiveUpdateDismissReceiver.intent(context, spec.key))
+        if (!spec.ended) {
             // Notification.Builder#setRequestPromotedOngoing arrives in API
             // 36.1; on 36 the request is this extra, which is exactly what
             // that setter and NotificationCompat's write.
-            .addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true) })
-
-        spec.timeoutAt?.let { builder.setTimeoutAfter((it - now).coerceAtLeast(1)) }
+            builder.addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true) })
+            spec.timeoutAt?.let { builder.setTimeoutAfter((it - now).coerceAtLeast(1)) }
+        }
 
         val metrics = spec.metrics
-        val layout = LiveUpdateLayout.choose(Build.VERSION.SDK_INT, canPostPromoted(), metrics != null)
+        val layout = LiveUpdateLayout.choose(
+            Build.VERSION.SDK_INT,
+            !spec.ended && canPostPromoted(),
+            metrics != null,
+        )
         if (Build.VERSION.SDK_INT >= LiveUpdateLayout.METRIC_SDK &&
             layout == LiveUpdateLayout.Kind.METRICS &&
             metrics != null
@@ -227,28 +248,36 @@ class LiveUpdateNotifier internal constructor(
      * Android 16, and any Android 17 notification that will not be promoted:
      * the header, the four-line text (two for CWA), the intensity block, and
      * the chip from the chronometer or the short critical text.
+     *
+     * An ended card has no chip — only a promoted notification shows one — so
+     * the chip's word (`抵達`, `取消`, `未提供`) leads its header instead. Before
+     * the arrival both count down in the header, and the redraw at the
+     * arrival, or any push after it, stops the count and says `抵達`.
      */
     @RequiresApi(MIN_SDK)
     private fun bigTextLayout(builder: Notification.Builder, spec: LiveUpdateSpec, now: Long) {
         builder.setContentText(spec.lines.first())
-            .setSubText(spec.subText)
             .setStyle(Notification.BigTextStyle().bigText(bigText(spec)))
             .setLargeIcon(Icon.createWithBitmap(LiveUpdateIcon.draw(spec.tile, iconSize())))
 
         val until = spec.countdownUntil
-        when {
-            spec.chipText != null ->
-                builder.setShortCriticalText(spec.chipText).setShowWhen(false)
-
-            until != null && until > now ->
-                builder.setWhen(until)
-                    .setShowWhen(true)
-                    .setUsesChronometer(true)
-                    .setChronometerCountDown(true)
-
-            else ->
-                builder.setShortCriticalText(spec.arrivedText).setShowWhen(false)
+        val chip = when {
+            spec.chipText != null -> spec.chipText
+            until != null && until > now -> null
+            else -> spec.arrivedText
         }
+        if (chip == null) {
+            builder.setWhen(until!!)
+                .setShowWhen(true)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+        } else {
+            builder.setShowWhen(false)
+            if (!spec.ended) builder.setShortCriticalText(chip)
+        }
+        builder.setSubText(
+            if (spec.ended && chip != null) "$chip$HEADER_SEPARATOR${spec.subText}" else spec.subText,
+        )
     }
 
     /** The lines as sent — four for TREM, two for CWA; the second bold, its ■ in the maximum estimate's colour. */
@@ -306,6 +335,9 @@ class LiveUpdateNotifier internal constructor(
          * posted, whatever the two ids are.
          */
         const val TAG = "dpip.live_update"
+
+        /** Between the chip's word and the rest of an ended card's header. */
+        private const val HEADER_SEPARATOR = " · "
 
         private const val LOG_TAG = "LiveUpdate"
 

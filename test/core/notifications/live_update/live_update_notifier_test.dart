@@ -99,6 +99,17 @@ void main() {
       expect(args.containsKey('arrivedText'), isFalse);
     });
 
+    test('an end is sent as ended, with no timeout', () {
+      // The shared vector's cancel is an `e`, as the server sends one.
+      final args = liveUpdateArguments(
+        _present('trem-cancel'),
+        clockOffset: Duration.zero,
+      );
+      expect(args['ended'], isTrue);
+      expect(args.containsKey('timeoutAt'), isTrue);
+      expect(args['timeoutAt'], isNull);
+    });
+
     test('instants cross over on the device clock', () {
       final p = _present('cwa-alert');
       final arrival = (p.chip as LiveUpdateCountdown).arrival;
@@ -111,7 +122,8 @@ void main() {
 
       expect(args['countdownUntil'], arrival.millisecondsSinceEpoch - 3000);
       expect(args['expiresAt'], p.expiresAt.millisecondsSinceEpoch - 3000);
-      expect(args['timeoutAt'], p.timeoutAt.millisecondsSinceEpoch - 3000);
+      expect(args['timeoutAt'], p.timeoutAt!.millisecondsSinceEpoch - 3000);
+      expect(args['ended'], isFalse);
     });
   });
 

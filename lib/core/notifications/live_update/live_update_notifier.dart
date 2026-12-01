@@ -217,7 +217,11 @@ Map<String, Object?> liveUpdateArguments(
       ],
     },
     'expiresAt': onDevice(presentation.expiresAt),
-    'timeoutAt': onDevice(presentation.timeoutAt),
+    'timeoutAt': switch (presentation.timeoutAt) {
+      final DateTime at => onDevice(at),
+      null => null,
+    },
+    'ended': presentation.ended,
     'channelName': presentation.channelName,
     'channelDescription': presentation.channelDescription,
   };

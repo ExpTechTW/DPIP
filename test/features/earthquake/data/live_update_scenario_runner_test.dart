@@ -67,8 +67,10 @@ void main() {
     expect(sent.map((p) => p['key']), everyElement('cwa:test-x'));
     expect(sent.map((p) => p['ts']), [1795888108, 1795888109, 1795888114]);
     expect(sent.first['lines'], contains(contains('花蓮縣近海（測試）')));
-    // The end lingers, as a real end does, rather than vanishing.
+    // The end stays for the user to swipe away, as a real end does.
     expect(calls.map((c) => c.method), isNot(contains('cancel')));
+    expect(sent.map((p) => p['ended']), [false, false, true]);
+    expect(sent.last['timeoutAt'], isNull);
   });
 
   test('a scenario cut short is taken down at once', () async {
