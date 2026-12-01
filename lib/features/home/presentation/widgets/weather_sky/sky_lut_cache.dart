@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_keyframe.dart';
+import 'package:dpip/shared/fragment_shader_floats.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Bakes and caches the two atmospheric lookup tables the sky is drawn from.
@@ -265,7 +266,7 @@ class SkyLutCache {
   ui.Image _bakeTransmittance(ResolvedSky sky) {
     final shader = _transmittanceShader;
     var i = 0;
-    void set(double v) => shader.setFloat(i++, v);
+    void set(double v) => shader.setFloatAt(i++, v);
 
     set(SkyConstants.transmittanceWidth.toDouble());
     set(SkyConstants.transmittanceHeight.toDouble());
@@ -294,7 +295,7 @@ class SkyLutCache {
   ui.Image _bakeSkyView(ResolvedSky sky, ui.Image transmittance) {
     final shader = _skyLutShader;
     var i = 0;
-    void set(double v) => shader.setFloat(i++, v);
+    void set(double v) => shader.setFloatAt(i++, v);
 
     set(SkyConstants.skyLutWidth.toDouble());
     set(SkyConstants.skyLutHeight.toDouble());

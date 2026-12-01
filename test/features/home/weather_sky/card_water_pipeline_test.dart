@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:dpip/features/home/presentation/widgets/weather_sky/card_water_field.dart';
+import 'package:dpip/shared/fragment_shader_floats.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
@@ -83,7 +84,7 @@ void main() {
     // A rainy sky sample — what the LUT publishes during rain.
     const ambient = [0.36, 0.42, 0.49];
     var i = 0;
-    void set(double v) => shader.setFloat(i++, v);
+    void set(double v) => shader.setFloatAt(i++, v);
     set(fieldSize.width);
     set(fieldSize.height);
     set(ambient[0]);

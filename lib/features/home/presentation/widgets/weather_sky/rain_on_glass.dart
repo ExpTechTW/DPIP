@@ -5,6 +5,7 @@ import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/card_water_field.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_frame_pace.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/weather_raster.dart';
+import 'package:dpip/shared/fragment_shader_floats.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -101,7 +102,7 @@ ui.Picture _recordGlassField({
 }) {
   final edge = kRainOnGlassFieldEdge.toDouble();
   var i = 0;
-  void set(double v) => shader.setFloat(i++, v);
+  void set(double v) => shader.setFloatAt(i++, v);
   set(edge);
   set(edge);
   set(1080);
@@ -428,7 +429,7 @@ class _RainOnGlassState extends State<RainOnGlass>
     ui.Image field,
   ) {
     var i = 0;
-    void set(double v) => shader.setFloat(i++, v);
+    void set(double v) => shader.setFloatAt(i++, v);
     // Slots 0..1 are the input size; the engine overwrites them, but they must
     // exist for `ImageFilter.shader` to accept the shader.
     set(0);

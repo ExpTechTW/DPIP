@@ -11,6 +11,7 @@ library;
 
 import 'dart:ui' as ui;
 
+import 'package:dpip/shared/fragment_shader_floats.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
@@ -35,16 +36,16 @@ Future<ui.Image> _renderPhase(
     'shaders/weather/moon_display.frag',
   );
   final shader = program.fragmentShader();
-  shader.setFloat(0, _size.toDouble());
-  shader.setFloat(1, _size.toDouble());
-  shader.setFloat(2, phase);
-  shader.setFloat(3, librationLongitude);
-  shader.setFloat(4, 0);
+  shader.setFloatAt(0, _size.toDouble());
+  shader.setFloatAt(1, _size.toDouble());
+  shader.setFloatAt(2, phase);
+  shader.setFloatAt(3, librationLongitude);
+  shader.setFloatAt(4, 0);
   // Canonical frame: the Moon's pole straight up, the lit limb to the right —
   // the orientation these luminance pins were written against. The observer's
   // real tilt is exercised in `moon_orientation_test.dart`.
-  shader.setFloat(5, 0);
-  shader.setFloat(6, 3.14159265 / 2);
+  shader.setFloatAt(5, 0);
+  shader.setFloatAt(6, 3.14159265 / 2);
   shader.setImageSampler(0, color);
   shader.setImageSampler(1, height);
   final recorder = ui.PictureRecorder();

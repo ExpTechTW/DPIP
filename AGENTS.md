@@ -68,9 +68,9 @@ generators, `internal/` pieces other scripts call and nobody runs by hand.
 
 ### SDK patches
 
-**The pinned Flutter SDK is not stock.** `tool/patches/*.patch` is applied to it
-by `require_mise`, so every script here — and every CI job, which reaches the
-toolchain the same way — runs a patched framework. Each patch names its upstream
+**The pinned Flutter SDK need not be stock.** Every `tool/patches/*.patch` is
+applied to it by `require_mise`, so every script here — and every CI job, which
+reaches the toolchain the same way — runs the patched framework. Each patch names its upstream
 issue in its own header; read that before touching one.
 
 This is the one place the repo deliberately does what the rest of this section

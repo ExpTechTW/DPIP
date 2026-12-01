@@ -1,5 +1,14 @@
 [tools]
-# Pin the numeric stable release only — the platform URLs already append
-# `-stable`. A bare `"3.44.8-stable"` makes mise request
-# `…_3.44.8-stable-stable.{tar.xz,zip}` and 404s on install (breaks CI).
-flutter = { version = "3.50.1", platforms = { linux-x64 = { url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_{{ version }}-stable.tar.xz" }, macos-arm64 = { url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_{{ version }}-stable.zip" }, macos-x64 = { url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_{{ version }}-stable.zip" }, windows-x64 = { url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_{{ version }}-stable.zip" } }, version_expr = 'fromJSON(body).releases | filter({ #.channel == "stable" }) | map({ replace(#.version, "-stable", "") }) | sortVersions()', version_list_url = "https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json" }
+# The BETA channel, on purpose. On Android with Impeller/Vulkan, Flutter 3.50
+# can read a `Picture.toImage` texture in `Image.toByteData` before the draw has
+# finished (flutter/flutter#196627), so the map icons baked that way came out
+# blank or as an earlier picture: a level-2 station drawn as the 7 badge, a
+# malformed epicentre cross. The fix (flutter/flutter#194991) is in 3.51 beta
+# and not in any 3.50.x. Move back to stable — `releases/stable/…-stable` URLs
+# and a `"stable"` channel filter — once a stable release carries it.
+#
+# Pin the bare version only — the platform URLs already append `-beta`. A
+# `"3.51.0-0.2.pre-beta"` makes mise request `…_3.51.0-0.2.pre-beta-beta.zip`
+# and 404s on install (breaks CI). The version list is filtered to the same
+# channel as the URLs, so every version it offers is one they can download.
+flutter = { version = "3.51.0-0.2.pre", platforms = { linux-x64 = { url = "https://storage.googleapis.com/flutter_infra_release/releases/beta/linux/flutter_linux_{{ version }}-beta.tar.xz" }, macos-arm64 = { url = "https://storage.googleapis.com/flutter_infra_release/releases/beta/macos/flutter_macos_arm64_{{ version }}-beta.zip" }, macos-x64 = { url = "https://storage.googleapis.com/flutter_infra_release/releases/beta/macos/flutter_macos_{{ version }}-beta.zip" }, windows-x64 = { url = "https://storage.googleapis.com/flutter_infra_release/releases/beta/windows/flutter_windows_{{ version }}-beta.zip" } }, version_expr = 'fromJSON(body).releases | filter({ #.channel == "beta" }) | map({ replace(#.version, "-beta", "") }) | sortVersions()', version_list_url = "https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json" }

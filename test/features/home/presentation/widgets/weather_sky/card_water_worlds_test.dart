@@ -7,6 +7,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:dpip/features/home/presentation/widgets/weather_sky/card_water_field.dart';
+import 'package:dpip/shared/fragment_shader_floats.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -177,7 +178,7 @@ ui.Image _render(
   final halfWidth = pos.width.toDouble();
   final atlasWidth = atlas.width.toDouble();
   var i = 0;
-  void set(double v) => shader.setFloat(i++, v);
+  void set(double v) => shader.setFloatAt(i++, v);
   set(halfWidth);
   set(pos.height.toDouble());
   set(ambient[0]);

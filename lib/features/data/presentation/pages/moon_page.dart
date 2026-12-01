@@ -35,6 +35,7 @@ import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/data/presentation/observer_place.dart';
 import 'package:dpip/features/data/presentation/widgets/moon_calendar.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/shared/fragment_shader_floats.dart';
 import 'package:dpip/shared/map/map_layer.dart';
 import 'package:dpip/shared/map/map_timeline.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
@@ -647,13 +648,13 @@ class _MoonPainter extends CustomPainter {
 
   @override
   void paint(ui.Canvas canvas, ui.Size size) {
-    shader.setFloat(0, size.width);
-    shader.setFloat(1, size.height);
-    shader.setFloat(2, phase);
-    shader.setFloat(3, libration.dx);
-    shader.setFloat(4, libration.dy);
-    shader.setFloat(5, northBearing);
-    shader.setFloat(6, brightLimbBearing);
+    shader.setFloatAt(0, size.width);
+    shader.setFloatAt(1, size.height);
+    shader.setFloatAt(2, phase);
+    shader.setFloatAt(3, libration.dx);
+    shader.setFloatAt(4, libration.dy);
+    shader.setFloatAt(5, northBearing);
+    shader.setFloatAt(6, brightLimbBearing);
     shader.setImageSampler(0, color);
     shader.setImageSampler(1, height);
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
