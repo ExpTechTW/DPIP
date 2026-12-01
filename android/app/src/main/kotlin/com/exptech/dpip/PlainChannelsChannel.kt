@@ -44,10 +44,17 @@ import io.flutter.plugin.common.MethodChannel
  * channel; which of the two an alert is posted to is decided elsewhere.
  *
  * The same freeze is why [usages] exists: an install whose plain ids an older
- * build created keeps that build's volumes through every update, and the only
- * way to know is to ask the system what each channel actually has. Dart compares
- * that with the catalogue and shows the notification settings page's entry
- * when they differ.
+ * build created keeps that build's volumes through every update — every
+ * audible channel on the notification volume up to 26.1, every one with a
+ * sound file on the alarm volume from 26.2 to 26w49c — and the only way to
+ * know is to ask the system what each channel actually has. Dart compares
+ * that with the catalogue (`PlainChannels.replacedAmong`), and moves each
+ * channel on the wrong volume to its replacement: a channel named like a
+ * twin, on the catalogue's own volume (`NotificationChannels.replacementOf`).
+ * The replacement arrives here through [ensure] like any other channel, with
+ * `replaces` naming the old one, whose settings it takes over ([carryOver]);
+ * Dart then deletes the old one through `delete`, once pushes for it go to
+ * the replacement, and never registers it again.
  *
  * `list` and `delete` exist for the other end of a channel's life: the ids
  * earlier builds created and this one dropped, which Android keeps until the
@@ -116,16 +123,18 @@ class PlainChannelsChannel(private val context: Context) :
      * The `AudioAttributes.USAGE_*` each of [ids] really plays on, read back
      * from the system rather than assumed from what this build would create.
      *
-     * Left out: an id that does not exist, and a channel that plays no sound —
-     * including one the user silenced in the OS settings, which has no volume
-     * to be wrong about.
+     * A channel the user silenced in the OS settings is still read: the
+     * settings app keeps a channel's audio attributes when it takes the sound
+     * away, so picking one again plays it on the stream it was created with —
+     * and a channel created on the wrong one has to be moved all the same.
+     * Left out: an id that does not exist, and a channel with no attributes at
+     * all, which is what a channel created silent has.
      */
     private fun usages(ids: List<String>): Map<String, Int> {
         val manager = manager()
         val usages = HashMap<String, Int>()
         for (id in ids) {
             val channel = manager.getNotificationChannel(id) ?: continue
-            if (channel.sound == null) continue
             usages[id] = channel.audioAttributes?.usage ?: continue
         }
         return usages
@@ -152,10 +161,72 @@ class PlainChannelsChannel(private val context: Context) :
             // ignored for behaviour anyway — Android freezes created channels.
             if (manager.getNotificationChannel(id) != null) continue
             val channel = channelFrom(id, entry, groupIds) ?: continue
+            val replaced = (entry["replaces"] as? String)?.let { manager.getNotificationChannel(it) }
+            if (replaced != null) carryOver(replaced, channel, entry, groupIds)
             manager.createNotificationChannel(channel)
             created++
+            if (replaced != null) {
+                NativeLogs.open(context).record(
+                    NativeLogLevel.INFO,
+                    "notify",
+                    "created $id in place of ${replaced.id}: usage " +
+                        "${replaced.audioAttributes?.usage} -> ${channel.audioAttributes?.usage}",
+                )
+            }
         }
         return created
+    }
+
+    /**
+     * Gives [replacement] what the user made of [replaced], the channel it
+     * takes over from — everything but the volume, which is the reason for the
+     * replacement and stays the catalogue's.
+     *
+     * The importance as it is, [NotificationManager.IMPORTANCE_NONE] included:
+     * a channel the user turned off stays off, and turning its replacement on
+     * later plays it on the right volume. The sound only when the user picked
+     * it — a ringtone, or none at all; a sound of this app's own is the
+     * catalogue's file again, read from this APK, because the old channel's
+     * may name a resource id from another build (`NotificationChannels.version`
+     * in Dart). And vibration, lights, lock-screen visibility, badge, Do Not
+     * Disturb and group as the old channel has them; Android decides how much
+     * of what an app asks for at creation it honours, as it does for any
+     * channel.
+     */
+    private fun carryOver(
+        replaced: NotificationChannel,
+        replacement: NotificationChannel,
+        entry: Map<*, *>,
+        groupIds: Set<String>,
+    ) {
+        replacement.importance = replaced.importance
+        if (!isOwnSound(replaced.sound, entry)) {
+            replacement.setSound(replaced.sound, replacement.audioAttributes)
+        }
+        // The pattern first: setting one switches vibration on by itself.
+        replacement.vibrationPattern = replaced.vibrationPattern
+        replacement.enableVibration(replaced.shouldVibrate())
+        replacement.enableLights(replaced.shouldShowLights())
+        replacement.lightColor = replaced.lightColor
+        replacement.lockscreenVisibility = replaced.lockscreenVisibility
+        replacement.setShowBadge(replaced.canShowBadge())
+        replacement.setBypassDnd(replaced.canBypassDnd())
+        replaced.group?.takeIf { it in groupIds }?.let { replacement.group = it }
+    }
+
+    /**
+     * Whether [sound] is one this app gave a channel rather than one the user
+     * picked: a raw resource of this package, or — for a channel with no file
+     * of its own — the device's default for a stream, which is what every
+     * build gives such a channel ([soundUri], and awesome alike).
+     */
+    private fun isOwnSound(sound: Uri?, entry: Map<*, *>): Boolean {
+        if (sound == null) return false
+        if (sound.scheme == "android.resource" && sound.authority == context.packageName) return true
+        return entry["sound"] == null && sound in listOf(
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+        )
     }
 
     /**

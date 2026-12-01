@@ -25,6 +25,8 @@ import 'package:dpip/core/settings/settings_store.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'channel_histories.dart';
+
 const _awesome = MethodChannel('awesome_notifications');
 const _fcm = MethodChannel('awesome_notifications_fcm');
 const _settings = MethodChannel('flutter.baseflow.com/permissions/methods');
@@ -505,6 +507,208 @@ void main() {
     expect(twin.channelKey, 'eew-important-v2.notify');
     expect(twin.id, own.id);
     expect(twin.body, own.body);
+  });
+
+  group('Android, on an install an older build left on the wrong volume', () {
+    const plain = MethodChannel('test/plain_notification_channels');
+    const routes = MethodChannel('test/alert_volume');
+    late List<String> calls;
+    late Set<String> system;
+    late List<Object?> ensured;
+    late List<Map<Object?, Object?>> mirrored;
+    late List<List<Object?>> deleted;
+    late bool mirrorFails;
+
+    setUp(() {
+      calls = [];
+      ensured = [];
+      mirrored = [];
+      deleted = [];
+      mirrorFails = false;
+      // What a 26w49c install has after this version's twins: every channel,
+      // the eight notification-volume alerts on the alarm volume.
+      system = {
+        for (final channel in NotificationChannels.androidChannels)
+          channel.channelKey!,
+      };
+      messenger.setMockMethodCallHandler(plain, (call) async {
+        calls.add(call.method);
+        final arguments = call.arguments as Map<Object?, Object?>?;
+        switch (call.method) {
+          case 'list':
+            return system.toList();
+          case 'usages':
+            return {
+              for (final MapEntry(:key, :value)
+                  in Histories.from26_2To26w49c.entries)
+                if (system.contains(key)) key: value,
+            };
+          case 'ensure':
+            final channels = arguments!['channels']! as List<Object?>;
+            if (ensured.isEmpty) ensured = channels;
+            for (final entry in channels) {
+              system.add((entry! as Map<Object?, Object?>)['id']! as String);
+            }
+            return 0;
+          case 'delete':
+            final ids = arguments!['ids']! as List<Object?>;
+            deleted.add(ids);
+            system.removeAll(ids);
+            return ids.length;
+        }
+        return null;
+      });
+      messenger.setMockMethodCallHandler(routes, (call) async {
+        calls.add(call.method);
+        if (mirrorFails) throw PlatformException(code: 'write_failed');
+        mirrored.add(call.arguments as Map<Object?, Object?>);
+        return 0;
+      });
+    });
+    tearDown(() {
+      messenger.setMockMethodCallHandler(plain, null);
+      messenger.setMockMethodCallHandler(routes, null);
+    });
+
+    Future<NotificationService> start() async {
+      reset();
+      final store = SettingsStore.inMemory();
+      final service = NotificationService(
+        store,
+        plainChannels: PlainChannels(channel: plain, isAndroid: true),
+        alertVolumes: AlertVolumes(store, channel: routes, isAndroid: true),
+        isAndroid: true,
+      );
+      addTearDown(service.foregroundEewGate.dispose);
+      await service.init().catchError((Object _) {});
+      await _settle();
+      return service;
+    }
+
+    Set<String> keysOf(List<Object?> channels, String field) => {
+      for (final channel in channels)
+        (channel! as Map<Object?, Object?>)[field]! as String,
+    };
+
+    test('replaces each of them, and never registers one again', () async {
+      final service = await start();
+
+      final moved = {
+        'int_report-general-v2',
+        'eq-v2',
+        'report-general-v2',
+        'thunderstorm-general-v2',
+        'weather_minor-general-v2',
+        'evacuation_minor-general-v2',
+        'tsunami-general-v2',
+        'announcement-general-v2',
+      };
+      for (final registered in [
+        keysOf(ensured, 'id'),
+        keysOf(initializedChannels!, 'channelKey'),
+      ]) {
+        expect(registered.intersection(moved), isEmpty);
+        expect(
+          registered,
+          containsAll({for (final key in moved) '$key.notify'}),
+        );
+        expect(
+          registered,
+          hasLength(NotificationChannels.androidChannels.length),
+        );
+      }
+      // Read, create, register, then point the pushes at the replacements —
+      // and only then delete what they replace.
+      expect(calls, [
+        'list',
+        'usages',
+        'ensure',
+        'ensure',
+        'list',
+        'setRoutes',
+        'list',
+        'delete',
+      ]);
+      expect(deleted.single.toSet(), moved);
+      expect(system.intersection(moved), isEmpty);
+      final table = mirrored.single;
+      for (final key in moved) {
+        expect((table['routes']! as Map<Object?, Object?>)[key], '$key.notify');
+        expect(
+          (table['replacements']! as Map<Object?, Object?>)[key],
+          '$key.notify',
+        );
+      }
+      expect(service.alertVolumes.replaced, moved);
+
+      // A test alert lands on the replacement, and no alarm category on the
+      // notification volume.
+      expect(await service.showTest('eq-v2'), isTrue);
+      final posted = lastCreated!['content']! as Map<Object?, Object?>;
+      expect(posted['channelKey'], 'eq-v2.notify');
+      expect(posted['category'], isNull);
+      // An alarm-volume alert was created right, and stays where it is.
+      expect(await service.showTest('eew-important-v2'), isTrue);
+      expect(
+        (lastCreated!['content']! as Map<Object?, Object?>)['channelKey'],
+        'eew-important-v2',
+      );
+
+      // The next start finds the replacements, registers them again, and has
+      // nothing left to delete.
+      calls.clear();
+      ensured = [];
+      final again = await start();
+      expect(keysOf(ensured, 'id').intersection(moved), isEmpty);
+      expect(
+        keysOf(initializedChannels!, 'channelKey').intersection(moved),
+        isEmpty,
+      );
+      expect(calls, [
+        'list',
+        'usages',
+        'ensure',
+        'ensure',
+        'list',
+        'setRoutes',
+        'list',
+      ]);
+      expect(deleted, hasLength(1));
+      expect(again.alertVolumes.replaced, moved);
+    });
+
+    test('keeps the old channels while their pushes cannot be moved', () async {
+      mirrorFails = true;
+
+      final service = await start();
+
+      expect(calls, isNot(contains('delete')));
+      expect(system, containsAll({'eq-v2', 'eq-v2.notify'}));
+      // Local alerts already use the replacement, which exists.
+      expect(service.alertVolumes.channelKeyFor('eq-v2'), 'eq-v2.notify');
+    });
+
+    test(
+      'a replacement that could not be created leaves its channel in use',
+      () async {
+        messenger.setMockMethodCallHandler(plain, (call) async {
+          calls.add(call.method);
+          return switch (call.method) {
+            'list' => system.toList(),
+            'usages' => Histories.from26_2To26w49c,
+            // The system refused every new channel.
+            'ensure' => 0,
+            _ => null,
+          };
+        });
+
+        final service = await start();
+
+        expect(service.alertVolumes.replaced, isEmpty);
+        expect(service.alertVolumes.channelKeyFor('eq-v2'), 'eq-v2');
+        expect(calls, isNot(contains('delete')));
+      },
+    );
   });
 
   test('init still finishes when every channel is rejected', () async {

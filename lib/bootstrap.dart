@@ -529,7 +529,12 @@ Future<void> bootstrap() async {
   // purge, and a conversation is the one thing here that cannot be fetched
   // again.
   final meshStore = durable == null ? null : MeshStore(durable);
-  final meshAlerts = MeshAlerts(meshtastic, settings, store: meshStore);
+  final meshAlerts = MeshAlerts(
+    meshtastic,
+    settings,
+    store: meshStore,
+    channelFor: notificationService.alertVolumes.channelKeyFor,
+  );
   final meshNodes = MeshNodeStore(meshtastic, settings, store: meshStore);
   final meshUnread = MeshUnread(meshStore);
   // Retention for every table, on one schedule: now, then hourly. No store

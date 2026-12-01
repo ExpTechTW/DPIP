@@ -15,7 +15,11 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// On Android every audible alert channel also has a twin on the other volume
 /// ([volumeTwins]), so that the volume an alert plays on can be chosen at all;
-/// [androidChannels] is the two together.
+/// [androidChannels] is the two together. And every audible channel has a
+/// replacement on its own volume ([replacementOf]), which exists only on an
+/// install an older build gave the wrong one: Android freezes a channel's
+/// volume, so the app moves such a channel to its replacement instead
+/// (`PlainChannels.replacedAmong`, [androidChannelsReplacing]).
 ///
 /// Renaming or dropping a channel is not finished here: Android keeps the old
 /// one on every upgraded device until the app deletes it, so its key goes into
@@ -24,7 +28,7 @@ import 'package:material_ui/material_ui.dart';
 /// existing channel by creating `<key>_<digest>` beside it, on the notification
 /// volume, and then posts there (`ChannelManager.saveAndroidChannel` in
 /// AndroidAwnCore 0.12.1). That is why the catalogue's own names never carry
-/// the volume, and only the twins' do.
+/// the volume, and only the twins' and the replacements' do.
 abstract final class NotificationChannels {
   const NotificationChannels._();
 
@@ -429,7 +433,8 @@ abstract final class NotificationChannels {
     ),
   ];
 
-  /// What a twin appends to its channel's key: the volume it plays on.
+  /// What a twin or a replacement appends to its channel's key: the volume it
+  /// plays on.
   ///
   /// A `.`, never a `_`. awesome looks a channel up by its key and, failing
   /// that, by any id that starts `<key>_` (`ChannelManager.getAndroidChannel`),
@@ -443,9 +448,9 @@ abstract final class NotificationChannels {
   /// on the other volume — Android only.
   ///
   /// The catalogue channel keeps its key and the volume it has always had, so
-  /// nothing an install already has is re-created or migrated; the twin is
-  /// the new channel. It is the same channel in every other respect except two:
-  /// its name says which volume it is on (`地震速報(重大)・通知音量`), and
+  /// nothing an install already has is re-created; the twin is the new
+  /// channel. It is the same channel in every other respect except two: its
+  /// name says which volume it is on (`地震速報(重大)・通知音量`), and
   /// `criticalAlerts` follows the volume, so that on Android, as in the
   /// catalogue, exactly the alarm-volume channels carry it, and [behaviourOf]
   /// describes a twin by the volume it is really on.
@@ -453,50 +458,132 @@ abstract final class NotificationChannels {
     _twinByKey.values,
   );
 
-  /// Everything an Android install registers: [channels], then [volumeTwins].
+  /// Everything an Android install registers when nothing has been replaced:
+  /// [channels], then [volumeTwins].
   static final List<NotificationChannel> androidChannels = List.unmodifiable([
     ...channels,
     ...volumeTwins,
   ]);
 
+  /// Everything an Android install registers once each catalogue channel in
+  /// [replaced] has been moved to its [replacementOf]: [channels] with each of
+  /// those in its place, then [volumeTwins].
+  ///
+  /// A replaced channel must never be registered again, by anyone: Android
+  /// answers a deleted id created again with the deleted channel, frozen
+  /// volume and all, so registering it would bring back the very channel the
+  /// replacement exists to retire.
+  static List<NotificationChannel> androidChannelsReplacing(
+    Set<String> replaced,
+  ) => replaced.isEmpty
+      ? androidChannels
+      : List.unmodifiable([
+          for (final channel in channels)
+            if (replaced.contains(channel.channelKey))
+              _replacementByKey[channel.channelKey] ?? channel
+            else
+              channel,
+          ...volumeTwins,
+        ]);
+
   /// The twin of the catalogue channel [channelKey], or null when it has none.
   static NotificationChannel? twinOf(String channelKey) =>
       _twinByKey[channelKey];
 
-  /// The catalogue channel [channelKey] stands for: itself, or the channel a
-  /// twin twins. Anything that keys on what an alert *is* — a tap's
-  /// destination, its sample, its test id — keys on this.
-  static String logicalKeyOf(String channelKey) =>
-      _logicalByTwin[channelKey] ?? channelKey;
+  /// The channel that takes over from the catalogue channel [channelKey] on an
+  /// install whose [channelKey] plays on another volume than the catalogue
+  /// gives it, or null for a channel that plays nothing.
+  ///
+  /// Android freezes a channel's volume when the channel is created, and
+  /// deleting it and creating the same id again brings the old one back — so
+  /// an install whose plain ids an older build created keeps that build's
+  /// volumes through every update: every audible one on the notification
+  /// volume up to 26.1 (awesome created them), every one with a sound file
+  /// on the alarm volume from 26.2 to 26w49c (the first plain-channel
+  /// mirror). The only channel
+  /// that can play on the catalogue's volume there is a new one: this, named
+  /// like a twin (`<key>.alarm` or `<key>.notify`, `…・鬧鐘音量` or `…・通知音量`)
+  /// and built like one, but on the catalogue's own volume. It never collides
+  /// with a twin, which is on the other volume of the same channel.
+  ///
+  /// Only an install that needs one ever has one: it is created by the
+  /// migration alone (`PlainChannels.replacedAmong`), so its existence is what
+  /// marks the catalogue channel as replaced for good.
+  static NotificationChannel? replacementOf(String channelKey) =>
+      _replacementByKey[channelKey];
 
-  /// The registered channel named [channelKey], catalogue or twin.
+  /// Every replacement there can be, one per audible catalogue channel. An
+  /// install has only those [androidChannelsReplacing] named.
+  static final List<NotificationChannel> replacements = List.unmodifiable(
+    _replacementByKey.values,
+  );
+
+  /// The catalogue channel [channelKey] stands for: itself, or the channel a
+  /// twin twins or a replacement replaces. Anything that keys on what an
+  /// alert *is* — a tap's destination, its sample, its test id — keys on this.
+  static String logicalKeyOf(String channelKey) =>
+      _logicalByDerived[channelKey] ?? channelKey;
+
+  /// The channel named [channelKey], catalogue, twin or replacement.
   static NotificationChannel? byKey(String channelKey) => _byKey[channelKey];
 
   static final Map<String, NotificationChannel> _twinByKey = {
     for (final channel in channels) channel.channelKey!: ?_twinFor(channel),
   };
 
-  static final Map<String, String> _logicalByTwin = {
+  static final Map<String, NotificationChannel> _replacementByKey = {
+    for (final channel in channels)
+      channel.channelKey!: ?_replacementFor(channel),
+  };
+
+  static final Map<String, String> _logicalByDerived = {
     for (final MapEntry(:key, :value) in _twinByKey.entries)
+      value.channelKey!: key,
+    for (final MapEntry(:key, :value) in _replacementByKey.entries)
       value.channelKey!: key,
   };
 
   static final Map<String, NotificationChannel> _byKey = {
     for (final channel in androidChannels) channel.channelKey!: channel,
+    for (final channel in replacements) channel.channelKey!: channel,
   };
 
   static NotificationChannel? _twinFor(NotificationChannel channel) {
     final key = channel.channelKey;
     if (key == null || AlertVolumeCategory.of(key) == null) return null;
-    final usage = switch (PlainChannels.usageOf(channel)) {
-      ChannelAudioUsage.alarm => ChannelAudioUsage.notification,
-      ChannelAudioUsage.notification => ChannelAudioUsage.alarm,
+    return switch (PlainChannels.usageOf(channel)) {
+      ChannelAudioUsage.alarm => _onVolume(
+        channel,
+        ChannelAudioUsage.notification,
+      ),
+      ChannelAudioUsage.notification => _onVolume(
+        channel,
+        ChannelAudioUsage.alarm,
+      ),
       null => null,
     };
-    if (usage == null) return null;
+  }
+
+  /// Every audible channel, the ones without a volume choice included: an
+  /// older build put the mesh's message channel on the wrong volume as
+  /// readily as an alert.
+  static NotificationChannel? _replacementFor(NotificationChannel channel) {
+    if (channel.channelKey == null) return null;
+    return switch (PlainChannels.usageOf(channel)) {
+      final usage? => _onVolume(channel, usage),
+      null => null,
+    };
+  }
+
+  /// [channel] again on [usage], under `<key><twinSuffix>`: a twin, or a
+  /// replacement.
+  static NotificationChannel _onVolume(
+    NotificationChannel channel,
+    ChannelAudioUsage usage,
+  ) {
     final alarm = usage == ChannelAudioUsage.alarm;
     return NotificationChannel(
-      channelKey: '$key${twinSuffix(usage)}',
+      channelKey: '${channel.channelKey}${twinSuffix(usage)}',
       // Chinese like every other name here: Android shows them as they were
       // created, in whatever language the device is in.
       channelName: '${channel.channelName}・${alarm ? '鬧鐘音量' : '通知音量'}',

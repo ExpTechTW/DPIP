@@ -13,8 +13,12 @@ import org.json.JSONObject
  * every device whatever each chose. Each alert channel with a volume choice
  * has a twin on the other volume (`NotificationChannels.volumeTwins` in Dart),
  * and a push for `eew-important-v2` from a device that chose the notification
- * volume has to become a push for `eew-important-v2.notify`. [DpipFcmService]
- * [apply]s this to every FCM intent before awesome_notifications_fcm sees it.
+ * volume has to become a push for `eew-important-v2.notify`. Likewise a push
+ * for a channel an older build created on the wrong volume, which this
+ * install has replaced (`NotificationChannels.replacementOf` in Dart): it has
+ * to become a push for the replacement, since the channel it names is gone.
+ * [DpipFcmService] [apply]s this to every FCM intent before
+ * awesome_notifications_fcm sees it.
  *
  * A push names its channel in up to four places, each read by someone:
  *
@@ -37,7 +41,10 @@ import org.json.JSONObject
  * `content` that is not a JSON object, or any failure at all leaves the push
  * exactly as it arrived: [rewrite] answers null and the caller hands the
  * original on. The worst a fault here can do is play an alert on the volume
- * it would have played on before this existed.
+ * it would have played on before this existed — except for a replaced
+ * channel, which no longer exists: awesome refuses a push left on it, rather
+ * than create it again. That is why its route is held to fewer conditions
+ * than a twin's ([AlertVolumeRoutes.target]).
  */
 object AlertVolumeRemap {
     const val CHANNEL_ID = "gcm.n.android_channel_id"

@@ -52,13 +52,19 @@ class MeshAlerts extends ChangeNotifier {
   /// [post] and [now] are injectable so the suppression rules — which are the
   /// whole value here — can be tested without an OS notification channel or a
   /// twenty-second wait.
+  ///
+  /// [channelFor] names the channel an alert for a catalogue channel is really
+  /// posted to (`AlertVolumes.channelKeyFor`): on an Android install where an
+  /// older build created `mesh_message` on the wrong volume, its replacement,
+  /// because the channel itself is deleted and posting to it would fail.
   MeshAlerts(
     this._service,
     this._settings, {
     this._store,
     Future<void> Function(MeshAlert alert)? post,
+    String Function(String channelKey)? channelFor,
     DateTime Function()? now,
-  }) : _post = post ?? _postToOs,
+  }) : _post = post ?? ((alert) => _postToOs(alert, channelFor)),
        _now = now ?? (() => AppTime.utc.toLocal()) {
     unawaited(_loadChannelNames());
   }
@@ -265,12 +271,15 @@ class MeshAlerts extends ChangeNotifier {
     return true;
   }
 
-  static Future<void> _postToOs(MeshAlert alert) async {
+  static Future<void> _postToOs(
+    MeshAlert alert,
+    String Function(String channelKey)? channelFor,
+  ) async {
     try {
       await AwesomeNotifications().createNotification(
         content: NotificationContent(
           id: alert.id,
-          channelKey: alert.channelKey,
+          channelKey: channelFor?.call(alert.channelKey) ?? alert.channelKey,
           title: alert.title,
           body: alert.body,
           icon: NotificationChannels.icon,

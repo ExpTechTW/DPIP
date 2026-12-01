@@ -1,9 +1,13 @@
 package com.exptech.dpip
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationChannelGroup
 import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -244,6 +248,208 @@ class PlainChannelsChannelTest {
         val result = call("usages", mapOf("ids" to listOf("eew_alert-silent-v2", "never-created")))
 
         assertEquals(emptyMap<String, Int>(), result.value)
+    }
+
+    @Test
+    fun `usages still reads a channel the user silenced`() {
+        // What the system settings do when the user picks "None": the sound
+        // goes, the audio attributes stay.
+        manager.createNotificationChannel(
+            NotificationChannel("eew-important-v2", "x", NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(null, attributes(AudioAttributes.USAGE_NOTIFICATION))
+            },
+        )
+
+        val result = call("usages", mapOf("ids" to listOf("eew-important-v2")))
+
+        assertEquals(mapOf("eew-important-v2" to AudioAttributes.USAGE_NOTIFICATION), result.value)
+    }
+
+    private fun attributes(usage: Int) = AudioAttributes.Builder()
+        .setUsage(usage)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
+
+    /** What a build before 26.2 left: a major alert on the notification volume. */
+    private fun oldChannel(
+        id: String = "eew-important-v2",
+        usage: Int = AudioAttributes.USAGE_NOTIFICATION,
+        importance: Int = NotificationManager.IMPORTANCE_HIGH,
+        sound: Uri? = Uri.parse("android.resource://${context.packageName}/2131820545"),
+        configure: NotificationChannel.() -> Unit = {},
+    ): NotificationChannel = NotificationChannel(id, id, importance).apply {
+        setSound(sound, attributes(usage))
+        configure()
+    }.also { manager.createNotificationChannel(it) }
+
+    /** What Dart sends for the replacement of `eew-important-v2`. */
+    private fun replacementOf(
+        old: String = "eew-important-v2",
+        usage: Int = AudioAttributes.USAGE_ALARM,
+        sound: String? = "eew",
+        suffix: String = ".alarm",
+    ) = entry(
+        "$old$suffix",
+        "name" to "地震速報(重大)・鬧鐘音量",
+        "description" to "所在地(鄉鎮)預估震度 4 以上",
+        "importance" to NotificationManager.IMPORTANCE_MAX,
+        "group" to "group_eew",
+        "playSound" to true,
+        "usage" to usage,
+        "sound" to sound,
+        "enableVibration" to true,
+        "vibrationPattern" to longArrayOf(0, 1000, 200),
+        "enableLights" to true,
+        "ledColor" to 0xFFF44336.toInt(),
+        "bypassDnd" to true,
+        "showBadge" to false,
+        "replaces" to old,
+    )
+
+    private val groups = listOf(
+        mapOf("id" to "group_eew", "name" to "地震速報"),
+        mapOf("id" to "group_eq", "name" to "地震"),
+    )
+
+    @Test
+    fun `a replacement takes over what the user made of the old channel, on the catalogue volume`() {
+        manager.createNotificationChannelGroup(NotificationChannelGroup("group_eq", "地震"))
+        oldChannel(importance = NotificationManager.IMPORTANCE_LOW) {
+            group = "group_eq"
+            vibrationPattern = longArrayOf(0, 50)
+            enableVibration(false)
+            enableLights(false)
+            lightColor = 0xFF00FF00.toInt()
+            lockscreenVisibility = Notification.VISIBILITY_SECRET
+            setShowBadge(true)
+            setBypassDnd(false)
+        }
+
+        val result = ensure(replacementOf(), groups = groups)
+
+        assertEquals(1, result.value)
+        val created = manager.getNotificationChannel("eew-important-v2.alarm")
+        assertEquals("地震速報(重大)・鬧鐘音量", created.name)
+        assertEquals("所在地(鄉鎮)預估震度 4 以上", created.description)
+        assertEquals(AudioAttributes.USAGE_ALARM, created.audioAttributes.usage)
+        assertEquals(NotificationManager.IMPORTANCE_LOW, created.importance)
+        assertFalse(created.shouldVibrate())
+        assertArrayEquals(longArrayOf(0, 50), created.vibrationPattern)
+        assertFalse(created.shouldShowLights())
+        assertEquals(0xFF00FF00.toInt(), created.lightColor)
+        assertEquals(Notification.VISIBILITY_SECRET, created.lockscreenVisibility)
+        assertTrue(created.canShowBadge())
+        assertFalse(created.canBypassDnd())
+        assertEquals("group_eq", created.group)
+        // The old channel is left for Dart to delete, once pushes go here.
+        assertEquals(
+            AudioAttributes.USAGE_NOTIFICATION,
+            manager.getNotificationChannel("eew-important-v2").audioAttributes.usage,
+        )
+    }
+
+    @Test
+    fun `a channel the user turned off stays off in its replacement`() {
+        oldChannel(importance = NotificationManager.IMPORTANCE_NONE)
+
+        ensure(replacementOf(), groups = groups)
+
+        val created = manager.getNotificationChannel("eew-important-v2.alarm")
+        assertEquals(NotificationManager.IMPORTANCE_NONE, created.importance)
+        assertEquals(AudioAttributes.USAGE_ALARM, created.audioAttributes.usage)
+    }
+
+    @Test
+    fun `a sound of this app's own is the catalogue's file again, read from this APK`() {
+        // A resource id from another build: the old channel may name any.
+        oldChannel(sound = Uri.parse("android.resource://${context.packageName}/2131820545"))
+
+        ensure(replacementOf(), groups = groups)
+
+        val created = manager.getNotificationChannel("eew-important-v2.alarm")
+        val eew = context.resources.getIdentifier("eew", "raw", context.packageName)
+        assertEquals(Uri.parse("android.resource://${context.packageName}/$eew"), created.sound)
+    }
+
+    @Test
+    fun `a sound the user picked goes with the channel`() {
+        val ringtone = Uri.parse("content://media/internal/audio/media/42")
+        oldChannel(sound = ringtone)
+
+        ensure(replacementOf(), groups = groups)
+
+        val created = manager.getNotificationChannel("eew-important-v2.alarm")
+        assertEquals(ringtone, created.sound)
+        assertEquals(AudioAttributes.USAGE_ALARM, created.audioAttributes.usage)
+    }
+
+    @Test
+    fun `no sound at all goes with it too, on the catalogue volume should one be picked`() {
+        oldChannel(sound = null)
+
+        ensure(replacementOf(), groups = groups)
+
+        val created = manager.getNotificationChannel("eew-important-v2.alarm")
+        assertNull(created.sound)
+        assertEquals(AudioAttributes.USAGE_ALARM, created.audioAttributes.usage)
+        assertEquals(
+            mapOf(
+                "eew-important-v2" to AudioAttributes.USAGE_NOTIFICATION,
+                "eew-important-v2.alarm" to AudioAttributes.USAGE_ALARM,
+            ),
+            call("usages", mapOf("ids" to listOf("eew-important-v2", "eew-important-v2.alarm"))).value,
+        )
+    }
+
+    @Test
+    fun `a channel with no file of its own gets the default of its new stream`() {
+        // The mesh's message channel, on the alarm volume with the alarm's
+        // default sound — which no user picked.
+        oldChannel(
+            id = "mesh_message",
+            usage = AudioAttributes.USAGE_ALARM,
+            sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+        )
+
+        ensure(
+            replacementOf(
+                old = "mesh_message",
+                usage = AudioAttributes.USAGE_NOTIFICATION,
+                sound = null,
+                suffix = ".notify",
+            ),
+            groups = groups,
+        )
+
+        val created = manager.getNotificationChannel("mesh_message.notify")
+        assertEquals(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), created.sound)
+        assertEquals(AudioAttributes.USAGE_NOTIFICATION, created.audioAttributes.usage)
+    }
+
+    @Test
+    fun `a replacement whose old channel is gone is built from the catalogue`() {
+        ensure(replacementOf(), groups = groups)
+
+        val created = manager.getNotificationChannel("eew-important-v2.alarm")
+        assertEquals(NotificationManager.IMPORTANCE_MAX, created.importance)
+        assertEquals(AudioAttributes.USAGE_ALARM, created.audioAttributes.usage)
+        assertArrayEquals(longArrayOf(0, 1000, 200), created.vibrationPattern)
+        assertTrue(created.canBypassDnd())
+        assertEquals("group_eew", created.group)
+    }
+
+    @Test
+    fun `an existing replacement is never rebuilt from the old channel again`() {
+        ensure(replacementOf(), groups = groups)
+        oldChannel(importance = NotificationManager.IMPORTANCE_NONE)
+
+        val result = ensure(replacementOf(), groups = groups)
+
+        assertEquals(0, result.value)
+        assertEquals(
+            NotificationManager.IMPORTANCE_MAX,
+            manager.getNotificationChannel("eew-important-v2.alarm").importance,
+        )
     }
 
     @Test

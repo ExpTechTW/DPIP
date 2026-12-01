@@ -6,7 +6,8 @@ import me.carda.awesome_notifications_fcm.DartFcmService
 
 /**
  * awesome_notifications_fcm's FCM service, with two steps in front of it: the
- * push is moved to the channel this device's volume choice asks for
+ * push is moved to the channel this device's volume choice asks for, or to
+ * the replacement of a channel an older build left on the wrong volume
  * ([AlertVolumeRemap]), and a push on an alarm-volume channel is given the
  * alarm category Android 16+ needs to play it there ([AlarmCategory]) —
  * both before awesome reads a byte of it.
