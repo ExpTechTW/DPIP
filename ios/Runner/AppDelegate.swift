@@ -45,6 +45,12 @@ import UserNotifications
     // background engine awesome_notifications_fcm starts for a silent push —
     // and whoever is last wins.
     NotificationDelegateProxy.shared.install()
+    // Every return to the foreground too, not only a launch: ended cards
+    // pile up while the app sits in the background, and the cap keeps a slot
+    // free for the next push-to-start.
+    if #available(iOS 16.1, *) {
+      Task { await EEWLiveActivityJanitor.endExpired() }
+    }
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
@@ -86,7 +92,8 @@ import UserNotifications
       with: registry.registrar(forPlugin: "EEWLiveActivityDataPlugin")!)
     EEWLiveActivityScenarioPlugin.register(
       with: registry.registrar(forPlugin: "EEWLiveActivityScenarioPlugin")!)
-    // A missed `end` push leaves an old EEW on the Lock Screen; end it now.
+    // A missed `end` push leaves an old EEW live; end it now, and keep a slot
+    // free for the next push-to-start (EEWLiveActivityJanitor).
     if #available(iOS 16.1, *) {
       Task { await EEWLiveActivityJanitor.endExpired() }
     }
