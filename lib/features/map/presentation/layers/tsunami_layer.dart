@@ -39,6 +39,15 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
   Timer? _expiry;
   AppLifecycleListener? _lifecycle;
 
+  /// Which event's reports are on screen, so a switch to a different event can
+  /// drop the previous bulletin instead of showing it under the new pills.
+  int? _shownNumber;
+
+  /// Set by [clear] so a fetch that was already in the air cannot re-arm the
+  /// expiry timer, re-register the lifecycle listener, or re-publish state on a
+  /// layer the map has taken off.
+  bool _closed = false;
+
   /// One newest report per event, including the current event if any.
   final events = ValueNotifier<List<TsunamiBulletin>>(const []);
 
@@ -47,8 +56,16 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
   final selectedEvent = ValueNotifier<int?>(null);
 
   Future<void> selectHistory() => _enqueue(() async {
+    if (_closed) return;
     viewingHistory.value = true;
-    selectedEvent.value = null;
+    // Opening History lands on its newest event: a tab with nothing selected
+    // used to be a blank sheet with the picker below the thing that opened it.
+    // Re-tapping the tab keeps the event the reader already picked.
+    final history = historyEvents;
+    final keep = history.any((item) => item.number == selectedEvent.value);
+    if (!keep) {
+      selectedEvent.value = history.isEmpty ? null : history.first.number;
+    }
     selectedId.value = null;
     await _showEvent();
   });
@@ -68,6 +85,14 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
   ];
 
   Future<void> selectEvent(int? number) => _enqueue(() async {
+    if (_closed) return;
+    // Tapping the tab that is already selected is a no-op, not a refetch that
+    // drops the report the reader is on.
+    if (viewingHistory.value == (number != null) &&
+        selectedEvent.value == number &&
+        state.value is! Err) {
+      return;
+    }
     viewingHistory.value = number != null;
     selectedEvent.value = number;
     selectedId.value = null;
@@ -76,6 +101,7 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
 
   void _scheduleExpiry() {
     _expiry?.cancel();
+    if (_closed) return;
     final current = currentEvent;
     if (current == null) return;
     final remaining = Duration(
@@ -90,6 +116,7 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
   }
 
   Future<void> _refreshAge() async {
+    if (_closed) return;
     // Re-notify the picker even when the index itself has not changed.
     events.value = List.of(events.value);
     if (state.value is! Err &&
@@ -103,6 +130,7 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
   }
 
   Future<void> _showEvent() async {
+    if (_closed) return;
     final number = viewingHistory.value
         ? selectedEvent.value
         : currentEvent?.number;
@@ -112,12 +140,17 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
     ];
     bulletins.value = list;
     if (list.isEmpty) {
+      _shownNumber = number;
       selectedId.value = null;
       state.value = const Ok(null);
       final controller = _controller;
       if (controller != null) await _draw(controller, null);
       return;
     }
+    // A different event must not keep the previous event's bulletin on screen
+    // while its own is being fetched; reloading the same event keeps it.
+    if (number != _shownNumber) state.value = null;
+    _shownNumber = number;
     selectedId.value = list.any((item) => item.id == selectedId.value)
         ? selectedId.value
         : list.first.id;
@@ -225,6 +258,7 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
 
   @override
   Future<void> render(MapLibreMapController controller) async {
+    _closed = false;
     _controller = controller;
     await load();
   }
@@ -241,9 +275,23 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
 
   Future<void> _loadIndex() async {
     final result = await repository.bulletins();
+    // The map took this layer off while the index was in the air: publishing it
+    // now would re-arm the timer and the lifecycle listener on a dead layer.
+    if (_closed) return;
     final list = result.valueOrNull;
     if (list == null) {
+      // A failed refresh must not leave the previous index able to present an
+      // old event as current, so everything it fed is dropped together.
+      _index = const [];
+      events.value = const [];
       bulletins.value = const [];
+      selectedEvent.value = null;
+      viewingHistory.value = false;
+      selectedId.value = null;
+      _shownNumber = null;
+      _expiry?.cancel();
+      final controller = _controller;
+      if (controller != null) await _draw(controller, null);
       state.value = Err(result.failureOrNull!);
       return;
     }
@@ -255,6 +303,9 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
     ];
     if (!events.value.any((item) => item.number == selectedEvent.value)) {
       selectedEvent.value = null;
+      // A history selection the index no longer carries must not leave the
+      // sheet on a History tab with nothing to show.
+      viewingHistory.value = false;
     }
     _lifecycle ??= AppLifecycleListener(
       onResume: () => unawaited(_enqueue(_refreshAge)),
@@ -269,8 +320,8 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
     final result = await repository.report(id);
     // A newer tap landed while this fetch was in the air — its own run is
     // queued behind this one and will win; showing this result first would only
-    // flash the wrong bulletin.
-    if (id != selectedId.value) return;
+    // flash the wrong bulletin. `_closed` is the same guard after a teardown.
+    if (_closed || id != selectedId.value) return;
     state.value = result;
     final controller = _controller;
     if (controller == null) return;
@@ -519,6 +570,7 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
 
   @override
   Future<void> clear(MapLibreMapController controller) async {
+    _closed = true;
     _expiry?.cancel();
     _lifecycle?.dispose();
     _lifecycle = null;
@@ -528,6 +580,7 @@ class TsunamiMapLayer with MapLayerDefaults implements MapLayer {
     events.value = const [];
     viewingHistory.value = false;
     selectedEvent.value = null;
+    _shownNumber = null;
     state.value = null;
     bulletins.value = const [];
     selectedId.value = null;
