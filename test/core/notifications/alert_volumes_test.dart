@@ -15,6 +15,8 @@ import 'package:dpip/core/settings/settings_store.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'channel_histories.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -25,14 +27,18 @@ void main() {
   /// Every route table handed to the native side, in order.
   late List<Map<Object?, Object?>> sent;
 
+  /// The replacements handed over beside each of [sent].
+  late List<Map<Object?, Object?>> sentReplacements;
+
   setUp(() {
     sent = [];
+    sentReplacements = [];
     messenger.setMockMethodCallHandler(native, (call) async {
       expect(call.method, 'setRoutes');
-      final routes =
-          (call.arguments as Map<Object?, Object?>)['routes']!
-              as Map<Object?, Object?>;
+      final arguments = call.arguments as Map<Object?, Object?>;
+      final routes = arguments['routes']! as Map<Object?, Object?>;
       sent.add(routes);
+      sentReplacements.add(arguments['replacements']! as Map<Object?, Object?>);
       return routes.length;
     });
   });
@@ -221,6 +227,145 @@ void main() {
     );
   });
 
+  group('on an install whose channels an older build created', () {
+    /// One alert of each kind: an alarm-volume one and a notification-volume
+    /// one, each with its category.
+    const alerts = {
+      'eew-important-v2': (
+        category: AlertVolumeCategory.eew,
+        own: ChannelAudioUsage.alarm,
+      ),
+      'eq-v2': (
+        category: AlertVolumeCategory.monitor,
+        own: ChannelAudioUsage.notification,
+      ),
+    };
+
+    ChannelAudioUsage other(ChannelAudioUsage usage) => switch (usage) {
+      ChannelAudioUsage.alarm => ChannelAudioUsage.notification,
+      ChannelAudioUsage.notification => ChannelAudioUsage.alarm,
+    };
+
+    for (final MapEntry(key: history, value: usages) in Histories.all.entries) {
+      for (final MapEntry(key: key, value: alert) in alerts.entries) {
+        for (final (name, choice) in [
+          ('no choice', null),
+          ('its own volume chosen', alert.own),
+          ('the other volume chosen', other(alert.own)),
+        ]) {
+          test('$history, $key, $name', () async {
+            final replaced = PlainChannels.replacedAmong(
+              NotificationChannels.channels,
+              existing: const {},
+              usages: usages,
+            );
+            // The volume this install created the channel on.
+            final created = ChannelAudioUsage.fromAndroid(usages[key]!)!;
+            expect(replaced.containsKey(key), created != alert.own);
+
+            final volumes = android()..replaced = replaced.keys.toSet();
+            if (choice != null) await volumes.choose(alert.category, choice);
+            await volumes.mirror();
+
+            final wanted = choice ?? alert.own;
+            final to = volumes.channelKeyFor(key);
+            final String expected;
+            if (wanted != alert.own) {
+              expected = NotificationChannels.twinOf(key)!.channelKey!;
+            } else if (replaced.containsKey(key)) {
+              expected = NotificationChannels.replacementOf(key)!.channelKey!;
+            } else {
+              expected = key;
+            }
+            expect(to, expected);
+            // And the channel it lands on really plays there: a twin or a
+            // replacement is created on the volume its definition says, and
+            // the catalogue channel is used only where it was created right.
+            final volume = to == key
+                ? created
+                : PlainChannels.usageOf(NotificationChannels.byKey(to)!);
+            expect(volume, wanted);
+            // A push for it ends up in the same place.
+            expect(sent.last[key], to == key ? isNull : to);
+            expect(
+              sentReplacements.last[key],
+              replaced.containsKey(key)
+                  ? NotificationChannels.replacementOf(key)!.channelKey
+                  : isNull,
+            );
+          });
+        }
+      }
+    }
+
+    test('a replaced channel always has a route, a choice or not', () {
+      final volumes = android()
+        ..replaced = {'eew-important-v2', 'report-general-v2'};
+
+      expect(volumes.routes, {
+        // Every twin not chosen goes back to its own volume — the replacement
+        // where there is one.
+        for (final twin in NotificationChannels.volumeTwins)
+          twin.channelKey!: switch (NotificationChannels.logicalKeyOf(
+            twin.channelKey!,
+          )) {
+            'eew-important-v2' => 'eew-important-v2.alarm',
+            'report-general-v2' => 'report-general-v2.notify',
+            final key => key,
+          },
+        'eew-important-v2': 'eew-important-v2.alarm',
+        'report-general-v2': 'report-general-v2.notify',
+      });
+      expect(volumes.replacements, {
+        'eew-important-v2': 'eew-important-v2.alarm',
+        'report-general-v2': 'report-general-v2.notify',
+      });
+    });
+
+    test(
+      'a replacement routes as its channel, to the twin when chosen',
+      () async {
+        final volumes = android()..replaced = {'eew-important-v2'};
+        await volumes.choose(
+          AlertVolumeCategory.eew,
+          ChannelAudioUsage.notification,
+        );
+
+        expect(
+          volumes.channelKeyFor('eew-important-v2.alarm'),
+          'eew-important-v2.notify',
+        );
+        expect(sent.last['eew-important-v2'], 'eew-important-v2.notify');
+        expect(sent.last['eew-important-v2.alarm'], 'eew-important-v2.notify');
+        expect(sent.last.containsKey('eew-important-v2.notify'), isFalse);
+        // The replacement is still where it falls back to.
+        expect(sentReplacements.last, {
+          'eew-important-v2': 'eew-important-v2.alarm',
+        });
+      },
+    );
+
+    test('the mesh channel moves to its replacement too', () {
+      final volumes = android()..replaced = {'mesh_message'};
+
+      expect(volumes.channelKeyFor('mesh_message'), 'mesh_message.notify');
+      expect(volumes.routes['mesh_message'], 'mesh_message.notify');
+      // A silent channel never has one.
+      expect(volumes.channelKeyFor('mesh_node'), 'mesh_node');
+    });
+
+    test('adopting the same set tells nobody', () {
+      final volumes = android();
+      var notified = 0;
+      volumes.addListener(() => notified++);
+
+      volumes.replaced = {'eq-v2'};
+      volumes.replaced = {'eq-v2'};
+
+      expect(notified, 1);
+    });
+  });
+
   group('off Android', () {
     test(
       'there is nothing to choose, and nothing reaches a platform',
@@ -248,13 +393,15 @@ void main() {
     );
   });
 
-  test('a native failure is logged, not thrown', () async {
+  test('a native failure is logged, not thrown, and reported', () async {
+    expect(await android().mirror(), isTrue);
+
     messenger.setMockMethodCallHandler(native, (call) async {
       throw PlatformException(code: 'write_failed');
     });
-    await expectLater(android().mirror(), completes);
+    expect(await android().mirror(), isFalse);
 
     messenger.setMockMethodCallHandler(native, null);
-    await expectLater(android().mirror(), completes);
+    expect(await android().mirror(), isFalse);
   });
 }

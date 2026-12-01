@@ -4,6 +4,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Bundle
 import androidx.test.core.app.ApplicationProvider
 import io.flutter.plugin.common.MethodCall
@@ -234,6 +236,66 @@ class AlertVolumeRemapTest {
         assertEquals("eew-important-v2", intent.getStringExtra(AlertVolumeRemap.CHANNEL_ID))
     }
 
+    /**
+     * A channel an older build created on the wrong volume, replaced and
+     * deleted: its push goes to the replacement even when the user turned
+     * that off — left on the deleted channel, awesome would refuse it, or
+     * bring the channel back on the wrong volume — and gets the alarm
+     * category exactly because the replacement is on the alarm volume.
+     */
+    @Test
+    fun `apply moves a push for a replaced channel to its replacement, even turned off`() {
+        val replacement = NotificationChannel(
+            "eew-important-v2.alarm",
+            "地震速報(重大)・鬧鐘音量",
+            NotificationManager.IMPORTANCE_NONE,
+        ).apply {
+            setSound(
+                Uri.parse("android.resource://${context.packageName}/1"),
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
+            )
+        }
+        manager.createNotificationChannel(replacement)
+        AlertVolumeRoutes(context).replace(
+            mapOf("eew-important-v2" to "eew-important-v2.alarm"),
+            mapOf("eew-important-v2" to "eew-important-v2.alarm"),
+        )
+        val intent = Intent("com.google.android.c2dm.intent.RECEIVE").putExtras(alert("eew-important-v2"))
+
+        AlertVolumeRemap.apply(context, intent)
+        AlarmCategory.apply(context, intent)
+
+        assertEquals("eew-important-v2.alarm", intent.getStringExtra(AlertVolumeRemap.CHANNEL_ID))
+        val model = JSONObject(intent.getStringExtra(AlertVolumeRemap.CONTENT)!!)
+        assertEquals("eew-important-v2.alarm", model.getString("channelKey"))
+        assertEquals(AlarmCategory.ALARM, model.getString(AlarmCategory.CATEGORY))
+    }
+
+    @Test
+    fun `a replacement on the notification volume gets no alarm category`() {
+        manager.createNotificationChannel(
+            NotificationChannel("eq-v2.notify", "強震監視器(一般)・通知音量", NotificationManager.IMPORTANCE_HIGH)
+                .apply {
+                    setSound(
+                        Uri.parse("android.resource://${context.packageName}/1"),
+                        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build(),
+                    )
+                },
+        )
+        AlertVolumeRoutes(context).replace(
+            mapOf("eq-v2" to "eq-v2.notify"),
+            mapOf("eq-v2" to "eq-v2.notify"),
+        )
+        val intent = Intent("com.google.android.c2dm.intent.RECEIVE").putExtras(alert("eq-v2"))
+
+        AlertVolumeRemap.apply(context, intent)
+        AlarmCategory.apply(context, intent)
+
+        val model = JSONObject(intent.getStringExtra(AlertVolumeRemap.CONTENT)!!)
+        assertEquals("eq-v2.notify", model.getString("channelKey"))
+        assertFalse(model.has(AlarmCategory.CATEGORY))
+    }
+
     @Test
     fun `apply on an intent with no extras does nothing`() {
         val intent = Intent("com.google.firebase.messaging.NEW_TOKEN")
@@ -317,6 +379,52 @@ class AlertVolumeRoutesTest {
     }
 
     @Test
+    fun `a replaced channel goes to its replacement, turned off or not`() {
+        manager.deleteNotificationChannel("eq-v2")
+        manager.createNotificationChannel(
+            NotificationChannel("eq-v2.notify", "x", NotificationManager.IMPORTANCE_NONE),
+        )
+        val table = mapOf("eq-v2" to "eq-v2.notify")
+
+        // As a route alone, the guard for a twin keeps it out.
+        routes.replace(table)
+        assertNull(routes.target("eq-v2"))
+
+        // As the channel's replacement, it is where the push goes: the old
+        // channel is gone, and the replacement drops it as the old one would.
+        routes.replace(table, table)
+        assertEquals("eq-v2.notify", routes.target("eq-v2"))
+        assertEquals("eq-v2.notify", AlertVolumeRoutes(context).target("eq-v2"))
+    }
+
+    @Test
+    fun `a replaced channel whose chosen twin is off falls back to its replacement`() {
+        manager.deleteNotificationChannel("eew-important-v2")
+        manager.createNotificationChannel(
+            NotificationChannel("eew-important-v2.alarm", "x", NotificationManager.IMPORTANCE_HIGH),
+        )
+        routes.replace(
+            mapOf("eew-important-v2" to "eew-important-v2.notify"),
+            mapOf("eew-important-v2" to "eew-important-v2.alarm"),
+        )
+        assertEquals("eew-important-v2.notify", routes.target("eew-important-v2"))
+
+        manager.deleteNotificationChannel("eew-important-v2.notify")
+        manager.createNotificationChannel(
+            NotificationChannel("eew-important-v2.notify", "x", NotificationManager.IMPORTANCE_NONE),
+        )
+        assertEquals("eew-important-v2.alarm", routes.target("eew-important-v2"))
+    }
+
+    @Test
+    fun `a replacement that does not exist leaves the push where it is`() {
+        routes.replace(emptyMap(), mapOf("eq-v2" to "eq-v2.notify"))
+        assertNull(routes.target("eq-v2"))
+        // Nor is a replacement anyone's route by itself.
+        assertNull(routes.target("replaced-by:eq-v2"))
+    }
+
+    @Test
     fun `a route to itself is no route`() {
         routes.replace(mapOf("eq-v2" to "eq-v2"))
         assertNull(routes.target("eq-v2"))
@@ -349,6 +457,45 @@ class AlertVolumeRoutesTest {
         val unknown = Recorder()
         channel.onMethodCall(MethodCall("nope", null), unknown)
         assertEquals("notImplemented", unknown.error)
+    }
+
+    @Test
+    fun `the method channel writes the replacements beside the routes`() {
+        manager.deleteNotificationChannel("eq-v2")
+        manager.createNotificationChannel(
+            NotificationChannel("eq-v2.notify", "x", NotificationManager.IMPORTANCE_NONE),
+        )
+        val channel = AlertVolumeChannel(context)
+        val ok = Recorder()
+        channel.onMethodCall(
+            MethodCall(
+                "setRoutes",
+                mapOf(
+                    "routes" to mapOf("eq-v2" to "eq-v2.notify"),
+                    "replacements" to mapOf("eq-v2" to "eq-v2.notify"),
+                ),
+            ),
+            ok,
+        )
+        assertEquals(1, ok.value)
+        assertEquals("eq-v2.notify", routes.target("eq-v2"))
+
+        for (bad in listOf<Any?>(null, mapOf("eq-v2" to 4), mapOf("" to "eq-v2.notify"), listOf("eq-v2"))) {
+            val refused = Recorder()
+            channel.onMethodCall(
+                MethodCall("setRoutes", mapOf("routes" to emptyMap<String, String>(), "replacements" to bad)),
+                refused,
+            )
+            assertEquals("$bad", "invalid_routes", refused.error)
+        }
+        assertEquals("eq-v2.notify", routes.target("eq-v2"))
+
+        // A table without replacements has replaced nothing.
+        channel.onMethodCall(
+            MethodCall("setRoutes", mapOf("routes" to mapOf("eq-v2" to "eq-v2.notify"))),
+            Recorder(),
+        )
+        assertNull(routes.target("eq-v2"))
     }
 
     private class Recorder : MethodChannel.Result {

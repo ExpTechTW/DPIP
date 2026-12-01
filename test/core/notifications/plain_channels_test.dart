@@ -243,8 +243,6 @@ void main() {
         expect(m.actual, ChannelAudioUsage.alarm);
         expect(m.expected, ChannelAudioUsage.notification);
       }
-      // Named the way Android lists it, which is where the user will look.
-      expect(found.first.name, '震度速報(一般)');
     });
 
     test('and the other way: a major alert on the notification stream', () {
@@ -255,7 +253,6 @@ void main() {
         [
           const ChannelUsageMismatch(
             key: 'eew_alert-important-v2',
-            name: '緊急地震速報(重大)',
             actual: ChannelAudioUsage.notification,
             expected: ChannelAudioUsage.alarm,
           ),
@@ -279,21 +276,29 @@ void main() {
     });
 
     test('is read from the native side on Android', () async {
-      Object? asked;
+      final asked = <String, Object?>{};
       messenger.setMockMethodCallHandler(channel, (call) async {
-        if (call.method != 'usages') return null;
-        asked = call.arguments;
-        return matching()..['eq-v2'] = 4;
+        asked[call.method] = call.arguments;
+        return switch (call.method) {
+          'list' => [
+            for (final channel in NotificationChannels.channels)
+              channel.channelKey,
+          ],
+          'usages' => matching()..['eq-v2'] = 4,
+          _ => null,
+        };
       });
 
       final found = await PlainChannels(
         channel: channel,
         isAndroid: true,
-      ).usageMismatches(NotificationChannels.channels);
+      ).replaced(NotificationChannels.channels);
 
-      expect([for (final m in found) m.key], ['eq-v2']);
-      expect((asked! as Map<Object?, Object?>)['ids'], [
-        for (final channel in NotificationChannels.channels) channel.channelKey,
+      expect(found, {'eq-v2': ChannelAudioUsage.alarm});
+      // Only the channels with a sound: a silent one has no volume to move.
+      expect((asked['usages']! as Map<Object?, Object?>)['ids'], [
+        for (final channel in NotificationChannels.channels)
+          if (PlainChannels.usageOf(channel) != null) channel.channelKey,
       ]);
     });
 
@@ -303,7 +308,7 @@ void main() {
       final found = await PlainChannels(
         channel: channel,
         isAndroid: false,
-      ).usageMismatches(NotificationChannels.channels);
+      ).replaced(NotificationChannels.channels);
 
       expect(found, isEmpty);
       expect(calls, isEmpty);
@@ -313,13 +318,14 @@ void main() {
       messenger.setMockMethodCallHandler(channel, (call) async {
         throw PlatformException(code: 'boom');
       });
+      final plain = PlainChannels(channel: channel, isAndroid: true);
 
-      final found = await PlainChannels(
-        channel: channel,
-        isAndroid: true,
-      ).usageMismatches(NotificationChannels.channels);
-
-      expect(found, isEmpty);
+      expect(await plain.replaced(NotificationChannels.channels), isEmpty);
+      expect(
+        await plain.replacementsPresent({'eq-v2': ChannelAudioUsage.alarm}),
+        isEmpty,
+      );
+      expect(await plain.retireReplaced({'eq-v2': ChannelAudioUsage.alarm}), 0);
     });
   });
 }

@@ -7,6 +7,9 @@
 /// background push falls back to the system default channel: the system
 /// sound, regardless of what the catalogue says.
 ///
+/// It is also where a channel an older build created on the wrong volume is
+/// moved to one on the right volume ([replacedAmong], [retireReplaced]).
+///
 /// Best-effort by design: a failure leaves background pushes on the fallback
 /// channel rather than breaking the app, and the call is a no-op off Android.
 library;
@@ -15,6 +18,7 @@ import 'dart:io';
 
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:dpip/core/logging/log.dart';
+import 'package:dpip/core/notifications/notification_channels.dart';
 import 'package:flutter/services.dart';
 
 /// The Android audio stream a channel's sound plays on, which is also the
@@ -42,19 +46,15 @@ enum ChannelAudioUsage {
 
 /// A channel whose sound plays on another stream than the catalogue asks for.
 ///
-/// Always an older build's doing — see [PlainChannels.usageMismatches].
+/// Always an older build's doing — see [PlainChannels.replacedAmong].
 class ChannelUsageMismatch {
   const ChannelUsageMismatch({
     required this.key,
-    required this.name,
     required this.actual,
     required this.expected,
   });
 
   final String key;
-
-  /// The name Android lists the channel under in the system settings.
-  final String name;
 
   /// The stream it plays on.
   final ChannelAudioUsage actual;
@@ -66,12 +66,11 @@ class ChannelUsageMismatch {
   bool operator ==(Object other) =>
       other is ChannelUsageMismatch &&
       other.key == key &&
-      other.name == name &&
       other.actual == actual &&
       other.expected == expected;
 
   @override
-  int get hashCode => Object.hash(key, name, actual, expected);
+  int get hashCode => Object.hash(key, actual, expected);
 
   @override
   String toString() => '$key: ${actual.name} instead of ${expected.name}';
@@ -109,6 +108,11 @@ class PlainChannels {
   /// creates a plain id first decides how it sounds for good — which is why
   /// `NotificationService` calls this before awesome registers anything (see
   /// `PlainChannelsChannel.kt`).
+  ///
+  /// A replacement ([NotificationChannels.replacementOf]) is created from the
+  /// channel it replaces, while that still exists: the user's own settings on
+  /// it — whether it is on at all, its sound, vibration and the rest — carry
+  /// over, and only the volume is the catalogue's.
   Future<void> ensure(
     List<NotificationChannel> channels, {
     List<NotificationChannelGroup> groups = const [],
@@ -130,48 +134,169 @@ class PlainChannels {
     }
   }
 
-  /// The channels of [catalogue] whose sound plays on another stream than
-  /// [usageOf] asks for, by what Android says each one was created with.
+  /// The channels of [catalogue] this install moves to their replacement,
+  /// each with the stream it played on as Android last reported it (null once
+  /// it is gone) — read from the system, then [replacedAmong].
+  ///
+  /// Empty off Android, and whenever the answer cannot be read: a channel that
+  /// cannot be checked is not moved.
+  Future<Map<String, ChannelAudioUsage?>> replaced(
+    List<NotificationChannel> catalogue,
+  ) async {
+    if (!_isAndroid || catalogue.isEmpty) return const {};
+    try {
+      final existing = await _list();
+      final usages = await _channel.invokeMapMethod<String, int>('usages', {
+        'ids': [
+          for (final channel in catalogue)
+            if (usageOf(channel) != null) channel.channelKey,
+        ],
+      });
+      return replacedAmong(
+        catalogue,
+        existing: existing,
+        usages: usages ?? const {},
+      );
+    } on PlatformException catch (error, stackTrace) {
+      Log.handle(error, stackTrace, 'reading notification channel usages');
+      return const {};
+    } on MissingPluginException {
+      return const {};
+    }
+  }
+
+  /// The channels of [catalogue] that are, or now become, replaced by
+  /// [NotificationChannels.replacementOf], each with the stream it plays on
+  /// by [usages] (null when it is not there).
   ///
   /// Android freezes a channel's audio attributes at creation, and deleting it
   /// and creating the same id again brings the old one back — so an install
   /// whose plain ids an older build created keeps that build's volumes through
-  /// every update, and the app cannot change them. Only the user can, by
-  /// clearing DPIP's storage or reinstalling it, both of which reset every
-  /// channel. This is how the notification settings page knows to say so.
+  /// every update, and the only way onto the catalogue's volume is another
+  /// channel. A channel is replaced when:
   ///
-  /// Empty off Android, and whenever the answer cannot be read: a channel that
-  /// cannot be checked is not reported as wrong.
-  Future<List<ChannelUsageMismatch>> usageMismatches(
-    List<NotificationChannel> catalogue,
+  /// - its replacement is in [existing]. Only this migration creates one, so
+  ///   that is the lasting mark of a channel moved before — whether or not the
+  ///   channel itself is still there to delete; or
+  /// - [usages] — `AudioAttributes` usages keyed by channel id, as the system
+  ///   reports them — puts it on another stream than [usageOf]
+  ///   ([mismatchesAmong]).
+  ///
+  /// A channel missing from both is not replaced: [ensure] creates it fresh,
+  /// on the right stream.
+  static Map<String, ChannelAudioUsage?> replacedAmong(
+    Iterable<NotificationChannel> catalogue, {
+    required Set<String> existing,
+    required Map<String, int> usages,
+  }) {
+    final mismatched = {
+      for (final mismatch in mismatchesAmong(catalogue, usages))
+        mismatch.key: mismatch.actual,
+    };
+    return {
+      for (final channel in catalogue)
+        if (NotificationChannels.replacementOf(channel.channelKey!)
+            case final replacement?
+            when mismatched.containsKey(channel.channelKey) ||
+                existing.contains(replacement.channelKey))
+          channel.channelKey!: switch (usages[channel.channelKey]) {
+            final int usage => ChannelAudioUsage.fromAndroid(usage),
+            null => null,
+          },
+    };
+  }
+
+  /// Those of [replaced] whose replacement exists — read after [ensure] had
+  /// its chance to create them. One that could not be created leaves its
+  /// channel where it is, in use, until a later start manages it.
+  Future<Map<String, ChannelAudioUsage?>> replacementsPresent(
+    Map<String, ChannelAudioUsage?> replaced,
   ) async {
-    if (!_isAndroid || catalogue.isEmpty) return const [];
+    if (!_isAndroid || replaced.isEmpty) return const {};
     try {
-      final usages = await _channel.invokeMapMethod<String, int>('usages', {
-        'ids': [for (final channel in catalogue) channel.channelKey],
-      });
-      final found = mismatchesAmong(catalogue, usages ?? const {});
-      if (found.isNotEmpty) {
-        Log.info(
-          'notifications: ${found.length} channel(s) on another stream than '
-          'the catalogue asks for — ${found.join(', ')}',
-        );
-      }
-      return found;
+      final existing = await _list();
+      return {
+        for (final MapEntry(:key, :value) in replaced.entries)
+          if (existing.contains(
+            NotificationChannels.replacementOf(key)?.channelKey,
+          ))
+            key: value,
+      };
     } on PlatformException catch (error, stackTrace) {
-      Log.handle(error, stackTrace, 'reading notification channel usages');
-      return const [];
+      Log.handle(error, stackTrace, 'listing notification channels');
+      return const {};
     } on MissingPluginException {
-      return const [];
+      return const {};
     }
   }
+
+  /// Deletes each channel of [replaced] whose replacement exists, and any
+  /// `<key>_<digest>` copy awesome left of it; returns how many it deleted.
+  ///
+  /// Only once pushes for it go to the replacement (`AlertVolumes.mirror`):
+  /// until then, the old channel is the one a push for it plays on. And never
+  /// to be created again — which the channel lists see to
+  /// ([NotificationChannels.androidChannelsReplacing]). A start interrupted
+  /// before this leaves both, and the next start deletes it.
+  ///
+  /// awesome's copy goes too because it would answer for the deleted channel:
+  /// awesome looks a key up by any id that starts `<key>_`
+  /// (`ChannelManager.getAndroidChannel`).
+  Future<int> retireReplaced(Map<String, ChannelAudioUsage?> replaced) async {
+    if (!_isAndroid || replaced.isEmpty) return 0;
+    try {
+      final existing = await _list();
+      final moved = [
+        for (final key in replaced.keys)
+          if (existing.contains(
+            NotificationChannels.replacementOf(key)?.channelKey,
+          ))
+            key,
+      ];
+      final doomed = [
+        for (final id in existing)
+          if (moved.any((key) => id == key || _isHashedCopy(id, key))) id,
+      ];
+      if (doomed.isEmpty) return 0;
+      final deleted =
+          await _channel.invokeMethod<int>('delete', {'ids': doomed}) ?? 0;
+      for (final key in moved) {
+        if (!existing.contains(key)) continue;
+        final replacement = NotificationChannels.replacementOf(key)!;
+        Log.info(
+          'notifications: moved $key from the '
+          '${replaced[key]?.name ?? 'unknown'} volume to '
+          '${replacement.channelKey} on the '
+          '${usageOf(replacement)!.name} volume',
+        );
+      }
+      return deleted;
+    } on PlatformException catch (error, stackTrace) {
+      Log.handle(error, stackTrace, 'deleting replaced notification channels');
+      return 0;
+    } on MissingPluginException {
+      return 0;
+    }
+  }
+
+  /// awesome's other spelling of [key]: `<key>_<32 hex digits>`, the MD5 of
+  /// the channel model (`RetiredChannels` sweeps the same form).
+  static bool _isHashedCopy(String id, String key) =>
+      id.length == key.length + 33 &&
+      id.startsWith('${key}_') &&
+      RegExp(r'^[0-9a-f]{32}$').hasMatch(id.substring(key.length + 1));
+
+  Future<Set<String>> _list() async =>
+      (await _channel.invokeListMethod<String>('list') ?? const <String>[])
+          .toSet();
 
   /// The channels of [catalogue] whose entry in [actual] — `AudioAttributes`
   /// usages keyed by channel id — differs from [usageOf], in either direction.
   ///
-  /// A channel missing from [actual] (it does not exist, or plays nothing), a
-  /// silent catalogue channel, and a usage no DPIP build creates are all left
-  /// out: none of them is a volume this app put in the wrong place.
+  /// A channel missing from [actual] (it does not exist, or its stream cannot
+  /// be read), a silent catalogue channel, and a usage no DPIP build creates
+  /// are all left out: none of them is a volume this app put in the wrong
+  /// place.
   static List<ChannelUsageMismatch> mismatchesAmong(
     Iterable<NotificationChannel> catalogue,
     Map<String, int> actual,
@@ -187,15 +312,25 @@ class PlainChannels {
           case (final expected?, final current?) when current != expected)
         ChannelUsageMismatch(
           key: channel.channelKey!,
-          name: channel.channelName ?? channel.channelKey!,
           actual: current,
           expected: expected,
         ),
   ];
 
+  /// The catalogue channel [channel] replaces, when it is a replacement.
+  static String? _replaces(NotificationChannel channel) {
+    final key = channel.channelKey;
+    if (key == null) return null;
+    final logical = NotificationChannels.logicalKeyOf(key);
+    return NotificationChannels.replacementOf(logical)?.channelKey == key
+        ? logical
+        : null;
+  }
+
   /// Everything awesome's `setAndroidChannel` reads from the model, so the
   /// native side can build the same channel — plus the audio usage, which
-  /// awesome does not take from it.
+  /// awesome does not take from it, and for a replacement the channel whose
+  /// settings it takes over.
   static Map<String, Object?> _payload(NotificationChannel channel) {
     final usage = usageOf(channel);
     return {
@@ -218,6 +353,7 @@ class PlainChannels {
       if (channel.ledColor != null) 'ledColor': channel.ledColor!.toARGB32(),
       'bypassDnd': channel.criticalAlerts ?? false,
       'showBadge': channel.channelShowBadge ?? false,
+      'replaces': ?_replaces(channel),
     };
   }
 }

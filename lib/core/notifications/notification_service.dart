@@ -63,11 +63,14 @@ class NotificationService {
 
   final bool _isAndroid;
 
-  /// The channels this platform registers: on Android the catalogue and its
-  /// volume twins, elsewhere the catalogue alone — a twin exists only so that
-  /// Android can play an alert on the other volume.
-  List<NotificationChannel> get _channels => _isAndroid
-      ? NotificationChannels.androidChannels
+  /// The channels this platform registers: on Android the catalogue — with
+  /// each channel in [replaced] swapped for its replacement — and its volume
+  /// twins, elsewhere the catalogue alone. A twin exists only so that Android
+  /// can play an alert on the other volume, and a replacement only because
+  /// Android cannot move a channel an older build created to another one.
+  List<NotificationChannel> _channelsReplacing(Set<String> replaced) =>
+      _isAndroid
+      ? NotificationChannels.androidChannelsReplacing(replaced)
       : NotificationChannels.channels;
 
   /// What every data push is handed to, on whichever engine it arrives —
@@ -91,12 +94,6 @@ class NotificationService {
   /// The volume each alert category plays on (Android), and so the channel
   /// every alert this app posts itself goes to — [showTest]'s included.
   final AlertVolumes alertVolumes;
-
-  /// The alert channels that play on another volume than this version gives
-  /// them — an older build created them, and Android does not let the app
-  /// change them. Empty off Android and when everything matches.
-  Future<List<ChannelUsageMismatch>> channelUsageMismatches() =>
-      _plainChannels.usageMismatches(_channels);
 
   /// Sequences foreground EEW speech before the notification channel sound.
   /// Background and terminated delivery bypass this object entirely.
@@ -158,12 +155,21 @@ class NotificationService {
   /// Initializes channels, the tap listener, and the FCM/APNs transport. Call
   /// once at start-up; safe to await best-effort (a failure just means no push).
   Future<void> init() async {
-    final channels = await _initChannels();
+    final (:channels, :replaced) = await _initChannels();
+    // Only those whose replacement really exists now: one that could not be
+    // created leaves its channel in use, and an alert must never be sent to a
+    // channel that is not there.
+    final present = await _plainChannels.replacementsPresent(replaced);
+    alertVolumes.replaced = present.keys.toSet();
     // After the channels, so that the twins the routes name exist — though a
     // push is never moved to a twin that does not (`AlertVolumeRoutes.kt`).
     // On every start: the table lives natively, for pushes that arrive with
     // no engine, and a write that failed last time is repaired here.
-    await alertVolumes.mirror();
+    if (await alertVolumes.mirror()) {
+      // Only now that pushes for a replaced channel go to its replacement: a
+      // push naming it would otherwise be posted to a channel that is gone.
+      await _plainChannels.retireReplaced(present);
+    }
     await AwesomeNotifications().setListeners(
       onActionReceivedMethod: NotificationTaps.onActionReceived,
       // Kept for operational visibility, not for one bug. `created` fires when
@@ -390,8 +396,21 @@ class NotificationService {
     }
   }
 
-  Future<({int total, int rejected})> _initChannels() async {
-    final channels = _channels;
+  Future<
+    ({
+      ({int total, int rejected}) channels,
+      Map<String, ChannelAudioUsage?> replaced,
+    })
+  >
+  _initChannels() async {
+    // Before anything is created: which channels an older build left on the
+    // wrong volume, or were moved off it on an earlier start. Each is
+    // replaced by a channel on the right volume, and never registered again —
+    // registering it would bring the deleted channel back as it was.
+    final replaced = await _plainChannels.replaced(
+      NotificationChannels.channels,
+    );
+    final channels = _channelsReplacing(replaced.keys.toSet());
 
     // First, before awesome registers anything. Whoever creates a plain id
     // first decides how it sounds for good — Android freezes a channel's
@@ -399,7 +418,9 @@ class NotificationService {
     // back — and awesome puts every channel on the notification volume,
     // whatever `defaultRingtoneType` says. On a fresh install this creates
     // every plain id on the volume the catalogue asks for, and awesome adopts
-    // them; on an upgrade they all exist already and it changes nothing.
+    // them; on an upgrade they all exist already and it changes nothing,
+    // except to create the replacement of any channel an older build left on
+    // the wrong volume, with that channel's own settings.
     await _plainChannels.ensure(channels, groups: NotificationChannels.groups);
 
     // The normal path is one batch call — the same one this always made.
@@ -453,7 +474,10 @@ class NotificationService {
           'notifications: no channel could be registered — every one was '
           'rejected. Alerts will not be delivered.',
         );
-        return (total: channels.length, rejected: channels.length);
+        return (
+          channels: (total: channels.length, rejected: channels.length),
+          replaced: replaced,
+        );
       }
     }
 
@@ -527,7 +551,10 @@ class NotificationService {
     await _plainChannels.ensure(channels, groups: NotificationChannels.groups);
     // Last, so nothing above can re-create what it deletes.
     await RetiredChannels().sweep();
-    return (total: channels.length, rejected: rejected.length);
+    return (
+      channels: (total: channels.length, rejected: rejected.length),
+      replaced: replaced,
+    );
   }
 
   Future<void> _initMessaging(({int total, int rejected}) channels) async {

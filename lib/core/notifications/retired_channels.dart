@@ -106,10 +106,14 @@ class RetiredChannels {
   /// The live check is redundant with how [keys] is maintained, and kept
   /// anyway: deleting a live alert channel would throw away the user's own
   /// settings for it, and that must not depend on nobody ever mistyping this
-  /// list. Live means everything Android registers, the volume twins included.
+  /// list. Live means everything Android registers, the volume twins
+  /// included, and every replacement a channel could have — an install has
+  /// only some, and the one it has is its alert's only channel.
   static List<String> retiredAmong(Iterable<String> existing) {
     final live = {
       for (final channel in NotificationChannels.androidChannels)
+        channel.channelKey,
+      for (final channel in NotificationChannels.replacements)
         channel.channelKey,
     };
     return [

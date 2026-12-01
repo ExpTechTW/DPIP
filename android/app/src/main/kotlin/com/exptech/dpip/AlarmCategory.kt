@@ -30,8 +30,9 @@ import org.json.JSONObject
  * **Which channel.** The one the push will really post to, after
  * [AlertVolumeRemap]: the model's `channelKey`, else FCM's `android_channel_id`.
  * Its usage is read from the system, which holds what this device created —
- * not what the catalogue says it should be — so a channel an older version
- * created on the notification volume is left alone.
+ * not what the catalogue says it should be — so a replacement of a channel an
+ * older version left on the wrong volume gets it exactly when it is really on
+ * the alarm volume, like every other channel.
  *
  * **Never in the way of the push.** A category the server set is kept. No
  * `content`, content that is not a JSON object, a channel that does not exist

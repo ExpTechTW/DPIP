@@ -5405,56 +5405,6 @@
   "@liveUpdateIntensityUpperSuffix": {"description": "Written after 5 or 6 for the upper half of the level (5強 = 5+)"},
   "liveUpdateArrivalLabel": "Arrival",
   "@liveUpdateArrivalLabel": {"description": "Live Update on Android 17: label of the metric that counts down to the shaking (its value is the countdown, then 「抵達」/Arrived, 未提供 or 取消). Keep very short"},
-  "notifyVolumeMismatchTitle": "Some alerts use an older volume setting",
-  "@notifyVolumeMismatchTitle": {
-    "description": "Notification settings entry shown on Android when some alert channels play on a different volume stream than this version gives them"
-  },
-  "notifyVolumeMismatchSubtitle": "Tap to see which ones and how to change them",
-  "@notifyVolumeMismatchSubtitle": {
-    "description": "Subtitle of the volume-mismatch entry; tapping it opens the explanation"
-  },
-  "notifyVolumeMismatchCause": "An older version of DPIP created these alert types with a different volume than this version gives them. Android does not let an app change an alert type it has already created, so updating DPIP could not change them.",
-  "@notifyVolumeMismatchCause": {
-    "description": "Explains that an older version created these alert channels with another volume, and Android does not let an app change a channel it already created"
-  },
-  "notifyVolumeMismatchChannel": "Plays at {current} — this version uses {expected}",
-  "@notifyVolumeMismatchChannel": {
-    "description": "Under each affected alert channel: the volume it plays at now, and the one this version gives it",
-    "placeholders": {
-      "current": {
-        "type": "String",
-        "example": "alarm volume"
-      },
-      "expected": {
-        "type": "String",
-        "example": "notification volume"
-      }
-    }
-  },
-  "notifyVolumeAlarm": "alarm volume",
-  "@notifyVolumeAlarm": {
-    "description": "Android's alarm volume, used inside notifyVolumeMismatchChannel"
-  },
-  "notifyVolumeNotification": "notification volume",
-  "@notifyVolumeNotification": {
-    "description": "Android's notification volume, used inside notifyVolumeMismatchChannel"
-  },
-  "notifyVolumeMismatchFix": "To change them, clear DPIP's storage from its app info page, or uninstall and reinstall DPIP.",
-  "@notifyVolumeMismatchFix": {
-    "description": "How to reset the alert channels: clear storage from the app info page, or reinstall"
-  },
-  "notifyVolumeMismatchWarning": "Either way erases every DPIP setting, and you will need to set the app up again.",
-  "@notifyVolumeMismatchWarning": {
-    "description": "Warns that either fix erases every in-app setting"
-  },
-  "notifyVolumeMismatchOptional": "If they work for you as they are, you don't need to do anything.",
-  "@notifyVolumeMismatchOptional": {
-    "description": "Says the fix is optional"
-  },
-  "notifyVolumeMismatchOpenAppInfo": "Open app info",
-  "@notifyVolumeMismatchOpenAppInfo": {
-    "description": "Button that opens DPIP's page in the system app settings"
-  },
   "notifyVolumeSection": "Volume",
   "@notifyVolumeSection": {
     "description": "Heading of the volume choices in a notification category sheet (Android)"
