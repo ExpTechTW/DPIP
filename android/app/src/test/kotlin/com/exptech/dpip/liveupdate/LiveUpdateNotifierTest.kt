@@ -314,6 +314,61 @@ class LiveUpdateNotifierTest {
         )
     }
 
+    /**
+     * What production sends since 2026-12-01 (dpip cec9535, 0895bef), with
+     * the process restarting between pushes as a terminated app's would: a
+     * report counting down, the TREM final report as an update, the redraw at
+     * the arrival, keepalives every 60 s, and `e` 250 s after the last
+     * report. Live and silent throughout, the timeout always 200 s past the
+     * latest push; at the end, kept out of the status bar, saying 抵達.
+     */
+    @Test
+    fun theServersSequenceKeepsTheCardLiveThenKeepsItEnded() {
+        val arrival = NOW + 20_000
+        fun at(seconds: Int) = NOW + seconds * 1_000L
+        fun update(seconds: Int, title: String = "緊急地震速報 #3") =
+            spec(ts = TS + seconds, title = title, countdownUntil = arrival, timeoutAt = at(seconds) + 200_000)
+
+        // The report, counting down.
+        assertEquals(LiveUpdateNotifier.Outcome.POSTED, freshNotifier().post(update(0)))
+        assertTrue(isLive(posted()!!))
+        assertTrue(posted()!!.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+
+        // The final report is an update: still live, not ended.
+        clock = at(10)
+        assertEquals(LiveUpdateNotifier.Outcome.POSTED, freshNotifier().post(update(10, "緊急地震速報 #6(最終)")))
+        assertTrue(isLive(posted()!!))
+        assertEquals(200_000L, posted()!!.timeoutAfter)
+
+        // The arrival redraw (+2 s), then a keepalive every 60 s: 抵達, the
+        // count stopped, the timeout moved on each time, only ever alerting once.
+        for (seconds in listOf(22, 82, 142, 202)) {
+            clock = at(seconds)
+            assertEquals(LiveUpdateNotifier.Outcome.POSTED, freshNotifier().post(update(seconds, "緊急地震速報 #6(最終)")))
+            val card = posted()!!
+            assertTrue("at $seconds s", isLive(card))
+            assertEquals("at $seconds s", "抵達", card.shortCriticalText)
+            assertFalse(card.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+            assertEquals(200_000L, card.timeoutAfter)
+            assertTrue(card.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+        }
+
+        // `e`, 250 s after the last report.
+        clock = at(260)
+        val end = end(ts = TS + 260).copy(title = "緊急地震速報 #6(最終)", countdownUntil = arrival)
+        assertEquals(LiveUpdateNotifier.Outcome.POSTED, freshNotifier().post(end))
+        val ended = posted()!!
+        assertEquals(1, shadowOf(manager).allNotifications.size)
+        assertFalse(isLive(ended))
+        assertEquals(0L, ended.timeoutAfter)
+        assertEquals("緊急地震速報 #6(最終)", ended.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals("抵達 · TREM · 精度可用", ended.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
+
+        // A keepalive that lost the race arrives after it: dropped.
+        assertEquals(LiveUpdateNotifier.Outcome.OUTDATED, freshNotifier().post(update(202)))
+        assertFalse(isLive(posted()!!))
+    }
+
     /** An end before the arrival still counts down, then says 抵達 there. */
     @Test
     fun anEndBeforeTheArrivalCountsDownThenSaysArrived() {
