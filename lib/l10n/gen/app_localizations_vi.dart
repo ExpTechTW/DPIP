@@ -973,10 +973,16 @@ class AppLocalizationsVi extends AppLocalizations {
   String get reportShareFormat => 'Định dạng';
 
   @override
-  String get reportShareMapMode => 'Kiểu bản đồ';
+  String get reportShareMapMode => 'Bản đồ';
 
   @override
-  String get reportShareTheme => 'Chủ đề';
+  String get reportShareTheme => 'Giao diện';
+
+  @override
+  String get reportShareFollowApp => 'Theo ứng dụng';
+
+  @override
+  String get reportShareNoMap => 'Không có bản đồ';
 
   @override
   String get reportShareCluster => 'Cụm';
