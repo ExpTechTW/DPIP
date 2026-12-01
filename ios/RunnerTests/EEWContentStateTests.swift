@@ -450,6 +450,28 @@ final class EEWContentStateTests: XCTestCase {
         XCTAssertEqual(Runner.EEWLiveActivityJanitor.overflow(cards), ["bad"])
     }
 
+    /// A plain launch runs only the leftover rule, which never touches an
+    /// ended card: however many there are, none is removed.
+    func testAPlainLaunchRemovesNoEndedCard() {
+        let janitor = Runner.EEWLiveActivityJanitor.self
+        let late = origin.addingTimeInterval(janitor.lifetime + 3600)
+        for minute in 0..<8 {
+            let state = Runner.EEWActivityAttributes.ContentState(
+                d: "1|3|0|\(1_795_888_105 + minute * 60)|23.95|121.71|x|5.8|20|4|4||0")
+            XCTAssertEqual(janitor.verdict(.ended, content: state, provider: "trem", now: late), .leave)
+        }
+    }
+
+    /// Room is made for a card push-to-start created, not for one that was
+    /// already there when the app started watching, nor for a scenario the
+    /// app requested itself (it made room before asking).
+    func testOnlyAPushStartedCardMakesRoom() {
+        let janitor = Runner.EEWLiveActivityJanitor.self
+        XCTAssertTrue(janitor.isPushStarted(id: "new", eventId: "1150000123", known: ["old"]))
+        XCTAssertFalse(janitor.isPushStarted(id: "old", eventId: "1150000123", known: ["old"]))
+        XCTAssertFalse(janitor.isPushStarted(id: "new", eventId: "test-tremFinal-1", known: []))
+    }
+
     /// A dismissed card holds no slot and is not counted.
     func testCapDoesNotCountDismissedCards() {
         let cards = (1...4).map { card("e\($0)", .ended, minute: $0) }

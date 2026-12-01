@@ -109,6 +109,9 @@ final class EEWScenarioActivity {
         guard eventId.hasPrefix(Self.eventIdPrefix) else { return .refused("not a test event") }
         guard driver.activitiesEnabled else { return .refused("switched off") }
         if let old = running.removeValue(forKey: eventId) { await driver.end(old, d: nil, dismissAfter: 0) }
+        // A test card counts against the limit like any other: make room
+        // first, by removing the oldest ended cards, never a live one.
+        await driver.makeRoom()
         switch driver.request(provider: provider, eventId: eventId, d: d, staleAt: staleAt) {
         case .success(let handle):
             running[eventId] = handle
@@ -159,6 +162,9 @@ final class EEWScenarioActivity {
 @MainActor
 protocol EEWScenarioDriver: AnyObject {
     var activitiesEnabled: Bool { get }
+    /// Removes the oldest ended cards until at most four remain, so the next
+    /// [request] fits in the five iOS allows (`EEWLiveActivityJanitor`).
+    func makeRoom() async
     /// Requests an activity showing [d]: its handle, or why the system
     /// refused.
     func request(provider: String, eventId: String, d: String, staleAt: Date?) -> Result<String, EEWScenarioRefusal>
@@ -186,6 +192,10 @@ final class EEWScenarioActivityKit: EEWScenarioDriver {
     private var activities: [String: Activity<EEWActivityAttributes>] = [:]
 
     var activitiesEnabled: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
+
+    func makeRoom() async {
+        await EEWLiveActivityJanitor.makeRoom(for: "a test-page scenario")
+    }
 
     func request(
         provider: String, eventId: String, d: String, staleAt: Date?

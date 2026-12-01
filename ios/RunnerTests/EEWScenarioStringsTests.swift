@@ -59,10 +59,24 @@ final class EEWScenarioActivityTests: XCTestCase {
         private(set) var holds = 0
         private(set) var givenBack = 0
         var expire: (@MainActor () -> Void)?
+        /// The other cards on the device, as the janitor's cap sees them.
+        var others: [EEWLiveActivityJanitor.Card] = []
+        /// What happened, in order.
+        private(set) var calls: [String] = []
+        /// How many cards held a slot when the system was asked for one more.
+        private(set) var slotsTakenAtRequest: [Int] = []
+
+        func makeRoom() async {
+            calls.append("makeRoom")
+            let gone = Set(EEWLiveActivityJanitor.overflow(others))
+            others.removeAll { gone.contains($0.id) }
+        }
 
         func request(
             provider: String, eventId: String, d: String, staleAt: Date?
         ) -> Result<String, EEWScenarioRefusal> {
+            calls.append("request")
+            slotsTakenAtRequest.append(others.filter { $0.state != .dismissed }.count + shown.count)
             if let refuse { return .failure(EEWScenarioRefusal(reason: refuse)) }
             next += 1
             let handle = "\(eventId)#\(next)"
@@ -130,6 +144,24 @@ final class EEWScenarioActivityTests: XCTestCase {
         XCTAssertEqual(driver.givenBack, 1)
         let updated = await scenarios.update(eventId: "test-two-b", d: "b", staleAt: nil)
         XCTAssertFalse(updated)
+    }
+
+    /// A scenario card takes a slot like any other: before asking the system
+    /// for it, the oldest ended cards go until four remain, so it fits.
+    func testAScenarioMakesRoomBeforeItsRequest() async {
+        let driver = FakeDriver()
+        let origin = Date(timeIntervalSince1970: 1_795_888_105)
+        driver.others = (1...6).map {
+            EEWLiveActivityJanitor.Card(
+                id: "ended\($0)", state: .ended, origin: origin.addingTimeInterval(TimeInterval($0) * 60))
+        }
+        let scenarios = EEWScenarioActivity(driver: driver)
+
+        let started = await scenarios.start(provider: "trem", eventId: "test-a", d: "a", staleAt: nil)
+        XCTAssertEqual(started, .started)
+        XCTAssertEqual(driver.calls, ["makeRoom", "request"])
+        XCTAssertEqual(driver.slotsTakenAtRequest, [4])
+        XCTAssertEqual(driver.others.map(\.id), ["ended3", "ended4", "ended5", "ended6"])
     }
 
     /// Only a test eventId plays; a refused start keeps nothing; a start for
