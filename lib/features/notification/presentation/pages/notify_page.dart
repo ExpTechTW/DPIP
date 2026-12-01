@@ -63,7 +63,9 @@ class _NotifyView extends StatelessWidget {
     final controller = context.watch<NotifyController>();
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.notifyTitle),
+        // The same wording as the row that opens this page, so the page and the
+        // way to it read as one thing.
+        title: Text(l10n.notifySettingsMenu),
         actions: [
           // Outside the status switch below on purpose. The settings on this
           // page need a push token; hearing whether this phone rings at all
