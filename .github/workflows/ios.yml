@@ -334,12 +334,21 @@ jobs:
           path: .dart_tool/hooks_runner/shared/sqlite3/build/download-*
           key: ${{ steps.sqlite3.outputs.cache-primary-key }}
 
-      # The boot the first step started. Run when that step failed too, so the
-      # summary and the diagnostics below still report the simulator setup.
+      # The boot the first step started, and up to two more. On 2026-11-29 a
+      # first boot was still in its data migration (three minutes, then
+      # "Waiting on System App") when its step's 5-minute limit failed the job,
+      # 106 s of which CoreSimulator had spent starting before the boot began.
+      # The boot now starts at the top of the job, and each attempt here has a
+      # limit of its own: one that runs out of time, fails, or reports a failed
+      # data migration is shut down, erased and booted from scratch. The step's
+      # limit is three attempts and the erases between them.
+      #
+      # Run when the first step failed too, so the summary and the diagnostics
+      # below still report the simulator setup.
       - name: Wait for the iPhone simulator to boot
         id: simulator
         if: needs.changes.outputs.runner_tests == 'true' && (success() || steps.simulator_boot.outcome == 'failure')
-        timeout-minutes: 5
+        timeout-minutes: 25
         shell: bash
         env:
           UDID: ${{ steps.simulator_boot.outputs.udid }}
@@ -351,16 +360,50 @@ jobs:
               echo '::error::No simulator was selected; see the startup log.'
               exit 1
             fi
+            # simctl, stopped after $1 seconds. macOS has no timeout(1); perl's
+            # alarm survives exec, so the signal reaches simctl itself (not an
+            # xcrun above it), and the pipe after it closes when simctl does.
+            simctl="$(xcrun -f simctl)"
+            within() {
+              local seconds=$1
+              shift
+              perl -e 'alarm shift; exec @ARGV' "$seconds" "$simctl" "$@"
+            }
             boot_log="$RUNNER_TEMP/ios-simulator-bootstatus.log"
-            wait_log="$RUNNER_TEMP/ios-simulator-bootwait.log"
-            # Returns once the device has booted — or boots it, if the
-            # background attempt died.
-            xcrun simctl bootstatus "$UDID" -b 2>&1 | tee "$wait_log"
-            printf -- '--- background boot ---\n'
-            cat "$boot_log" 2>/dev/null || true
-            # bootstatus can exit zero after reporting a failed data migration.
-            if cat "$boot_log" "$wait_log" 2>/dev/null | grep -Fq 'Data Migration Failed'; then
-              echo '::error::Simulator data migration failed during startup.'
+            failed=''
+            for attempt in 1 2 3; do
+              if [[ -n $failed ]]; then
+                echo "::warning::Simulator boot attempt $((attempt - 1)) $failed; erasing it and booting it again."
+                pkill -f "simctl bootstatus $UDID" || true
+                within 60 shutdown "$UDID" || true
+                within 120 erase "$UDID" || echo '::warning::Could not erase the simulator; booting it as it is.'
+              fi
+              wait_log="$RUNNER_TEMP/ios-simulator-bootwait-$attempt.log"
+              printf -- '--- boot attempt %d ---\n' "$attempt"
+              # Returns once the device has booted — or boots it, if no boot
+              # is under way.
+              status=0
+              within 360 bootstatus "$UDID" -b 2>&1 | tee "$wait_log" || status=$?
+              logs=("$wait_log")
+              if ((attempt == 1)); then
+                printf -- '--- background boot ---\n'
+                cat "$boot_log" 2>/dev/null || true
+                logs+=("$boot_log")
+              fi
+              if ((status == 142)); then
+                failed='was still booting after 6 minutes'
+              elif ((status != 0)); then
+                failed="failed (bootstatus exited $status)"
+              # bootstatus can exit zero after reporting a failed data migration.
+              elif cat "${logs[@]}" 2>/dev/null | grep -Fq 'Data Migration Failed'; then
+                failed='reported a failed data migration'
+              else
+                failed=''
+                break
+              fi
+            done
+            if [[ -n $failed ]]; then
+              echo "::error::The simulator $failed, on the last of three attempts."
               exit 1
             fi
             printf 'udid=%s\n' "$UDID" >> "$GITHUB_OUTPUT"
@@ -602,12 +645,13 @@ jobs:
       - name: Install dependencies
         run: bash tool/dev/deps.sh
 
-      # The boot the first step started. Run when that step failed too, so the
-      # summary and the diagnostics below still report the simulator setup.
+      # The boot the first step started, retried as the build job's is: see the
+      # comment there. Run when the first step failed too, so the summary and
+      # the diagnostics below still report the simulator setup.
       - name: Wait for the iPhone simulator to boot
         id: simulator
         if: success() || steps.simulator_boot.outcome == 'failure'
-        timeout-minutes: 5
+        timeout-minutes: 25
         shell: bash
         env:
           UDID: ${{ steps.simulator_boot.outputs.udid }}
@@ -619,16 +663,50 @@ jobs:
               echo '::error::No simulator was selected; see the startup log.'
               exit 1
             fi
+            # simctl, stopped after $1 seconds. macOS has no timeout(1); perl's
+            # alarm survives exec, so the signal reaches simctl itself (not an
+            # xcrun above it), and the pipe after it closes when simctl does.
+            simctl="$(xcrun -f simctl)"
+            within() {
+              local seconds=$1
+              shift
+              perl -e 'alarm shift; exec @ARGV' "$seconds" "$simctl" "$@"
+            }
             boot_log="$RUNNER_TEMP/ios-simulator-bootstatus.log"
-            wait_log="$RUNNER_TEMP/ios-simulator-bootwait.log"
-            # Returns once the device has booted — or boots it, if the
-            # background attempt died.
-            xcrun simctl bootstatus "$UDID" -b 2>&1 | tee "$wait_log"
-            printf -- '--- background boot ---\n'
-            cat "$boot_log" 2>/dev/null || true
-            # bootstatus can exit zero after reporting a failed data migration.
-            if cat "$boot_log" "$wait_log" 2>/dev/null | grep -Fq 'Data Migration Failed'; then
-              echo '::error::Simulator data migration failed during startup.'
+            failed=''
+            for attempt in 1 2 3; do
+              if [[ -n $failed ]]; then
+                echo "::warning::Simulator boot attempt $((attempt - 1)) $failed; erasing it and booting it again."
+                pkill -f "simctl bootstatus $UDID" || true
+                within 60 shutdown "$UDID" || true
+                within 120 erase "$UDID" || echo '::warning::Could not erase the simulator; booting it as it is.'
+              fi
+              wait_log="$RUNNER_TEMP/ios-simulator-bootwait-$attempt.log"
+              printf -- '--- boot attempt %d ---\n' "$attempt"
+              # Returns once the device has booted — or boots it, if no boot
+              # is under way.
+              status=0
+              within 360 bootstatus "$UDID" -b 2>&1 | tee "$wait_log" || status=$?
+              logs=("$wait_log")
+              if ((attempt == 1)); then
+                printf -- '--- background boot ---\n'
+                cat "$boot_log" 2>/dev/null || true
+                logs+=("$boot_log")
+              fi
+              if ((status == 142)); then
+                failed='was still booting after 6 minutes'
+              elif ((status != 0)); then
+                failed="failed (bootstatus exited $status)"
+              # bootstatus can exit zero after reporting a failed data migration.
+              elif cat "${logs[@]}" 2>/dev/null | grep -Fq 'Data Migration Failed'; then
+                failed='reported a failed data migration'
+              else
+                failed=''
+                break
+              fi
+            done
+            if [[ -n $failed ]]; then
+              echo "::error::The simulator $failed, on the last of three attempts."
               exit 1
             fi
             printf 'udid=%s\n' "$UDID" >> "$GITHUB_OUTPUT"
