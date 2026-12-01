@@ -416,7 +416,7 @@ final class EEWContentStateTests: XCTestCase {
 
     /// Six ended cards: the two oldest go, the newest four stay.
     func testCapKeepsTheNewestFourEndedCards() {
-        let cards = [5, 1, 6, 2, 4, 3].map { card("e\($0)", .ended, minute: $0) }
+        let cards = [5, 1, 6, 2, 4, 3].map { (minute: Int) in card("e\(minute)", .ended, minute: minute) }
         XCTAssertEqual(Runner.EEWLiveActivityJanitor.maxCards, 4)
         XCTAssertEqual(Runner.EEWLiveActivityJanitor.overflow(cards), ["e1", "e2"])
     }
@@ -432,7 +432,7 @@ final class EEWContentStateTests: XCTestCase {
 
     /// Never a live card, however many: those are the leftover rule's alone.
     func testCapNeverRemovesALiveCard() {
-        let active = (1...5).map { card("a\($0)", .active, minute: $0) }
+        let active = (1...5).map { (minute: Int) in card("a\(minute)", .active, minute: minute) }
         XCTAssertEqual(Runner.EEWLiveActivityJanitor.overflow(active), [])
 
         var mixed = [card("a1", .active, minute: 1), card("a2", .active, minute: 2),
@@ -446,7 +446,7 @@ final class EEWContentStateTests: XCTestCase {
 
     /// An ended card whose `d` cannot be read is the first to go.
     func testCapRemovesAnUnreadableEndedCardFirst() {
-        let cards = [1, 2, 3, 4].map { card("e\($0)", .ended, minute: $0) } + [card("bad", .ended, minute: nil)]
+        let cards = [1, 2, 3, 4].map { (minute: Int) in card("e\(minute)", .ended, minute: minute) } + [card("bad", .ended, minute: nil)]
         XCTAssertEqual(Runner.EEWLiveActivityJanitor.overflow(cards), ["bad"])
     }
 
@@ -474,7 +474,7 @@ final class EEWContentStateTests: XCTestCase {
 
     /// A dismissed card holds no slot and is not counted.
     func testCapDoesNotCountDismissedCards() {
-        let cards = (1...4).map { card("e\($0)", .ended, minute: $0) }
+        let cards = (1...4).map { (minute: Int) in card("e\(minute)", .ended, minute: minute) }
             + [card("d1", .dismissed, minute: 0), card("d2", .dismissed, minute: 0)]
         XCTAssertEqual(Runner.EEWLiveActivityJanitor.overflow(cards), [])
     }
