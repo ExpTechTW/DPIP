@@ -93,6 +93,7 @@ class LiveUpdateNotifierTest {
         chipText = chipText,
         expiresAt = expiresAt,
         timeoutAt = timeoutAt,
+        ended = false,
         channelName = "地震速報即時動態",
         channelDescription = "silent",
         metrics = metrics,
@@ -267,9 +268,122 @@ class LiveUpdateNotifierTest {
         assertNotNull(posted("cwa:1"))
     }
 
-    /** An end: no countdown, the 結束 chip, gone shortly. */
+    /**
+     * An end, as the server sends one: 250 s after the last report, the
+     * arrival long past, no timeout.
+     */
     private fun end(ts: Long, key: String = "trem:1") =
-        spec(key = key, ts = ts, countdownUntil = null, chipText = "結束", expiresAt = clock + 5_000)
+        spec(key = key, ts = ts, countdownUntil = NOW - 1, timeoutAt = null).copy(ended = true)
+
+    /** Whether [notification] is still the live, status-bar card. */
+    private fun isLive(notification: Notification) =
+        notification.flags and Notification.FLAG_ONGOING_EVENT != 0 ||
+            notification.extras.getBoolean(LiveUpdateNotifier.EXTRA_REQUEST_PROMOTED_ONGOING)
+
+    /**
+     * §9.8 rule 6: on `e` the same card stays — same tag and id, its last
+     * content — but leaves the status bar and never times out.
+     */
+    @Test
+    fun anEndKeepsTheCardInTheShadeOutOfTheStatusBar() {
+        notifier.post(spec(ts = TS))
+        val live = posted()!!
+        assertTrue(isLive(live))
+
+        assertEquals(LiveUpdateNotifier.Outcome.POSTED, notifier.post(end(ts = TS + 250)))
+
+        // One notification, the same one, replaced in place.
+        assertEquals(1, shadowOf(manager).allNotifications.size)
+        val ended = posted()!!
+        assertFalse(isLive(ended))
+        assertEquals(0L, ended.timeoutAfter)
+        assertTrue(ended.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+        assertEquals(LiveUpdateNotifier.CHANNEL_ID, ended.channelId)
+        assertNotNull(ended.deleteIntent)
+        assertEquals(
+            live.extras.getCharSequence(Notification.EXTRA_TITLE).toString(),
+            ended.extras.getCharSequence(Notification.EXTRA_TITLE).toString(),
+        )
+        // No chip without promotion: 抵達 leads the header, the count stopped.
+        assertNull(ended.shortCriticalText)
+        assertEquals("抵達 · TREM · 精度可用", ended.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
+        assertFalse(ended.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        assertEquals(
+            Notification.BigTextStyle::class.java.name,
+            ended.extras.getString(Notification.EXTRA_TEMPLATE),
+        )
+    }
+
+    /** An end before the arrival still counts down, then says 抵達 there. */
+    @Test
+    fun anEndBeforeTheArrivalCountsDownThenSaysArrived() {
+        notifier.post(end(ts = TS).copy(countdownUntil = NOW + 20_000))
+        assertTrue(posted()!!.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        assertEquals("TREM · 精度可用", posted()!!.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
+
+        clock = NOW + 20_000
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(20))
+
+        val arrived = posted()!!
+        assertFalse(arrived.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        assertEquals("抵達 · TREM · 精度可用", arrived.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
+        assertFalse(isLive(arrived))
+    }
+
+    /** Any draw after the arrival — a server redraw, a keepalive — says 抵達. */
+    @Test
+    fun aPushAfterTheArrivalSaysArrivedWithTheCountStopped() {
+        clock = NOW + 30_000
+        notifier.post(spec(ts = TS, countdownUntil = NOW + 20_000, timeoutAt = clock + 200_000))
+        val live = posted()!!
+        assertEquals("抵達", live.shortCriticalText)
+        assertFalse(live.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        assertTrue(isLive(live))
+    }
+
+    /** §5: a `u` sent before the end arrives after it, in any process. */
+    @Test
+    fun aLateUpdateNeverRevivesAnEndedCard() {
+        notifier.post(spec(ts = TS, countdownUntil = NOW + 20_000))
+        notifier.post(end(ts = TS + 250))
+
+        val restarted = freshNotifier()
+        assertEquals(LiveUpdateNotifier.Outcome.OUTDATED, restarted.post(spec(ts = TS + 60)))
+        assertFalse(isLive(posted()!!))
+        // Nor does the first card's arrival redraw, still pending in this one.
+        clock = NOW + 20_000
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(20))
+        assertFalse(isLive(posted()!!))
+        assertEquals(0L, posted()!!.timeoutAfter)
+    }
+
+    /** A card swiped away while live stays gone: no later `u`, nor its `e`. */
+    @Test
+    fun aCardSwipedAwayWhileLiveStaysGone() {
+        notifier.post(spec(ts = TS))
+        LiveUpdateDismissReceiver().onReceive(
+            context,
+            android.content.Intent(LiveUpdateDismissReceiver.ACTION_DISMISSED)
+                .putExtra(LiveUpdateDismissReceiver.EXTRA_KEY, "trem:1"),
+        )
+        manager.cancelAll()
+
+        val restarted = freshNotifier()
+        assertEquals(LiveUpdateNotifier.Outcome.DISMISSED, restarted.post(spec(ts = TS + 60)))
+        assertEquals(LiveUpdateNotifier.Outcome.DISMISSED, restarted.post(end(ts = TS + 250)))
+        assertNull(posted())
+    }
+
+    /** An ended card swiped away does not come back with a repeated end. */
+    @Test
+    fun anEndedCardSwipedAwayStaysGone() {
+        notifier.post(end(ts = TS))
+        notifier.dismissed("trem:1")
+        manager.cancelAll()
+
+        assertEquals(LiveUpdateNotifier.Outcome.DISMISSED, freshNotifier().post(end(ts = TS + 1)))
+        assertNull(posted())
+    }
 
     @Test
     fun dropsAnUpdateOlderThanOneAppliedInAnotherProcess() {
@@ -295,7 +409,7 @@ class LiveUpdateNotifierTest {
 
         val restarted = freshNotifier()
         assertEquals(LiveUpdateNotifier.Outcome.OUTDATED, restarted.post(spec(ts = TS + 10)))
-        assertEquals("結束", posted()!!.shortCriticalText)
+        assertFalse(isLive(posted()!!))
     }
 
     @Test
@@ -305,7 +419,7 @@ class LiveUpdateNotifierTest {
 
         val restarted = freshNotifier()
         assertEquals(LiveUpdateNotifier.Outcome.POSTED, restarted.post(spec(ts = TS + 30)))
-        assertNull(posted()!!.shortCriticalText)
+        assertTrue(isLive(posted()!!))
     }
 
     @Test

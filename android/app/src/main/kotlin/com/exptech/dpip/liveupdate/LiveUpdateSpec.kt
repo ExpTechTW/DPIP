@@ -45,6 +45,12 @@ data class LiveUpdateSpec(
      */
     val timeoutAt: Long?,
     /**
+     * The event is over: the card leaves the status bar — not ongoing, not
+     * promoted, no timeout — and stays in the shade until the user swipes it
+     * away, its chip's word leading the header instead.
+     */
+    val ended: Boolean,
+    /**
      * The same report on Android 17's MetricStyle layout; null when the Dart
      * side sent none, which keeps every device on the layout above.
      */
@@ -115,6 +121,7 @@ data class LiveUpdateSpec(
                 chipText = map.string("chipText"),
                 expiresAt = map.long("expiresAt") ?: return null,
                 timeoutAt = map.long("timeoutAt"),
+                ended = map["ended"] == true,
                 channelName = map.string("channelName") ?: return null,
                 channelDescription = map.string("channelDescription") ?: "",
                 metrics = metricsOf(map["metrics"]),

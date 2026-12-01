@@ -1,8 +1,10 @@
 package com.exptech.dpip.liveupdate
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -33,6 +35,7 @@ class LiveUpdateSpecTest {
         assertNull(spec.chipText)
         assertEquals(1_785_069_640_000L, spec.expiresAt)
         assertEquals(1_785_069_591_000L, spec.timeoutAt)
+        assertFalse(spec.ended)
         assertEquals("地震速報即時動態", spec.channelName)
     }
 
@@ -79,6 +82,13 @@ class LiveUpdateSpecTest {
         assertEquals(1_795_918_651L, now?.ts)
         val later = LiveUpdateSpec.fromArguments(arguments() + ("ts" to 2_200_000_000L))
         assertEquals(2_200_000_000L, later?.ts)
+    }
+
+    @Test
+    fun readsAnEnd() {
+        val spec = LiveUpdateSpec.fromArguments(arguments() + ("ended" to true) + ("timeoutAt" to null))!!
+        assertTrue(spec.ended)
+        assertNull(spec.timeoutAt)
     }
 
     @Test

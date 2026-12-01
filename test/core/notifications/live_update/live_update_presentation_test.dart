@@ -429,15 +429,24 @@ void main() {
   });
 
   group('how long a card stays', () {
-    test('an end or a cancel goes a few seconds after it arrives', () {
+    test('an ended card stays until the user clears it', () {
+      final ended = _present(_trem(action: 'e'), local: _local(3, seconds: 1));
+      expect(ended.ended, isTrue);
+      expect(ended.timeoutAt, isNull);
+      // Its last content, the arrival included.
       expect(
-        _present(_trem(action: 'e')).timeoutAt,
-        _now.add(liveUpdateEndLinger),
+        ended.title,
+        _present(_trem(), local: _local(3, seconds: 1)).title,
       );
-      expect(
-        _present(_trem(flags: 4)).timeoutAt,
-        _now.add(liveUpdateEndLinger),
-      );
+      expect(ended.chip, isA<LiveUpdateCountdown>());
+    });
+
+    test('everything before the end is live, a cancel and a final too', () {
+      for (final push in [_trem(), _trem(flags: 4), _trem(flags: 2)]) {
+        final p = _present(push);
+        expect(p.ended, isFalse);
+        expect(p.timeoutAt, _now.add(liveUpdateTimeout));
+      }
     });
 
     test('a live card stays past its latest push, each push moving it on', () {
