@@ -31,11 +31,6 @@ enum EEWPresentation {
 
     enum Arrival: Equatable {
         case countdown(Date)
-        /// Due at this time, shown as a clock time rather than counted: a
-        /// TREM final report, which the sender ends the activity with, and an
-        /// ended activity is never drawn again — a count would stop at zero
-        /// and never become 抵達.
-        case expected(Date)
         case arrived
         case unavailable
         case cancelled
@@ -163,9 +158,12 @@ enum EEWPresentation {
     /// report with no epicentre or no source parameters: there is no arrival
     /// to compute, and a stale-date then only stands in for a missed end.
     ///
-    /// The sender ends a TREM activity with its final report (§9.2), and an
-    /// ended activity is drawn once and never again: before the arrival, a
-    /// final report shows when the S wave is due instead of a count.
+    /// A TREM final report counts down like any other. The sender keeps the
+    /// activity up after it until the event ends, and sends the current
+    /// content again at the township's arrival + 2 s and after any 30 s with
+    /// nothing sent (§9.8), so a redraw past the arrival shows 抵達. That
+    /// needs this sender: one that still ends the activity with the final
+    /// report leaves the count stopped at zero, never drawn again.
     static func arrival(
         for payload: EEWPayload, estimate: EEWLocalShaking.Estimate?, isStale: Bool, now: Date
     ) -> Arrival {
@@ -174,13 +172,13 @@ enum EEWPresentation {
         if isStale { return .arrived }
         guard let arrival = arrivalDate(for: payload, estimate: estimate) else { return .unavailable }
         if now >= arrival { return .arrived }
-        return payload.isFinal ? .expected(arrival) : .countdown(arrival)
+        return .countdown(arrival)
     }
 
-    /// The arrival a redraw must catch: counted or expected, still ahead.
+    /// The arrival a redraw must catch: the one counted down to, still ahead.
     static func pendingArrival(_ arrival: Arrival) -> Date? {
         switch arrival {
-        case .countdown(let date), .expected(let date): return date
+        case .countdown(let date): return date
         case .arrived, .unavailable, .cancelled: return nil
         }
     }
@@ -214,7 +212,7 @@ enum EEWPresentation {
     static func islandArrivalSymbol(for arrival: Arrival) -> String {
         switch arrival {
         case .arrived: return "checkmark"
-        case .countdown, .expected: return "clock"
+        case .countdown: return "clock"
         case .unavailable: return "clock.badge.questionmark"
         case .cancelled: return "xmark"
         }
@@ -456,12 +454,7 @@ struct EEWStrings {
 
     /// Origin time as HH:mm:ss in Taiwan, as the app shows earthquake times.
     static func originTime(_ date: Date?) -> String {
-        date.map(clockTime) ?? placeholder
-    }
-
-    /// A time of day as HH:mm:ss in Taiwan.
-    static func clockTime(_ date: Date) -> String {
-        timeFormatter.string(from: date)
+        date.map(timeFormatter.string(from:)) ?? placeholder
     }
 
     private static let timeFormatter: DateFormatter = {
@@ -485,11 +478,10 @@ struct EEWStrings {
         lookup(arrival == .arrived ? "eew.label.arrived" : "eew.label.arrival")
     }
 
-    /// 抵達, 未提供, 取消 or the expected time; nil while counting down.
+    /// 抵達, 未提供 or 取消; nil while counting down.
     func slot(_ arrival: EEWPresentation.Arrival) -> String? {
         switch arrival {
         case .countdown: return nil
-        case .expected(let date): return Self.clockTime(date)
         case .arrived: return lookup("eew.arrived")
         case .unavailable: return lookup("eew.unavailable")
         case .cancelled: return lookup("eew.cancelled")

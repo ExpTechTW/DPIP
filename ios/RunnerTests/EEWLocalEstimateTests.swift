@@ -276,7 +276,7 @@ final class EEWLocalEstimateTests: XCTestCase {
                 case "disclaimer": XCTAssertEqual(report.showsDisclaimer ? strings.disclaimer : nil, text, name)
                 case "arrival":
                     switch report.arrival {
-                    case .countdown(let arrival), .expected(let arrival):
+                    case .countdown(let arrival):
                         XCTAssertEqual(Int((arrival.timeIntervalSince1970 * 1000).rounded()), number, name)
                     case .unavailable, .cancelled:
                         XCTAssertEqual(report.strings.slot(report.arrival), text, name)

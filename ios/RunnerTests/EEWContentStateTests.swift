@@ -336,10 +336,12 @@ final class EEWContentStateTests: XCTestCase {
             XCTAssertEqual(try slot(d, estimate: estimate, stale: true, at: arrival), .unavailable, d)
         }
         XCTAssertEqual(try slot("1|2|4|1795888105|||||||||0", estimate: nil, stale: true, at: origin), .cancelled)
-        // A final report — what the sender ends with — is not counted.
+        // A final report counts down like any other: the sender keeps the
+        // activity up after it and redraws it at the arrival (§9.8).
         let final = "1|6|2|1795888105|23.95|121.71|花蓮縣近海|5.8|20|4|4||0"
-        XCTAssertEqual(try slot(final, estimate: estimate, stale: false, at: origin), .expected(arrival))
+        XCTAssertEqual(try slot(final, estimate: estimate, stale: false, at: origin), .countdown(arrival))
         XCTAssertEqual(try slot(final, estimate: estimate, stale: false, at: arrival), .arrived)
+        XCTAssertEqual(try slot(final, estimate: estimate, stale: true, at: origin), .arrived)
         XCTAssertEqual(strings.slot(.arrived), "抵達")
         XCTAssertEqual(strings.slot(.unavailable), "未提供")
         XCTAssertEqual(strings.slot(.cancelled), "取消")
@@ -602,12 +604,13 @@ final class EEWContentStateTests: XCTestCase {
         }
     }
 
-    /// The sender ends a TREM activity with its final report, and an ended
-    /// activity is drawn once. Before its arrival that report shows when the
-    /// S wave is due, as a clock time: drawn a minute apart it is the same
-    /// picture, where a countdown is not. From the arrival on, 抵達.
+    /// A TREM final report counts down like any other report. The sender
+    /// keeps the activity up after it and sends its content again at the
+    /// arrival (§9.8), so the count is live until then and that redraw shows
+    /// 抵達 — where a final report once showed a still clock time
+    /// (「主要動到達予想 08:10:01」, read as eight hours away).
     @MainActor
-    func testFinalReportHasNoLiveCountdown() throws {
+    func testFinalReportCountsDownToArrival() throws {
         let estimate = EEWLocalShaking.Estimate(scale: 4, intensity: 4, sArrivalMs: 40_000)
         let arrival = origin.addingTimeInterval(40)
         func report(_ d: String, at now: Date) throws -> EEWActivityReport {
@@ -617,15 +620,14 @@ final class EEWContentStateTests: XCTestCase {
         }
         let final = "1|6|3|1795888105|23.85|121.62|花蓮縣壽豐鄉近海|7.1|15|4|8|2|0"
         let ongoing = "1|5|1|1795888105|23.85|121.62|花蓮縣壽豐鄉近海|7.1|15|4|8|2|0"
-        XCTAssertEqual(try report(final, at: origin).arrival, .expected(arrival))
+        XCTAssertEqual(try report(final, at: origin).arrival, .countdown(arrival))
         XCTAssertEqual(try report(final, at: arrival).arrival, .arrived)
         XCTAssertEqual(try report(ongoing, at: origin).arrival, .countdown(arrival))
-        XCTAssertEqual(strings.slot(.expected(arrival)), "01:49:05")
-        XCTAssertEqual(strings.arrivalLabel(.expected(arrival)), "震波預計抵達")
+        XCTAssertEqual(strings.slot(try report(final, at: arrival).arrival), "抵達")
 
         func pictures(_ d: String) throws -> [Data] {
             let card = try report(d, at: origin)
-            return try [origin, origin.addingTimeInterval(20), arrival.addingTimeInterval(60)].map { clock in
+            return try [origin, origin.addingTimeInterval(20)].map { clock in
                 let renderer = ImageRenderer(
                     content: EEWLockScreenView(report: card).environment(\.eewCountdownFrozenAt, clock))
                 renderer.scale = 2
@@ -633,11 +635,8 @@ final class EEWContentStateTests: XCTestCase {
                 return try XCTUnwrap(renderer.uiImage?.pngData())
             }
         }
-        let ended = try pictures(final)
-        XCTAssertEqual(ended[0], ended[1])
-        XCTAssertEqual(ended[0], ended[2])
-        let counting = try pictures(ongoing)
-        XCTAssertNotEqual(counting[0], counting[1], "the check must be able to see a count")
+        let counting = try pictures(final)
+        XCTAssertNotEqual(counting[0], counting[1], "a final report's count must move")
     }
 
     /// The expanded Island's corner radius (the design's; Apple does not
