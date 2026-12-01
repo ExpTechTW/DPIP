@@ -1,3 +1,4 @@
+import ActivityKit
 import SwiftUI
 import XCTest
 
@@ -359,6 +360,50 @@ final class EEWContentStateTests: XCTestCase {
         XCTAssertTrue(Runner.EEWLiveActivityJanitor.isExpired(state, provider: "trem", now: origin.addingTimeInterval(lifetime + 1)))
         XCTAssertFalse(Runner.EEWLiveActivityJanitor.isExpired(.init(d: "2|3|0|1"), provider: "trem", now: .distantFuture))
         XCTAssertFalse(Runner.EEWLiveActivityJanitor.isExpired(.init(d: "1|3|0|"), provider: "trem", now: .distantFuture))
+    }
+
+    /// Only a card still live — the server's `end` never came — is the
+    /// janitor's. One that has ended is the user's to see and to clear, so a
+    /// long-past report on an ended or dismissed card is left exactly as it is.
+    func testJanitorEndsOnlyLiveCardsLongPastTheirReport() {
+        let state = Runner.EEWActivityAttributes.ContentState(d: "1|3|0|1795888105|23.95|121.71|x|5.8|20|4|4||0")
+        let janitor = Runner.EEWLiveActivityJanitor.self
+        let late = origin.addingTimeInterval(janitor.lifetime + 60)
+
+        XCTAssertEqual(
+            janitor.verdict(.active, content: state, provider: "trem", now: late),
+            .end(age: janitor.lifetime + 60))
+        if #available(iOS 16.2, *) {
+            XCTAssertEqual(
+                janitor.verdict(.stale, content: state, provider: "trem", now: late),
+                .end(age: janitor.lifetime + 60))
+        }
+        XCTAssertEqual(janitor.verdict(.ended, content: state, provider: "trem", now: late), .leave)
+        XCTAssertEqual(janitor.verdict(.dismissed, content: state, provider: "trem", now: late), .leave)
+        if #available(iOS 26.0, *) {
+            XCTAssertEqual(janitor.verdict(.pending, content: state, provider: "trem", now: late), .leave)
+        }
+
+        // Live but within its lifetime: the event may still be going.
+        XCTAssertEqual(
+            janitor.verdict(.active, content: state, provider: "trem", now: origin.addingTimeInterval(janitor.lifetime)),
+            .leave)
+        // Live with a report this build cannot read: logged, left alone.
+        XCTAssertEqual(
+            janitor.verdict(.active, content: .init(d: "1|3|0|"), provider: "trem", now: .distantFuture),
+            .unreadable)
+        // An ended card is not even read.
+        XCTAssertEqual(
+            janitor.verdict(.ended, content: .init(d: "1|3|0|"), provider: "trem", now: .distantFuture),
+            .leave)
+    }
+
+    /// A card the janitor ends stays on the Lock Screen until the user clears
+    /// it — the system's default, four hours at most — like one the server
+    /// ends. Never taken away at once.
+    func testJanitorEndsWithTheDefaultDismissal() {
+        XCTAssertEqual(Runner.EEWLiveActivityJanitor.dismissal, .default)
+        XCTAssertNotEqual(Runner.EEWLiveActivityJanitor.dismissal, .immediate)
     }
 
     /// The age the janitor logs is the one it decided by: seconds since the

@@ -13,9 +13,10 @@ public final class EEWLiveActivityScenarioPlugin: NSObject, FlutterPlugin {
         registrar.addMethodCallDelegate(EEWLiveActivityScenarioPlugin(), channel: channel)
         // No sweep of earlier scenarios here: one the app was killed in the
         // middle of has a fresh origin, so `EEWLiveActivityJanitor` ends it
-        // within its lifetime. A sweep by eventId once ended a push-started
-        // card whose eventId happened to match, the moment the push woke the
-        // app.
+        // once its lifetime has passed — like any card left live, ended and
+        // left for the user to clear. A sweep by eventId once ended a
+        // push-started card whose eventId happened to match, the moment the
+        // push woke the app.
     }
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
