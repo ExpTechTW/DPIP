@@ -61,16 +61,21 @@ abstract interface class LiveActivityRunner {
   /// the system ended it when the app ran out of background time).
   Future<bool> update(String eventId, String d, {DateTime? staleAt});
 
-  /// Ends [eventId]'s activity, removing it [dismissAfter] later.
-  Future<void> end(String eventId, String d, {required Duration dismissAfter});
+  /// Ends [eventId]'s activity showing [d]. With [keep], as a real `e`
+  /// ends one: the card stays — on iOS with the system's default dismissal,
+  /// on Android as the kept card out of the status bar — until whatever
+  /// removes a real one. Without it, taken down at once: a scenario cut
+  /// short.
+  Future<void> end(String eventId, String d, {required bool keep});
 }
 
 /// The test page's handle: play a scenario on this device.
 abstract interface class LiveActivityScenarioLauncher {
   LiveActivityPlatform get platform;
 
-  /// Plays [scenario] to its end, and says how it went. Whichever way it
-  /// finishes, no activity is left behind.
+  /// Plays [scenario] to its end, and says how it went. One that plays to
+  /// its end leaves its cards ended and kept, as a real event does; one cut
+  /// short leaves nothing behind.
   Future<LiveActivityPlayResult> play(LiveActivityScenario scenario);
 
   /// Cuts the scenario playing now short, ending its activity.
@@ -78,8 +83,9 @@ abstract interface class LiveActivityScenarioLauncher {
 }
 
 /// Drives one plan at a time, and always ends what it started: a scenario
-/// that finishes, fails or is stopped leaves no activity behind, however many
-/// it had up.
+/// that plays to its end ends each card as a real `e` does and leaves it kept;
+/// one that fails or is stopped takes every card still up down at once.
+
 ///
 /// One activity that cannot start, or goes away, does not take the others
 /// with it: its own later steps are skipped and the rest play on. Only a
@@ -154,11 +160,7 @@ final class LiveActivityScenarioPlayer {
             }
           case LiveActivityActionKind.end:
             shown.remove(action.eventId);
-            await _runner.end(
-              action.eventId,
-              action.d,
-              dismissAfter: LiveActivityPlan.dismissAfter,
-            );
+            await _runner.end(action.eventId, action.d, keep: true);
         }
       }
       return result;
@@ -171,7 +173,7 @@ final class LiveActivityScenarioPlayer {
       // every one still up down now rather than leave a test earthquake on
       // the Lock Screen.
       for (final MapEntry(key: eventId, value: d) in shown.entries) {
-        await _runner.end(eventId, d, dismissAfter: Duration.zero);
+        await _runner.end(eventId, d, keep: false);
       }
       _stop = null;
     }

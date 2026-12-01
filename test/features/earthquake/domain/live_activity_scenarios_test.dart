@@ -165,7 +165,16 @@ void main() {
         expect(actions[i].at >= actions[i - 1].at, isTrue);
       }
       expect(plan.duration, lessThanOrEqualTo(const Duration(seconds: 34)));
-      expect(plan.duration, greaterThanOrEqualTo(const Duration(seconds: 12)));
+      // A cancellation is its own end, at once; everything else runs past
+      // its arrival redraw.
+      expect(
+        plan.duration,
+        greaterThanOrEqualTo(
+          plan.id == LiveActivityScenarioId.tremCancel
+              ? const Duration(seconds: 6)
+              : const Duration(seconds: 10),
+        ),
+      );
     }
   });
 
@@ -188,10 +197,13 @@ void main() {
     );
     final countdown = arrival.difference(_now);
     expect(countdown.inMilliseconds, inInclusiveRange(10000, 20000));
-    expect(plan.actions.first.staleAt, arrival);
+    // Every step carries the server's stale-date, 2 s after the S wave, and
+    // its arrival redraw comes then.
+    expect(plan.actions.first.staleAt, arrival.add(const Duration(seconds: 2)));
     final arriving = plan.actions[plan.actions.length - 2];
-    expect(arriving.at, countdown);
-    expect(arriving.staleAt, _now.add(countdown));
+    expect(arriving.at, countdown + const Duration(seconds: 2));
+    expect(arriving.staleAt, _now.add(arriving.at));
+    expect(arriving.d, plan.actions[plan.actions.length - 3].d);
   });
 
   /// The bug this guards: the widget counted 1:23 down for 臺東縣近海
@@ -309,24 +321,34 @@ void main() {
     );
     final origin = int.parse(plan.actions.first.d.split('|')[3]);
     expect(origin * 1000, greaterThan(_now.millisecondsSinceEpoch));
+    // The stale-date is the arrival redraw's instant, 2 s after the S wave.
     final countdown = plan.actions.first.staleAt!.difference(_now);
-    expect(countdown.inMilliseconds, inInclusiveRange(14000, 15000));
+    expect(countdown.inMilliseconds, inInclusiveRange(16000, 17000));
   });
 
   test('without an observer, the arrival is the stale-date', () {
     for (final plan in plans()) {
       expect(plan.actions.first.d.split('|')[3], '1795888105');
-      // An end carries the arrival it came after; every other step with a
-      // stale-date is the arrival itself.
+      // No arrival to compute: the reports carry no stale-date, and the
+      // arrival redraw marks the content stale from its own instant; a step
+      // after it (a final report, the end) carries that same instant.
       for (final action in plan.actions) {
-        if (action.kind == LiveActivityActionKind.end) continue;
-        final arriving = action.staleAt != null;
-        if (arriving) expect(action.staleAt, _now.add(action.at));
+        final stale = action.staleAt;
+        if (stale == null) continue;
+        expect(stale.isAfter(_now.add(action.at)), isFalse);
+      }
+      final redraws = [
+        for (final a in plan.actions)
+          if (a.staleAt != null && a.staleAt == _now.add(a.at)) a,
+      ];
+      // A cancellation has no arrival, and no redraw for one.
+      if (plan.id != LiveActivityScenarioId.tremCancel) {
+        expect(redraws, isNotEmpty, reason: plan.id.name);
       }
     }
   });
 
-  test('the final report comes after the arrival; a cancel comes early', () {
+  test('as the server sends it: a redraw, a final update, then the end', () {
     final final_ = planLiveActivityScenario(
       liveActivityScenarios.firstWhere(
         (s) => s.id == LiveActivityScenarioId.tremFinal,
@@ -335,11 +357,25 @@ void main() {
       observer: _hualien,
       table: table,
     );
-    final arrival = final_.actions.first.staleAt!;
-    final finalReport = final_.actions[1];
+    final redrawAt = final_.actions.first.staleAt!;
+    expect(final_.actions.map((a) => a.kind), [
+      LiveActivityActionKind.start,
+      LiveActivityActionKind.update,
+      LiveActivityActionKind.update,
+      LiveActivityActionKind.end,
+    ]);
+    // The arrival redraw, 2 s after the S wave, showing what was there.
+    expect(_now.add(final_.actions[1].at), redrawAt);
+    expect(final_.actions[1].d, final_.actions[0].d);
+    // The final report is an update, after the arrival — not the end.
+    final finalReport = final_.actions[2];
     expect(finalReport.d.split('|')[2], '3');
-    expect(_now.add(finalReport.at).isAfter(arrival), isTrue);
+    expect(_now.add(finalReport.at).isAfter(redrawAt), isTrue);
+    // The end after the last push, with its content.
+    expect(final_.actions.last.d, finalReport.d);
+    expect(final_.actions.last.at, greaterThan(finalReport.at));
 
+    // A cancellation is the end itself, at once, as the server sends it.
     final cancel = planLiveActivityScenario(
       liveActivityScenarios.firstWhere(
         (s) => s.id == LiveActivityScenarioId.tremCancel,
@@ -348,10 +384,9 @@ void main() {
     );
     expect(cancel.actions.map((a) => a.kind), [
       LiveActivityActionKind.start,
-      LiveActivityActionKind.update,
       LiveActivityActionKind.end,
     ]);
-    expect(cancel.actions[1].d.split('|')[2], '4');
+    expect(cancel.actions.last.d.split('|')[2], '4');
   });
 
   /// The strings the Swift test parses with the production parser

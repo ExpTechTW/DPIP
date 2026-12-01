@@ -61,7 +61,7 @@ void main() {
     // Two steps inside the same second still go out in order.
     expect(await live.update('test-x', d), isTrue);
     clock = _start.add(const Duration(seconds: 6));
-    await live.end('test-x', d, dismissAfter: const Duration(seconds: 4));
+    await live.end('test-x', d, keep: true);
 
     final sent = posts();
     expect(sent.map((p) => p['key']), everyElement('cwa:test-x'));
@@ -80,7 +80,7 @@ void main() {
         '花蓮縣近海（測試）|5.8|20|4|4||0';
 
     await live.start(LiveActivitySource.trem, 'test-y', d);
-    await live.end('test-y', d, dismissAfter: Duration.zero);
+    await live.end('test-y', d, keep: false);
 
     expect(calls.last.method, 'cancel');
     expect(calls.last.arguments, 'trem:test-y');
@@ -127,7 +127,7 @@ void main() {
       );
       expect(await live.update('test-a', d(1, 2)), isTrue);
       clock = _start.add(const Duration(seconds: 6));
-      await live.end('test-a', d(1, 2), dismissAfter: Duration.zero);
+      await live.end('test-a', d(1, 2), keep: false);
       expect(await live.update('test-b', d(1, 1)), isTrue);
       // An event never started, or already ended, is not sent.
       expect(await live.update('test-a', d(1, 1)), isFalse);

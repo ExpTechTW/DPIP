@@ -55,7 +55,7 @@ final class EEWScenarioActivityTests: XCTestCase {
         private var next = 0
         /// Handle → what it shows; removed when ended.
         private(set) var shown: [String: String] = [:]
-        private(set) var ended: [(handle: String, d: String?, dismissAfter: TimeInterval)] = []
+        private(set) var ended: [(handle: String, d: String?, keep: Bool)] = []
         private(set) var holds = 0
         private(set) var givenBack = 0
         var expire: (@MainActor () -> Void)?
@@ -90,9 +90,9 @@ final class EEWScenarioActivityTests: XCTestCase {
             return true
         }
 
-        func end(_ handle: String, d: String?, dismissAfter: TimeInterval) async {
+        func end(_ handle: String, d: String?, keep: Bool) async {
             shown[handle] = nil
-            ended.append((handle, d, dismissAfter))
+            ended.append((handle, d, keep))
         }
 
         func holdBackgroundTime(expired: @escaping @MainActor () -> Void) -> () -> Void {
@@ -114,8 +114,10 @@ final class EEWScenarioActivityTests: XCTestCase {
         XCTAssertEqual(Set(driver.shown.values), ["a 1/2", "b 2/2"])
         XCTAssertEqual(scenarios.eventIds, ["test-two-a", "test-two-b"])
 
-        await scenarios.end(eventId: "test-two-a", d: "a 1/2", dismissAfter: 4)
+        await scenarios.end(eventId: "test-two-a", d: "a 1/2", keep: true)
         XCTAssertEqual(driver.ended.map(\.d), ["a 1/2"])
+        // Kept, as a real end keeps it.
+        XCTAssertEqual(driver.ended.map(\.keep), [true])
         let updatedOther = await scenarios.update(eventId: "test-two-b", d: "b 1/1", staleAt: nil)
         XCTAssertTrue(updatedOther)
         let updatedEnded = await scenarios.update(eventId: "test-two-a", d: "a again", staleAt: nil)
@@ -125,7 +127,7 @@ final class EEWScenarioActivityTests: XCTestCase {
         XCTAssertEqual(driver.holds, 1)
         XCTAssertEqual(driver.givenBack, 0)
 
-        await scenarios.end(eventId: "test-two-b", d: "b 1/1", dismissAfter: 4)
+        await scenarios.end(eventId: "test-two-b", d: "b 1/1", keep: true)
         XCTAssertEqual(driver.givenBack, 1)
         XCTAssertTrue(scenarios.eventIds.isEmpty)
     }
@@ -139,7 +141,7 @@ final class EEWScenarioActivityTests: XCTestCase {
         for _ in 0..<10 { await Task.yield() }
         XCTAssertTrue(driver.shown.isEmpty)
         XCTAssertEqual(driver.ended.count, 2)
-        XCTAssertTrue(driver.ended.allSatisfy { $0.dismissAfter == 0 })
+        XCTAssertTrue(driver.ended.allSatisfy { !$0.keep })
         XCTAssertTrue(scenarios.eventIds.isEmpty)
         XCTAssertEqual(driver.givenBack, 1)
         let updated = await scenarios.update(eventId: "test-two-b", d: "b", staleAt: nil)

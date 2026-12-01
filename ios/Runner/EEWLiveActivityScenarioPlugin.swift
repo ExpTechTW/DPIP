@@ -37,8 +37,9 @@ public final class EEWLiveActivityScenarioPlugin: NSObject, FlutterPlugin {
                 result(await scenarios.update(eventId: eventId, d: d, staleAt: staleAt))
             case "end":
                 guard let d, let eventId else { return result(false) }
-                let dismissAfter = TimeInterval(arguments["dismissAfterMs"] as? Int ?? 0) / 1000
-                await scenarios.end(eventId: eventId, d: d, dismissAfter: dismissAfter)
+                // Kept as a real end keeps it unless Dart says to take it down
+                // (a scenario cut short).
+                await scenarios.end(eventId: eventId, d: d, keep: arguments["keep"] as? Bool ?? false)
                 result(true)
             default:
                 result(FlutterMethodNotImplemented)
@@ -108,7 +109,7 @@ final class EEWScenarioActivity {
     func start(provider: String, eventId: String, d: String, staleAt: Date?) async -> EEWScenarioStart {
         guard eventId.hasPrefix(Self.eventIdPrefix) else { return .refused("not a test event") }
         guard driver.activitiesEnabled else { return .refused("switched off") }
-        if let old = running.removeValue(forKey: eventId) { await driver.end(old, d: nil, dismissAfter: 0) }
+        if let old = running.removeValue(forKey: eventId) { await driver.end(old, d: nil, keep: false) }
         // A test card counts against the limit like any other: make room
         // first, by removing the oldest ended cards, never a live one.
         await driver.makeRoom()
@@ -130,10 +131,12 @@ final class EEWScenarioActivity {
         return await driver.update(handle, d: d, staleAt: staleAt)
     }
 
-    func end(eventId: String, d: String, dismissAfter: TimeInterval) async {
+    /// Ends [eventId]'s activity showing [d]: [keep] leaves it on the Lock
+    /// Screen as a real end does; otherwise it is taken down at once.
+    func end(eventId: String, d: String, keep: Bool) async {
         defer { releaseTimeIfIdle() }
         guard let handle = running.removeValue(forKey: eventId) else { return }
-        await driver.end(handle, d: d, dismissAfter: dismissAfter)
+        await driver.end(handle, d: d, keep: keep)
     }
 
     private func holdTime() {
@@ -144,7 +147,7 @@ final class EEWScenarioActivity {
             guard let self else { return }
             let handles = Array(self.running.values)
             self.running = [:]
-            for handle in handles { Task { await self.driver.end(handle, d: nil, dismissAfter: 0) } }
+            for handle in handles { Task { await self.driver.end(handle, d: nil, keep: false) } }
             self.releaseTimeIfIdle()
         }
     }
@@ -170,9 +173,10 @@ protocol EEWScenarioDriver: AnyObject {
     func request(provider: String, eventId: String, d: String, staleAt: Date?) -> Result<String, EEWScenarioRefusal>
     /// False when the activity no longer takes updates.
     func update(_ handle: String, d: String, staleAt: Date?) async -> Bool
-    /// Ends it showing [d] (the last content when nil), removed
-    /// [dismissAfter] later (at once when 0).
-    func end(_ handle: String, d: String?, dismissAfter: TimeInterval) async
+    /// Ends it showing [d] (the last content when nil): [keep] with the
+    /// system's default dismissal, as a real end — it stays on the Lock
+    /// Screen until cleared — otherwise removed at once.
+    func end(_ handle: String, d: String?, keep: Bool) async
     /// Keeps the app running in the background; [expired] runs if iOS takes
     /// the time back first. Returns what gives it back.
     func holdBackgroundTime(expired: @escaping @MainActor () -> Void) -> () -> Void
@@ -241,11 +245,10 @@ final class EEWScenarioActivityKit: EEWScenarioDriver {
         return true
     }
 
-    func end(_ handle: String, d: String?, dismissAfter: TimeInterval) async {
+    func end(_ handle: String, d: String?, keep: Bool) async {
         guard let activity = activities.removeValue(forKey: handle) else { return }
         let state = d.map { EEWActivityAttributes.ContentState(d: $0) }
-        let policy: ActivityUIDismissalPolicy = dismissAfter > 0
-            ? .after(Date().addingTimeInterval(dismissAfter)) : .immediate
+        let policy: ActivityUIDismissalPolicy = keep ? EEWLiveActivityJanitor.dismissal : .immediate
         if #available(iOS 16.2, *) {
             await activity.end(state.map { ActivityContent(state: $0, staleDate: nil) }, dismissalPolicy: policy)
         } else {

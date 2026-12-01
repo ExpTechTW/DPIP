@@ -42,10 +42,12 @@ enum LiveActivityEnding {
   /// The reports, then the S wave arrives, then the activity ends.
   arrival,
 
-  /// The last report (the final one) comes after the S wave has arrived.
+  /// The last report — the final one, an update like any other — comes after
+  /// the S wave has arrived; the end comes after it.
   finalAfterArrival,
 
-  /// The last report is the cancellation; no arrival.
+  /// The last report is the cancellation, sent as the end itself (`e`), at
+  /// once; no arrival.
   cancel,
 
   /// Two earthquakes from the same source in this township at once (§9.5):
@@ -208,11 +210,9 @@ final class LiveActivityPlan {
       if (action.kind == LiveActivityActionKind.start) action.eventId,
   ];
 
-  /// How long the activity stays after its end action.
-  static const dismissAfter = Duration(seconds: 4);
-
-  /// From the start to the activity's removal.
-  Duration get duration => actions.last.at + dismissAfter;
+  /// From the start to the last end. The cards stay after it, ended, as a
+  /// real event's do.
+  Duration get duration => actions.last.at;
 }
 
 /// Every activity a scenario starts, it starts within this long of the tap
@@ -231,9 +231,13 @@ const _countdown = Duration(seconds: 15);
 /// How far back the origin is when there is no arrival to fit.
 const _lead = Duration(seconds: 3);
 
-/// How long the activity stays up after the arrival, or after a final report
-/// or cancellation, before it ends.
+/// How long after an activity's last push its end (`e`) comes: the server's
+/// 250 s (240 s for CWA), compressed so a test is over in half a minute.
 const _settle = Duration(seconds: 5);
+
+/// How long after the S wave reaches the township the server's arrival
+/// redraw comes, and so every start and update's stale-date (§9.8 rule 1).
+const _arrivalRedraw = Duration(seconds: 2);
 
 /// Fills in [scenario]'s times for an activity starting [now], on the device
 /// clock the widget will count against.
@@ -272,61 +276,76 @@ LiveActivityPlan planLiveActivityScenario(
       _mark(template.replaceFirst(liveActivityOriginField, '$originSeconds'));
 
   final eventId = _eventId(scenario, now);
-  final actions = <LiveActivityAction>[];
-  void report(Duration at, String template, {required bool first}) {
-    actions.add(
-      LiveActivityAction(
-        at: at,
-        kind: first
-            ? LiveActivityActionKind.start
-            : LiveActivityActionKind.update,
-        eventId: eventId,
-        d: fill(template),
-        staleAt: arrival,
-      ),
-    );
-  }
-
+  // Every start and update carries the server's stale-date: the arrival
+  // redraw's instant, 2 s after the S wave; none without an arrival.
+  final staleAt = arrival?.add(_arrivalRedraw);
+  final cancelled = scenario.ending == LiveActivityEnding.cancel;
+  final finalLast =
+      scenario.ending == LiveActivityEnding.finalAfterArrival &&
+      reports.length > 1;
   final last = reports.length - 1;
-  for (var i = 0; i < reports.length; i++) {
-    var at = _reportGap * i;
-    if (i == last &&
-        i > 0 &&
-        scenario.ending == LiveActivityEnding.finalAfterArrival) {
-      final afterArrival =
-          (arrivalAt ?? _countdown) + const Duration(seconds: 2);
-      if (afterArrival > at) at = afterArrival;
-    }
-    report(at, reports[i], first: i == 0);
+  final actions = <LiveActivityAction>[];
+  void push(
+    Duration at,
+    LiveActivityActionKind kind,
+    String d,
+    DateTime? stale,
+  ) => actions.add(
+    LiveActivityAction(
+      at: at,
+      kind: kind,
+      eventId: eventId,
+      d: d,
+      staleAt: stale,
+    ),
+  );
+
+  // The reports before any final one, a gap apart. A cancellation is the
+  // end itself: the server sends it as `e`, at once.
+  final ordinary = finalLast ? last - 1 : last;
+  for (var i = 0; i <= ordinary; i++) {
+    final kind = i == 0
+        ? LiveActivityActionKind.start
+        : cancelled && i == last
+        ? LiveActivityActionKind.end
+        : LiveActivityActionKind.update;
+    push(_reportGap * i, kind, fill(reports[i]), staleAt);
+  }
+  if (cancelled) {
+    return LiveActivityPlan(
+      id: scenario.id,
+      source: scenario.source,
+      actions: actions,
+    );
   }
 
-  var endAt = actions.last.at + _settle;
-  if (scenario.ending == LiveActivityEnding.arrival) {
-    // The arrival: on time when it can be computed, otherwise once the last
-    // report has been read; stale from then on, so 抵達 shows either way.
-    final fallback = actions.last.at + _settle;
-    var at = arrivalAt ?? fallback;
-    final earliest = actions.last.at + const Duration(seconds: 2);
-    if (at < earliest) at = earliest;
-    actions.add(
-      LiveActivityAction(
-        at: at,
-        kind: LiveActivityActionKind.update,
-        eventId: eventId,
-        d: actions.last.d,
-        staleAt: now.add(at),
-      ),
+  // The arrival redraw: the server's, 2 s after the S wave reaches the
+  // township — or, with no arrival to compute, once the reports have been
+  // read, stale from then on so 抵達 shows either way. The same content.
+  final earliest = actions.last.at + const Duration(seconds: 2);
+  var redrawAt = arrivalAt == null
+      ? actions.last.at + _settle
+      : arrivalAt + _arrivalRedraw;
+  if (redrawAt < earliest) redrawAt = earliest;
+  final redrawStale = staleAt ?? now.add(redrawAt);
+  push(redrawAt, LiveActivityActionKind.update, actions.last.d, redrawStale);
+
+  // A final report is an update like any other, after the arrival.
+  if (finalLast) {
+    push(
+      redrawAt + const Duration(seconds: 2),
+      LiveActivityActionKind.update,
+      fill(reports[last]),
+      redrawStale,
     );
-    endAt = at + _settle;
   }
-  actions.add(
-    LiveActivityAction(
-      at: endAt,
-      kind: LiveActivityActionKind.end,
-      eventId: eventId,
-      d: actions.last.d,
-      staleAt: actions.last.staleAt,
-    ),
+
+  // The end, `e`, after the last push: its content, as a real end carries.
+  push(
+    actions.last.at + _settle,
+    LiveActivityActionKind.end,
+    actions.last.d,
+    redrawStale,
   );
 
   return LiveActivityPlan(
@@ -377,9 +396,9 @@ LiveActivityPlan planLiveActivityScenario(
 /// |---|---|---|
 /// | 0 s | starts, alone | |
 /// | 1.5 s | 1/2 | starts, 2/2 |
-/// | its arrival (12 s) | 抵達 | |
+/// | its arrival + 2 s (14 s) | 抵達 (the server's redraw) | |
 /// | 3 s later | ends | 1/1, alone again |
-/// | its arrival (18.5 s) | | 抵達 |
+/// | its arrival + 2 s (20.5 s) | | 抵達 |
 /// | 5 s later | | ends |
 ///
 /// Both start inside [liveActivityForegroundWindow]; after that everything
@@ -421,14 +440,18 @@ LiveActivityPlan _planTwoQuakes(
     '${secondReport.replaceFirst(liveActivityOriginField, '${second.originSeconds}')}'
     '|$index|$count',
   );
-  // Without an observer there is no arrival to compute: the arrival steps
-  // come when the countdown would have ended, stale from then on.
-  var firstArrivalAt = first.arrivalAt ?? firstCountdown;
+  // Each arrival redraw comes 2 s after the S wave, as the server's does;
+  // without an observer there is no arrival to compute, and it comes when
+  // the countdown would have ended, stale from then on.
+  var firstArrivalAt = (first.arrivalAt ?? firstCountdown) + _arrivalRedraw;
   if (firstArrivalAt < secondAt) firstArrivalAt = secondAt;
   final firstEndAt = firstArrivalAt + firstLingers;
-  var secondArrivalAt = second.arrivalAt ?? secondAt + secondCountdown;
+  var secondArrivalAt =
+      (second.arrivalAt ?? secondAt + secondCountdown) + _arrivalRedraw;
   if (secondArrivalAt < firstEndAt) secondArrivalAt = firstEndAt;
   final secondEndAt = secondArrivalAt + _settle;
+  final firstStale = first.arrival?.add(_arrivalRedraw);
+  final secondStale = second.arrival?.add(_arrivalRedraw);
 
   LiveActivityAction step(
     Duration at,
@@ -450,9 +473,9 @@ LiveActivityPlan _planTwoQuakes(
     id: scenario.id,
     source: scenario.source,
     actions: [
-      step(Duration.zero, start, firstId, firstD(1, 1), first.arrival),
-      step(secondAt, start, secondId, secondD(2, 2), second.arrival),
-      step(secondAt, update, firstId, firstD(1, 2), first.arrival),
+      step(Duration.zero, start, firstId, firstD(1, 1), firstStale),
+      step(secondAt, start, secondId, secondD(2, 2), secondStale),
+      step(secondAt, update, firstId, firstD(1, 2), firstStale),
       step(
         firstArrivalAt,
         update,
@@ -461,7 +484,7 @@ LiveActivityPlan _planTwoQuakes(
         now.add(firstArrivalAt),
       ),
       step(firstEndAt, end, firstId, firstD(1, 2), now.add(firstArrivalAt)),
-      step(firstEndAt, update, secondId, secondD(1, 1), second.arrival),
+      step(firstEndAt, update, secondId, secondD(1, 1), secondStale),
       step(
         secondArrivalAt,
         update,
