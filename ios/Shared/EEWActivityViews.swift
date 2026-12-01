@@ -42,7 +42,6 @@ struct EEWActivityReport {
     var localIntensity: Int? { EEWPresentation.localIntensity(for: payload, estimate: estimate) }
     var localIsLive: Bool { EEWPresentation.localIsLive(for: payload) }
     var maxIntensity: Int? { EEWPresentation.maxIntensity(for: payload) }
-    var arrivalDate: Date? { EEWPresentation.arrivalDate(for: payload, estimate: estimate) }
     var arrival: EEWPresentation.Arrival {
         EEWPresentation.arrival(for: payload, estimate: estimate, isStale: isStale, now: now)
     }

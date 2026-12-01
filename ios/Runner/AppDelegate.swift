@@ -15,12 +15,6 @@ import UserNotifications
     // Before launch finishes, as BGTaskScheduler requires — a background
     // launch for the heartbeat's own task has to find its handler here.
     ReportHeartbeat.shared.launch()
-    // Here too: a push that starts a Live Activity wakes the app in the
-    // background, and the update at the S-wave arrival has to be scheduled
-    // before that time runs out — Flutter may never start.
-    if #available(iOS 16.2, *) {
-      EEWArrivalUpdater.shared.launch()
-    }
     // Before any scene connects: a launch for the server's daily ping holds
     // the Dart startup until the app first comes forward (see PingLaunch).
     PingLaunch.shared.launch(launchOptions)
