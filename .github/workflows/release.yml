@@ -281,6 +281,19 @@ jobs:
 
       - run: bash tool/dev/deps.sh
 
+      # SQLite's prebuilt libraries for this platform, before the build runs
+      # package:sqlite3's build hook, which would otherwise download them once
+      # and with no retry; a bad download failed this job's Android build that
+      # way (run 46507007087). Fetched with retries, each checked against the
+      # SHA-256 the package pins; tool/internal/sqlite3_binaries.sh has the
+      # rest. No cache, though ci.yml, android.yml and ios.yml restore these
+      # from one: the job that signs and ships takes no cache it can do
+      # without (see above), and this one would save a few seconds.
+      - name: Fetch the SQLite libraries
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: bash tool/internal/sqlite3_binaries.sh "$PLATFORM"
+
       # Without these the release build silently falls back to the *debug*
       # signing config (see `buildTypes.release` in android/app/build.gradle.kts),
       # which is signed with the well-known keypair that ships in the Android

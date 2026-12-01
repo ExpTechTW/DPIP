@@ -64,6 +64,9 @@ jobs:
               - 'tool/dev/test_ios.sh'
               - 'tool/dev/test_widget_ui.sh'
               - 'tool/internal/apply_sdk_patches.sh'
+              # No other pull-request job fetches the iOS libraries with it;
+              # ci.yml runs it for the Android and host ones on every one.
+              - 'tool/internal/sqlite3_binaries.sh'
               - 'tool/patches/**'
               - '.github/workflows/ios.yml'
             # ios/RunnerTests' filter, and deliberately narrower than `ios`.
@@ -306,6 +309,30 @@ jobs:
       # wrote the same files again — ~70 s of every iOS job.
       - name: Install dependencies
         run: bash tool/dev/deps.sh
+
+      # SQLite's prebuilt libraries, before Xcode's Flutter build phase runs
+      # package:sqlite3's build hook, which would otherwise download them once
+      # and with no retry. ci.yml's `checks` has the full story; this is the
+      # macOS entry, and this job saves it, on `main` only, because it is the
+      # one macOS job that builds the Flutter app: the widget fixture does not.
+      # Both the simulator and the device libraries, whichever this run builds,
+      # so the entry `main` saves holds what every run needs.
+      - name: Restore the SQLite libraries
+        id: sqlite3
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dart_tool/hooks_runner/shared/sqlite3/build/download-*
+          key: ${{ runner.os }}-sqlite3-${{ hashFiles('pubspec.lock') }}
+
+      - name: Fetch the SQLite libraries
+        run: bash tool/internal/sqlite3_binaries.sh ios ios-simulator
+
+      - name: Save the SQLite libraries
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.sqlite3.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dart_tool/hooks_runner/shared/sqlite3/build/download-*
+          key: ${{ steps.sqlite3.outputs.cache-primary-key }}
 
       # The boot the first step started. Run when that step failed too, so the
       # summary and the diagnostics below still report the simulator setup.

@@ -198,6 +198,42 @@ jobs:
       - name: Install dependencies
         run: bash tool/dev/deps.sh
 
+      # SQLite's prebuilt libraries. package:sqlite3's build hook downloads
+      # them itself, once, with no retry, in the middle of whatever builds
+      # first, and that download has come back wrong and failed the build
+      # (release.yml run 46507007087, android.yml run 46541919560). The script
+      # puts them where the hook looks before it downloads, each one checked
+      # against the SHA-256 the package pins, and retries a download that fails
+      # or does not match. tool/internal/sqlite3_binaries.sh has the rest.
+      #
+      # The cache holds those files, so most runs download nothing. One entry
+      # per OS, keyed on the lockfile, which pins sqlite3 and with it the
+      # hashes. A restored file is checked like a downloaded one, so a wrong
+      # one is replaced, never built. The path is the same line in every job
+      # that uses it, which is what lets them all read one entry.
+      #
+      # This job saves the Linux entry, on `main` only and right after the
+      # fetch, because it runs on every push to `main` and no Android job does.
+      # That is why it fetches the Android libraries it never builds: for
+      # android.yml to restore. `test` restores it here, android.yml there, and
+      # release.yml fetches its own without a cache.
+      - name: Restore the SQLite libraries
+        id: sqlite3
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dart_tool/hooks_runner/shared/sqlite3/build/download-*
+          key: ${{ runner.os }}-sqlite3-${{ hashFiles('pubspec.lock') }}
+
+      - name: Fetch the SQLite libraries
+        run: bash tool/internal/sqlite3_binaries.sh android host
+
+      - name: Save the SQLite libraries
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.sqlite3.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dart_tool/hooks_runner/shared/sqlite3/build/download-*
+          key: ${{ steps.sqlite3.outputs.cache-primary-key }}
+
       # The same script a developer runs. CI naming its own commands is how CI
       # and the local checklist drift apart, and the drift is only ever found
       # by a red PR on a branch that was green.
@@ -286,6 +322,17 @@ jobs:
 
       - name: Install dependencies
         run: bash tool/dev/deps.sh
+
+      # `flutter test` loads the host's own SQLite library. Restore only:
+      # `checks` saves this entry (see there).
+      - name: Restore the SQLite libraries
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dart_tool/hooks_runner/shared/sqlite3/build/download-*
+          key: ${{ runner.os }}-sqlite3-${{ hashFiles('pubspec.lock') }}
+
+      - name: Fetch the SQLite libraries
+        run: bash tool/internal/sqlite3_binaries.sh host
 
       # The real build_info.g.dart, not the committed stub, as the suite has
       # always been run against: the generator alone, since `checks` is where
