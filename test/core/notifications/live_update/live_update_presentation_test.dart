@@ -428,42 +428,53 @@ void main() {
     });
   });
 
-  group('expiry', () {
+  group('how long a card stays', () {
     test('an end or a cancel goes a few seconds after it arrives', () {
       expect(
-        _present(_trem(action: 'e')).expiresAt,
+        _present(_trem(action: 'e')).timeoutAt,
         _now.add(liveUpdateEndLinger),
       );
       expect(
-        _present(_trem(flags: 4)).expiresAt,
+        _present(_trem(flags: 4)).timeoutAt,
         _now.add(liveUpdateEndLinger),
       );
     });
 
-    test('a final report goes a few seconds after its countdown', () {
+    test('a live card stays past its latest push, each push moving it on', () {
+      expect(_present(_trem()).timeoutAt, _now.add(liveUpdateTimeout));
+      final later = _now.add(const Duration(minutes: 4));
       expect(
-        _present(_trem(flags: 2), local: _local(3, seconds: 20)).expiresAt,
-        _originTime.add(const Duration(seconds: 20)).add(liveUpdateEndLinger),
+        _present(_trem(), now: later).timeoutAt,
+        later.add(liveUpdateTimeout),
       );
     });
 
-    test('a live report is backstopped at origin + lifetime', () {
-      expect(_present(_trem()).expiresAt, _originTime.add(liveUpdateLifetime));
+    test('a final report is an update like any other', () {
+      // The server sends it as `u` and ends the event later, with the rest.
+      expect(
+        _present(_trem(flags: 2), local: _local(3, seconds: 20)).timeoutAt,
+        _now.add(liveUpdateTimeout),
+      );
     });
 
-    test('a report delayed past its event is already over', () {
-      final late = _originTime.add(const Duration(minutes: 30));
-      for (final push in [_trem(), _trem(flags: 2), _trem(flags: 4)]) {
-        expect(_present(push, now: late).expiresAt.isAfter(late), isFalse);
+    test('outlasts two lost keepalives, not more', () {
+      // Keepalives come every 60 s; the third is due at 180 s.
+      expect(liveUpdateTimeout, greaterThan(const Duration(seconds: 180)));
+      expect(liveUpdateTimeout, lessThan(const Duration(seconds: 240)));
+    });
+
+    test('no cutoff from origin: drawable until the earthquake is too old', () {
+      for (final push in [_trem(), _trem(flags: 2), _trem(action: 'e')]) {
+        expect(_present(push).expiresAt, _originTime.add(liveUpdateMaxAge));
       }
+      final late = _originTime.add(const Duration(minutes: 8));
+      expect(_present(_trem(), now: late).expiresAt.isAfter(late), isTrue);
     });
 
-    test('nothing stays longer than the lifetime from now', () {
-      final early = _originTime.subtract(const Duration(hours: 1));
-      expect(
-        _present(_trem(), now: early).expiresAt,
-        early.add(liveUpdateLifetime),
-      );
+    test('too old to be going is half the native store\'s memory', () {
+      // LiveUpdateStore.RETENTION_MS, an hour: a push this old is refused
+      // before the store is asked, so a pruned entry lets nothing back in.
+      expect(liveUpdateMaxAge * 2, const Duration(hours: 1));
     });
   });
 

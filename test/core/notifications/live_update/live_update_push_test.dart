@@ -6,6 +6,7 @@ library;
 import 'package:dpip/core/notifications/live_update/live_update_local_estimate.dart';
 import 'package:dpip/core/notifications/live_update/live_update_notifier.dart';
 import 'package:dpip/core/notifications/live_update/live_update_payload.dart';
+import 'package:dpip/core/notifications/live_update/live_update_presentation.dart';
 import 'package:dpip/core/notifications/live_update/live_update_push.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
@@ -174,13 +175,35 @@ void main() {
     expect(calls, isEmpty);
   });
 
-  test('one delayed past its event is never presented as current', () async {
+  test('one for an earthquake too old to be going is not drawn', () async {
     final outcome = await handle(
-      _push('trem-usable', origin: _now.subtract(const Duration(minutes: 30))),
+      _push(
+        'trem-usable',
+        origin: _now.subtract(liveUpdateMaxAge + const Duration(seconds: 1)),
+      ),
     );
 
     expect(outcome, LiveUpdateOutcome.expired);
     expect(calls, isEmpty);
+  });
+
+  test('no cutoff 250 s after origin: the card lasts until its end', () async {
+    // The server keeps an event's card current — keepalives every 60 s — and
+    // ends it 250 s after the last report, so a push minutes after origin is
+    // ordinary.
+    for (final age in [
+      const Duration(seconds: 251),
+      const Duration(minutes: 8),
+      liveUpdateMaxAge - const Duration(seconds: 1),
+    ]) {
+      calls.clear();
+      expect(
+        await handle(_push('trem-usable', origin: _now.subtract(age))),
+        LiveUpdateOutcome.posted,
+        reason: '$age',
+      );
+      expect(calls.single.method, 'post');
+    }
   });
 
   test('a native failure is reported, never thrown', () async {

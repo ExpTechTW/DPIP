@@ -32,6 +32,7 @@ class LiveUpdateSpecTest {
         assertEquals("抵達", spec.arrivedText)
         assertNull(spec.chipText)
         assertEquals(1_785_069_640_000L, spec.expiresAt)
+        assertEquals(1_785_069_591_000L, spec.timeoutAt)
         assertEquals("地震速報即時動態", spec.channelName)
     }
 
@@ -78,6 +79,12 @@ class LiveUpdateSpecTest {
         assertEquals(1_795_918_651L, now?.ts)
         val later = LiveUpdateSpec.fromArguments(arguments() + ("ts" to 2_200_000_000L))
         assertEquals(2_200_000_000L, later?.ts)
+    }
+
+    @Test
+    fun noTimeoutIsNoTimeout() {
+        assertNull(LiveUpdateSpec.fromArguments(arguments() - "timeoutAt")!!.timeoutAt)
+        assertNull(LiveUpdateSpec.fromArguments(arguments() + ("timeoutAt" to null))!!.timeoutAt)
     }
 
     @Test
@@ -136,6 +143,7 @@ class LiveUpdateSpecTest {
             "countdownUntil" to 1_785_069_399_000L,
             "arrivedText" to "抵達",
             "expiresAt" to 1_785_069_640_000L,
+            "timeoutAt" to 1_785_069_591_000L,
             "channelName" to "地震速報即時動態",
             "channelDescription" to "在狀態列持續顯示最新一報與震波抵達倒數，不會發出聲音。",
             "metrics" to metricsArguments(),

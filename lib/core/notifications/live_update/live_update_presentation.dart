@@ -246,6 +246,7 @@ final class LiveUpdatePresentation {
     required this.chip,
     required this.metrics,
     required this.expiresAt,
+    required this.timeoutAt,
     required this.channelName,
     required this.channelDescription,
   });
@@ -282,10 +283,15 @@ final class LiveUpdatePresentation {
   /// The same report on Android 17's `MetricStyle` layout.
   final LiveUpdateMetrics metrics;
 
-  /// When the notification removes itself. A report never outlives its
-  /// event: an ongoing notification nobody updates would otherwise present an
-  /// earthquake that ended long ago as current.
+  /// The last instant this push may be drawn at all ([notAfterOf]): one for
+  /// an earthquake older than [liveUpdateMaxAge] is not drawn.
   final DateTime expiresAt;
+
+  /// When the notification removes itself unless a later push replaces it
+  /// ([timeoutOf]): the backstop for an end that never arrives, so an
+  /// ongoing notification nobody updates cannot go on presenting an
+  /// earthquake that is over as current.
+  final DateTime timeoutAt;
 
   final String channelName;
   final String channelDescription;
@@ -334,10 +340,28 @@ abstract final class LiveUpdateColors {
 /// How long a cancelled or ended report stays before removing itself.
 const Duration liveUpdateEndLinger = Duration(seconds: 5);
 
-/// The latest a live report stays up, counted from origin: past the S wave's
-/// 145 s to 600 km with the report delay to spare — the same reasoning, and
-/// the same figure, as the app's own EEW list (`EewExpiry.standard`).
-const Duration liveUpdateLifetime = Duration(seconds: 250);
+/// How long a live card stays after the latest push, if nothing else comes.
+///
+/// The server keeps the card current until it ends the event — a new report,
+/// the arrival redraw, and a keepalive at least every 60 s (notify-server-go
+/// `docs/LIVE_ACTIVITY_PAYLOAD.md` §9.8) — then sends `e` 250 s after the
+/// last TREM report, 240 s after the last CWA one. So this only matters when
+/// pushes stop arriving: 200 s outlasts two lost keepalives (the third is due
+/// at 180 s, plus the seconds a delivery takes), and a card whose end was
+/// lost stays live no longer than that.
+const Duration liveUpdateTimeout = Duration(seconds: 200);
+
+/// The oldest earthquake a push is drawn for, from its origin.
+///
+/// An event's pushes span its reports, then 250 s to its end, keepalives in
+/// between — minutes, never anywhere near this. A push older than this was
+/// delivered very late, and is not about anything still going. It also keeps
+/// the native order and dismissal intact: `LiveUpdateStore` forgets an event
+/// an hour after its last push, and a push this old is refused before the
+/// store is asked, so a late one cannot bring back a card the user swiped
+/// away. Half the store's hour, so the device's and the server's clocks
+/// disagreeing cannot close the gap.
+const Duration liveUpdateMaxAge = Duration(minutes: 30);
 
 /// The placeholder for a value the report does not have.
 const String liveUpdatePlaceholder = '—';
@@ -598,7 +622,8 @@ LiveUpdatePresentation presentLiveUpdate(
     tile: tile,
     chip: chip,
     metrics: metrics,
-    expiresAt: expiryOf(push, estimate?.arrival, now: now),
+    expiresAt: notAfterOf(push),
+    timeoutAt: timeoutOf(push, now: now),
     channelName: l10n.liveUpdateChannelName,
     channelDescription: l10n.liveUpdateChannelDescription,
   );
@@ -615,37 +640,22 @@ String? concurrencyOf(LiveUpdateReport report) {
   return '$sequence/$concurrent';
 }
 
-/// When the Live Update for [push] removes itself, as of [now], with
-/// [arrival] the S wave's at the device when there is one.
-///
-/// An event past origin + [liveUpdateLifetime] is over whatever the report
-/// says — a push delayed that long is not shown at all, rather than shown as
-/// current. Otherwise an end (`e`) or a cancel goes after
-/// [liveUpdateEndLinger]; a final report the same time after its countdown
-/// ends; any other report at origin + [liveUpdateLifetime], the backstop for
-/// an end that never comes, but never before its own countdown has ended and
-/// lingered. Nothing stays longer than [liveUpdateLifetime] from now, which an
-/// origin time in the future would otherwise allow.
-DateTime expiryOf(
-  LiveUpdatePush push,
-  DateTime? arrival, {
-  required DateTime now,
-}) {
-  final report = push.report;
-  final lifetimeEnd = report.originTime.add(liveUpdateLifetime);
-  if (!lifetimeEnd.isAfter(now)) return lifetimeEnd;
-  if (push.action == LiveUpdateAction.end || report.isCancelled) {
-    return now.add(liveUpdateEndLinger);
-  }
+/// The last instant [push] may be drawn: [liveUpdateMaxAge] after its
+/// earthquake's origin.
+DateTime notAfterOf(LiveUpdatePush push) =>
+    push.report.originTime.add(liveUpdateMaxAge);
 
-  final countdownEnd = (arrival != null && arrival.isAfter(now) ? arrival : now)
-      .add(liveUpdateEndLinger);
-  final end = report.isFinal || countdownEnd.isAfter(lifetimeEnd)
-      ? countdownEnd
-      : lifetimeEnd;
-  final cap = now.add(liveUpdateLifetime);
-  return end.isAfter(cap) ? cap : end;
-}
+/// When the card drawn for [push] at [now] removes itself unless a later push
+/// replaces it.
+///
+/// An end (`e`) or a cancel goes after [liveUpdateEndLinger]. Anything else —
+/// a final report included, which the server sends as an update and ends with
+/// the rest — stays [liveUpdateTimeout] past this push: each push moves it on,
+/// so the card lasts as long as the server keeps it current, and no longer.
+DateTime timeoutOf(LiveUpdatePush push, {required DateTime now}) =>
+    push.action == LiveUpdateAction.end || push.report.isCancelled
+    ? now.add(liveUpdateEndLinger)
+    : now.add(liveUpdateTimeout);
 
 const String _separator = ' · ';
 

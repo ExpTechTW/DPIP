@@ -56,8 +56,8 @@ Future<LiveUpdateOutcome?> handleLiveUpdatePush(
     );
     final LiveUpdateOutcome outcome;
     if (!presentation.expiresAt.isAfter(at)) {
-      // A push delayed past its event: drawing it would present an earthquake
-      // that is over as current.
+      // A push for an earthquake past [liveUpdateMaxAge]: delivered so late it
+      // is not about anything still going.
       outcome = LiveUpdateOutcome.expired;
     } else {
       outcome = await (notifier ?? LiveUpdateNotifier()).post(

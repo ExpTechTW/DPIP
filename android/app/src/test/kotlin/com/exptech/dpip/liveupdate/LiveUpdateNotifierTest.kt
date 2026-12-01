@@ -71,7 +71,8 @@ class LiveUpdateNotifierTest {
         title: String = "緊急地震速報 #3",
         countdownUntil: Long? = NOW + 20_000,
         chipText: String? = null,
-        expiresAt: Long = NOW + 240_000,
+        expiresAt: Long = NOW + 30 * 60_000,
+        timeoutAt: Long? = NOW + 200_000,
         metrics: LiveUpdateSpec.Metrics? = METRICS,
     ) = LiveUpdateSpec(
         key = key,
@@ -91,6 +92,7 @@ class LiveUpdateNotifierTest {
         arrivedText = "抵達",
         chipText = chipText,
         expiresAt = expiresAt,
+        timeoutAt = timeoutAt,
         channelName = "地震速報即時動態",
         channelDescription = "silent",
         metrics = metrics,
@@ -219,9 +221,27 @@ class LiveUpdateNotifierTest {
         assertFalse(notification.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
     }
 
+    /**
+     * The backstop for an end that never comes: each push sets it from its
+     * own arrival, so a card the server keeps current never times out, and
+     * one whose pushes stopped goes.
+     */
     @Test
-    fun removesItselfWhenTheEventIsOver() {
-        assertEquals(5_000L, notifier.build(spec(expiresAt = NOW + 5_000), NOW).timeoutAfter)
+    fun removesItselfOnlyWhenNoPushMovesItOn() {
+        assertEquals(200_000L, notifier.build(spec(timeoutAt = NOW + 200_000), NOW).timeoutAfter)
+
+        notifier.post(spec(ts = TS, timeoutAt = NOW + 200_000))
+        assertEquals(200_000L, posted()!!.timeoutAfter)
+        // A keepalive a minute later: the same content, the timeout moved on.
+        clock = NOW + 60_000
+        notifier.post(spec(ts = TS + 60, timeoutAt = clock + 200_000))
+        assertEquals(200_000L, posted()!!.timeoutAfter)
+        // Not refused for being minutes past origin: the bound is the spec's.
+        clock = NOW + 8 * 60_000
+        assertEquals(
+            LiveUpdateNotifier.Outcome.POSTED,
+            notifier.post(spec(ts = TS + 480, timeoutAt = clock + 200_000)),
+        )
     }
 
     @Test

@@ -32,8 +32,18 @@ data class LiveUpdateSpec(
     val arrivedText: String?,
     /** A fixed chip — 取消, 未提供 or —; null while there is a countdown. */
     val chipText: String?,
-    /** When the notification removes itself. */
+    /**
+     * The last instant this push may be drawn at all — `liveUpdateMaxAge`
+     * after its earthquake's origin. Later, it was delivered too late to be
+     * about anything still going.
+     */
     val expiresAt: Long,
+    /**
+     * When the notification removes itself unless a later push replaces it
+     * (`setTimeoutAfter`): the backstop for an end that never arrives. Null
+     * for none.
+     */
+    val timeoutAt: Long?,
     /**
      * The same report on Android 17's MetricStyle layout; null when the Dart
      * side sent none, which keeps every device on the layout above.
@@ -104,6 +114,7 @@ data class LiveUpdateSpec(
                 arrivedText = map.string("arrivedText"),
                 chipText = map.string("chipText"),
                 expiresAt = map.long("expiresAt") ?: return null,
+                timeoutAt = map.long("timeoutAt"),
                 channelName = map.string("channelName") ?: return null,
                 channelDescription = map.string("channelDescription") ?: "",
                 metrics = metricsOf(map["metrics"]),
