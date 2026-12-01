@@ -527,11 +527,37 @@ rewrites the push's channel (`gcm.n.android_channel_id`, its
 reads it (`AlertVolumeRemap.kt`). It moves a push only to a twin that exists
 and is on, and leaves anything it cannot read exactly as it came; a push Play
 services proxies as the notification delegate never reaches it and plays on
-the server's channel. Alerts the app posts itself, the test page's included,
-ask `AlertVolumes.channelKeyFor`; taps and samples key on
+the server's channel. Alerts the app posts itself, the test page's and the
+mesh's included, ask `AlertVolumes.channelKeyFor`; taps and samples key on
 `NotificationChannels.logicalKeyOf`, so a twin routes as its channel. Never
 rename a catalogue channel to say its volume: awesome answers a new name by
 creating `<key>_<digest>` on the notification volume and posting there.
+
+**Channels an older build left on the wrong volume (Android).** The freeze
+outlives updates, and deleting a channel then creating its id again brings
+the deleted one back as it was — so an install keeps the volumes of whichever
+build created its plain ids: every audible channel on the notification volume
+up to 26.1 (awesome), every one with a sound file on the alarm volume from
+26.2 to 26w49c (the first plain mirror). Such a channel is **replaced** at
+start, before awesome registers anything: `PlainChannels.replacedAmong` reads
+each audible channel's usage from the system and takes every one off the
+catalogue's (`PlainChannels.usageOf`), and `ensure` creates its replacement —
+`NotificationChannels.replacementOf`, the twin suffix on the catalogue's *own*
+volume, so it never collides with the twin — with the old channel's
+importance (off stays off), vibration, lights, lock-screen visibility, badge,
+Do Not Disturb, group and, unless it is this app's own, its sound. From then
+on the replaced channel is never registered again — the lists handed to
+`ensure` and to awesome carry the replacement in its place
+(`androidChannelsReplacing`) — and the replacement's existence is the lasting
+mark: only this migration creates one, so an install that has it counts its
+channel as replaced on every later start. `channelKeyFor` and the routes send
+the channel's alerts to its replacement whenever the user's choice is its own
+volume, and to the twin otherwise; the native table also names the
+replacement, which a push for the replaced channel takes even when it is off
+or the chosen twin is — the old channel is gone, and awesome refuses a push
+for a channel that does not exist. The old channel, and any
+`<key>_<digest>` copy of it, is deleted only after that table reached the
+native side, so a start interrupted in between finishes on the next one.
 
 **Live Update (Android 16).** A push whose data carries `lu` —
 `<source t|c>|<event id>|<action u|e>|<ts>|<report>`, `ts` the sending time
