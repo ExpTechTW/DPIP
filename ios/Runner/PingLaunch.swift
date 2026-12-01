@@ -19,9 +19,9 @@ import UIKit
 /// itself is held — never a launch for a location event, an app refresh, a
 /// Live Activity or any other push — and only while the app has not once been
 /// in the foreground. Everything that has to work in the background is native
-/// and starts before Dart: `LocationReportSender`, `ReportHeartbeat`,
-/// `EEWArrivalUpdater`, the background-location plugin, and the Live
-/// Activities themselves; alerts are drawn by iOS from `aps`.
+/// and starts before Dart: `LocationReportSender`, `ReportHeartbeat`, the
+/// background-location plugin, and the Live Activities themselves; alerts are
+/// drawn by iOS from `aps`.
 final class PingLaunch: NSObject, FlutterPlugin {
   static let shared = PingLaunch()
 

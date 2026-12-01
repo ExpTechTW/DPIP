@@ -111,7 +111,8 @@ extension EEWActivityReport {
             provider: context.attributes.provider, d: context.state.d,
             observer: store?.observer()?.point, table: store?.table(), isStale: isStale)
         // When each draw happens and what it showed: how a device check reads
-        // whether 抵達 came on time (the arrival update, the stale-date).
+        // whether 抵達 came on time (the sender's redraw at the arrival, the
+        // stale-date).
         let shown = String(describing: arrival)
         let event = context.attributes.eventId
         Self.renderLog.notice(

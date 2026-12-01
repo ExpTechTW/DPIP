@@ -151,19 +151,22 @@ enum EEWPresentation {
 
     /// What the countdown slot shows.
     ///
-    /// The widget cannot redraw itself at an arbitrary moment, so the server
-    /// marks arrival with the push's stale-date (its township-centroid arrival
-    /// + 2 s), which ActivityKit reports as `isStale`; a render after the
-    /// widget's own computed arrival shows 抵達 as well. Neither applies to a
-    /// report with no epicentre or no source parameters: there is no arrival
-    /// to compute, and a stale-date then only stands in for a missed end.
+    /// The widget cannot redraw itself at an arbitrary moment: it is drawn
+    /// when content arrives, when the system marks it stale, and when it
+    /// ends. So the sender sends the current content again at the township
+    /// centre's arrival + 2 s and after any 30 s with nothing sent, until the
+    /// event ends (§9.8), and a render after the widget's own computed arrival
+    /// shows 抵達. The push's stale-date (that same arrival + 2 s), which
+    /// ActivityKit reports as `isStale`, shows 抵達 too, but the system marks
+    /// it no sooner than about 120 s after the last content (§9.6): a
+    /// backstop. Neither applies to a report with no epicentre or no source
+    /// parameters: there is no arrival to compute, and a stale-date then only
+    /// stands in for a missed end.
     ///
-    /// A TREM final report counts down like any other. The sender keeps the
-    /// activity up after it until the event ends, and sends the current
-    /// content again at the township's arrival + 2 s and after any 30 s with
-    /// nothing sent (§9.8), so a redraw past the arrival shows 抵達. That
-    /// needs this sender: one that still ends the activity with the final
-    /// report leaves the count stopped at zero, never drawn again.
+    /// A TREM final report counts down like any other: the sender keeps the
+    /// activity up after it until the event ends. One that still ends the
+    /// activity with the final report leaves the count stopped at zero, never
+    /// drawn again.
     static func arrival(
         for payload: EEWPayload, estimate: EEWLocalShaking.Estimate?, isStale: Bool, now: Date
     ) -> Arrival {
@@ -173,14 +176,6 @@ enum EEWPresentation {
         guard let arrival = arrivalDate(for: payload, estimate: estimate) else { return .unavailable }
         if now >= arrival { return .arrived }
         return .countdown(arrival)
-    }
-
-    /// The arrival a redraw must catch: the one counted down to, still ahead.
-    static func pendingArrival(_ arrival: Arrival) -> Date? {
-        switch arrival {
-        case .countdown(let date): return date
-        case .arrived, .unavailable, .cancelled: return nil
-        }
     }
 
     /// The §3.1 note, in trem-monitor's order. CWA reports carry no note.
@@ -235,9 +230,9 @@ enum EEWPresentation {
 /// How the countdown counts, chosen when the activity is drawn. Both are the
 /// system's own timers, so they keep going while the extension sleeps, and
 /// both **stop at zero**: a count that went on past the arrival would read as
-/// time left while the shaking arrives, and the next redraw can be minutes
-/// away (the system marks an activity stale no sooner than about 120 s after
-/// its last content change).
+/// time left while the shaking arrives, and the next redraw is the sender's
+/// (§9.8) — timed for the township centre, which can be seconds after the
+/// arrival here, or a keepalive up to 30 s away.
 ///
 /// - `.seconds`: up to 59 s left, on iOS 18 and later, whole seconds
 ///   (「45 秒」): `SystemFormatStyle.Timer` with one field, which rounds up and
