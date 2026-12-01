@@ -76,18 +76,33 @@ class _NotifyView extends StatelessWidget {
           ),
         ],
       ),
-      body: switch (controller.status) {
-        NotifyLoadStatus.noToken => EmptyView(
-          icon: Icons.notifications_off_outlined,
-          message: l10n.notifyUnavailable,
-        ),
-        NotifyLoadStatus.loading => const LoadingView(),
-        NotifyLoadStatus.error => ErrorView(
-          detail: controller.failure?.message,
-          onRetry: controller.load,
-        ),
-        NotifyLoadStatus.ready => _NotifyList(controller: controller),
-      },
+      // Location is local and must remain reachable even before the server
+      // knows this token, so the user can fix the missing location grant.
+      body: controller.status == NotifyLoadStatus.ready
+          ? _NotifyList(controller: controller)
+          : Column(
+              children: [
+                const _LocationModeTile(),
+                const Divider(
+                  height: 1,
+                  indent: AppSpacing.lg,
+                  endIndent: AppSpacing.lg,
+                ),
+                Expanded(
+                  child: switch (controller.status) {
+                    NotifyLoadStatus.noToken => EmptyView(
+                      icon: Icons.notifications_off_outlined,
+                      message: l10n.notifyUnavailable,
+                    ),
+                    NotifyLoadStatus.error => ErrorView(
+                      detail: controller.failure?.message,
+                      onRetry: controller.load,
+                    ),
+                    _ => const LoadingView(),
+                  },
+                ),
+              ],
+            ),
     );
   }
 }
