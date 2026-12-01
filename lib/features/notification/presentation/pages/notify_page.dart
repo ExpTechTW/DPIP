@@ -84,7 +84,9 @@ class _NotifyView extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.notifyTitle),
+        // The same wording as the row that opens this page, so the page and the
+        // way to it read as one thing.
+        title: Text(l10n.notifySettingsMenu),
         actions: [
           // Outside the status switch below on purpose. The settings on this
           // page need a push token; hearing whether this phone rings at all
@@ -97,14 +99,22 @@ class _NotifyView extends StatelessWidget {
           ),
         ],
       ),
-      // The volume entry does not wait for the server, like the test button:
-      // it is about this phone's channels, which play the app's own local
-      // alerts too, and a device with no token yet still has them. Ready, it
-      // scrolls with the list; otherwise it sits above the state view.
+      // The rows about this phone sit above the state view, not behind it.
+      // Where the alerts are for and what volume they play on are known
+      // without a push token; and a 401 is precisely the state in which their
+      // pages are needed — the backend has never seen this token because no
+      // position was ever registered for it, and the location grant behind the
+      // 401 is one the user can only reach through the location row.
       body: unready == null
           ? _NotifyList(controller: controller)
           : Column(
               children: [
+                const _LocationModeTile(),
+                const Divider(
+                  height: 1,
+                  indent: AppSpacing.lg,
+                  endIndent: AppSpacing.lg,
+                ),
                 const _ChannelVolumeEntry(),
                 Expanded(child: unready),
               ],
