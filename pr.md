@@ -132,6 +132,9 @@ PR 不需要它，例如只改文件的 PR 不會 build App。
 - **修好再推一個新的 commit**，不要用 force push 蓋掉（見上面「開 PR」）
 - 確定是環境問題（runner 斷線、外部服務逾時）才重跑：`gh run rerun <run-id> --failed`，
   並在 PR 留言寫明重跑的原因。同一項重跑兩次還是失敗，就當成真的失敗處理
+- `iOS` 因為 GitHub 一直沒分到 macOS runner 而失敗（`iOS build` 排隊 15 分鐘後被 GitHub
+  取消，一個 step 都沒跑）時，`ios-rerun.yml` 會自動把失敗的 job 重跑一次，不用自己重跑；
+  條件寫在那個 workflow 的開頭。重跑後還是一樣，才照上一條處理
 - 本機先跑 `tool/check.sh`：`build` 跑的就是同一份，在本機失敗比在 CI 失敗快得多
 
 ---
