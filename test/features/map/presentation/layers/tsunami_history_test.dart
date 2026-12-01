@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/features/map/presentation/layers/tsunami_layer.dart';
 import 'package:dpip/features/map/presentation/widgets/tsunami_panel.dart';
@@ -55,6 +57,28 @@ class _Repo implements TsunamiRepository {
         observations: const [],
       ),
     );
+  }
+}
+
+/// A repository whose detail (or index) fetch can be held open, so a test can
+/// look at what the sheet shows while one is still in the air.
+class _SlowRepo extends _Repo {
+  _SlowRepo(super.rows, {this.slowDetail, this.slowIndex = false});
+
+  final String? slowDetail;
+  final bool slowIndex;
+  final gate = Completer<void>();
+
+  @override
+  Future<Result<List<TsunamiBulletin>>> bulletins() async {
+    if (slowIndex) await gate.future;
+    return super.bulletins();
+  }
+
+  @override
+  Future<Result<TsunamiReport>> report(String id) async {
+    if (id == slowDetail) await gate.future;
+    return super.report(id);
   }
 }
 
@@ -157,15 +181,19 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('No tsunami bulletin has been issued'), findsOneWidget);
+      // Both events are past seven days, so Current is empty for a reason that
+      // is not an all-clear and the sheet must say so.
+      expect(find.text('No tsunami event in the last 7 days'), findsOneWidget);
       expect(find.text('History'), findsOneWidget);
       expect(find.byType(PopupMenuButton<int>), findsNothing);
       await tester.tap(find.text('History'));
       await tester.pumpAndSettle();
       expect(find.byType(PopupMenuButton<int>), findsOneWidget);
-      expect(find.text('No tsunami bulletin has been issued'), findsNothing);
+      expect(find.text('No tsunami event in the last 7 days'), findsNothing);
       expect(layer.viewingHistory.value, isTrue);
-      expect(layer.report, isNull);
+      // Opening History lands on its newest event instead of a blank sheet.
+      expect(layer.selectedEvent.value, 1);
+      expect(layer.report?.id, 'old');
       await tester.drag(
         find.byType(DraggableScrollableSheet),
         const Offset(0, -400),
@@ -181,22 +209,15 @@ void main() {
       );
       await tester.tap(trigger);
       await tester.pumpAndSettle();
-      expect(
-        tester.getTopLeft(find.text('2026/10/05 08:00 · 1')).dy,
-        greaterThanOrEqualTo(triggerBottom),
+      final newest = find.widgetWithText(
+        CheckedPopupMenuItem<int>,
+        '2026/10/05 08:00',
       );
-      expect(find.text('2026/10/05 08:00 · 1'), findsOneWidget);
-      expect(find.text('2026/10/04 08:00 · 2'), findsOneWidget);
+      expect(tester.getTopLeft(newest).dy, greaterThanOrEqualTo(triggerBottom));
+      expect(find.text('2026/10/05 08:00'), findsNWidgets(2));
+      expect(find.text('2026/10/04 08:00'), findsOneWidget);
       await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<int>, '2026/10/05 08:00 · 1'),
-      );
-      await tester.pumpAndSettle();
-      expect(layer.selectedEvent.value, 1);
-      expect(layer.report?.id, 'old');
-      await tester.tap(find.byType(PopupMenuButton<int>));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<int>, '2026/10/04 08:00 · 2'),
+        find.widgetWithText(CheckedPopupMenuItem<int>, '2026/10/04 08:00'),
       );
       await tester.pumpAndSettle();
       expect(layer.selectedEvent.value, 2);
@@ -208,9 +229,69 @@ void main() {
       expect(layer.viewingHistory.value, isFalse);
       expect(layer.report, isNull);
       expect(find.byType(PopupMenuButton<int>), findsNothing);
-      expect(find.text('No tsunami bulletin has been issued'), findsOneWidget);
+      expect(find.text('No tsunami event in the last 7 days'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await layer.clear(RecordingMapController());
     },
   );
+
+  testWidgets('an event switch drops the old bulletin while the new one loads', (
+    tester,
+  ) async {
+    // `b` is the history event, and its detail is held open: the sheet must not
+    // keep showing `a`'s bulletin under the pills that now say `b`.
+    final repo = _SlowRepo([
+      _bulletin('a', 1, _sent),
+      _bulletin('b', 2, _sent.subtract(const Duration(days: 2))),
+    ], slowDetail: 'b');
+    final layer = TsunamiMapLayer(
+      repo,
+      now: () => _sent.add(const Duration(days: 1)),
+    );
+    await layer.load();
+    expect(layer.report?.id, 'a');
+    final switching = layer.selectEvent(2);
+    await tester.pump();
+    expect(layer.state.value, isNull, reason: 'loading, not the old report');
+    repo.gate.complete();
+    await switching;
+    expect(layer.report?.id, 'b');
+    await layer.clear(RecordingMapController());
+  });
+
+  testWidgets('a load finishing after clear cannot resurrect the layer', (
+    tester,
+  ) async {
+    final repo = _SlowRepo([_bulletin('a', 1, _sent)], slowIndex: true);
+    final layer = TsunamiMapLayer(repo, now: () => _sent);
+    final loading = layer.load();
+    await layer.clear(RecordingMapController());
+    repo.gate.complete();
+    await loading;
+    expect(layer.events.value, isEmpty);
+    expect(layer.bulletins.value, isEmpty);
+    expect(layer.state.value, isNull);
+  });
+
+  testWidgets('history with no past events explains itself', (tester) async {
+    final layer = TsunamiMapLayer(
+      _Repo([_bulletin('current', 1, _sent)]),
+      now: () => _sent,
+    );
+    await layer.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: Scaffold(body: TsunamiPanel(layer: layer)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    expect(find.text('No past tsunami events'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await layer.clear(RecordingMapController());
+  });
 }
