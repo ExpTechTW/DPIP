@@ -953,10 +953,16 @@ class AppLocalizationsYue extends AppLocalizations {
   String get reportShareFormat => '格式';
 
   @override
-  String get reportShareMapMode => '地圖模式';
+  String get reportShareMapMode => '地圖';
 
   @override
-  String get reportShareTheme => '主題';
+  String get reportShareTheme => '外觀';
+
+  @override
+  String get reportShareFollowApp => '跟隨應用程式';
+
+  @override
+  String get reportShareNoMap => '無地圖';
 
   @override
   String get reportShareCluster => '群組';
