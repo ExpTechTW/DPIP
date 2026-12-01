@@ -16,12 +16,20 @@ on:
   push:
     branches: [main]
 
-# One in-flight run per ref; a new push cancels the previous run. This matters
-# more now that the trigger is every pull request: restacking a five-deep chain
-# pushes five branches at once, and each one wants a macOS runner.
+# A new push to a pull request cancels the run it replaces. This matters more
+# now that the trigger is every pull request: restacking a five-deep chain
+# pushes five branches at once, and each one wants a macOS runner, of the five
+# the organisation's plan runs at once.
+#
+# A push to `main` is never cancelled, and so is a group of its own, as in
+# android.yml: its run is the only one that saves the caches every pull request
+# restores. Grouped by ref, the next push cancelled it, up to 21 minutes into
+# the build (six runs between 2026-11-29 and 12-01). Turning cancel-in-progress
+# off would not be enough on its own: a group still holds one run pending, and
+# cancels that one when a third push arrives.
 concurrency:
-  group: ios-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
