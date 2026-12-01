@@ -78,6 +78,28 @@ void main() {
         );
       });
 
+      const landscape = EqShareFormat.landscape16By9;
+      const information = EqShareFormat.information4By5;
+      const story = EqShareFormat.story9By16;
+      for (final (variant, qa, formats) in [
+        ('v3-formal-production', false, {landscape, information, story}),
+        ('v3-production', false, {landscape, information}),
+        ('v3-missing-format', false, {landscape}),
+        ('v3-missing-symbol', false, <EqShareFormat>{}),
+        ('v3-qa', true, {landscape, information}),
+        ('v3-formal-qa', true, {landscape, information, story}),
+        ('v3-formal-qa', false, <EqShareFormat>{}),
+      ]) {
+        test('advertises formal v3 share formats for $variant (qa: $qa)', () {
+          final bindings = EqReportPicBindings(_library(variant), storyQa: qa);
+          expect(bindings.supportedShareFormats, formats);
+          expect(
+            () => bindings.supportedShareFormats.clear(),
+            throwsUnsupportedError,
+          );
+        });
+      }
+
       for (final (variant, diagnostic) in [
         ('missing-abi', 'Missing eqr_abi_info'),
         ('old-abi', 'Unsupported native ABI 1.1'),
