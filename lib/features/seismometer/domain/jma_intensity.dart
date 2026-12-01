@@ -49,7 +49,8 @@ final class JmaIntensityCalculator {
   final Float64List _h1 = Float64List(maxSamples);
   final Float64List _h2 = Float64List(maxSamples);
   final Float64List _v = Float64List(maxSamples);
-  final Float64List _filters = Float64List(_nPadHalf);
+  // 0 Hz through the 25 Hz Nyquist bin, so the mirror of bin _nPadHalf exists.
+  final Float64List _filters = Float64List(_nPadHalf + 1);
   final Float64List _fftReal = Float64List(_nPad);
   final Float64List _fftImag = Float64List(_nPad);
   final Float64List _vectorSum = Float64List(maxSamples);
@@ -103,7 +104,7 @@ final class JmaIntensityCalculator {
 
     final a = math.sqrt(_kthLargest(_vectorSum, currentN, _topN));
     final raw = 2.0 * (math.log(a) / math.ln10) + 0.94;
-    final intensity = _floorIntensity(raw);
+    final intensity = jmaPublishedIntensity(raw);
     return JmaIntensityResult(
       intensity: intensity,
       intensityClass: _classFor(intensity),
@@ -124,10 +125,12 @@ final class JmaIntensityCalculator {
       _fftReal[i] *= gain;
       _fftImag[i] *= gain;
     }
-    // Upper-half bin i reads the table at _nPad - i - 1, so bin i and bin
-    // _nPad - i do not share a coefficient. Bin _nPadHalf uses the last entry.
+    // Upper-half bin i is the mirror of bin _nPad - i and takes the same
+    // coefficient, so the inverse transform is real. The firmware read
+    // _nPad - i - 1 until ES-Net 832dfd0 (one bin, 0.0122 Hz, low; I came out
+    // 0.0005-0.003 high); this port followed it and now follows the fix.
     for (var i = _nPadHalf; i < _nPad; i++) {
-      final gain = _filters[_nPad - i - 1];
+      final gain = _filters[_nPad - i];
       _fftReal[i] *= gain;
       _fftImag[i] *= gain;
     }
@@ -141,7 +144,7 @@ final class JmaIntensityCalculator {
 
   void _buildFilters() {
     final dt = 1.0 / samplingRate;
-    for (var i = 1; i < _nPadHalf; i++) {
+    for (var i = 1; i <= _nPadHalf; i++) {
       final freq = i / (_nPad * dt);
       _filters[i] = _combined(freq);
     }
@@ -269,14 +272,6 @@ final class JmaIntensityCalculator {
     }
   }
 
-  /// Non-finite [raw] is preserved. A finite value is rounded to three
-  /// decimals, half away from zero, then floored to one decimal.
-  static double _floorIntensity(double raw) {
-    if (!raw.isFinite) return raw;
-    final rounded = (raw * 1000.0).roundToDouble() / 1000.0;
-    return (rounded * 10.0).floorToDouble() / 10.0;
-  }
-
   static String _classFor(double intensity) {
     if (intensity < 0.5) return '0';
     if (intensity < 1.5) return '1';
@@ -289,4 +284,17 @@ final class JmaIntensityCalculator {
     if (intensity < 6.5) return '6+';
     return '7';
   }
+}
+
+/// The instrumental intensity JMA publishes for a raw `2 log10(a) + 0.94`.
+///
+/// JMA's rule is 「小数第3位を四捨五入し、小数第2位を切り捨て」: round to two
+/// decimals (half away from zero), then floor to one (3.496 → 3.50 → 3.5,
+/// 3.46 → 3.4). Rounding to three decimals first, as the ES-Net firmware did
+/// until 832dfd0, read 0.1 low for raw values in [x.x95, x.x995).
+/// Non-finite [raw] is returned unchanged.
+double jmaPublishedIntensity(double raw) {
+  if (!raw.isFinite) return raw;
+  final rounded = (raw * 100.0).roundToDouble() / 100.0;
+  return (rounded * 10.0).floorToDouble() / 10.0;
 }

@@ -261,4 +261,18 @@ void main() {
     }
     _expectWithin(stats);
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('intensity follows JMA rounding: third decimal, then floor', () {
+    // Round to two decimals first, then drop the second.
+    expect(jmaPublishedIntensity(3.496), 3.5);
+    expect(jmaPublishedIntensity(3.494), 3.4);
+    expect(jmaPublishedIntensity(3.46), 3.4);
+    expect(jmaPublishedIntensity(4.497), 4.5);
+    expect(jmaPublishedIntensity(0.3), 0.3);
+    expect(jmaPublishedIntensity(-0.04), -0.1);
+    expect(
+      jmaPublishedIntensity(double.negativeInfinity),
+      double.negativeInfinity,
+    );
+  });
 }
