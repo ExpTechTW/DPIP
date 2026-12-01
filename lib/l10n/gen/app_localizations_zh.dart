@@ -3505,6 +3505,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tsunamiEmpty => '目前沒有海嘯警報';
 
   @override
+  String get tsunamiEvent => '事件';
+
+  @override
   String get tsunamiHistoryEmpty => '沒有歷史海嘯事件';
 
   @override
@@ -8010,6 +8013,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tsunamiEmpty => 'No tsunami bulletin has been issued';
+
+  @override
+  String get tsunamiEvent => '事件';
 
   @override
   String get tsunamiHistoryEmpty => '没有历史海啸事件';
@@ -12518,6 +12524,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get tsunamiEmpty => '目前沒有海嘯警報';
 
   @override
+  String get tsunamiEvent => '事件';
+
+  @override
   String get tsunamiHistoryEmpty => '沒有歷史海嘯事件';
 
   @override
@@ -17023,6 +17032,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get tsunamiEmpty => '目前沒有海嘯警報';
+
+  @override
+  String get tsunamiEvent => '事件';
 
   @override
   String get tsunamiHistoryEmpty => '沒有歷史海嘯事件';
