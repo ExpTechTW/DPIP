@@ -235,6 +235,23 @@ jobs:
       - name: Install dependencies
         run: bash tool/dev/deps.sh
 
+      # SQLite's prebuilt libraries, before Gradle's compileFlutterBuild runs
+      # package:sqlite3's build hook, which would otherwise download them once
+      # and with no retry; a bad download failed `Instrumented` that way (run
+      # 46541919560). Every job here reaches that task, the unit-test shards
+      # included, not only the APK. Read only, from the entry ci.yml's
+      # `checks` saves on `main` with the Android libraries in it; the comment
+      # there has the rest. A miss, or a file that fails its hash, is
+      # downloaded again, with retries, and checked.
+      - name: Restore the SQLite libraries
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dart_tool/hooks_runner/shared/sqlite3/build/download-*
+          key: ${{ runner.os }}-sqlite3-${{ hashFiles('pubspec.lock') }}
+
+      - name: Fetch the SQLite libraries
+        run: bash tool/internal/sqlite3_binaries.sh android
+
       # Gradle's build cache, for the unit tests: what a task produced, keyed
       # by its inputs, so a task whose inputs have not changed is copied in
       # rather than run: the Flutter Gradle plugin, every plugin's Kotlin and
@@ -515,6 +532,17 @@ jobs:
 
       - name: Install dependencies
         run: bash tool/dev/deps.sh
+
+      # As in the job above: the test APK's compileFlutterBuild runs the same
+      # hook.
+      - name: Restore the SQLite libraries
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dart_tool/hooks_runner/shared/sqlite3/build/download-*
+          key: ${{ runner.os }}-sqlite3-${{ hashFiles('pubspec.lock') }}
+
+      - name: Fetch the SQLite libraries
+        run: bash tool/internal/sqlite3_binaries.sh android
 
       # Hardware acceleration: without KVM the emulator boots in software and the
       # run takes the better part of an hour.
