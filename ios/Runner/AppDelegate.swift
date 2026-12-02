@@ -69,6 +69,10 @@ import UserNotifications
     StorageScanPlugin.register(with: registry.registrar(forPlugin: "StorageScanPlugin")!)
     ScreenWakePlugin.register(with: registry.registrar(forPlugin: "ScreenWakePlugin")!)
     ImageSaverPlugin.register(with: registry.registrar(forPlugin: "ImageSaverPlugin")!)
+    if InstagramStoriesPlugin.isEnabled {
+      InstagramStoriesPlugin.register(
+        with: registry.registrar(forPlugin: "InstagramStoriesPlugin")!)
+    }
     SecretStorePlugin.register(with: registry.registrar(forPlugin: "SecretStorePlugin")!)
     ApnsTokenPlugin.register(with: registry.registrar(forPlugin: "ApnsTokenPlugin")!)
     LiveActivityTokenPlugin.register(
