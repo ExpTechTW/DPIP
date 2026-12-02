@@ -971,6 +971,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get reportSharePreview => 'ตัวอย่างภาพแผ่นดินไหว';
 
   @override
+  String get reportSharePreviewUpdating => 'กำลังอัปเดตตัวอย่างรูปภาพ';
+
+  @override
   String get reportShareFormat => 'รูปแบบ';
 
   @override
