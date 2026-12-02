@@ -3812,6 +3812,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'Show the seismometer in the Data tab';
 
   @override
+  String get experimentalMeshtastic => 'Meshtastic';
+
+  @override
+  String get experimentalMeshtasticSubtitle =>
+      'LoRa off-grid messaging (still in development)';
+
+  @override
+  String get experimentalMeshtasticWarningTitle =>
+      'Meshtastic is still being built';
+
+  @override
+  String get experimentalMeshtasticWarningBody =>
+      'This feature is not finished yet. It may misbehave, or not work at all. Turning it on shows the mesh entry in More and adds the mesh layer to the map.';
+
+  @override
+  String get experimentalMeshtasticWarningConfirm => 'Turn it on anyway';
+
+  @override
   String get aiChatTitle => 'AI Assistant';
 
   @override

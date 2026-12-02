@@ -3722,6 +3722,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get experimentalSeismometerSubtitle => 'データタブに地震計を表示します';
 
   @override
+  String get experimentalMeshtastic => 'Meshtastic';
+
+  @override
+  String get experimentalMeshtasticSubtitle => 'LoRa オフグリッド通信（開発中）';
+
+  @override
+  String get experimentalMeshtasticWarningTitle => 'Meshtastic は開発中です';
+
+  @override
+  String get experimentalMeshtasticWarningBody =>
+      'まだ未完成の機能です。問題が起きたり、使えない場合があります。オンにすると「その他」に Mesh の項目が現れ、地図にも Mesh レイヤーが追加されます。';
+
+  @override
+  String get experimentalMeshtasticWarningConfirm => 'それでもオンにする';
+
+  @override
   String get aiChatTitle => 'AIアシスタント';
 
   @override

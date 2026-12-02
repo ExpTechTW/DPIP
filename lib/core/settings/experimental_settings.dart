@@ -60,6 +60,21 @@ class ExperimentalSettings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether the LoRa mesh (Meshtastic) surfaces exist anywhere in the app.
+  /// **Off** by default: the transport is still being stabilised, so the More
+  /// entry, its route and the map layer appear only once someone has read the
+  /// warning on the Experimental features page and turned this on.
+  bool get meshtasticEnabled =>
+      _settings.getBool(SettingKeys.experimentalMeshtastic) ?? false;
+
+  /// Persists [value] and notifies listeners, so the More entry, the route
+  /// gate and the map layer follow the switch at once.
+  Future<void> setMeshtasticEnabled(bool value) async {
+    if (value == meshtasticEnabled) return;
+    await _settings.setBool(SettingKeys.experimentalMeshtastic, value);
+    notifyListeners();
+  }
+
   /// The forced weather-animation mode, or [WeatherMode.auto] to follow real
   /// conditions.
   WeatherMode get weatherMode => _weatherMode.value;

@@ -3818,6 +3818,24 @@ class AppLocalizationsVi extends AppLocalizations {
       'Hiển thị máy đo địa chấn trong tab Dữ liệu';
 
   @override
+  String get experimentalMeshtastic => 'Meshtastic';
+
+  @override
+  String get experimentalMeshtasticSubtitle =>
+      'Liên lạc ngoại tuyến qua LoRa (đang phát triển)';
+
+  @override
+  String get experimentalMeshtasticWarningTitle =>
+      'Meshtastic vẫn đang được phát triển';
+
+  @override
+  String get experimentalMeshtasticWarningBody =>
+      'Đây là tính năng chưa hoàn thiện. Có thể xảy ra lỗi hoặc không dùng được. Khi bật, mục Mesh sẽ xuất hiện trong Mục khác và bản đồ có thêm lớp Mesh.';
+
+  @override
+  String get experimentalMeshtasticWarningConfirm => 'Vẫn bật';
+
+  @override
   String get aiChatTitle => 'Trợ lý AI';
 
   @override

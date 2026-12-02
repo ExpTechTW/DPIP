@@ -6,6 +6,7 @@ import 'package:dpip/core/platform/background_location.dart';
 import 'package:dpip/core/realtime/realtime_notifier.dart';
 import 'package:dpip/core/settings/default_map_layer.dart';
 import 'package:dpip/core/settings/default_map_layer_controller.dart';
+import 'package:dpip/core/settings/experimental_settings.dart';
 import 'package:dpip/core/settings/map_layer_visibility_controller.dart';
 import 'package:dpip/core/settings/map_reference_outline_controller.dart';
 import 'package:dpip/core/settings/settings_store.dart';
@@ -154,18 +155,37 @@ class _MapPageState extends State<MapPage> {
     // its warning sound are scoped to a monitor the user is actually viewing,
     // so demo data must not silently change the active layer.
     final preferred = context.watch<DefaultMapLayerController>().layer;
+    // The mesh layer is offered only while its Experimental features switch is
+    // on, which is off until somebody accepts the warning on that page. Off,
+    // it is dropped from the layer list rather than marked hidden: "hidden"
+    // is a user preference the order editor can undo, and this is a feature
+    // the user has not agreed to see yet.
+    final meshEnabled = context.select<ExperimentalSettings, bool>(
+      (s) => s.meshtasticEnabled,
+    );
+    final layers = meshEnabled
+        ? _layers
+        : [
+            for (final layer in _layers)
+              if (layer is! MeshNodeMapLayer) layer,
+          ];
     // Open on the preferred layer unless it (and only it) is hidden; hidden
     // layers are otherwise offered like any other.
-    final initial = _layers.firstWhere(
+    final initial = layers.firstWhere(
       (layer) => layer.id == preferred.id && !visibility.isHidden(layer.id),
-      orElse: () => _layers.firstWhere(
+      orElse: () => layers.firstWhere(
         (layer) => !visibility.isHidden(layer.id),
-        orElse: () => _layers.first,
+        orElse: () => layers.first,
       ),
     );
     return MapScaffold(
-      key: ValueKey(preferred.id),
-      layers: _layers,
+      // Keyed on the mesh switch as well: flipping it changes which layers
+      // exist, and the scaffold resolves its active layer once, in State. A
+      // remount is what makes an open mesh layer fall back instead of leaving
+      // State driving a layer the surface no longer offers. (Hiding a layer
+      // still must not remount — see the class doc.)
+      key: ValueKey('${preferred.id}:$meshEnabled'),
+      layers: layers,
       initialLayerId: initial.id,
       initialOsmEnabled: initial.id == DefaultMapLayer.dpm.id,
       tabIndex: MapPage.tabIndex,

@@ -3826,6 +3826,24 @@ class AppLocalizationsId extends AppLocalizations {
       'Tampilkan seismometer di tab Data';
 
   @override
+  String get experimentalMeshtastic => 'Meshtastic';
+
+  @override
+  String get experimentalMeshtasticSubtitle =>
+      'Pesan offline LoRa (dalam pengembangan)';
+
+  @override
+  String get experimentalMeshtasticWarningTitle =>
+      'Meshtastic masih dalam pengembangan';
+
+  @override
+  String get experimentalMeshtasticWarningBody =>
+      'Ini fitur yang belum selesai. Bisa bermasalah atau tidak berfungsi. Jika diaktifkan, entri Mesh muncul di Lainnya dan peta mendapat lapisan Mesh.';
+
+  @override
+  String get experimentalMeshtasticWarningConfirm => 'Tetap aktifkan';
+
+  @override
   String get aiChatTitle => 'Asisten AI';
 
   @override

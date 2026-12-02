@@ -7056,6 +7056,36 @@ abstract class AppLocalizations {
   /// **'Show the seismometer in the Data tab'**
   String get experimentalSeismometerSubtitle;
 
+  /// Title of the Experimental features switch that reveals the LoRa mesh (Meshtastic) entry, route and map layer
+  ///
+  /// In en, this message translates to:
+  /// **'Meshtastic'**
+  String get experimentalMeshtastic;
+
+  /// Subtitle of the Meshtastic switch on the Experimental features page
+  ///
+  /// In en, this message translates to:
+  /// **'LoRa off-grid messaging (still in development)'**
+  String get experimentalMeshtasticSubtitle;
+
+  /// Title of the warning shown before turning the Meshtastic switch on
+  ///
+  /// In en, this message translates to:
+  /// **'Meshtastic is still being built'**
+  String get experimentalMeshtasticWarningTitle;
+
+  /// Body of the warning: the feature is unfinished, may fail, and what turning it on reveals
+  ///
+  /// In en, this message translates to:
+  /// **'This feature is not finished yet. It may misbehave, or not work at all. Turning it on shows the mesh entry in More and adds the mesh layer to the map.'**
+  String get experimentalMeshtasticWarningBody;
+
+  /// Button that accepts the Meshtastic warning and turns the switch on
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on anyway'**
+  String get experimentalMeshtasticWarningConfirm;
+
   /// App bar title of the AI chat
   ///
   /// In en, this message translates to:

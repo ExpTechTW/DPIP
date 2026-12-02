@@ -20,6 +20,7 @@ import 'package:dpip/core/realtime/realtime_source.dart';
 import 'package:dpip/core/realtime/ticker.dart';
 import 'package:dpip/core/settings/default_map_layer.dart';
 import 'package:dpip/core/settings/default_map_layer_controller.dart';
+import 'package:dpip/core/settings/experimental_settings.dart';
 import 'package:dpip/core/settings/map_layer_order_controller.dart';
 import 'package:dpip/core/settings/map_layer_visibility_controller.dart';
 import 'package:dpip/core/settings/map_reference_outline_controller.dart';
@@ -183,8 +184,11 @@ void main() {
     WidgetTester tester, {
     DefaultMapLayer preferred = DefaultMapLayer.radar,
     Set<String> hidden = const {},
+    bool meshtastic = false,
   }) async {
     final settings = SettingsStore.inMemory();
+    final experimental = ExperimentalSettings(settings);
+    if (meshtastic) await experimental.setMeshtasticEnabled(true);
     final defaults = DefaultMapLayerController(settings)..setLayer(preferred);
     final visibility = MapLayerVisibilityController(settings);
     if (hidden.isNotEmpty) {
@@ -221,6 +225,9 @@ void main() {
           ),
           ChangeNotifierProvider<MapLayerVisibilityController>.value(
             value: visibility,
+          ),
+          ChangeNotifierProvider<ExperimentalSettings>.value(
+            value: experimental,
           ),
           ChangeNotifierProvider<MapImmersiveController>(
             create: (_) => MapImmersiveController(),
@@ -356,7 +363,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-    await pumpPage(tester);
+    await pumpPage(tester, meshtastic: true);
     await tester.tap(find.text(l10n.mapLayerRadar).first);
     await tester.pumpAndSettle();
 
@@ -383,6 +390,21 @@ void main() {
     ]) {
       expect(top(other), lessThan(top(l10n.mapLayerCategoryLife)));
     }
+  });
+
+  testWidgets('the mesh layer is hidden until its switch is on', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 8000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+
+    // The switched-on side is the picker test above; this is the default.
+    await pumpPage(tester);
+    await tester.tap(find.text(l10n.mapLayerRadar).first);
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.mapLayerMeshtastic), findsNothing);
   });
 
   testWidgets('the disaster map is the layer that starts on streets', (

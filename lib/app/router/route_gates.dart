@@ -39,7 +39,15 @@ String? seismometerRedirect(BuildContext context, GoRouterState state) =>
     ? null
     : state.namedLocation(AppRoutes.data);
 
-/// Fires when a switch a gate reads flips (today only the seismometer's), so
+/// The mesh opens only while its Experimental features switch is on. Otherwise
+/// a location that reaches the page — a notification's deep link, or a link
+/// from elsewhere — lands on More, which is where the entry lives.
+String? meshtasticRedirect(BuildContext context, GoRouterState state) =>
+    context.read<ExperimentalSettings>().meshtasticEnabled
+    ? null
+    : state.namedLocation(AppRoutes.more);
+
+/// Fires when a switch a gate reads flips (the seismometer's or the mesh's), so
 /// the router re-runs its redirects. bootstrap points it at the app's
 /// [ExperimentalSettings] with [RouteGateRefresh.watch].
 final RouteGateRefresh routeGateRefresh = RouteGateRefresh();
@@ -57,18 +65,22 @@ final RouteGateRefresh routeGateRefresh = RouteGateRefresh();
 final class RouteGateRefresh extends ChangeNotifier {
   ExperimentalSettings? _settings;
   bool _seismometer = false;
+  bool _meshtastic = false;
 
   /// Follows [settings] from now on, in place of anything followed before.
   void watch(ExperimentalSettings settings) {
     _settings?.removeListener(_onChanged);
     _settings = settings..addListener(_onChanged);
     _seismometer = settings.seismometerEnabled;
+    _meshtastic = settings.meshtasticEnabled;
   }
 
   void _onChanged() {
     final seismometer = _settings?.seismometerEnabled ?? false;
-    if (seismometer == _seismometer) return;
+    final meshtastic = _settings?.meshtasticEnabled ?? false;
+    if (seismometer == _seismometer && meshtastic == _meshtastic) return;
     _seismometer = seismometer;
+    _meshtastic = meshtastic;
     notifyListeners();
   }
 }

@@ -3725,6 +3725,22 @@ class AppLocalizationsKo extends AppLocalizations {
   String get experimentalSeismometerSubtitle => '자료 탭에 지진계를 표시합니다';
 
   @override
+  String get experimentalMeshtastic => 'Meshtastic';
+
+  @override
+  String get experimentalMeshtasticSubtitle => 'LoRa 오프그리드 통신 (개발 중)';
+
+  @override
+  String get experimentalMeshtasticWarningTitle => 'Meshtastic은 아직 개발 중입니다';
+
+  @override
+  String get experimentalMeshtasticWarningBody =>
+      '아직 완성되지 않은 기능입니다. 문제가 생기거나 사용할 수 없을 수 있습니다. 켜면 \'더 보기\'에 Mesh 항목이 나타나고 지도에 Mesh 레이어가 추가됩니다.';
+
+  @override
+  String get experimentalMeshtasticWarningConfirm => '그래도 켜기';
+
+  @override
   String get aiChatTitle => 'AI 어시스턴트';
 
   @override

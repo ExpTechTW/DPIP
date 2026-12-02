@@ -10,7 +10,7 @@ import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('fires on a flip of the seismometer switch and nothing else', () async {
+  test('fires on a flip of a gated switch and nothing else', () async {
     final settings = ExperimentalSettings(SettingsStore.inMemory());
     final refresh = RouteGateRefresh()..watch(settings);
     var fired = 0;
@@ -27,6 +27,13 @@ void main() {
     expect(fired, 1);
     await settings.setSeismometerEnabled(false);
     expect(fired, 2);
+
+    // The mesh is the other gated switch, and its page must fall back too when
+    // somebody turns it off while it is open.
+    await settings.setMeshtasticEnabled(true);
+    expect(fired, 3);
+    await settings.setMeshtasticEnabled(false);
+    expect(fired, 4);
   });
 
   test('follows only the settings it was last pointed at', () async {
