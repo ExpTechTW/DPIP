@@ -704,6 +704,49 @@ final class EEWContentStateTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testCompactArrivalStatesRenderWithinTheRegion() throws {
+        let now = Date(timeIntervalSince1970: 5_000_000_000)
+        let live = try XCTUnwrap(EEWPayload(
+            "1|3|9|5000000000|22.78|121.38|臺東縣近海|6.2|20|4|5|2|8", provider: "trem"))
+        let cancelled = try XCTUnwrap(EEWPayload("1|2|4|5000000000|||||||||0", provider: "trem"))
+        let estimate = EEWLocalShaking.Estimate(scale: 4, intensity: 4, sArrivalMs: 83_000)
+        let scenarios: [(EEWPayload, EEWLocalShaking.Estimate?, Bool, EEWPresentation.Arrival)] = [
+            (live, estimate, false, .countdown(now.addingTimeInterval(83))),
+            (live, estimate, true, .arrived),
+            (live, nil, false, .unavailable),
+            (cancelled, nil, false, .cancelled),
+        ]
+        for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
+            let strings = Self.catalogStrings(language)
+            for (payload, estimate, stale, arrival) in scenarios {
+                let report = EEWActivityReport(
+                    payload: payload, estimate: estimate, isStale: stale, now: now, strings: strings)
+                XCTAssertEqual(report.arrival, arrival)
+                let leading = EEWIslandCompactLeading(report: report)
+                let trailing = EEWIslandCompactTrailing(report: report)
+                for (width, height) in [(52.33, 36.67), (62.33, 36.67), (28, 28)] {
+                    let limited = width == 28
+                    let message = "\(language), \(arrival), \(width) pt"
+                    func checkInk<V: View>(_ view: V) throws {
+                        let region = view
+                            .frame(width: width, height: height)
+                            .environment(\.locale, Locale(identifier: language))
+                            .environment(\.colorScheme, .dark)
+                            .environment(\.eewCountdownFrozenAt, now)
+                        let full = try XCTUnwrap(EEWInk.of(region.padding(4)), message)
+                        let clipped = limited
+                            ? try EEWInk.of(region.clipShape(Circle()).padding(4))
+                            : try EEWInk.of(region.clipped().padding(4))
+                        XCTAssertEqual(clipped?.pixels, full.pixels, message)
+                    }
+                    try checkInk(leading)
+                    try checkInk(trailing)
+                }
+            }
+        }
+    }
+
     /// The countdown is never cut. At 61, 83, 120 and 599 s (m:ss) and 9, 45
     /// and 59 s (seconds), in three languages, the Lock Screen's arrival
     /// column, the expanded Island's trailing region and the compact trailing
