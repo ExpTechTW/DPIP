@@ -90,7 +90,7 @@ struct EEWIntensityBlock: View {
         /// (HIG: match a nearby container's radius instead of hard-coding one).
         static let expanded = Metrics(
             side: 48, radius: nil, digit: 28, unit: 12, ringGap: 2, ringWidth: 2)
-        static let watch = Metrics(side: 40, radius: 11, digit: 24, unit: 10, ringGap: 2, ringWidth: 2)
+        static let watch = Metrics(side: 30, radius: 9, digit: 22, unit: 9, ringGap: 1, ringWidth: 2)
     }
 
     let ordinal: Int?
@@ -866,14 +866,13 @@ struct EEWIslandMinimal: View {
 ///
 ///     [kind] #2                  氣象署
 ///     花蓮縣近海                   M6.6
-///     所在地預估        震波預計抵達
-///     [ 4級 ]          28 秒
+///     預估 [ 4級 ]         震波 28 秒
 @available(iOS 16.1, *)
 struct EEWWatchView: View {
     let report: EEWActivityReport
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 0) {
             EEWWatchTitle(report: report)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(verbatim: report.epicenter)
@@ -885,31 +884,68 @@ struct EEWWatchView: View {
                     .monospacedDigit()
                     .layoutPriority(1)
             }
-            HStack(alignment: .bottom, spacing: 12) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(verbatim: report.localLabel)
-                        .font(.system(size: 10, weight: report.localIsLive ? .bold : .regular))
-                        .foregroundStyle(report.localIsLive ? .primary : .secondary)
-                    EEWIntensityBlock(
-                        ordinal: report.localIntensity, live: report.localIsLive, metrics: .watch,
-                        strings: report.strings, ringColor: .primary)
-                        .padding(.leading, 4)
-                }
-                .accessibilityElement(children: .combine)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: report.arrivalLabel)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                    EEWArrivalSlot(report: report, metrics: .watch)
-                        .frame(height: 40, alignment: .leading)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
+            HStack(spacing: 4) {
+                localIntensity
+                arrival
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .lineLimit(1)
-        .padding(10)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 1)
         .foregroundStyle(.primary)
+    }
+
+    private var localIntensity: some View {
+        let metrics = EEWIntensityBlock.Metrics.watch
+        let key = report.localIsLive ? "eew.watch.local.live" : "eew.watch.local.estimate"
+        return HStack(spacing: 3) {
+            Text(verbatim: report.strings.lookup(key))
+                .font(.system(size: 9, weight: report.localIsLive ? .bold : .regular))
+                .foregroundStyle(report.localIsLive ? .primary : .secondary)
+            EEWIntensityBlock(
+                ordinal: report.localIntensity, live: report.localIsLive, metrics: metrics,
+                strings: report.strings, ringColor: .primary
+            )
+            // The ring overlays the tile and extends by gap + stroke width.
+            // Keep this room in both states so the values stay in place.
+            .padding(metrics.ringGap + metrics.ringWidth)
+        }
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: report.localLabel))
+        .accessibilityValue(Text(verbatim: report.strings.spokenIntensity(report.localIntensity)))
+    }
+
+    private var arrival: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                Text(verbatim: report.strings.arrivalLabel(.arrived))
+                    .font(.system(size: 9))
+                    .foregroundStyle(.secondary)
+                EEWArrivalSlot(report: report, metrics: .watch)
+            }
+            .fixedSize()
+            EEWArrivalSlot(report: report, metrics: .watch).fixedSize()
+            // Keep the value when the caption and full-size slot don't fit.
+            switch report.arrival {
+            case .countdown(let date):
+                EEWCountdown(
+                    arrival: date, now: report.now, metrics: .watch.scaled(0.85),
+                    unit: report.strings.secondsUnit)
+            case .arrived, .unavailable, .cancelled:
+                EEWArrivalSlot(report: report, metrics: .watch)
+            }
+        }
+        .accessibilityRepresentation {
+            switch report.arrival {
+            case .countdown:
+                EEWArrivalSlot(report: report, metrics: .watch)
+            case .arrived, .unavailable, .cancelled:
+                Text(verbatim: report.arrivalLabel)
+                    .accessibilityValue(Text(verbatim: report.strings.slot(report.arrival) ?? ""))
+            }
+        }
     }
 }
 
