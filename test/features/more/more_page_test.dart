@@ -947,6 +947,13 @@ void main() {
     final visited = <String>[];
     await _pump(tester, _router(visited));
 
+    // The tinted card above the menu opens the project site — a card rather
+    // than a link row, which is why it is found by its own title.
+    await tester.tap(find.text('Official website'));
+    await tester.pump();
+    expect(launcher.launched, ['https://exptech.dev/']);
+    launcher.launched.clear();
+
     await tester.tap(find.text('Discord community'));
     await tester.pump();
     expect(launcher.launched, ['https://exptech.com.tw/dc']);

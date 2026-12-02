@@ -500,6 +500,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get meshtasticTitle => 'Meshtastic';
 
   @override
+  String get moreWebsiteTitle => 'Situs web resmi ExpTech';
+
+  @override
   String get navMore => 'Lainnya';
 
   @override

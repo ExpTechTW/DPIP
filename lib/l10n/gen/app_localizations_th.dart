@@ -499,6 +499,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get meshtasticTitle => 'Meshtastic';
 
   @override
+  String get moreWebsiteTitle => 'เว็บไซต์ทางการของ ExpTech';
+
+  @override
   String get navMore => 'เพิ่มเติม';
 
   @override

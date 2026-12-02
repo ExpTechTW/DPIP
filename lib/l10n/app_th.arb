@@ -291,6 +291,7 @@
   },
   "reportListYesterday": "เมื่อวาน",
   "moreSectionLinks": "ลิงก์ที่เกี่ยวข้อง",
+  "moreWebsiteTitle": "เว็บไซต์ทางการของ ExpTech",
   "feedOffline": "การเชื่อมต่อขาดหาย",
   "freshnessSavedCopy": "เชื่อมต่อไม่ได้ · แสดงข้อมูลเมื่อ {age}ที่แล้ว",
   "freshnessSavedCopyUnknownAge": "เชื่อมต่อไม่ได้ · แสดงข้อมูลที่บันทึกไว้",

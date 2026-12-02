@@ -291,6 +291,7 @@
   },
   "reportListYesterday": "昨天",
   "moreSectionLinks": "相關連結",
+  "moreWebsiteTitle": "ExpTech 官方網站",
   "feedOffline": "連線中斷",
   "freshnessSavedCopy": "無法連線・顯示 {age}前的資料",
   "freshnessSavedCopyUnknownAge": "無法連線・顯示先前儲存的資料",

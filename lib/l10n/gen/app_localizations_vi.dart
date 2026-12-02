@@ -500,6 +500,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get meshtasticTitle => 'Meshtastic';
 
   @override
+  String get moreWebsiteTitle => 'Trang web chính thức của ExpTech';
+
+  @override
   String get navMore => 'Thêm';
 
   @override

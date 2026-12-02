@@ -503,6 +503,9 @@ class AppLocalizationsFil extends AppLocalizations {
   String get meshtasticTitle => 'Meshtastic';
 
   @override
+  String get moreWebsiteTitle => 'Opisyal na website ng ExpTech';
+
+  @override
   String get navMore => 'Higit Pa';
 
   @override

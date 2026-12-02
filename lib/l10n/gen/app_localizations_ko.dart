@@ -492,6 +492,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get meshtasticTitle => 'Meshtastic';
 
   @override
+  String get moreWebsiteTitle => 'ExpTech 공식 웹사이트';
+
+  @override
   String get navMore => '더보기';
 
   @override

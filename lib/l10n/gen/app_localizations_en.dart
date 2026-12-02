@@ -501,6 +501,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get meshtasticTitle => 'Meshtastic';
 
   @override
+  String get moreWebsiteTitle => 'Official website';
+
+  @override
   String get navMore => 'More';
 
   @override
