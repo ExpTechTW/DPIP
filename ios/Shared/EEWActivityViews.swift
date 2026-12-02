@@ -68,6 +68,18 @@ struct EEWActivityReport {
 
 // MARK: - Pieces
 
+/// The em dash follows the font's baseline metrics and sits below the tile's
+/// center. Give the unknown marker the proportions of the heavy rounded dash.
+struct EEWUnknownIntensityMark: View {
+    let size: CGFloat
+
+    var body: some View {
+        Capsule()
+            .frame(width: size, height: size * 0.15)
+            .accessibilityHidden(true)
+    }
+}
+
 /// The intensity block: a fixed square in the intensity colour, the level
 /// large and 級/弱/強 small. A township in the nsspe list gets a ring,
 /// separated from the block by a gap of whatever lies behind it. It never
@@ -100,21 +112,13 @@ struct EEWIntensityBlock: View {
     var ringColor: Color = .white
 
     var body: some View {
-        let label = strings.intensity(ordinal)
-        let parts = Self.split(label)
-        // 級/弱/強 are drawn small; English's −/+ would sink to a dot at that
-        // size, so a symbol suffix keeps the number's size.
-        let symbolSuffix = !parts.suffix.isEmpty && parts.suffix.allSatisfy(\.isMathSymbol)
-        HStack(alignment: .lastTextBaseline, spacing: 1) {
-            if !parts.prefix.isEmpty { Text(verbatim: parts.prefix).font(.system(size: metrics.unit, weight: .bold)) }
-            Text(verbatim: symbolSuffix ? parts.number + parts.suffix : parts.number)
-                .font(.system(size: metrics.digit, weight: .heavy, design: .rounded))
-            if !parts.suffix.isEmpty && !symbolSuffix {
-                Text(verbatim: parts.suffix).font(.system(size: metrics.unit, weight: .bold))
+        Group {
+            if EEWIntensity.determined(ordinal) == nil {
+                EEWUnknownIntensityMark(size: metrics.digit)
+            } else {
+                intensityLabel
             }
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
         .foregroundStyle(EEWIntensityColor.foreground(for: ordinal).color)
         .frame(width: metrics.side, height: metrics.side)
         .background {
@@ -127,6 +131,23 @@ struct EEWIntensityBlock: View {
         .modifier(EEWLiveRing(live: live, radius: metrics.radius, gap: metrics.ringGap, width: metrics.ringWidth, color: ringColor))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: strings.spokenIntensity(ordinal)))
+    }
+
+    private var intensityLabel: some View {
+        let parts = Self.split(strings.intensity(ordinal))
+        // 級/弱/強 are drawn small; English's −/+ would sink to a dot at that
+        // size, so a symbol suffix keeps the number's size.
+        let symbolSuffix = !parts.suffix.isEmpty && parts.suffix.allSatisfy(\.isMathSymbol)
+        return HStack(alignment: .lastTextBaseline, spacing: 1) {
+            if !parts.prefix.isEmpty { Text(verbatim: parts.prefix).font(.system(size: metrics.unit, weight: .bold)) }
+            Text(verbatim: symbolSuffix ? parts.number + parts.suffix : parts.number)
+                .font(.system(size: metrics.digit, weight: .heavy, design: .rounded))
+            if !parts.suffix.isEmpty && !symbolSuffix {
+                Text(verbatim: parts.suffix).font(.system(size: metrics.unit, weight: .bold))
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
     }
 
     /// "5弱" → ("", "5", "弱"); "Level 5" would be ("Level ", "5", ""). The

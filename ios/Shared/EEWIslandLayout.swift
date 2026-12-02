@@ -96,25 +96,28 @@ struct EEWIslandIntensityBadge<Label: View>: View {
         let inset: CGFloat = dense ? (denseLive ? 0.5 : 2) : 4
         let radius: CGFloat = dense ? (denseLive ? side / 2 : 5) : 7
 
-        label()
-            .font(.system(
-                size: dense ? 11 : 14,
-                weight: .heavy,
-                design: .rounded
-            ))
-            .monospacedDigit()
-            .lineLimit(1)
-            .fixedSize()
-            .padding(.horizontal, inset)
-            .frame(minWidth: side, minHeight: side)
-            .foregroundStyle(EEWIntensityColor.foreground(for: intensity).color)
-            .background(
-                EEWIntensityColor.color(for: intensity),
-                in: RoundedRectangle(cornerRadius: radius, style: .continuous)
-            )
-            .modifier(EEWLiveRing(live: live, radius: radius, gap: gap, width: stroke))
-            // The overlay puts the entire stroke outside the tile.
-            .padding(reserveRing ? gap + stroke : 0)
+        let size: CGFloat = dense ? 11 : 14
+        Group {
+            if EEWIntensity.determined(intensity) == nil {
+                EEWUnknownIntensityMark(size: size)
+            } else {
+                label()
+                    .font(.system(size: size, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+        }
+        .padding(.horizontal, inset)
+        .frame(minWidth: side, minHeight: side)
+        .foregroundStyle(EEWIntensityColor.foreground(for: intensity).color)
+        .background(
+            EEWIntensityColor.color(for: intensity),
+            in: RoundedRectangle(cornerRadius: radius, style: .continuous)
+        )
+        .modifier(EEWLiveRing(live: live, radius: radius, gap: gap, width: stroke))
+        // The overlay puts the entire stroke outside the tile.
+        .padding(reserveRing ? gap + stroke : 0)
     }
 }
 
@@ -157,7 +160,11 @@ struct EEWIslandIntensityPresentation<Label: View, Source: View>: View {
         } fallback: {
             ViewThatFits {
                 // Never let clipped text win, even after removing the badge.
-                label().font(.caption2.bold()).monospacedDigit().fixedSize()
+                if EEWIntensity.determined(intensity) == nil {
+                    EEWUnknownIntensityMark(size: 11)
+                } else {
+                    label().font(.caption2.bold()).monospacedDigit().fixedSize()
+                }
                 Image(systemName: "waveform.path.ecg")
                     .resizable()
                     .scaledToFit()
