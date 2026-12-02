@@ -3696,6 +3696,22 @@ class AppLocalizationsYue extends AppLocalizations {
   String get experimentalSeismometerSubtitle => '喺資料分頁顯示地震儀';
 
   @override
+  String get experimentalMeshtastic => 'Meshtastic';
+
+  @override
+  String get experimentalMeshtasticSubtitle => 'LoRa 離線通訊（開發中）';
+
+  @override
+  String get experimentalMeshtasticWarningTitle => 'Meshtastic 仲喺開發緊';
+
+  @override
+  String get experimentalMeshtasticWarningBody =>
+      '呢個功能仲未完善，可能會有問題或者用唔到。開咗之後「更多」會出現 Mesh 入口，地圖亦會多一個 Mesh 圖層。';
+
+  @override
+  String get experimentalMeshtasticWarningConfirm => '照開';
+
+  @override
   String get aiChatTitle => 'AI 助理';
 
   @override

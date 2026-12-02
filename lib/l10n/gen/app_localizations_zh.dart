@@ -3695,6 +3695,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get experimentalSeismometerSubtitle => '在資料分頁顯示地震儀';
 
   @override
+  String get experimentalMeshtastic => 'Meshtastic';
+
+  @override
+  String get experimentalMeshtasticSubtitle => 'LoRa 離線通訊（開發中）';
+
+  @override
+  String get experimentalMeshtasticWarningTitle => 'Meshtastic 還在開發中';
+
+  @override
+  String get experimentalMeshtasticWarningBody =>
+      '這是尚未完善的功能，可能出現問題或無法使用。開啟後會在「更多」出現 Mesh 入口，地圖也會多一個 Mesh 圖層。';
+
+  @override
+  String get experimentalMeshtasticWarningConfirm => '仍要開啟';
+
+  @override
   String get aiChatTitle => 'AI 助理';
 
   @override
@@ -8045,6 +8061,22 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get experimentalSeismometerSubtitle => '在资料标签页显示地震仪';
+
+  @override
+  String get experimentalMeshtastic => 'Meshtastic';
+
+  @override
+  String get experimentalMeshtasticSubtitle => 'LoRa 离线通讯（开发中）';
+
+  @override
+  String get experimentalMeshtasticWarningTitle => 'Meshtastic 仍在开发中';
+
+  @override
+  String get experimentalMeshtasticWarningBody =>
+      '这是尚未完善的功能，可能出现问题或无法使用。开启后“更多”中会出现 Mesh 入口，地图也会多一个 Mesh 图层。';
+
+  @override
+  String get experimentalMeshtasticWarningConfirm => '仍要开启';
 
   @override
   String get aiChatTitle => 'AI 助手';
@@ -12400,6 +12432,22 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get experimentalSeismometerSubtitle => '在資料分頁顯示地震儀';
 
   @override
+  String get experimentalMeshtastic => 'Meshtastic';
+
+  @override
+  String get experimentalMeshtasticSubtitle => 'LoRa 離線通訊（開發中）';
+
+  @override
+  String get experimentalMeshtasticWarningTitle => 'Meshtastic 仍在開發中';
+
+  @override
+  String get experimentalMeshtasticWarningBody =>
+      '這是尚未完善的功能，可能出現問題或無法使用。開啟後「更多」會出現 Mesh 入口，地圖亦會多一個 Mesh 圖層。';
+
+  @override
+  String get experimentalMeshtasticWarningConfirm => '仍要開啟';
+
+  @override
   String get aiChatTitle => 'AI 助理';
 
   @override
@@ -16751,6 +16799,22 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get experimentalSeismometerSubtitle => '在資料分頁顯示地震儀';
+
+  @override
+  String get experimentalMeshtastic => 'Meshtastic';
+
+  @override
+  String get experimentalMeshtasticSubtitle => 'LoRa 離線通訊（開發中）';
+
+  @override
+  String get experimentalMeshtasticWarningTitle => 'Meshtastic 還在開發中';
+
+  @override
+  String get experimentalMeshtasticWarningBody =>
+      '這是尚未完善的功能，可能出現問題或無法使用。開啟後會在「更多」出現 Mesh 入口，地圖也會多一個 Mesh 圖層。';
+
+  @override
+  String get experimentalMeshtasticWarningConfirm => '仍要開啟';
 
   @override
   String get aiChatTitle => 'AI 助理';

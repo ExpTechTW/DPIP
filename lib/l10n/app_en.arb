@@ -4668,6 +4668,26 @@
   "@experimentalSeismometerSubtitle": {
     "description": "Subtitle of the seismometer switch on the Experimental features page: what turning it on does"
   },
+  "experimentalMeshtastic": "Meshtastic",
+  "@experimentalMeshtastic": {
+    "description": "Title of the Experimental features switch that reveals the LoRa mesh (Meshtastic) entry, route and map layer"
+  },
+  "experimentalMeshtasticSubtitle": "LoRa off-grid messaging (still in development)",
+  "@experimentalMeshtasticSubtitle": {
+    "description": "Subtitle of the Meshtastic switch on the Experimental features page"
+  },
+  "experimentalMeshtasticWarningTitle": "Meshtastic is still being built",
+  "@experimentalMeshtasticWarningTitle": {
+    "description": "Title of the warning shown before turning the Meshtastic switch on"
+  },
+  "experimentalMeshtasticWarningBody": "This feature is not finished yet. It may misbehave, or not work at all. Turning it on shows the mesh entry in More and adds the mesh layer to the map.",
+  "@experimentalMeshtasticWarningBody": {
+    "description": "Body of the warning: the feature is unfinished, may fail, and what turning it on reveals"
+  },
+  "experimentalMeshtasticWarningConfirm": "Turn it on anyway",
+  "@experimentalMeshtasticWarningConfirm": {
+    "description": "Button that accepts the Meshtastic warning and turns the switch on"
+  },
   "aiChatTitle": "AI Assistant",
   "@aiChatTitle": {
     "description": "App bar title of the AI chat"

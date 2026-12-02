@@ -184,6 +184,14 @@ abstract final class SettingKeys {
     'experimental.seismometer',
   );
 
+  /// Whether the LoRa mesh (Meshtastic) surfaces exist (absent = false). An
+  /// Experimental features option, off until the user accepts the warning:
+  /// the More entry, its route and the map layer all appear only then. See
+  /// `ExperimentalSettings`.
+  static const SettingKey<bool> experimentalMeshtastic = SettingKey<bool>._(
+    'experimental.meshtastic',
+  );
+
   /// Last push token — the FCM registration token on Android, the raw APNs
   /// device token on iOS (backend registration keys on whichever this
   /// platform actually uses). See `NotificationService`.

@@ -16,6 +16,7 @@ import 'package:dpip/core/network/status_page_monitor.dart';
 import 'package:dpip/core/settings/default_map_layer_controller.dart';
 import 'package:dpip/core/settings/eew_cwa_only_settings.dart';
 import 'package:dpip/core/settings/eew_spoken_announcement_settings.dart';
+import 'package:dpip/core/settings/experimental_settings.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/version/app_build.dart';
 import 'package:dpip/features/changelog/domain/changelog_repository.dart';
@@ -154,24 +155,34 @@ class MorePage extends StatelessWidget {
                 ),
               ],
             ),
-            // Its own section rather than a row under 進階: the LoRa mesh is the
-            // app's off-grid reception path, not a developer curiosity, and the
-            // radio it pairs with is a physical thing the user owns and manages.
-            SectionHeader(l10n.moreSectionMesh),
-            _MoreGroup(
-              children: [
-                _MoreTile(
-                  icon: Icons.router_outlined,
-                  title: l10n.meshtasticTitle,
-                  // A message arrived in a conversation the user has not read —
-                  // the same state as the chat page's unread pills, selected
-                  // down to one boolean so the page rebuilds only when that
-                  // boolean flips, not on every mesh packet.
-                  alert: context.select<MeshUnread, bool>((u) => u.hasUnread),
-                  onTap: () => context.pushNamed(AppRoutes.meshtastic),
-                ),
-              ],
-            ),
+            // Its own section rather than a row under 進階: when it is shown,
+            // the LoRa mesh is the app's off-grid reception path, not a
+            // developer curiosity, and the radio it pairs with is a physical
+            // thing the user owns and manages.
+            //
+            // Listed only after the Experimental features switch is turned on
+            // (with its warning). The transport is still being stabilised, and
+            // an entry that leads to a half-built radio feature is worse than
+            // not offering one.
+            if (context.select<ExperimentalSettings, bool>(
+              (s) => s.meshtasticEnabled,
+            )) ...[
+              SectionHeader(l10n.moreSectionMesh),
+              _MoreGroup(
+                children: [
+                  _MoreTile(
+                    icon: Icons.router_outlined,
+                    title: l10n.meshtasticTitle,
+                    // A message arrived in a conversation the user has not
+                    // read — the same state as the chat page's unread pills,
+                    // selected down to one boolean so the page rebuilds only
+                    // when that boolean flips, not on every mesh packet.
+                    alert: context.select<MeshUnread, bool>((u) => u.hasUnread),
+                    onTap: () => context.pushNamed(AppRoutes.meshtastic),
+                  ),
+                ],
+              ),
+            ],
             SectionHeader(l10n.moreSectionAdvanced),
             _MoreGroup(
               children: [

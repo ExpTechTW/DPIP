@@ -194,6 +194,7 @@ Future<void> _pump(
   ChangelogRepository changelog = const _EmptyChangelogRepository(),
   TownDirectory towns = const TownDirectory({}),
   LocationMode? locationMode,
+  bool meshtastic = false,
   Size size = const Size(800, 4000),
 }) async {
   // Tall enough that every group lays out and hit-tests inside the viewport —
@@ -203,6 +204,8 @@ Future<void> _pump(
   addTearDown(tester.view.reset);
 
   final settings = SettingsStore.inMemory();
+  final experimental = ExperimentalSettings(settings);
+  if (meshtastic) await experimental.setMeshtasticEnabled(true);
   await tester.pumpWidget(
     MultiProvider(
       providers: [
@@ -213,7 +216,7 @@ Future<void> _pump(
         ChangeNotifierProvider(
           create: (_) => EewSpokenAnnouncementSettings(settings),
         ),
-        ChangeNotifierProvider(create: (_) => ExperimentalSettings(settings)),
+        ChangeNotifierProvider<ExperimentalSettings>.value(value: experimental),
         ChangeNotifierProvider(create: (_) => RegionStore(settings)),
         Provider<TownDirectory>(create: (_) => towns),
         ChangeNotifierProvider(
@@ -378,7 +381,7 @@ void main() {
     tester,
   ) async {
     final visited = <String>[];
-    await _pump(tester, _router(visited));
+    await _pump(tester, _router(visited), meshtastic: true);
     const label = 'Speak estimated intensity';
 
     // The row reads as a destination like every other row in this menu — the
@@ -640,11 +643,25 @@ void main() {
     });
   });
 
+  testWidgets('the mesh row appears only once its experimental switch is on', (
+    tester,
+  ) async {
+    await _pump(tester, _router([]));
+    expect(find.widgetWithText(ListTile, 'Meshtastic'), findsNothing);
+    expect(find.text('Mesh network'), findsNothing);
+
+    final page = tester.element(find.byType(MorePage));
+    await page.read<ExperimentalSettings>().setMeshtasticEnabled(true);
+    await tester.pump();
+    expect(find.widgetWithText(ListTile, 'Meshtastic'), findsOneWidget);
+    expect(find.text('Mesh network'), findsOneWidget);
+  });
+
   testWidgets('the Meshtastic row carries a dot only while unread exists', (
     tester,
   ) async {
     final unread = MeshUnread(null);
-    await _pump(tester, _router([]), unread: unread);
+    await _pump(tester, _router([]), unread: unread, meshtastic: true);
     // The row's icon is badged only when a conversation holds something the
     // user has not seen — the same state the chat page's pills read.
     Finder meshBadge() => find.descendant(
@@ -886,7 +903,7 @@ void main() {
     tester,
   ) async {
     final visited = <String>[];
-    await _pump(tester, _router(visited));
+    await _pump(tester, _router(visited), meshtastic: true);
     final page = tester.element(find.byType(MorePage));
     await page.read<EewCwaOnlySettings>().setEnabled(false);
     await page.read<EewSpokenAnnouncementSettings>().setEnabled(true);

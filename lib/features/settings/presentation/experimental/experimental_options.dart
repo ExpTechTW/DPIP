@@ -11,6 +11,7 @@ library;
 import 'package:dpip/core/platform/device_sensors.dart';
 import 'package:dpip/features/settings/presentation/experimental/backdrop_options.dart';
 import 'package:dpip/features/settings/presentation/experimental/experimental_option.dart';
+import 'package:dpip/features/settings/presentation/experimental/meshtastic_option.dart';
 import 'package:dpip/features/settings/presentation/experimental/seismometer_option.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,6 +37,13 @@ const List<ExperimentalOption> experimentalOptions = [
     requiredSensors: {DeviceSensor.accelerometer},
     build: _seismometer,
   ),
+  // Android and iOS only: there is no Meshtastic BLE transport on desktop,
+  // so the switch would turn on surfaces that could never connect.
+  ExperimentalOption(
+    category: ExperimentalCategory.tools,
+    platforms: {TargetPlatform.android, TargetPlatform.iOS},
+    build: _meshtastic,
+  ),
 ];
 
 Widget _weatherMode(BuildContext context, ExperimentalHost host) =>
@@ -46,3 +54,6 @@ Widget _skyTime(BuildContext context, ExperimentalHost host) =>
 
 Widget _seismometer(BuildContext context, ExperimentalHost host) =>
     const SeismometerOption();
+
+Widget _meshtastic(BuildContext context, ExperimentalHost host) =>
+    const MeshtasticOption();

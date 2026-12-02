@@ -303,6 +303,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.meshtasticPath,
       name: AppRoutes.meshtastic,
+      redirect: meshtasticRedirect,
       pageBuilder: (_, state) =>
           MaterialPage<void>(key: state.pageKey, child: const MeshtasticPage()),
     ),

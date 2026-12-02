@@ -330,7 +330,7 @@ void main() {
           );
           // Off until the user turns it on.
           final toggle = tester.widget<SwitchListTile>(
-            find.byType(SwitchListTile),
+            find.widgetWithText(SwitchListTile, l10n.experimentalSeismometer),
           );
           expect(toggle.value, isFalse);
         });
@@ -359,11 +359,11 @@ void main() {
         final l10n = await _en();
 
         expect(find.text(l10n.experimentalSeismometer), findsNothing);
-        // It was the only tool, so the Tools header goes with it; the
-        // backdrop overrides still wait for the unlock, so nothing is left.
-        expect(find.text(l10n.experimentalCategoryTools), findsNothing);
-        expect(find.byType(SectionHeader), findsNothing);
-        expect(find.byType(SwitchListTile), findsNothing);
+        // The mesh switch needs no sensor, so Tools stays (with just it); the
+        // backdrop overrides still wait for the unlock.
+        expect(find.text(l10n.experimentalCategoryTools), findsOneWidget);
+        expect(find.text(l10n.experimentalMeshtastic), findsOneWidget);
+        expect(find.byType(SwitchListTile), findsOneWidget);
       });
     });
   }
@@ -380,9 +380,10 @@ void main() {
     final l10n = await _en();
 
     // Not known yet, so not offered: it may arrive late, but it is never shown
-    // and then taken back.
+    // and then taken back. The mesh switch, which needs no sensor, keeps the
+    // Tools header visible meanwhile.
     expect(find.text(l10n.experimentalSeismometer), findsNothing);
-    expect(find.text(l10n.experimentalCategoryTools), findsNothing);
+    expect(find.text(l10n.experimentalCategoryTools), findsOneWidget);
 
     answer.complete(true);
     await tester.pumpAndSettle();
@@ -404,7 +405,7 @@ void main() {
     final l10n = await _en();
 
     expect(find.text(l10n.experimentalSeismometer), findsNothing);
-    expect(find.text(l10n.experimentalCategoryTools), findsNothing);
+    expect(find.text(l10n.experimentalCategoryTools), findsOneWidget);
   });
 
   testWidgets('the seismometer switch turns the option on and off', (
@@ -417,12 +418,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.seismometerEnabled, isTrue);
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      tester
+          .widget<SwitchListTile>(
+            find.widgetWithText(SwitchListTile, l10n.experimentalSeismometer),
+          )
+          .value,
       isTrue,
     );
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(SwitchListTile, l10n.experimentalSeismometer),
+        matching: find.byType(Switch),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(settings.seismometerEnabled, isFalse);
+  });
+
+  testWidgets('the mesh switch warns before turning itself on', (tester) async {
+    final settings = await _pump(tester);
+    final l10n = await _en();
+
+    await tester.tap(find.text(l10n.experimentalMeshtastic));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text(l10n.experimentalMeshtasticWarningTitle), findsOneWidget);
+    expect(find.text(l10n.experimentalMeshtasticWarningBody), findsOneWidget);
+    // Nothing is on while the dialog is asking.
+    expect(settings.meshtasticEnabled, isFalse);
+
+    // Backing out leaves it off and closes the dialog.
+    await tester.tap(find.text(l10n.commonCancel));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(settings.meshtasticEnabled, isFalse);
+
+    // Accepting turns it on, and off again needs no further prompt.
+    await tester.tap(find.text(l10n.experimentalMeshtastic));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.experimentalMeshtasticWarningConfirm));
+    await tester.pumpAndSettle();
+    expect(settings.meshtasticEnabled, isTrue);
+
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(SwitchListTile, l10n.experimentalMeshtastic),
+        matching: find.byType(Switch),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(settings.meshtasticEnabled, isFalse);
   });
 }

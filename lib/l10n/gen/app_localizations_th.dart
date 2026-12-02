@@ -3804,6 +3804,24 @@ class AppLocalizationsTh extends AppLocalizations {
       'แสดงเครื่องวัดแผ่นดินไหวในแท็บข้อมูล';
 
   @override
+  String get experimentalMeshtastic => 'Meshtastic';
+
+  @override
+  String get experimentalMeshtasticSubtitle =>
+      'การสื่อสารออฟกริดผ่าน LoRa (กำลังพัฒนา)';
+
+  @override
+  String get experimentalMeshtasticWarningTitle =>
+      'Meshtastic ยังอยู่ระหว่างการพัฒนา';
+
+  @override
+  String get experimentalMeshtasticWarningBody =>
+      'นี่คือฟีเจอร์ที่ยังไม่สมบูรณ์ อาจเกิดปัญหาหรือใช้งานไม่ได้ เมื่อเปิดแล้วจะแสดงรายการ Mesh ในหน้าเพิ่มเติมและเพิ่มเลเยอร์ Mesh บนแผนที่';
+
+  @override
+  String get experimentalMeshtasticWarningConfirm => 'เปิดต่อไป';
+
+  @override
   String get aiChatTitle => 'ผู้ช่วย AI';
 
   @override

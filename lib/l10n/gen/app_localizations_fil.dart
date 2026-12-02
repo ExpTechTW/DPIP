@@ -3839,6 +3839,24 @@ class AppLocalizationsFil extends AppLocalizations {
       'Ipakita ang seismometer sa tab ng Datos';
 
   @override
+  String get experimentalMeshtastic => 'Meshtastic';
+
+  @override
+  String get experimentalMeshtasticSubtitle =>
+      'LoRa off-grid na pagmemensahe (ginagawa pa)';
+
+  @override
+  String get experimentalMeshtasticWarningTitle =>
+      'Ginagawa pa lang ang Meshtastic';
+
+  @override
+  String get experimentalMeshtasticWarningBody =>
+      'Hindi pa tapos ang feature na ito. Maaaring magkaroon ng problema o hindi gumana. Kapag binuksan, lalabas ang Mesh sa Iba pa at magkakaroon ng Mesh layer ang mapa.';
+
+  @override
+  String get experimentalMeshtasticWarningConfirm => 'Buksan pa rin';
+
+  @override
   String get aiChatTitle => 'AI Assistant';
 
   @override
