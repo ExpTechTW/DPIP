@@ -408,6 +408,37 @@ void main() {
     expect(order, ['layer:$monitorMapLayerId', 'go:${AppRoutes.map}']);
   });
 
+  test(
+    'only Pacific tsunami news opens nationwide events without map focus',
+    () {
+      for (final channel in [
+        'tsunami-silent-v2',
+        'tsunami-general-v2',
+        'tsunami-important-v2',
+      ]) {
+        final order = <String>[];
+        routeNotificationTap(
+          NotificationTap(channelKey: channel),
+          navigate: (
+            name, {
+            Map<String, String> pathParameters = const {},
+            Map<String, dynamic> queryParameters = const {},
+            String? fragment,
+            Object? extra,
+          }) => order.add('go:$name'),
+          selectNationwide: () => order.add('nationwide'),
+          focusMapLayer: (id) => order.add('layer:$id'),
+        );
+        expect(
+          order,
+          channel == 'tsunami-silent-v2'
+              ? ['nationwide', 'go:${AppRoutes.events}']
+              : ['layer:$tsunamiMapLayerId', 'go:${AppRoutes.map}'],
+        );
+      }
+    },
+  );
+
   test('a tsunami tap asks the map for the tsunami overlay', () {
     final order = <String>[];
     void record(
