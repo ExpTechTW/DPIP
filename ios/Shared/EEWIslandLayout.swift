@@ -7,11 +7,29 @@ struct EEWIslandWidthReader<Content: View>: View {
     @ViewBuilder let content: (Bool) -> Content
 
     var body: some View {
-        // CI's iOS 26 SDK has no Dynamic Island width environment key.
-        // Let ViewThatFits measure the host's proposal on every supported SDK.
-        content(false)
+        // Xcode 27 ships the iOS 27 SDK and Swift 6.4. Older SDKs rely on
+        // the host's size proposal through ViewThatFits.
+        #if compiler(>=6.4) && os(iOS)
+            if #available(iOS 27.0, *) {
+                EEWLimitedIslandWidthReader(content: content)
+            } else {
+                content(false)
+            }
+        #else
+            content(false)
+        #endif
     }
 }
+
+#if compiler(>=6.4) && os(iOS)
+    @available(iOS 27.0, *)
+    private struct EEWLimitedIslandWidthReader<Content: View>: View {
+        @Environment(\.isDynamicIslandLimitedInWidth) private var limited
+        let content: (Bool) -> Content
+
+        var body: some View { content(limited) }
+    }
+#endif
 
 @available(iOS 16.1, *)
 struct EEWIslandFittingView<Regular: View, Compact: View, Smallest: View, Fallback: View>: View {

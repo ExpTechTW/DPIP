@@ -747,6 +747,80 @@ final class EEWContentStateTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testMinimalArrivalStatesFitTheCircle() throws {
+        let now = Date(timeIntervalSince1970: 5_000_000_000)
+        let live = try XCTUnwrap(EEWPayload(
+            "1|123|11|5000000000|22.78|121.38|臺東縣近海|6.2|20|4|5|2|8", provider: "trem"))
+        let cwa = try XCTUnwrap(EEWPayload("1|3|0|5000000000|22.78|121.38|臺東縣近海|6.2|20|4", provider: "cwa"))
+        let cancelled = try XCTUnwrap(EEWPayload("1|2|4|5000000000|||||||||0", provider: "trem"))
+        for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
+            let strings = Self.catalogStrings(language)
+            let locale = Locale(identifier: language)
+            let reports = [9, 59, 60, 600].map { seconds in
+                EEWActivityReport(
+                    payload: live, estimate: .init(scale: 4, intensity: 4, sArrivalMs: seconds * 1000),
+                    isStale: false, now: now, strings: strings)
+            } + [
+                EEWActivityReport(payload: cwa, estimate: .init(scale: 4, intensity: 4, sArrivalMs: 9_000),
+                                  isStale: false, now: now, strings: strings),
+                EEWActivityReport(payload: live, estimate: .init(scale: 4, intensity: 4, sArrivalMs: 9_000),
+                                  isStale: true, now: now, strings: strings),
+                EEWActivityReport(payload: live, estimate: nil, isStale: false, now: now, strings: strings),
+                EEWActivityReport(payload: cwa, estimate: nil, isStale: false, now: now, strings: strings),
+                EEWActivityReport(payload: cancelled, estimate: nil, isStale: false, now: now, strings: strings),
+            ]
+            for report in reports {
+                for (width, height, limited) in [
+                    (28.0, 28.0, true), (28, 28, false), (36.67, 36.67, false), (45, 36.67, false),
+                ] {
+                    let message = "\(language), \(report.arrival), \(width) × \(height) pt, limited=\(limited)"
+                    let region = EEWIslandMinimal(report: report).presentation(limitedInWidth: limited)
+                        .environment(\.colorScheme, .dark)
+                        .environment(\.locale, locale)
+                        .environment(\.eewCountdownFrozenAt, now)
+                        .frame(width: width, height: height)
+                    let full = try XCTUnwrap(EEWInk.of(region.padding(4)), message)
+                    let clipped = try XCTUnwrap(EEWInk.of(region.clipShape(Capsule()).padding(4)), message)
+                    XCTAssertEqual(full.left, clipped.left, message)
+                    XCTAssertEqual(full.top, clipped.top, message)
+                    XCTAssertEqual(full.width, clipped.width, message)
+                    XCTAssertEqual(full.height, clipped.height, message)
+                    XCTAssertTrue(full.mask.map { $0 > 128 } == clipped.mask.map { $0 > 128 }, message)
+                    if report.arrival == .cancelled {
+                        let symbol = try XCTUnwrap(EEWInk.of(
+                            EEWIslandArrivalSymbol(report: report).frame(width: width, height: height).padding(4)))
+                        XCTAssertTrue(full.matches(symbol), message)
+                    }
+                }
+            }
+        }
+    }
+
+    @MainActor
+    func testMinimalUsesTheFullCountdownWhenItFits() throws {
+        let now = Date(timeIntervalSince1970: 5_000_000_000)
+        let strings = Self.catalogStrings("zh-Hant")
+        let payload = try XCTUnwrap(EEWPayload(
+            "1|3|0|5000000000|22.78|121.38|臺東縣近海|6.2|20|4", provider: "cwa"))
+        let report = EEWActivityReport(
+            payload: payload, estimate: .init(scale: 4, intensity: 4, sArrivalMs: 600_000),
+            isStale: false, now: now, strings: strings)
+        let view = EEWIslandMinimal(report: report)
+        let wide = try XCTUnwrap(EEWInk.of(view.presentation(limitedInWidth: false)
+            .environment(\.eewCountdownFrozenAt, now).frame(width: 36.67, height: 36.67)))
+        let showsAllDigits = try [EEWCountdown.Metrics.minimal, .minimal.scaled(0.9)].contains { metrics in
+            let expected = try XCTUnwrap(EEWInk.of(EEWCountdownReference(text: "10:00", unit: nil, metrics: metrics)))
+            return wide.matches(expected)
+        }
+        XCTAssertTrue(showsAllDigits, "\(wide)")
+
+        let narrow = try XCTUnwrap(EEWInk.of(view.presentation(limitedInWidth: true)
+            .environment(\.eewCountdownFrozenAt, now).frame(width: 28, height: 28)))
+        let clock = try XCTUnwrap(EEWInk.of(EEWIslandArrivalSymbol(report: report).frame(width: 28, height: 28)))
+        XCTAssertTrue(narrow.matches(clock))
+    }
+
     /// The countdown is never cut. At 61, 83, 120 and 599 s (m:ss) and 9, 45
     /// and 59 s (seconds), in three languages, the Lock Screen's arrival
     /// column, the expanded Island's trailing region and the compact trailing
