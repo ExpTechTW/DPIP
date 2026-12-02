@@ -238,17 +238,24 @@ struct EEWCountdown: View {
     let now: Date
     let metrics: Metrics
     let unit: String
+    var reservesBothFormats = true
 
     @Environment(\.eewCountdownFrozenAt) private var frozenAt
+    @Environment(\.locale) private var locale
 
     var body: some View {
         let format = EEWCountdownFormat(arrival: arrival, now: now)
+        let countdownLocale = frozenAt == nil ? Locale.autoupdatingCurrent : locale
         ZStack {
-            // The slot: the wider of both formats, at their widest.
-            withUnit(Text(verbatim: EEWCountdownFormat.secondsSample).monospacedDigit())
-            Text(verbatim: EEWPresentation.islandTimerSample(arrival: arrival, now: now))
-                .font(.system(size: metrics.digits, weight: .heavy, design: .rounded))
-                .monospacedDigit()
+            if reservesBothFormats {
+                secondsSample
+                minutesSample
+            } else {
+                switch format {
+                case .seconds: secondsSample
+                case .minutes: minutesSample
+                }
+            }
         }
         .hidden()
         .overlay(alignment: .trailing) {
@@ -264,12 +271,12 @@ struct EEWCountdown: View {
                 // Live time text takes all the width it is offered in a widget
                 // host; give it exactly the slot and align it to the right.
                 GeometryReader { geometry in
-                    let timer = format.text(locale: .autoupdatingCurrent, frozenAt: frozenAt)
+                    let timer = format.text(locale: countdownLocale, frozenAt: frozenAt)
                         .font(.system(size: metrics.digits, weight: .heavy, design: .rounded))
                         .monospacedDigit()
                         .multilineTextAlignment(.trailing)
                         .frame(width: geometry.size.width, height: geometry.size.height, alignment: .trailing)
-                    if #available(iOS 27.2, *) {
+                    if #available(iOS 27.2, *), frozenAt == nil {
                         // The system can briefly mix old minutes with new seconds during a rollover.
                         timer.contentTransition(.identity)
                     } else {
@@ -282,7 +289,17 @@ struct EEWCountdown: View {
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(eew: "eew.label.arrival"))
-        .accessibilityValue(format.text(locale: .autoupdatingCurrent, frozenAt: frozenAt))
+        .accessibilityValue(format.text(locale: countdownLocale, frozenAt: frozenAt))
+    }
+
+    private var secondsSample: some View {
+        withUnit(Text(verbatim: EEWCountdownFormat.secondsSample).monospacedDigit())
+    }
+
+    private var minutesSample: some View {
+        Text(verbatim: EEWPresentation.islandTimerSample(arrival: arrival, now: now))
+            .font(.system(size: metrics.digits, weight: .heavy, design: .rounded))
+            .monospacedDigit()
     }
 
     /// Big digits, then the small unit.
@@ -352,9 +369,8 @@ private struct EEWCountdownFrozenAtKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// Draws the seconds countdown as it reads at this instant instead of on
-    /// the live clock; m:ss is the system timer and always live. Previews and
-    /// tests only; a Live Activity never sets it.
+    /// Draws the countdown as it reads at this instant. Previews and tests
+    /// only; a running Live Activity uses the system timers.
     var eewCountdownFrozenAt: Date? {
         get { self[EEWCountdownFrozenAtKey.self] }
         set { self[EEWCountdownFrozenAtKey.self] = newValue }
@@ -822,41 +838,77 @@ struct EEWIslandArrivalSymbol: View {
                     EEWCountdown(
                         arrival: arrival, now: report.now, metrics: .compact, unit: report.strings.secondsUnit)
                 case .arrived, .unavailable, .cancelled:
-                    Text(verbatim: report.strings.slot(report.arrival) ?? "")
-                        .accessibilityLabel(Text(verbatim: report.arrivalLabel))
+                    Text(verbatim: report.arrivalLabel)
+                        .accessibilityValue(Text(verbatim: report.strings.slot(report.arrival) ?? ""))
                 }
             }
     }
 }
 
-/// Minimal: the intensity block and the countdown, then the countdown alone,
-/// then a symbol.
+/// Minimal shows as much of the arrival state as the host's mask can hold.
 @available(iOS 16.1, *)
 struct EEWIslandMinimal: View {
+    private static let limitedDiameter: CGFloat = 28
     let report: EEWActivityReport
 
     var body: some View {
-        EEWIslandWidthReader { limited in
-            EEWIslandFittingView(limitedInWidth: limited) {
-                HStack(spacing: 4) {
-                    EEWIslandIntensityBadge(intensity: report.localIntensity, live: report.localIsLive, dense: true) {
-                        Text(verbatim: report.strings.compactIntensity(report.localIntensity))
-                    }
-                    arrival
-                }
-            } compact: {
-                arrival
-            } fallback: {
-                EEWIslandArrivalSymbol(report: report)
-            }
-        }
-        .accessibilityElement(children: .combine)
+        EEWIslandWidthReader { presentation(limitedInWidth: $0) }
+            .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private var arrival: some View {
+    @ViewBuilder
+    func presentation(limitedInWidth: Bool) -> some View {
+        if report.arrival == .cancelled {
+            EEWIslandArrivalSymbol(report: report)
+        } else if limitedInWidth {
+            restrictedArrival.frame(width: Self.limitedDiameter)
+        } else {
+            ViewThatFits {
+                HStack(spacing: 3) {
+                    EEWIslandIntensityBadge(
+                        intensity: report.localIntensity, live: report.localIsLive, dense: true,
+                        reservesLiveRingSpace: true
+                    ) {
+                        Text(verbatim: report.strings.compactIntensity(report.localIntensity))
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: report.strings.spokenIntensity(report.localIntensity)))
+                    arrival(metrics: .minimal.scaled(0.9))
+                }
+                // Allow for the 22 pt ring at the rounded sides.
+                .padding(.horizontal, report.localIsLive ? 4 : 2)
+                .frame(minWidth: Self.limitedDiameter + 1)
+                .fixedSize()
+
+                arrival(metrics: .minimal)
+                    .padding(.horizontal, 2)
+                    .frame(minWidth: Self.limitedDiameter + 1)
+                    .fixedSize()
+
+                restrictedArrival
+            }
+        }
+    }
+
+    private var restrictedArrival: some View {
+        ViewThatFits {
+            if case .countdown = report.arrival {
+                // 24 × 14 pt fits inside the 28 pt circle. Prefer complete
+                // digits, but keep the clock symbol for wider times.
+                arrival(metrics: .minimal.scaled(0.9))
+                    .padding(.horizontal, 2)
+                    .fixedSize()
+            }
+            EEWIslandArrivalSymbol(report: report)
+        }
+    }
+
+    @ViewBuilder private func arrival(metrics: EEWCountdown.Metrics) -> some View {
         switch report.arrival {
         case .countdown(let arrival):
-            EEWCountdown(arrival: arrival, now: report.now, metrics: .minimal, unit: report.strings.secondsUnit)
+            EEWCountdown(
+                arrival: arrival, now: report.now, metrics: metrics, unit: report.strings.secondsUnit,
+                reservesBothFormats: false)
                 .foregroundStyle(.primary)
         case .arrived, .unavailable, .cancelled:
             EEWIslandArrivalSymbol(report: report)
