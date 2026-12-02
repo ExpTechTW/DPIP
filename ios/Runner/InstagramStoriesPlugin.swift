@@ -1,31 +1,56 @@
-import Flutter
+@preconcurrency import Flutter
 import ImageIO
 import UIKit
 import zlib
 
-final class InstagramStoriesPlugin: NSObject, FlutterPlugin {
+// Flutter's default platform channel invokes its delegate on the main thread.
+@MainActor
+final class InstagramStoriesPlugin: NSObject, @preconcurrency FlutterPlugin {
   private enum Mode: String {
     case background, sticker
 
     var height: UInt32 { self == .background ? 1920 : 1350 }
   }
 
+  private struct Prepared {
+    let token = UUID().uuidString
+    let png: Data
+    let mode: Mode
+    let dark: Bool
+  }
+
+  private enum Handoff {
+    case idle
+    case preparing(FlutterResult)
+    case prepared(Prepared)
+    case opening(String, FlutterResult)
+    case detached
+  }
+
   private static let storyURL = URL(
     string: "instagram-stories://share?source_application=1623967455663952")!
 
   private let canOpen: (URL) -> Bool?
+  private let canLaunch: () -> Bool
   private let writeItems: ([[String: Any]], [UIPasteboard.OptionsKey: Any]) -> Void
-  private let open: (URL, @escaping (Bool) -> Void) -> Void
-  private var opening = false
+  private let open: (URL, @escaping @MainActor @Sendable (Bool) -> Void) -> Void
+  private let validatePng: @Sendable (Data, UInt32) -> Bool
+  private var handoff = Handoff.idle
 
   init(
     canOpen: @escaping (URL) -> Bool?,
+    canLaunch: @escaping () -> Bool,
     writeItems: @escaping ([[String: Any]], [UIPasteboard.OptionsKey: Any]) -> Void,
-    open: @escaping (URL, @escaping (Bool) -> Void) -> Void
+    open: @escaping (URL, @escaping @MainActor @Sendable (Bool) -> Void) -> Void,
+    validatePng: @escaping @Sendable (Data, UInt32) -> Bool = {
+      InstagramStoriesPlugin.isReportPng($0, height: $1)
+    }
   ) {
     self.canOpen = canOpen
+    self.canLaunch = canLaunch
     self.writeItems = writeItems
     self.open = open
+    self.validatePng = validatePng
   }
 
   static var isEnabled: Bool {
@@ -42,43 +67,80 @@ final class InstagramStoriesPlugin: NSObject, FlutterPlugin {
         if #available(iOS 27, *) { return nil }
         return UIApplication.shared.canOpenURL(url)
       },
+      canLaunch: { UIApplication.shared.applicationState == .active },
       writeItems: { UIPasteboard.general.setItems($0, options: $1) },
       open: { UIApplication.shared.open($0, options: [:], completionHandler: $1) })
     registrar.addMethodCallDelegate(plugin, channel: channel)
+    registrar.publish(plugin)
+  }
+
+  func detachFromEngine(for registrar: FlutterPluginRegistrar) {
+    detach()
+  }
+
+  func detach() {
+    let previous = handoff
+    handoff = .detached
+    switch previous {
+    case .preparing(let result): result(nil)
+    case .opening(_, let result): result(false)
+    default: break
+    }
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-    if call.method == "isAvailable" {
+    if case .detached = handoff {
+      result(nil)
+      return
+    }
+    switch call.method {
+    case "isAvailable":
       guard let name = call.arguments as? String, Mode(rawValue: name) != nil else {
         result(Self.invalidArguments)
         return
       }
       result(canOpen(Self.storyURL))
-      return
-    }
-    guard call.method == "sharePng" else {
+    case "preparePng":
+      prepare(call.arguments, result: result)
+    case "sharePng", "discardPng":
+      finish(call.arguments, discard: call.method == "discardPng", result: result)
+    default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func prepare(_ arguments: Any?, result: @escaping FlutterResult) {
+    guard case .idle = handoff else {
+      result(Self.launchFailed("A Stories handoff is in progress"))
       return
     }
-    guard !opening else {
-      result(
-        FlutterError(
-          code: "launch_failed", message: "A Stories launch is in progress", details: nil))
-      return
-    }
-    guard let args = call.arguments as? [String: Any],
+    guard let args = arguments as? [String: Any],
       let name = args["mode"] as? String,
       let mode = Mode(rawValue: name),
       let png = args["png"] as? FlutterStandardTypedData,
       png.type == .uInt8,
       let dark = args["dark"] as? NSNumber,
-      CFGetTypeID(dark) == CFBooleanGetTypeID(),
-      Self.isReportPng(png.data, height: mode.height)
+      CFGetTypeID(dark) == CFBooleanGetTypeID()
     else {
       result(Self.invalidArguments)
       return
     }
 
+    let prepared = Prepared(png: png.data, mode: mode, dark: dark.boolValue)
+    handoff = .preparing(result)
+    Task { [weak self, validatePng] in
+      let valid = await Self.validateReportPng(prepared.png, height: mode.height, using: validatePng)
+      self?.didValidate(prepared, valid: valid)
+    }
+  }
+
+  private func didValidate(_ prepared: Prepared, valid: Bool) {
+    guard case .preparing(let result) = handoff else { return }
+    handoff = .idle
+    guard valid else {
+      result(Self.invalidArguments)
+      return
+    }
     guard canOpen(Self.storyURL) != false else {
       result(
         FlutterError(
@@ -86,34 +148,63 @@ final class InstagramStoriesPlugin: NSObject, FlutterPlugin {
           details: nil))
       return
     }
+    handoff = .prepared(prepared)
+    // Release abandoned bytes if the Dart isolate exits before it sends a decision.
+    let token = prepared.token
+    DispatchQueue.main.asyncAfter(deadline: .now() + 300) { [weak self] in
+      guard let self, case .prepared(let pending) = self.handoff, pending.token == token else {
+        return
+      }
+      self.handoff = .idle
+    }
+    result(token)
+  }
+
+  private func finish(_ argument: Any?, discard: Bool, result: @escaping FlutterResult) {
+    guard let token = argument as? String, case .prepared(let prepared) = handoff,
+      prepared.token == token
+    else {
+      result(false)
+      return
+    }
+    handoff = .idle
+    guard !discard, canLaunch() else {
+      result(false)
+      return
+    }
 
     let item: [String: Any]
-    switch mode {
+    switch prepared.mode {
     case .background:
-      item = ["com.instagram.sharedSticker.backgroundImage": png.data]
+      item = ["com.instagram.sharedSticker.backgroundImage": prepared.png]
     case .sticker:
       item = [
-        "com.instagram.sharedSticker.stickerImage": png.data,
-        "com.instagram.sharedSticker.backgroundTopColor": dark.boolValue ? "#1B2635" : "#E8F1FB",
-        "com.instagram.sharedSticker.backgroundBottomColor": dark.boolValue ? "#101722" : "#CBDFF2",
+        "com.instagram.sharedSticker.stickerImage": prepared.png,
+        "com.instagram.sharedSticker.backgroundTopColor": prepared.dark ? "#1B2635" : "#E8F1FB",
+        "com.instagram.sharedSticker.backgroundBottomColor": prepared.dark ? "#101722" : "#CBDFF2",
       ]
     }
 
-    opening = true
+    handoff = .opening(token, result)
     // Expiration applies to these items, including when opening fails or the
     // process exits. Never read, restore or clear the shared pasteboard in the
     // completion: another writer can replace it even after a changeCount check.
     writeItems([item], [.localOnly: true, .expirationDate: Date().addingTimeInterval(5 * 60)])
-    open(Self.storyURL) { [self] opened in
-      opening = false
+    open(Self.storyURL) { [weak self] opened in
+      guard let self, case .opening(let pending, let result) = self.handoff, pending == token else {
+        return
+      }
+      self.handoff = .idle
       if opened {
         result(true)
       } else {
-        result(
-          FlutterError(
-            code: "launch_failed", message: "iOS could not open Instagram Stories", details: nil))
+        result(Self.launchFailed("iOS could not open Instagram Stories"))
       }
     }
+  }
+
+  private static func launchFailed(_ message: String) -> FlutterError {
+    FlutterError(code: "launch_failed", message: message, details: nil)
   }
 
   private static var invalidArguments: FlutterError {
@@ -121,7 +212,14 @@ final class InstagramStoriesPlugin: NSObject, FlutterPlugin {
       code: "invalid_args", message: "Expected a supported report PNG and mode", details: nil)
   }
 
-  private static func isReportPng(_ data: Data, height: UInt32) -> Bool {
+  @concurrent
+  nonisolated private static func validateReportPng(
+    _ data: Data, height: UInt32, using validate: @Sendable (Data, UInt32) -> Bool
+  ) async -> Bool {
+    autoreleasepool { validate(data, height) }
+  }
+
+  nonisolated private static func isReportPng(_ data: Data, height: UInt32) -> Bool {
     guard (45...(16 * 1024 * 1024)).contains(data.count) else { return false }
     let hasValidChunks = data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) -> Bool in
       func word(at offset: Int) -> UInt32 {
