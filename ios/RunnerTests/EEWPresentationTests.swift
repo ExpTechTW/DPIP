@@ -312,6 +312,29 @@ final class EEWPresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testUnknownIntensityMarkIsCenteredInEveryBadge() throws {
+        func check<V: View>(_ view: V, name: String) throws {
+            let width: CGFloat = 80
+            let height: CGFloat = 80
+            // The unknown tile is dark gray and its mark is white. Convert
+            // luminance to opacity so the ink reader isolates the mark.
+            let ink = try XCTUnwrap(EEWInk.of(view.frame(width: width, height: height).luminanceToAlpha()))
+            let centerY = CGFloat(ink.top + ink.bottom + 1) / (2 * EEWInk.scale)
+            XCTAssertEqual(centerY, height / 2, accuracy: 0.25, "\(name): center y = \(centerY)")
+        }
+        let strings = EEWContentStateTests.catalogStrings("zh-Hant")
+        for (name, metrics) in [
+            ("Lock Screen", EEWIntensityBlock.Metrics.lockScreen), ("Expanded", .expanded), ("Small Family", .watch),
+        ] {
+            try check(EEWIntensityBlock(ordinal: nil, live: false, metrics: metrics, strings: strings), name: name)
+        }
+        for dense in [false, true] {
+            try check(EEWIslandIntensityBadge(intensity: nil, dense: dense) { Text(verbatim: EEWStrings.placeholder) },
+                      name: dense ? "Minimal and dense Compact" : "Compact")
+        }
+    }
+
+    @MainActor
     func testTimerEnvelopeCentersItsOverlayWithoutChangingDigitProtection() throws {
         // Pixel measurement of the shared overlay region, not a claim about
         // ActivityKit's autonomous timer or the system-managed Island position.
