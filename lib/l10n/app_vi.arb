@@ -2095,7 +2095,7 @@
   "@tsunamiHistoryEmpty": {
     "description": "Tsunami feature string: tsunamiHistoryEmpty"
   },
-  "tsunamiNoCurrent": "Không có sự kiện sóng thần trong 7 ngày qua",
+  "tsunamiNoCurrent": "Không có sự kiện cảnh báo sóng thần trong 7 ngày qua",
   "@tsunamiNoCurrent": {
     "description": "Tsunami feature string: tsunamiNoCurrent"
   },

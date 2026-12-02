@@ -3602,7 +3602,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tsunamiHistoryEmpty => 'Không có sự kiện sóng thần trong quá khứ';
 
   @override
-  String get tsunamiNoCurrent => 'Không có sự kiện sóng thần trong 7 ngày qua';
+  String get tsunamiNoCurrent =>
+      'Không có sự kiện cảnh báo sóng thần trong 7 ngày qua';
 
   @override
   String tsunamiReportNumber(int n) {

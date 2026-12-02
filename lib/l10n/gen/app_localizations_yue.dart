@@ -3491,7 +3491,7 @@ class AppLocalizationsYue extends AppLocalizations {
   String get tsunamiHistoryEmpty => '冇歷史海嘯事件';
 
   @override
-  String get tsunamiNoCurrent => '最近 7 天冇海嘯事件';
+  String get tsunamiNoCurrent => '最近 7 天冇海嘯警報事件';
 
   @override
   String tsunamiReportNumber(int n) {

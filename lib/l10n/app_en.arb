@@ -4372,7 +4372,7 @@
   "@tsunamiHistoryEmpty": {
     "description": "Tsunami feature string: tsunamiHistoryEmpty"
   },
-  "tsunamiNoCurrent": "No tsunami event in the last 7 days",
+  "tsunamiNoCurrent": "No tsunami warning event in the last 7 days",
   "@tsunamiNoCurrent": {
     "description": "Tsunami feature string: tsunamiNoCurrent"
   },

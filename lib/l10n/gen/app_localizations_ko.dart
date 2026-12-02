@@ -3516,7 +3516,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tsunamiHistoryEmpty => '과거 지진해일 정보가 없습니다';
 
   @override
-  String get tsunamiNoCurrent => '최근 7일 동안 지진해일 사건이 없습니다';
+  String get tsunamiNoCurrent => '최근 7일 동안 지진해일 경보 사건이 없습니다';
 
   @override
   String tsunamiReportNumber(int n) {

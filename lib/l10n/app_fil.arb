@@ -2095,7 +2095,7 @@
   "@tsunamiHistoryEmpty": {
     "description": "Tsunami feature string: tsunamiHistoryEmpty"
   },
-  "tsunamiNoCurrent": "Walang kaganapan ng tsunami sa nakaraang 7 araw",
+  "tsunamiNoCurrent": "Walang kaganapan ng babala sa tsunami sa nakaraang 7 araw",
   "@tsunamiNoCurrent": {
     "description": "Tsunami feature string: tsunamiNoCurrent"
   },

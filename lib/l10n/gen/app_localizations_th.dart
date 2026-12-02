@@ -3588,7 +3588,8 @@ class AppLocalizationsTh extends AppLocalizations {
   String get tsunamiHistoryEmpty => 'ไม่มีข้อมูลสึนามิในอดีต';
 
   @override
-  String get tsunamiNoCurrent => 'ไม่มีเหตุการณ์สึนามิใน 7 วันที่ผ่านมา';
+  String get tsunamiNoCurrent =>
+      'ไม่มีเหตุการณ์เตือนภัยสึนามิใน 7 วันที่ผ่านมา';
 
   @override
   String tsunamiReportNumber(int n) {

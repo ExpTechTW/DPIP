@@ -2095,7 +2095,7 @@
   "@tsunamiHistoryEmpty": {
     "description": "Tsunami feature string: tsunamiHistoryEmpty"
   },
-  "tsunamiNoCurrent": "ไม่มีเหตุการณ์สึนามิใน 7 วันที่ผ่านมา",
+  "tsunamiNoCurrent": "ไม่มีเหตุการณ์เตือนภัยสึนามิใน 7 วันที่ผ่านมา",
   "@tsunamiNoCurrent": {
     "description": "Tsunami feature string: tsunamiNoCurrent"
   },

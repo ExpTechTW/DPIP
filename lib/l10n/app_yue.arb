@@ -2095,7 +2095,7 @@
   "@tsunamiHistoryEmpty": {
     "description": "Tsunami feature string: tsunamiHistoryEmpty"
   },
-  "tsunamiNoCurrent": "最近 7 天冇海嘯事件",
+  "tsunamiNoCurrent": "最近 7 天冇海嘯警報事件",
   "@tsunamiNoCurrent": {
     "description": "Tsunami feature string: tsunamiNoCurrent"
   },

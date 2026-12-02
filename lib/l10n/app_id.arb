@@ -2095,7 +2095,7 @@
   "@tsunamiHistoryEmpty": {
     "description": "Tsunami feature string: tsunamiHistoryEmpty"
   },
-  "tsunamiNoCurrent": "Tidak ada peristiwa tsunami dalam 7 hari terakhir",
+  "tsunamiNoCurrent": "Tidak ada peristiwa peringatan tsunami dalam 7 hari terakhir",
   "@tsunamiNoCurrent": {
     "description": "Tsunami feature string: tsunamiNoCurrent"
   },

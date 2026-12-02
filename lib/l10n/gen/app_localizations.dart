@@ -6699,7 +6699,7 @@ abstract class AppLocalizations {
   /// Tsunami feature string: tsunamiNoCurrent
   ///
   /// In en, this message translates to:
-  /// **'No tsunami event in the last 7 days'**
+  /// **'No tsunami warning event in the last 7 days'**
   String get tsunamiNoCurrent;
 
   /// Tsunami feature string: tsunamiReportNumber

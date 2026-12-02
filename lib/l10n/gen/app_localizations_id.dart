@@ -3609,7 +3609,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get tsunamiNoCurrent =>
-      'Tidak ada peristiwa tsunami dalam 7 hari terakhir';
+      'Tidak ada peristiwa peringatan tsunami dalam 7 hari terakhir';
 
   @override
   String tsunamiReportNumber(int n) {

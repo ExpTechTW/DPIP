@@ -3513,7 +3513,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tsunamiHistoryEmpty => '過去の津波情報はありません';
 
   @override
-  String get tsunamiNoCurrent => '過去 7 日間に津波の事象はありません';
+  String get tsunamiNoCurrent => '過去 7 日間に津波警報の事象はありません';
 
   @override
   String tsunamiReportNumber(int n) {

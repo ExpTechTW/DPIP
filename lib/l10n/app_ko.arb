@@ -2095,7 +2095,7 @@
   "@tsunamiHistoryEmpty": {
     "description": "Tsunami feature string: tsunamiHistoryEmpty"
   },
-  "tsunamiNoCurrent": "최근 7일 동안 지진해일 사건이 없습니다",
+  "tsunamiNoCurrent": "최근 7일 동안 지진해일 경보 사건이 없습니다",
   "@tsunamiNoCurrent": {
     "description": "Tsunami feature string: tsunamiNoCurrent"
   },
