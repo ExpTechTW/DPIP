@@ -303,6 +303,27 @@ class InstagramStoriesChannelTest {
     }
 
     @Test
+    fun cancelingOnlyTheAlarmPreservesTheTokenButDoesNotExtendAccess() {
+        installReceiver()
+        val (_, uri) = share("sticker")
+        val manager = app.getSystemService(AlarmManager::class.java)!!
+        val operation = checkNotNull(alarms.nextScheduledAlarm?.operation)
+        manager.cancel(operation)
+        assertTrue(alarms.scheduledAlarms.isEmpty())
+
+        // Alarm removal is not PendingIntent cancellation. The elapsed
+        // deadline still constrains the surviving token after reattachment.
+        channel { error("Unexpected launch") }
+        drain()
+        assertPng(uri)
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(5))
+        assertThrows(FileNotFoundException::class.java) { app.contentResolver.openInputStream(uri) }
+        channel { error("Unexpected launch") }
+        drain()
+        assertTrue(directory.listFiles().isNullOrEmpty())
+    }
+
+    @Test
     fun deepSleepExpiresThePendingTokenWithoutAdvancingUptime() {
         installReceiver()
         val channel = channel { error("Unexpected launch") }
