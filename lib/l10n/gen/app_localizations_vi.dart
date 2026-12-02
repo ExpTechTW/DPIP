@@ -1006,6 +1006,35 @@ class AppLocalizationsVi extends AppLocalizations {
       'Thiết bị này không hỗ trợ lưu vào thư viện ảnh.';
 
   @override
+  String get reportShareInstagram => 'Tin';
+
+  @override
+  String get reportShareInstagramAccessibility =>
+      'Chia sẻ lên Tin trên Instagram';
+
+  @override
+  String get reportShareInstagramUnsupportedFormat =>
+      'Tin trên Instagram hỗ trợ ảnh 4:5 hoặc 9:16.';
+
+  @override
+  String get reportShareInstagramUnavailable =>
+      'Hiện không dùng được Tin trên Instagram trên thiết bị này.';
+
+  @override
+  String get reportShareInstagramOpened =>
+      'Đã mở Instagram. Hãy kiểm tra ảnh trong trình chỉnh sửa Tin.';
+
+  @override
+  String get reportShareInstagramLaunchFailed =>
+      'Không thể mở Tin trên Instagram. Vui lòng thử lại.';
+
+  @override
+  String get reportShareSystemShare => 'Menu chia sẻ của hệ thống';
+
+  @override
+  String get reportShareExporting => 'Đang xuất ảnh';
+
+  @override
   String get reportShareSend => 'Chia sẻ';
 
   @override

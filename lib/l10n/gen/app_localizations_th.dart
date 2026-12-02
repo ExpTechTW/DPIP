@@ -1004,6 +1004,34 @@ class AppLocalizationsTh extends AppLocalizations {
       'อุปกรณ์นี้ไม่รองรับการบันทึกลงในคลังรูปภาพ';
 
   @override
+  String get reportShareInstagram => 'สตอรี่';
+
+  @override
+  String get reportShareInstagramAccessibility => 'แชร์ไปยัง Instagram Stories';
+
+  @override
+  String get reportShareInstagramUnsupportedFormat =>
+      'Instagram Stories รองรับรูปภาพสัดส่วน 4:5 หรือ 9:16';
+
+  @override
+  String get reportShareInstagramUnavailable =>
+      'ขณะนี้ไม่สามารถใช้ Instagram Stories บนอุปกรณ์นี้ได้';
+
+  @override
+  String get reportShareInstagramOpened =>
+      'เปิด Instagram แล้ว โปรดตรวจสอบรูปภาพในตัวแก้ไขสตอรี่';
+
+  @override
+  String get reportShareInstagramLaunchFailed =>
+      'ไม่สามารถเปิด Instagram Stories ได้ โปรดลองอีกครั้ง';
+
+  @override
+  String get reportShareSystemShare => 'เมนูแชร์ของระบบ';
+
+  @override
+  String get reportShareExporting => 'กำลังส่งออกรูปภาพ';
+
+  @override
   String get reportShareSend => 'แชร์';
 
   @override
