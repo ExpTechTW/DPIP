@@ -582,9 +582,9 @@ final class EEWContentStateTests: XCTestCase {
                 // The Lock Screen card is 14 pt in from each side.
                 let lockScreen = ideal(EEWLockScreenTitle(report: report, variant: .precisionDot))
                 XCTAssertLessThanOrEqual(lockScreen, 320 - 28 - spare, label)
-                // The watch card is 10 pt in from each side; the report
+                // The 152 pt watch card is 8 pt in from each side; the report
                 // number, at least without its (最終)/(取消), stays.
-                XCTAssertLessThanOrEqual(ideal(EEWWatchTitle(report: report, variant: .plainNumber)), 142 - spare, label)
+                XCTAssertLessThanOrEqual(ideal(EEWWatchTitle(report: report, variant: .plainNumber)), 136 - spare, label)
                 // The expanded Island's bottom row, inset from the Island's
                 // margin on both sides by the view itself.
                 let bottom = ideal(EEWIslandExpandedBottom(report: report, variant: .withoutSource))
@@ -600,14 +600,78 @@ final class EEWContentStateTests: XCTestCase {
         XCTAssertTrue(report.kindLabel.hasSuffix(" 1/2"))
     }
 
-    /// The Smart Stack card keeps the phone's order and rules and never runs
-    /// wider than the watch.
+    /// The 40 mm Smart Stack card is 152 × 69.5 pt (Apple's Live Activities HIG).
+    /// Draw into a larger canvas so the live ring can actually cross the card
+    /// boundary and be detected if the view does not reserve room for it.
     @MainActor
     func testWatchLayoutFitsTheSmartStack() throws {
+        let surround: CGFloat = 8
+        let scale: CGFloat = 2
         for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
-            for report in try reports(Self.catalogStrings(language), stale: false) {
-                let size = measured(EEWWatchView(report: report), width: 162)
-                XCTAssertLessThanOrEqual(size.width, 162.5, "\(language) \(report.payload)")
+            let strings = Self.catalogStrings(language)
+            for report in try reports(strings, stale: false) + reports(strings, stale: true) {
+                for (width, height) in [(152.0, 69.5), (198.0, 81.5)] {
+                    let label = "\(width) pt, \(language), \(report.arrival), live=\(report.localIsLive)"
+                    try autoreleasepool {
+                        let card = EEWWatchView(report: report)
+                            .environment(\.locale, Locale(identifier: language))
+                            .environment(\.colorScheme, .dark)
+                        let size = measured(card, width: width)
+                        XCTAssertLessThanOrEqual(size.width, width + 0.5, label)
+                        XCTAssertLessThanOrEqual(size.height, height, label)
+
+                        let renderer = ImageRenderer(
+                            content: card.frame(width: width, height: height).padding(surround))
+                        renderer.scale = scale
+                        let image = try XCTUnwrap(renderer.cgImage, label)
+                        let outside = try Self.pixelsOutside(
+                            image, scale: scale, inset: surround + 1, radius: 8, tolerance: 0.5)
+                        XCTAssertTrue(outside.isEmpty, "\(label): \(outside.count) px outside the card's margin")
+                    }
+                }
+            }
+        }
+    }
+
+    /// Compare the ink in the actual watch card to complete countdown text.
+    /// At the fractional rollover the timer rounds 599.9 seconds up to 10:00.
+    @MainActor
+    func testWatchKeepsWholeCountdownDigits() throws {
+        guard #available(iOS 18.0, *) else { throw XCTSkip("The seconds countdown needs iOS 18") }
+        let origin = Date(timeIntervalSince1970: 5_000_000_000)
+        let payload = try XCTUnwrap(EEWPayload(
+            "1|3|9|5000000000|22.78|121.38|臺東縣近海|6.2|20|4|5|2|5", provider: "trem"))
+        let width: CGFloat = 152
+        for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
+            let strings = Self.catalogStrings(language)
+            let locale = Locale(identifier: language)
+            for (milliseconds, text, unit) in [
+                (9_000, "9", strings.secondsUnit), (59_000, "59", strings.secondsUnit),
+                (60_000, "1:00", nil), (599_900, "10:00", nil),
+            ] {
+                let report = EEWActivityReport(
+                    payload: payload, estimate: .init(scale: 4, intensity: 4, sArrivalMs: milliseconds),
+                    isStale: false, now: origin, strings: strings)
+                let card = EEWWatchView(report: report)
+                    .environment(\.locale, locale)
+                    .environment(\.eewCountdownFrozenAt, origin)
+                    .frame(width: width)
+                let tile = EEWIntensityBlock.Metrics.watch
+                let rowHeight = tile.side + 2 * (tile.ringGap + tile.ringWidth)
+                let cardHeight = measured(card, width: width).height
+                let matches = try [EEWCountdown.Metrics.watch, .watch.scaled(0.85)].contains { metrics in
+                    let expected = try XCTUnwrap(EEWInk.of(
+                        EEWCountdownReference(text: text, unit: unit, metrics: metrics)
+                            .environment(\.locale, locale)))
+                    // Only the trailing value. Leave room for the last glyph's
+                    // bearing while excluding the caption and the magnitude.
+                    let inkWidth = CGFloat(expected.width) / EEWInk.scale
+                    let crop = CGRect(
+                        x: width - 8 - inkWidth - 2.5, y: cardHeight - rowHeight - 1,
+                        width: inkWidth + 3, height: rowHeight)
+                    return try EEWInk.of(card, crop: crop)?.matches(expected) == true
+                }
+                XCTAssertTrue(matches, "\(language): the full countdown \(text) must fit")
             }
         }
     }
