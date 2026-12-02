@@ -437,6 +437,7 @@
   "shelterCapacityLabel": "Kapasitas",
   "reportShareTitle": "Gambar berbagi gempa",
   "reportSharePreview": "Pratinjau gambar gempa",
+  "reportSharePreviewUpdating": "Pratinjau gambar sedang diperbarui",
   "reportShareFormat": "Format",
   "reportShareMapMode": "Peta",
   "reportShareTheme": "Tampilan",

@@ -1848,6 +1848,12 @@ abstract class AppLocalizations {
   /// **'Image preview'**
   String get reportSharePreview;
 
+  /// Screen reader label for the earthquake share preview while the previous image remains visible and a replacement is being generated
+  ///
+  /// In en, this message translates to:
+  /// **'Updating image preview'**
+  String get reportSharePreviewUpdating;
+
   /// No description provided for @reportShareFormat.
   ///
   /// In en, this message translates to:

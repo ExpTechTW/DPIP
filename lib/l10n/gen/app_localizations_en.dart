@@ -972,6 +972,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportSharePreview => 'Image preview';
 
   @override
+  String get reportSharePreviewUpdating => 'Updating image preview';
+
+  @override
   String get reportShareFormat => 'Format';
 
   @override

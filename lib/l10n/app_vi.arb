@@ -437,6 +437,7 @@
   "shelterCapacityLabel": "Sức chứa",
   "reportShareTitle": "Ảnh chia sẻ động đất",
   "reportSharePreview": "Xem trước ảnh động đất",
+  "reportSharePreviewUpdating": "Đang cập nhật bản xem trước hình ảnh",
   "reportShareFormat": "Định dạng",
   "reportShareMapMode": "Bản đồ",
   "reportShareTheme": "Giao diện",

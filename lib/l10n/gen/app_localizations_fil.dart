@@ -980,6 +980,9 @@ class AppLocalizationsFil extends AppLocalizations {
   String get reportSharePreview => 'Preview ng larawan ng lindol';
 
   @override
+  String get reportSharePreviewUpdating => 'Ina-update ang preview ng larawan';
+
+  @override
   String get reportShareFormat => 'Format';
 
   @override

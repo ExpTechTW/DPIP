@@ -437,6 +437,7 @@
   "shelterCapacityLabel": "收容人數",
   "reportShareTitle": "地震分享圖",
   "reportSharePreview": "地震分享圖預覽",
+  "reportSharePreviewUpdating": "地震分享圖預覽更新中",
   "reportShareFormat": "格式",
   "reportShareMapMode": "地圖",
   "reportShareTheme": "外觀",
