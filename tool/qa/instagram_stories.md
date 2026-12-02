@@ -197,13 +197,81 @@ Robolectric 使用本機的程序及授權替身。正式簽署的 DPIP 與 Inst
 GitHub 的 Android workflow 目前只接收以 `main` 為目標的 PR，本堆疊 PR 先保留
 本機 Android 證據。
 
+## 最後工程複核
+
+### iOS PNG 驗證
+
+在 Apple M5、macOS 27.2.1、Xcode 27.2、iPhone 18 Pro／iOS 27.2
+模擬器，以最佳化編譯的測量程式，在主執行緒執行原始驗證函式。計時涵蓋
+PNG 結構和每個 chunk 的 CRC、ImageIO 建立來源及確認單張、立即解碼和檢查
+解碼狀態。讀取 fixture、Flutter 通道解碼與 UIKit 交接在計時範圍外。
+
+正常素材使用 renderer 的 `genuine-east-{9x16,4x5}-stations-light.png`。
+上限樣本保留原圖 IDAT，於 IEND 前加入帶有效 CRC 的私有輔助 chunk，使檔案達到
+16 MiB。多 chunk 樣本使用相同的 9:16 圖與總大小，分成約 138 萬個輔助 chunk。
+
+| 素材 | 位元組 | 首次 ms | 暖機 p50／p95 ms |
+| --- | ---: | ---: | ---: |
+| 9:16 renderer | 238,218 | 52.74 | 8.95／9.90 |
+| 4:5 renderer | 90,567 | 4.70 | 4.45／4.65 |
+| 9:16 上限 | 16,777,216 | 9.60 | 9.28／12.02 |
+| 4:5 上限 | 16,777,216 | 5.70 | 5.08／5.97 |
+| 9:16 上限、多 chunk | 16,777,216 | 78.21 | 70.01／76.34 |
+
+每組暖機後量測 40 次，多 chunk 組 12 次。各組首次值依表定順序取得，
+首筆 9:16 包含該程序第一次建立 ImageIO source。一般圖的主要成本是像素解碼。
+多 chunk 樣本的 p50 分別為 CRC 與掃描 5.13 ms、來源建立 56.46 ms、
+像素解碼 8.67 ms。解碼後 row stride × 高度分別為 8,294,400 與
+5,832,000 bytes。Flutter 的 iOS 標準 codec 在平台主執行緒上以
+`subdataWithRange:` 取出 typed data。插件以 `Data.withUnsafeBytes` 掃描，
+未額外建立完整的 encoded PNG 緩衝區。ImageIO、Foundation 橋接與剪貼簿傳輸
+的實際複製次數和記憶體峰值未量測。
+
+驗證現於背景執行。Flutter 取得一次性 token 後會確認畫面、報告、PNG 世代
+及前景生命週期，再要求原生端開啟；面板關閉、報告換代或切離前景時捨棄
+token。原始 PNG 由主 actor 寫入剪貼簿，並由該 actor 開啟 Instagram。
+改動後的原生測試涵蓋背景驗證、引擎解除登錄、重疊請求、過期回呼、token
+重播、非前景交接與 16 MiB 原始位元組。實機仍需驗證匯入與操作感受。
+
+- [Flutter iOS 標準 codec](https://github.com/flutter/flutter/blob/8f89a71e053b014bf8b7c19d19a4de35ea10ddbd/engine/src/flutter/shell/platform/darwin/common/framework/Source/FlutterStandardCodec.mm#L411-L426)
+- [Apple ImageIO](https://developer.apple.com/documentation/imageio/cgimagesource)
+- [ImageIO 立即解碼選項](https://developer.apple.com/documentation/imageio/kcgimagesourceshouldcacheimmediately)
+- [WWDC25 Swift concurrency](https://developer.apple.com/videos/play/wwdc2025/268/)
+
+### Android 到期與清理
+
+- Token 查詢使用同一套件下的明確 receiver、request code、UUID data URI，
+  並搭配 `FLAG_IMMUTABLE`／`FLAG_ONE_SHOT`。讀取與復原一律加
+  `FLAG_NO_CREATE`。系統移除 alarm 後，仍可能查到有效 token。Provider
+  以包含深度休眠時間的 `elapsedRealtime()` 獨立執行五分鐘限制，在開檔前後
+  檢查。Robolectric 回歸測試保留 token 並單獨取消 alarm，確認五分鐘內可讀，
+  到期拒絕新開檔，隨後的快取掃描可回收容量。
+- 正常 alarm 以不喚醒的方式安排清理，Doze 或休眠可延後刪檔。應用程式程序
+  重建若保有系統 token，仍須符合時限與 URI 授權。裝置重開機或系統端
+  token 遺失時會拒絕存取。Android 15 起，強制停止會取消 PendingIntent。
+  套件更新及舊版系統的保留狀態依平台而異，原先的授權、系統 token、檔案與期限
+  必須全部有效。系統服務重啟與 OEM 的實際行為仍須裝置驗證。
+- 寫入時先完成暫存目錄，再建立並排程 token，最後以原子移動發布。原子移動前
+  中斷只會留下私有暫存資料與可能的孤立 alarm。Activity 重建或寫入新素材
+  時會掃描並清除暫存檔。Alarm 只清查發布目錄中的對應名稱。
+  清理後，已開檔的描述符仍可讀完。
+  新讀取只接受授權的唯讀 PNG URI。容量八份，每份至多 16 MiB。
+- Worker 由 Android 程序共用，Activity 解除登錄仍需讓到期 receiver 使用。
+  清理失敗會安排重試。配額飽和時回報失敗，保留仍有效的素材。
+
+- [Android PendingIntent](https://developer.android.com/reference/android/app/PendingIntent)
+- [Android AlarmManager](https://developer.android.com/reference/android/app/AlarmManager)
+- [Android 強制停止行為](https://developer.android.com/about/versions/15/behavior-changes-all#package-stopped-state)
+- [AOSP PendingIntentController](https://android.googlesource.com/platform/frameworks/base/+/master/services/core/java/com/android/server/am/PendingIntentController.java)
+- [AOSP AlarmManagerService](https://android.googlesource.com/platform/frameworks/base/+/4896c9224b21cbf882474abcff6ad5c6981d2db0/apex/jobscheduler/service/java/com/android/server/alarm/AlarmManagerService.java)
+
 ## 發布閘門
 
 | 判定 | 條件與負責人 |
 | --- | --- |
 | 工程合併 | PR 2 為草稿並依賴 PR #728。合併前須確認 CI、程式碼審查及最終目標分支的驗證結果。 |
 | 內部驗證 | **行動工程／QA**透過本頁的內部流程複測，由**簽署負責人**核對裝置可用的簽章。 |
-| 公開啟用 HOLD・工程 | **Android QA**以一般帳號在實機複測兩種匯入與 URI 生命週期，包含程序重啟、深度休眠、重開機、到期拒絕新讀取及容量回收。**iOS QA**複測兩種匯入、剪貼簿隔離、舊版預查和 iOS 27+ 開啟回饋。**行動 QA**複驗 16:9 與預設停用版的複製、儲存及系統分享。 |
+| 公開啟用 HOLD・工程 | **Android QA**以一般帳號在實機複測兩種匯入與 URI 生命週期，包含程序重啟、深度休眠、重開機、強制停止、套件更新、到期拒絕新讀取及容量回收。**iOS QA**複測兩種匯入、剪貼簿隔離、舊版預查和 iOS 27+ 開啟回饋。**行動 QA**複驗 16:9 與預設停用版的複製、儲存及系統分享。 |
 | 公開啟用 HOLD・簽署 | **簽署負責人**核對團隊核准的 iOS 簽署及 Android 最終分發簽章。**行動 QA**在正式簽署候選版複測裝置匯入，由**行動工程**核對分發封裝中的 production renderer ABI。 |
 | 公開啟用 HOLD・行政 | **Meta App 擁有者／管理員**確認 App ID 歸屬與備援管理、iOS bundle ID、Android package 與適用的正式簽章設定，並核對發布、App Review 和 Business Verification 的適用性與完成狀態。證據齊備後由 **DPIP 發布負責人**核准公開啟用。 |
 | 品牌資產 HOLD | 現行 UI 使用原有相機圖示。Instagram 圖示或字標須由**品牌負責人**先確認使用及再散布條件。 |
