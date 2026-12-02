@@ -42,10 +42,10 @@ typedef _MenuChoice = ({String label, Widget icon});
 
 class _EarthquakeShareCustomizationState
     extends State<EarthquakeShareCustomization> {
-  static const _ratios = {
-    EqShareFormat.landscape16By9: '16:9',
-    EqShareFormat.information4By5: '4:5',
-    EqShareFormat.story9By16: '9:16',
+  static String _ratioLabel(EqShareFormat format) => switch (format) {
+    EqShareFormat.landscape16By9 => '16:9',
+    EqShareFormat.information4By5 => '4:5',
+    EqShareFormat.story9By16 => '9:16',
   };
 
   final _menus = MenuController();
@@ -54,30 +54,30 @@ class _EarthquakeShareCustomizationState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final formats = widget.supportedFormats ?? const <EqShareFormat>{};
-    final appearances = {
-      null: (
+    _MenuChoice appearanceChoice(EqTheme? appearance) => switch (appearance) {
+      null => (
         label: l10n.reportShareFollowApp,
         icon: const Icon(Icons.brightness_6_outlined),
       ),
-      EqTheme.light: (
+      EqTheme.light => (
         label: l10n.themeLight,
         icon: const Icon(Icons.light_mode_outlined),
       ),
-      EqTheme.dark: (
+      EqTheme.dark => (
         label: l10n.themeDark,
         icon: const Icon(Icons.dark_mode_outlined),
       ),
     };
-    final modes = {
-      EqMapMode.cluster: (
+    _MenuChoice modeChoice(EqMapMode mode) => switch (mode) {
+      EqMapMode.cluster => (
         label: l10n.reportShareCluster,
         icon: const Icon(Icons.scatter_plot_outlined),
       ),
-      EqMapMode.stations: (
+      EqMapMode.stations => (
         label: l10n.reportShareStations,
         icon: const Icon(Icons.place_outlined),
       ),
-      EqMapMode.towns: (
+      EqMapMode.towns => (
         label: l10n.reportShareTowns,
         icon: const Icon(Icons.grid_on_outlined),
       ),
@@ -102,13 +102,13 @@ class _EarthquakeShareCustomizationState
                 _SettingMenu<EqShareFormat>(
                   icon: Icons.aspect_ratio_outlined,
                   label: l10n.reportShareFormat,
-                  value: _ratios[widget.format]!,
+                  value: _ratioLabel(widget.format),
                   current: widget.format,
                   enabled: widget.enabled && formats.isNotEmpty,
                   choices: {
                     for (final format in formats)
                       format: (
-                        label: _ratios[format]!,
+                        label: _ratioLabel(format),
                         icon: _AspectRatioIcon(format: format),
                       ),
                   },
@@ -117,21 +117,27 @@ class _EarthquakeShareCustomizationState
                 _SettingMenu<EqTheme?>(
                   icon: Icons.brightness_6_outlined,
                   label: l10n.reportShareTheme,
-                  value: appearances[widget.appearanceOverride]!.label,
+                  value: appearanceChoice(widget.appearanceOverride).label,
                   current: widget.appearanceOverride,
                   enabled: widget.enabled,
-                  choices: appearances,
+                  choices: {
+                    null: appearanceChoice(null),
+                    for (final appearance in EqTheme.values)
+                      appearance: appearanceChoice(appearance),
+                  },
                   onChanged: widget.onAppearanceChanged,
                 ),
                 _SettingMenu<EqMapMode>(
                   icon: Icons.map_outlined,
                   label: l10n.reportShareMapMode,
                   value: widget.showsMap
-                      ? modes[widget.mode]!.label
+                      ? modeChoice(widget.mode).label
                       : l10n.reportShareNoMap,
                   current: widget.mode,
                   enabled: widget.enabled && widget.showsMap,
-                  choices: modes,
+                  choices: {
+                    for (final mode in EqMapMode.values) mode: modeChoice(mode),
+                  },
                   onChanged: widget.onModeChanged,
                 ),
               ],
