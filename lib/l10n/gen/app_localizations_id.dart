@@ -976,6 +976,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get reportSharePreview => 'Pratinjau gambar gempa';
 
   @override
+  String get reportSharePreviewUpdating => 'Pratinjau gambar sedang diperbarui';
+
+  @override
   String get reportShareFormat => 'Format';
 
   @override

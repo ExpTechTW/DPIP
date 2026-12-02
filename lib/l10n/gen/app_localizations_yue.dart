@@ -950,6 +950,9 @@ class AppLocalizationsYue extends AppLocalizations {
   String get reportSharePreview => '地震分享圖預覽';
 
   @override
+  String get reportSharePreviewUpdating => '地震分享圖預覽更新緊';
+
+  @override
   String get reportShareFormat => '格式';
 
   @override

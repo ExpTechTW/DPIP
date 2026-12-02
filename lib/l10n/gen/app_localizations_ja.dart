@@ -955,6 +955,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get reportSharePreview => '地震画像のプレビュー';
 
   @override
+  String get reportSharePreviewUpdating => '画像プレビューを更新中';
+
+  @override
   String get reportShareFormat => '形式';
 
   @override

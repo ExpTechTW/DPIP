@@ -438,6 +438,7 @@
   "shelterCapacityLabel": "ความจุ",
   "reportShareTitle": "ภาพแผ่นดินไหวสำหรับแชร์",
   "reportSharePreview": "ตัวอย่างภาพแผ่นดินไหว",
+  "reportSharePreviewUpdating": "กำลังอัปเดตตัวอย่างรูปภาพ",
   "reportShareFormat": "รูปแบบ",
   "reportShareMapMode": "แผนที่",
   "reportShareTheme": "รูปลักษณ์",

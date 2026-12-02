@@ -133,6 +133,8 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
   bool _exporting = false;
   Object? _feedback;
 
+  bool get _canCustomize => !_exporting && _supportedFormats?.isEmpty != true;
+
   @override
   void initState() {
     super.initState();
@@ -579,7 +581,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
             appearanceOverride: _appearanceOverride,
             mode: _mode,
             showsMap: _options.showsMap,
-            enabled: !_exporting,
+            enabled: _canCustomize,
             onFormatChanged: _selectFormat,
             onAppearanceChanged: _selectAppearance,
             onModeChanged: _selectMode,
@@ -702,7 +704,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
   );
 
   void _selectFormat(EqShareFormat format) {
-    if (_exporting || format == _format) return;
+    if (!_canCustomize || format == _format) return;
     setState(() {
       _format = format;
       _start();
@@ -710,7 +712,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
   }
 
   void _selectAppearance(EqTheme? appearance) {
-    if (_exporting || appearance == _appearanceOverride) return;
+    if (!_canCustomize || appearance == _appearanceOverride) return;
     setState(() {
       final previousTheme = _theme;
       _appearanceOverride = appearance;
@@ -719,7 +721,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
   }
 
   void _selectMode(EqMapMode mode) {
-    if (_exporting || mode == _mode || !_options.showsMap) return;
+    if (!_canCustomize || mode == _mode || !_options.showsMap) return;
     setState(() {
       _mode = mode;
       _start();
@@ -829,7 +831,12 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
           ? CircularProgressIndicator(semanticsLabel: l10n.commonLoading)
           : Semantics(
               image: true,
-              label: l10n.reportSharePreview,
+              liveRegion: true,
+              // Keep the label constant across pending selections. It changes
+              // only once when updating starts and once when the PNG is ready.
+              label: _readyPng == null
+                  ? l10n.reportSharePreviewUpdating
+                  : l10n.reportSharePreview,
               child: AspectRatio(
                 aspectRatio: preview.format.width / preview.format.height,
                 child: RawImage(image: preview.image, fit: BoxFit.contain),

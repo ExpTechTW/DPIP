@@ -950,6 +950,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reportSharePreview => '地震分享圖預覽';
 
   @override
+  String get reportSharePreviewUpdating => '地震分享圖預覽更新中';
+
+  @override
   String get reportShareFormat => '格式';
 
   @override
@@ -5417,6 +5420,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get reportSharePreview => '地震分享图预览';
+
+  @override
+  String get reportSharePreviewUpdating => '地震分享图预览更新中';
 
   @override
   String get reportShareFormat => '格式';
@@ -9887,6 +9893,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get reportSharePreview => '地震分享圖預覽';
 
   @override
+  String get reportSharePreviewUpdating => '地震分享圖預覽更新中';
+
+  @override
   String get reportShareFormat => '格式';
 
   @override
@@ -14354,6 +14363,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get reportSharePreview => '地震分享圖預覽';
+
+  @override
+  String get reportSharePreviewUpdating => '地震分享圖預覽更新中';
 
   @override
   String get reportShareFormat => '格式';

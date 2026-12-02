@@ -954,6 +954,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reportSharePreview => '지진 이미지 미리보기';
 
   @override
+  String get reportSharePreviewUpdating => '이미지 미리보기 업데이트 중';
+
+  @override
   String get reportShareFormat => '형식';
 
   @override
