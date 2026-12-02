@@ -227,11 +227,7 @@ void main() {
           return 'prepared-${calls.length}';
         }
         expect(call.method, 'sharePng');
-        if (call.arguments is Map) {
-          calls.add(call);
-        } else {
-          expect(call.arguments, 'prepared-${calls.length}');
-        }
+        expect(call.arguments, 'prepared-${calls.length}');
         if (calls.length == 1) return stickerReply.future;
         if (calls.length == 2) {
           throw PlatformException(code: 'instagram_unavailable');
@@ -277,7 +273,7 @@ void main() {
       pendingStory.complete(lightStory);
       await waitForImage(tester);
       await tapVisible(tester, instagram);
-      expect(calls.single.method, anyOf('sharePng', 'preparePng'));
+      expect(calls.single.method, 'preparePng');
       expect(calls.single.arguments, {
         'mode': 'background',
         'png': lightStory,
@@ -357,7 +353,7 @@ void main() {
   );
 
   testWidgets(
-    'dismissal during Android preparation discards the staged image',
+    'dismissal during Stories preparation discards the staged image',
     (tester) async {
       const channel = MethodChannel('com.exptech.dpip/instagram_stories');
       final messenger = tester.binding.defaultBinaryMessenger;
@@ -384,7 +380,47 @@ void main() {
       expect(calls.map((call) => call.method), ['preparePng', 'discardPng']);
       expect(calls.last.arguments, 'staged-image');
     },
-    variant: TargetPlatformVariant({TargetPlatform.android}),
+    variant: TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
+  testWidgets(
+    'backgrounding during Stories preparation cancels even after resume',
+    (tester) async {
+      const channel = MethodChannel('com.exptech.dpip/instagram_stories');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final staged = Completer<String>();
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'isAvailable') return true;
+        calls.add(call);
+        return call.method == 'preparePng' ? staged.future : null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await tester.pumpWidget(
+        dialog(
+          open: () async => Ok(
+            ReportPicture.forTesting((_, _, _, _) async => lightPng, () {}),
+          ),
+        ),
+      );
+      await waitForImage(tester);
+      await tapVisible(tester, find.text(l10n.reportShareInstagram));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      staged.complete('staged-image');
+      await tester.pumpAndSettle();
+      expect(calls.map((call) => call.method), ['preparePng', 'discardPng']);
+      expect(calls.last.arguments, 'staged-image');
+    },
+    variant: TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
   );
 
   testWidgets(
@@ -407,7 +443,9 @@ void main() {
             _ => null,
           };
         }
+        if (call.method == 'preparePng') return 'prepared';
         expect(call.method, 'sharePng');
+        expect(call.arguments, 'prepared');
         launches++;
         return handoff.future;
       });
