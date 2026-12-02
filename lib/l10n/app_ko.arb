@@ -438,6 +438,7 @@
   "shelterCapacityLabel": "수용 인원",
   "reportShareTitle": "지진 공유 이미지",
   "reportSharePreview": "지진 이미지 미리보기",
+  "reportSharePreviewUpdating": "이미지 미리보기 업데이트 중",
   "reportShareFormat": "형식",
   "reportShareMapMode": "지도",
   "reportShareTheme": "화면 모드",

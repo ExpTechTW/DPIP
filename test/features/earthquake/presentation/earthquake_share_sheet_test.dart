@@ -676,6 +676,40 @@ void main() {
     }
   });
 
+  testWidgets('empty renderer capabilities disable all customization', (
+    tester,
+  ) async {
+    var renders = 0;
+    await tester.pumpWidget(
+      dialog(
+        open: () async => Ok(
+          ReportPicture.forTesting(
+            (_, _, _, _) async {
+              renders++;
+              return lightPng;
+            },
+            () {},
+            supportsLandscape16By9: false,
+            supportsInformation4By5: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.reportShareRendererIncompatible), findsOneWidget);
+    for (final control in [formatControl, appearanceControl, mapControl]) {
+      expect(tester.widget<FilledButton>(control).onPressed, isNull);
+      await tester.tap(control);
+      await tester.pump();
+    }
+    expect(find.byType(MenuItemButton), findsNothing);
+    expect(find.text(l10n.reportShareRendererIncompatible), findsOneWidget);
+    expect(find.byType(RawImage), findsNothing);
+    expect(canSave(tester), isFalse);
+    expect(renders, 0);
+  });
+
   testWidgets('uses 16:9 when it is the only available format', (tester) async {
     final landscape = (await tester.runAsync(
       () =>
@@ -876,6 +910,64 @@ void main() {
       (EqTheme.light, EqShareFormat.information4By5),
       (EqTheme.dark, EqShareFormat.information4By5),
     ]);
+  });
+
+  testWidgets('retained preview exposes one updating semantics state', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final pending = Completer<Uint8List>();
+      await tester.pumpWidget(
+        dialog(
+          open: () async => Ok(
+            ReportPicture.forTesting(
+              (_, _, theme, _) => theme == EqTheme.dark
+                  ? pending.future
+                  : Future.value(lightStory),
+              () {},
+              supportsProductionStory9By16: true,
+            ),
+          ),
+        ),
+      );
+      await waitForImage(tester);
+
+      final completed = find.bySemanticsLabel(l10n.reportSharePreview);
+      final updating = find.bySemanticsLabel(l10n.reportSharePreviewUpdating);
+      final image = preview(tester);
+      final previewId = tester.getSemantics(completed).id;
+      expect(updating, findsNothing);
+
+      await choose(tester, appearanceControl, l10n.themeDark);
+      expect(completed, findsNothing);
+      final updatingNode = tester.getSemantics(updating);
+      expect(updatingNode.id, previewId);
+      expect(updatingNode.flagsCollection.isLiveRegion, isTrue);
+      expect(updatingNode.flagsCollection.isImage, isTrue);
+      expect(preview(tester), same(image));
+      for (final action in [
+        find.text(l10n.reportShareCopy),
+        save,
+        shareButton,
+      ]) {
+        expect(canAct(tester, action), isFalse);
+      }
+
+      await choose(tester, mapControl, l10n.reportShareCluster);
+      await choose(tester, mapControl, l10n.reportShareTowns);
+      expect(tester.getSemantics(updating).id, previewId);
+      expect(preview(tester), same(image));
+      expect(canSave(tester), isFalse);
+
+      pending.complete(darkStory);
+      await waitForImage(tester);
+      expect(updating, findsNothing);
+      expect(tester.getSemantics(completed).id, previewId);
+      expect(await previewPixel(tester), 0x17263AFF);
+    } finally {
+      semantics.dispose();
+    }
   });
 
   testWidgets('switching layout and map style invalidates previous export', (
