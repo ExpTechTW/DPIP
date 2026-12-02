@@ -46,6 +46,10 @@
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
         android:usesPermissionFlags="neverForLocation"/>
 
+    <queries>
+        <package android:name="com.instagram.android" />
+    </queries>
+
     <application
         android:label="@string/app_name"
         android:name=".DpipApplication"
@@ -53,6 +57,22 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:networkSecurityConfig="@xml/network_security_config"
         android:allowBackup="false">
+
+        <provider
+            android:name="com.exptech.dpip.InstagramStoryProvider"
+            android:authorities="${applicationId}.instagram-stories"
+            android:enabled="${instagramStoriesEnabled}"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/instagram_story_paths" />
+        </provider>
+
+        <receiver
+            android:name=".InstagramStoryExpiryReceiver"
+            android:enabled="${instagramStoriesEnabled}"
+            android:exported="false" />
 
         <provider
             android:name="com.exptech.dpip.ClipboardImageProvider"
