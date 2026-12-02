@@ -379,7 +379,10 @@ struct EEWArrivalSlot: View {
         let arrived: CGFloat
         let text: CGFloat
 
-        static let lockScreen = Metrics(countdown: .lockScreen, arrived: 24, text: 20)
+        var smallerCountdown: EEWCountdown.Metrics? = nil
+
+        static let lockScreen = Metrics(
+            countdown: .lockScreen, arrived: 24, text: 20, smallerCountdown: .lockScreen.scaled(0.85))
         static let expanded = Metrics(countdown: .expanded, arrived: 20, text: 15)
         static let watch = Metrics(countdown: .watch, arrived: 20, text: 18)
     }
@@ -390,9 +393,14 @@ struct EEWArrivalSlot: View {
     var body: some View {
         switch report.arrival {
         case .countdown(let arrival):
-            EEWCountdown(
-                arrival: arrival, now: report.now, metrics: metrics.countdown, unit: report.strings.secondsUnit)
-                .foregroundStyle(.primary)
+            if let smallerCountdown = metrics.smallerCountdown {
+                ViewThatFits(in: .horizontal) {
+                    countdown(arrival, metrics: metrics.countdown)
+                    countdown(arrival, metrics: smallerCountdown)
+                }
+            } else {
+                countdown(arrival, metrics: metrics.countdown)
+            }
         case .arrived:
             HStack(spacing: 6) {
                 Image(systemName: "checkmark")
@@ -411,6 +419,11 @@ struct EEWArrivalSlot: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
+    }
+
+    private func countdown(_ arrival: Date, metrics: EEWCountdown.Metrics) -> some View {
+        EEWCountdown(arrival: arrival, now: report.now, metrics: metrics, unit: report.strings.secondsUnit)
+            .foregroundStyle(.primary)
     }
 }
 
@@ -1053,3 +1066,45 @@ struct EEWWatchTitle: View {
         .lineLimit(1)
     }
 }
+
+#if DEBUG
+    /// Canvas fixtures use the same payload and report types as a live render.
+    /// A fixed clock keeps each state inspectable during canvas updates.
+    @available(iOS 16.1, *)
+    enum EEWCountdownPreview: Int, CaseIterable, Identifiable {
+        case nineSeconds, fiftyNineSeconds, oneMinute, tenMinutes, arrived, unavailable, cancelled
+
+        static let attributes = EEWActivityAttributes(provider: "trem", eventId: "preview-countdown")
+        static let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var id: Self { self }
+
+        var state: EEWActivityAttributes.ContentState {
+            let origin = Int(Self.now.timeIntervalSince1970)
+            let serial = 123 + rawValue
+            if self == .cancelled { return .init(d: "1|\(serial)|4|\(origin)|||||||||0") }
+            let flags = self == .unavailable ? 3 : 11
+            let nsspe = self == .unavailable ? "" : "8"
+            return .init(d: "1|\(serial)|\(flags)|\(origin)|23.85|121.62|花蓮縣壽豐鄉東南方外海（臺灣東部海域）|6.1|120|4|9|2|\(nsspe)")
+        }
+
+        var report: EEWActivityReport? {
+            guard let payload = EEWPayload(state.d, provider: Self.attributes.provider) else { return nil }
+            let seconds: Int?
+            switch self {
+            case .nineSeconds, .arrived: seconds = 9
+            case .fiftyNineSeconds: seconds = 59
+            case .oneMinute: seconds = 60
+            case .tenMinutes: seconds = 600
+            case .unavailable, .cancelled: seconds = nil
+            }
+            return EEWActivityReport(
+                payload: payload, estimate: seconds.map {
+                    EEWLocalShaking.Estimate(scale: 4, intensity: 4, sArrivalMs: $0 * 1000)
+                }, isStale: self == .arrived, now: Self.now)
+        }
+
+        static func report(for state: EEWActivityAttributes.ContentState) -> EEWActivityReport? {
+            allCases.first { $0.state == state }?.report
+        }
+    }
+#endif
