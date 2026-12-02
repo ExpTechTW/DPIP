@@ -1014,6 +1014,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'Saving to photos is unavailable on this device.';
 
   @override
+  String get reportShareInstagram => 'Stories';
+
+  @override
+  String get reportShareInstagramAccessibility => 'Share to Instagram Stories';
+
+  @override
+  String get reportShareInstagramUnsupportedFormat =>
+      'Instagram Stories supports 4:5 or 9:16 images.';
+
+  @override
+  String get reportShareInstagramUnavailable =>
+      'Instagram Stories is currently unavailable on this device.';
+
+  @override
+  String get reportShareInstagramOpened =>
+      'Instagram opened. Check the image in the Stories editor.';
+
+  @override
+  String get reportShareInstagramLaunchFailed =>
+      'Could not open Instagram Stories. Try again.';
+
+  @override
+  String get reportShareSystemShare => 'System sharing';
+
+  @override
+  String get reportShareExporting => 'Exporting image';
+
+  @override
   String get reportShareSend => 'Share';
 
   @override
