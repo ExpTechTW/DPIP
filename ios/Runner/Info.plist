@@ -48,6 +48,12 @@
 	<false/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>DPIPInstagramStoriesEnabled</key>
+	<string>$(DPIP_INSTAGRAM_STORIES_INTERNAL)</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>instagram-stories</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>MLNIdeographicFontFamilyName</key>
