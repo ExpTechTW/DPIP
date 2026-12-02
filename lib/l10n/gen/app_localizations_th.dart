@@ -3599,6 +3599,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get locationTrackRangeToday => 'วันนี้';
 
   @override
+  String get locationTrackRangeDay => 'รายวัน';
+
+  @override
   String get locationTrackRangeWeek => '7 วัน';
 
   @override
@@ -3671,6 +3674,94 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get locationTrackLegendLatest => 'ตำแหน่งล่าสุด';
+
+  @override
+  String get locationTrackLegendStay => 'สถานที่ที่แวะพัก';
+
+  @override
+  String get locationTrackTimelineSection => 'ไทม์ไลน์';
+
+  @override
+  String get locationTrackMetricDistance => 'ระยะทาง';
+
+  @override
+  String get locationTrackMetricPlaces => 'สถานที่';
+
+  @override
+  String get locationTrackMetricMoving => 'เวลาเดินทาง';
+
+  @override
+  String get locationTrackStayLabel => 'สถานที่ที่แวะพัก';
+
+  @override
+  String locationTrackStayDuration(String duration) {
+    return 'พักอยู่ $duration';
+  }
+
+  @override
+  String get locationTrackTripWalking => 'เดิน';
+
+  @override
+  String get locationTrackTripCycling => 'ปั่นจักรยาน';
+
+  @override
+  String get locationTrackTripDriving => 'เดินทาง';
+
+  @override
+  String get locationTrackPrevDay => 'วันก่อนหน้า';
+
+  @override
+  String get locationTrackNextDay => 'วันถัดไป';
+
+  @override
+  String get locationTrackPickDate => 'เลือกวันที่';
+
+  @override
+  String get locationTrackRecenter => 'แสดงเส้นทางทั้งหมด';
+
+  @override
+  String locationTrackDurationHoursMinutes(int hours, int minutes) {
+    return '$hours ชม. $minutes นาที';
+  }
+
+  @override
+  String locationTrackDurationHours(int hours) {
+    return '$hours ชม.';
+  }
+
+  @override
+  String locationTrackDurationMinutes(int minutes) {
+    return '$minutes นาที';
+  }
+
+  @override
+  String get locationTrackDurationUnderMinute => '< 1 นาที';
+
+  @override
+  String get locationTrackDayEmptyAction => 'ดู 7 วันที่ผ่านมา';
+
+  @override
+  String get locationTrackMoreActions => 'ตัวเลือกเพิ่มเติม';
+
+  @override
+  String get locationTrackExportCsvGz => 'ส่งออกเส้นทาง (.csv.gz)';
+
+  @override
+  String get locationTrackImportMerge => 'นำเข้าและรวมเส้นทาง';
+
+  @override
+  String get locationTrackExportFailed => 'ไม่สามารถส่งออกเส้นทางได้';
+
+  @override
+  String locationTrackImportMerged(String added, String total) {
+    return 'รวมจุดใหม่ $added จุดแล้ว (ทั้งหมด $total จุด)';
+  }
+
+  @override
+  String get locationTrackImportEmpty => 'ไม่พบข้อมูลเส้นทางที่ถูกต้องในไฟล์';
+
+  @override
+  String get locationTrackImportFailed => 'ไม่สามารถนำเข้าเส้นทางได้';
 
   @override
   String get eewCancelled => 'ยกเลิกแล้ว';

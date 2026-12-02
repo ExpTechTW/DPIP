@@ -1,17 +1,26 @@
 /// The device's own movement history, drawn on the map.
 ///
-/// A sheet layer, like the mesh nodes: no frames, no timeline, and nothing
-/// fetched — it reads the file the native background-location path writes
-/// (`LocationTrackStore` on both platforms) and draws it. The sheet carries
-/// the time range, what is stored, and the one statement this layer must never
-/// bury: the history exists only on this phone.
+/// A sheet layer, like the mesh nodes: no frames, no raster timeline, and
+/// nothing fetched — it reads the file the native background-location path
+/// writes (`LocationTrackStore` on both platforms) and draws it with a
+/// Google-Maps-Timeline-style cased route, stay pins, and selection focus.
+/// The sheet carries the day navigator, time range, chronological timeline,
+/// storage summary, and the one statement this layer must never bury: the
+/// history exists only on this phone.
 library;
 
 import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:dpip/core/a11y/color_vision.dart';
+import 'package:dpip/core/geo/geo_math.dart';
 import 'package:dpip/core/geo/location_track.dart';
+import 'package:dpip/core/geo/town_boundaries.dart';
+import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/track_csv.dart';
 import 'package:dpip/core/geo/track_digest.dart';
+import 'package:dpip/core/geo/track_timeline.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/platform/background_location.dart';
 import 'package:dpip/core/realtime/app_time.dart';
@@ -19,13 +28,34 @@ import 'package:dpip/features/map/presentation/widgets/location_track_sheet.dart
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/map/camera_fit.dart';
 import 'package:dpip/shared/map/map_layer.dart';
+import 'package:dpip/shared/widgets/day_header.dart';
 import 'package:dpip/shared/widgets/map_color_legend.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The windows the sheet offers. [week] is the default: long enough to show a
 /// routine, short enough to decode in a blink on any phone.
 enum TrackRange { today, week, month, all }
+
+/// Result of importing and merging a `.csv.gz` (or `.csv`) track file.
+sealed class TrackImportOutcome {
+  const TrackImportOutcome();
+}
+
+final class TrackImportMerged extends TrackImportOutcome {
+  const TrackImportMerged({required this.added, required this.total});
+
+  final int added;
+  final int total;
+}
+
+final class TrackImportEmpty extends TrackImportOutcome {
+  const TrackImportEmpty();
+}
+
+final class TrackImportFailed extends TrackImportOutcome {
+  const TrackImportFailed();
+}
 
 /// The instant [range] starts at, given the calibrated [now].
 ///
@@ -41,32 +71,40 @@ DateTime trackRangeStart(TrackRange range, DateTime now) => switch (range) {
 
 DateTime _taipeiMidnight(DateTime now) {
   final wall = AppTime.taipei(now);
-  return DateTime.utc(
-    wall.year,
-    wall.month,
-    wall.day,
-  ).subtract(const Duration(hours: 8));
+  return _taipeiDayStartUtc(DateTime(wall.year, wall.month, wall.day));
 }
 
+/// UTC instant of 00:00 Taipei time on the calendar date [day].
+DateTime _taipeiDayStartUtc(DateTime day) => DateTime.utc(
+  day.year,
+  day.month,
+  day.day,
+).subtract(const Duration(hours: 8));
+
 /// What the sheet shows: whether anything has ever been recorded, what is
-/// stored, and the digest of the selected window.
+/// stored, the map digest, and the segmented chronological timeline.
 @immutable
 class LocationTrackSnapshot {
   const LocationTrackSnapshot({
     required this.recorded,
     required this.range,
+    this.selectedDay,
     this.fixes = 0,
     this.bytes = 0,
     this.oldest,
     this.digest = TrackDigest.empty,
+    this.timeline = TrackTimeline.empty,
   });
 
   /// False on a fresh install, on a device that never allowed background
   /// location, and right after a clear — the sheet's empty state.
   final bool recorded;
 
-  /// The window [digest] covers.
+  /// The window [digest] covers when [selectedDay] is null.
   final TrackRange range;
+
+  /// Non-null when viewing a specific historical Taipei calendar day.
+  final DateTime? selectedDay;
 
   /// Every fix in the file, whatever the window.
   final int fixes;
@@ -79,6 +117,9 @@ class LocationTrackSnapshot {
 
   /// The selected window, thinned for drawing.
   final TrackDigest digest;
+
+  /// Stays and trips segmented from the selected window.
+  final TrackTimeline timeline;
 }
 
 /// Summarises the fixes at or after `from` — [TrackDigest.read] in the app; a
@@ -94,13 +135,28 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
     Future<LocationTrack?> Function()? open,
     TrackDigestReader? digest,
     DateTime Function()? now,
+    this._townDirectory,
+    Future<TownBoundaries>? townBoundaries,
   }) : _open = open ?? LocationTrack.open,
-       _readDigest = digest ?? TrackDigest.read,
-       _now = now ?? (() => AppTime.utc);
+       _customDigest = digest,
+       _now = now ?? (() => AppTime.utc) {
+    if (townBoundaries != null) {
+      unawaited(
+        townBoundaries.then(
+          (value) => _townBoundaries = value,
+          onError: (Object error, StackTrace stackTrace) {
+            Log.handle(error, stackTrace, 'location track town boundaries');
+          },
+        ),
+      );
+    }
+  }
 
   final BackgroundLocationService _backgroundLocation;
   final Future<LocationTrack?> Function() _open;
-  final TrackDigestReader _readDigest;
+  final TrackDigestReader? _customDigest;
+  final TownDirectory? _townDirectory;
+  TownBoundaries? _townBoundaries;
 
   /// Calibrated now — [AppTime.utc] in the app, a fixed instant in a test so
   /// "today" does not depend on when the suite runs.
@@ -110,8 +166,15 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
   static const String layerId = 'location-track';
 
   static const String _sourceId = 'location-track-src';
+  static const String _casingId = 'location-track-casing';
   static const String _lineId = 'location-track-line';
   static const String _dotId = 'location-track-dot';
+  static const String _stayId = 'location-track-stay';
+  static const String _selectedLineCasingId = 'location-track-selected-casing';
+  static const String _selectedLineId = 'location-track-selected-line';
+  static const String _selectedStayHaloId = 'location-track-selected-stay-halo';
+  static const String _selectedStayId = 'location-track-selected-stay';
+  static const String _latestHaloId = 'location-track-latest-halo';
   static const String _latestId = 'location-track-latest';
 
   /// How many shades the age ramp is cut into.
@@ -127,19 +190,27 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
   // a compile-time constant. The legend converts the same hexes, so the key
   // names the line it points at under every correction.
 
-  /// The newest end of the ramp, and the last-position marker. Orange stands
-  /// clear of both base-map palettes' greys and of every warning red.
-  static String get _newColor => '#EF6C00'.vision;
+  /// Classic Timeline route blue — crisp against both light and dark neutral
+  /// base maps and cleanly distinct from warning reds/ambers.
+  static const Color _newRawColor = Color(0xFF1A73E8);
+  static const Color _oldRawColor = Color(0xFF7BAAF7);
 
-  /// The oldest end — the same hue, paler, and drawn more transparent below.
-  static String get _oldColor => '#FFB74D'.vision;
+  static String get _newColor => '#1A73E8'.vision;
+  static String get _oldColor => '#7BAAF7'.vision;
+  static String get _highlightColor => '#0B57D0'.vision;
   static String get _strokeColor => '#FFFFFF'.vision;
 
-  static const double _oldOpacity = 0.4;
-  static const double _newOpacity = 0.95;
+  static const double _oldOpacity = 0.45;
+  static const double _newOpacity = 0.96;
 
-  /// The time range picked in the sheet.
+  /// The time range picked in the sheet (when [selectedDay] is null).
   final ValueNotifier<TrackRange> range = ValueNotifier(TrackRange.week);
+
+  /// A specific historical Taipei calendar day, or null when using [range].
+  final ValueNotifier<DateTime?> selectedDay = ValueNotifier(null);
+
+  /// Currently focused stay/trip id from the timeline list or map tap.
+  final ValueNotifier<String?> selectedEntryId = ValueNotifier(null);
 
   /// The latest load, or null before the first one finishes.
   final ValueNotifier<LocationTrackSnapshot?> snapshot = ValueNotifier(null);
@@ -173,6 +244,34 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
   Size? _frameViewport;
   double _frameTopInset = 0;
   double _frameBottomInset = 0;
+
+  /// Calibrated current UTC time, exposed so the sheet formats "Today" and
+  /// day-stepping against the same clock the layer queries with.
+  DateTime get currentUtc => _now();
+
+  /// Current Taipei calendar day.
+  DateTime get todayTaipei => taipeiCalendarDay(_now());
+
+  /// The Taipei calendar day shown by the day navigator.
+  DateTime get activeDay => selectedDay.value ?? todayTaipei;
+
+  /// Whether the layer is currently showing a single calendar day.
+  bool get isSingleDay =>
+      selectedDay.value != null || range.value == TrackRange.today;
+
+  /// Resolves a coordinate to an offline Taiwan administrative name
+  /// (e.g. `臺北市 大安區`), or null when outside Taiwan or unavailable.
+  String? resolvePlaceName(double latitude, double longitude) {
+    final directory = _townDirectory;
+    if (directory == null) return null;
+    final boundaries = _townBoundaries;
+    if (boundaries != null) {
+      final code = boundaries.codeAt(latitude, longitude);
+      final exact = directory.byCode(code);
+      if (exact != null) return exact.fullName;
+    }
+    return directory.nearest(latitude, longitude)?.fullName;
+  }
 
   @override
   String get id => layerId;
@@ -219,12 +318,118 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
   Future<void> get pending => _pending;
   Future<void> _pending = Future<void>.value();
 
-  /// Picks another window and fits the camera to it — a deliberate choice of
-  /// what to look at, unlike a background refresh.
+  /// Picks another preset window and fits the camera to it — a deliberate
+  /// choice of what to look at, unlike a background refresh.
   Future<void> selectRange(TrackRange next) async {
-    if (range.value == next) return;
+    if (selectedDay.value == null && range.value == next) return;
+    selectedDay.value = null;
+    selectedEntryId.value = null;
     range.value = next;
     await _load(frame: true);
+  }
+
+  /// Picks one specific Taipei calendar day (like Google Maps Timeline's
+  /// day picker) and fits the camera to it.
+  Future<void> selectDay(DateTime day) async {
+    final normalized = DateTime(day.year, day.month, day.day);
+    final today = todayTaipei;
+    if (normalized.isAfter(today)) return;
+    if (normalized == today) {
+      await selectRange(TrackRange.today);
+      return;
+    }
+    if (selectedDay.value == normalized) return;
+    selectedDay.value = normalized;
+    selectedEntryId.value = null;
+    range.value = TrackRange.today;
+    await _load(frame: true);
+  }
+
+  /// Steps the day navigator backward (`-1`) or forward (`+1`).
+  Future<void> stepDay(int delta) async {
+    final base = isSingleDay ? activeDay : todayTaipei;
+    final target = DateTime(base.year, base.month, base.day + delta);
+    if (target.isAfter(todayTaipei)) return;
+    await selectDay(target);
+  }
+
+  /// Focuses or unfocuses a stay or trip from the timeline list, highlighting
+  /// it on the map and animating the camera to frame it cleanly above the sheet.
+  void selectEntry(TrackTimelineEntry? entry) {
+    final nextId = entry == null || selectedEntryId.value == entry.id
+        ? null
+        : entry.id;
+    selectedEntryId.value = nextId;
+    final current = snapshot.value;
+    final controller = _controller;
+    if (controller != null && current != null) {
+      unawaited(
+        _enqueue(
+          () => _draw(
+            controller,
+            current.digest,
+            timeline: current.timeline,
+            selectedId: nextId,
+          ),
+        ),
+      );
+    }
+    if (nextId == null) {
+      _frame();
+      return;
+    }
+    switch (entry!) {
+      case TrackStayEntry(:final stay):
+        // Frame a ~350 m box around the stay so it lands centered in the
+        // visible map band above the bottom sheet.
+        const pad = 0.0018;
+        _frameBounds((
+          south: stay.latitude - pad,
+          west: stay.longitude - pad,
+          north: stay.latitude + pad,
+          east: stay.longitude + pad,
+        ), maxZoom: 15.5);
+      case TrackTripEntry(:final trip):
+        _frameBounds(trip.bounds, maxZoom: 15.5);
+    }
+  }
+
+  /// Re-frames the camera to the whole active window and clears any selection.
+  void recenter() {
+    if (selectedEntryId.value != null) {
+      selectEntry(null);
+    } else {
+      _frame();
+    }
+  }
+
+  @override
+  Future<void> onMapTap(LatLng latLng, MapLibreMapController controller) async {
+    final stays = snapshot.value?.timeline.stays;
+    if (stays == null || stays.isEmpty) return;
+    final zoom = controller.cameraPosition?.zoom ?? 12.0;
+    // Scale hit radius with zoom so tapping a pin feels consistent at both
+    // island scale and street scale.
+    final hitKm = 18.0 / math.pow(2, (zoom - 8).clamp(0, 10));
+    TrackStay? best;
+    var bestKm = hitKm;
+    for (final stay in stays) {
+      final dLat = stay.latitude - latLng.latitude;
+      final cosLat = math.cos(degToRad((stay.latitude + latLng.latitude) / 2));
+      final dLng = (stay.longitude - latLng.longitude) * cosLat;
+      final km = math.sqrt(dLat * dLat + dLng * dLng) * kKmPerDegree;
+      if (km < bestKm) {
+        bestKm = km;
+        best = stay;
+      }
+    }
+    if (best == null) {
+      if (selectedEntryId.value != null) {
+        selectEntry(null);
+      }
+      return;
+    }
+    selectEntry(TrackStayEntry(best));
   }
 
   /// Re-reads the file when something in it may have changed: new fixes
@@ -246,9 +451,86 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
       await _backgroundLocation.clearTrack();
     } finally {
       _loadedSignature = null;
+      selectedDay.value = null;
+      selectedEntryId.value = null;
       await _load(frame: false);
     }
     return !(snapshot.value?.recorded ?? false);
+  }
+
+  /// Exports the entire on-device history into a `.csv.gz` file inside
+  /// [directory] on a background isolate.
+  ///
+  /// Returns `(path, count)` when at least one fix was written, or null when
+  /// nothing is recorded or the export fails.
+  Future<({String path, int count})?> exportTrackCsvGzTo(
+    Directory directory,
+  ) async {
+    busy.value = true;
+    try {
+      final track = await _ensureTrack();
+      if (track == null) return null;
+      final wall = AppTime.taipei(_now());
+      final stamp =
+          '${wall.year.toString().padLeft(4, '0')}'
+          '${wall.month.toString().padLeft(2, '0')}'
+          '${wall.day.toString().padLeft(2, '0')}';
+      final outputPath = '${directory.path}/dpip-track-$stamp.csv.gz';
+      final count = await exportTrackCsvGz(
+        dbPath: track.path,
+        outputPath: outputPath,
+      );
+      if (count == 0) {
+        try {
+          File(outputPath).deleteSync();
+        } catch (_) {}
+        return null;
+      }
+      return (path: outputPath, count: count);
+    } catch (error, stackTrace) {
+      Log.handle(error, stackTrace, 'location track export csv.gz');
+      return null;
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  /// Opens the platform document picker for selecting a `.csv.gz` or `.csv`
+  /// track file to merge.
+  Future<String?> pickTrackFile() => _backgroundLocation.pickTrackFile();
+
+  /// Parses [inputPath] (`.csv.gz` or `.csv`) off the UI isolate, merges it
+  /// into the native `LocationTrackStore`, and reloads the map + timeline.
+  Future<TrackImportOutcome> importTrackFile(String inputPath) async {
+    busy.value = true;
+    Directory? tempDir;
+    try {
+      tempDir = await Directory.systemTemp.createTemp('dpip-track-merge-');
+      final batchPath = '${tempDir.path}/batch.bin';
+      final parsed = await prepareTrackMergeBatch(
+        inputPath: inputPath,
+        batchOutputPath: batchPath,
+      );
+      if (parsed == 0) return const TrackImportEmpty();
+
+      final merged = await _backgroundLocation.mergeTrack(batchPath);
+      if (merged == null) return const TrackImportFailed();
+
+      _loadedSignature = null;
+      selectedEntryId.value = null;
+      await _load(frame: true);
+      return TrackImportMerged(added: merged.added, total: merged.total);
+    } catch (error, stackTrace) {
+      Log.handle(error, stackTrace, 'location track import csv.gz');
+      return const TrackImportFailed();
+    } finally {
+      busy.value = false;
+      if (tempDir != null) {
+        try {
+          await tempDir.delete(recursive: true);
+        } catch (_) {}
+      }
+    }
   }
 
   /// The map band the sheet leaves visible, for the camera fit. The sheet
@@ -274,22 +556,42 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
       final track = await _ensureTrack();
       if (generation != _generation) return;
       final current = range.value;
+      final day = selectedDay.value;
       if (track == null) {
         _loadedSignature = null;
-        await _publish(LocationTrackSnapshot(recorded: false, range: current));
+        await _publish(
+          LocationTrackSnapshot(
+            recorded: false,
+            range: current,
+            selectedDay: day,
+          ),
+        );
         return;
       }
       final stats = await track.stats();
       if (generation != _generation) return;
       // The window is compared in the units the file is stamped in: the
       // native writers stamp each fix with the device clock, so the calibrated
-      // start is moved by the device's known offset before it is compared.
-      final from = trackRangeStart(
-        current,
-        _now(),
-      ).subtract(AppTime.calibratedTimeOffset);
+      // start (and end, for a specific historical day) is moved by the
+      // device's known offset before it is compared.
+      final DateTime from;
+      final DateTime? to;
+      if (day != null) {
+        final start = _taipeiDayStartUtc(day);
+        from = start.subtract(AppTime.calibratedTimeOffset);
+        to = start
+            .add(const Duration(days: 1))
+            .subtract(AppTime.calibratedTimeOffset);
+      } else {
+        from = trackRangeStart(
+          current,
+          _now(),
+        ).subtract(AppTime.calibratedTimeOffset);
+        to = null;
+      }
       final signature = (
         current,
+        day,
         stats.fixes,
         stats.bytes,
         stats.oldest,
@@ -300,20 +602,46 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
       if (onlyIfChanged && signature == _loadedSignature) return;
       if (stats.fixes == 0) {
         _loadedSignature = signature;
-        await _publish(LocationTrackSnapshot(recorded: false, range: current));
+        await _publish(
+          LocationTrackSnapshot(
+            recorded: false,
+            range: current,
+            selectedDay: day,
+          ),
+        );
         return;
       }
-      final digest = await _readDigest(track, from);
+
+      final TrackDigest digest;
+      final TrackTimeline timeline;
+      final customDigest = _customDigest;
+      if (customDigest != null) {
+        digest = await customDigest(track, from);
+        if (generation != _generation) return;
+        final builder = TrackTimelineBuilder();
+        LocationTrack.scan(track.path, from, builder.add, to: to);
+        timeline = builder.build();
+      } else {
+        final window = await TrackTimeline.readWithDigest(track, from, to: to);
+        digest = window.digest;
+        timeline = window.timeline;
+      }
       if (generation != _generation) return;
       _loadedSignature = signature;
+      // Clear stale selection if the entry no longer exists in the new window.
+      if (timeline.byId(selectedEntryId.value) == null) {
+        selectedEntryId.value = null;
+      }
       await _publish(
         LocationTrackSnapshot(
           recorded: true,
           range: current,
+          selectedDay: day,
           fixes: stats.fixes,
           bytes: stats.bytes,
           oldest: stats.oldest,
           digest: digest,
+          timeline: timeline,
         ),
       );
       if (frame && !digest.isEmpty) {
@@ -349,14 +677,54 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
     snapshot.value = next;
     final controller = _controller;
     if (controller == null) return;
-    await _enqueue(() => _draw(controller, next.digest));
+    await _enqueue(
+      () => _draw(
+        controller,
+        next.digest,
+        timeline: next.timeline,
+        selectedId: selectedEntryId.value,
+      ),
+    );
   }
 
   Future<void> _mount(MapLibreMapController controller) async {
     await _removeFromMap(controller);
+    final current = snapshot.value;
     await controller.addSource(
       _sourceId,
-      GeojsonSourceProperties(data: trackGeoJson(snapshot.value?.digest)),
+      GeojsonSourceProperties(
+        data: trackGeoJson(
+          current?.digest,
+          timeline: current?.timeline,
+          selectedEntryId: selectedEntryId.value,
+        ),
+      ),
+    );
+    // Crisp white casing under the route — the visual signature that makes
+    // Google Maps Timeline strokes read cleanly over grey road lines.
+    await controller.addLineLayer(
+      _sourceId,
+      _casingId,
+      LineLayerProperties(
+        lineColor: _strokeColor,
+        lineOpacity: _ramp(0.35, 0.85),
+        lineWidth: const [
+          Expressions.interpolate,
+          ['linear'],
+          [Expressions.zoom],
+          6,
+          4.5,
+          12,
+          6.5,
+          16,
+          8.5,
+        ],
+        lineCap: 'round',
+        lineJoin: 'round',
+        lineSortKey: [Expressions.get, 'r'],
+      ),
+      filter: _kindIs('line'),
+      enableInteraction: false,
     );
     await controller.addLineLayer(
       _sourceId,
@@ -369,11 +737,11 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
           ['linear'],
           [Expressions.zoom],
           6,
-          2.0,
+          2.4,
           12,
-          3.5,
+          4.0,
           16,
-          5.0,
+          5.6,
         ],
         lineCap: 'round',
         lineJoin: 'round',
@@ -388,11 +756,120 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
       _sourceId,
       _dotId,
       CircleLayerProperties(
-        circleRadius: 3.0,
+        circleRadius: 3.5,
         circleColor: _ramp(_oldColor, _newColor),
         circleOpacity: _ramp(_oldOpacity, _newOpacity),
+        circleStrokeColor: _strokeColor,
+        circleStrokeWidth: 1.2,
       ),
       filter: _kindIs('dot'),
+      enableInteraction: false,
+    );
+    // Stay pins: white-filled circles ringed in route blue, matching Google
+    // Maps Timeline's visited-place markers.
+    await controller.addCircleLayer(
+      _sourceId,
+      _stayId,
+      CircleLayerProperties(
+        circleRadius: const [
+          Expressions.interpolate,
+          ['linear'],
+          [Expressions.zoom],
+          6,
+          4.0,
+          12,
+          5.5,
+          16,
+          7.0,
+        ],
+        circleColor: _strokeColor,
+        circleStrokeColor: _newColor,
+        circleStrokeWidth: 2.5,
+      ),
+      filter: _kindIs('stay'),
+      enableInteraction: false,
+    );
+    // Selected trip highlight (drawn above the base route and stay pins).
+    await controller.addLineLayer(
+      _sourceId,
+      _selectedLineCasingId,
+      LineLayerProperties(
+        lineColor: _strokeColor,
+        lineOpacity: 0.95,
+        lineWidth: const [
+          Expressions.interpolate,
+          ['linear'],
+          [Expressions.zoom],
+          6,
+          7.5,
+          12,
+          9.5,
+          16,
+          12.0,
+        ],
+        lineCap: 'round',
+        lineJoin: 'round',
+      ),
+      filter: _kindIs('selected-trip'),
+      enableInteraction: false,
+    );
+    await controller.addLineLayer(
+      _sourceId,
+      _selectedLineId,
+      LineLayerProperties(
+        lineColor: _highlightColor,
+        lineOpacity: 1.0,
+        lineWidth: const [
+          Expressions.interpolate,
+          ['linear'],
+          [Expressions.zoom],
+          6,
+          4.2,
+          12,
+          6.0,
+          16,
+          8.0,
+        ],
+        lineCap: 'round',
+        lineJoin: 'round',
+      ),
+      filter: _kindIs('selected-trip'),
+      enableInteraction: false,
+    );
+    // Selected stay focus halo + emphasized pin.
+    await controller.addCircleLayer(
+      _sourceId,
+      _selectedStayHaloId,
+      CircleLayerProperties(
+        circleRadius: 16.0,
+        circleColor: _newColor,
+        circleOpacity: 0.24,
+      ),
+      filter: _kindIs('selected-stay'),
+      enableInteraction: false,
+    );
+    await controller.addCircleLayer(
+      _sourceId,
+      _selectedStayId,
+      CircleLayerProperties(
+        circleRadius: 8.5,
+        circleColor: _highlightColor,
+        circleStrokeColor: _strokeColor,
+        circleStrokeWidth: 3.0,
+      ),
+      filter: _kindIs('selected-stay'),
+      enableInteraction: false,
+    );
+    // Latest position: Google Maps blue dot with soft halo.
+    await controller.addCircleLayer(
+      _sourceId,
+      _latestHaloId,
+      CircleLayerProperties(
+        circleRadius: 13.0,
+        circleColor: _newColor,
+        circleOpacity: 0.2,
+      ),
+      filter: _kindIs('latest'),
       enableInteraction: false,
     );
     await controller.addCircleLayer(
@@ -412,11 +889,16 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
 
   Future<void> _draw(
     MapLibreMapController controller,
-    TrackDigest digest,
-  ) async {
+    TrackDigest digest, {
+    TrackTimeline? timeline,
+    String? selectedId,
+  }) async {
     if (!_added || !identical(controller, _controller)) return;
     try {
-      await controller.setGeoJsonSource(_sourceId, trackGeoJson(digest));
+      await controller.setGeoJsonSource(
+        _sourceId,
+        trackGeoJson(digest, timeline: timeline, selectedEntryId: selectedId),
+      );
     } catch (error, stackTrace) {
       // The style can reload underneath us; the next render re-adds.
       Log.handle(error, stackTrace, 'location track draw');
@@ -426,10 +908,15 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
   /// Fits the camera to the window's fixes, once the sheet has said how much
   /// of the map it covers.
   void _frame() {
+    final bounds = snapshot.value?.digest.bounds;
+    if (bounds == null) return;
+    _frameBounds(bounds, maxZoom: 15);
+  }
+
+  void _frameBounds(TrackBounds bounds, {required double maxZoom}) {
     final controller = _controller;
     final viewport = _frameViewport;
-    final bounds = snapshot.value?.digest.bounds;
-    if (controller == null || viewport == null || bounds == null) return;
+    if (controller == null || viewport == null) return;
     final safe = safeFitBounds(
       LatLngBounds(
         southwest: LatLng(bounds.south, bounds.west),
@@ -445,7 +932,7 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
       minZoom: mapMinZoom,
       // A track that never left one block would otherwise fit to street level
       // and look like a map with nothing on it.
-      maxZoom: 15,
+      maxZoom: maxZoom,
     );
     if (fit == null) return;
     _wantFrame = false;
@@ -479,23 +966,41 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
         items: [
           SymbolLegendItem(
             swatch: LineSwatch(
-              color: const Color(0xFFEF6C00).vision,
-              width: 3,
+              color: _newRawColor.vision,
+              width: 3.2,
               opacity: _newOpacity,
+              casingColor: Colors.white.vision,
+              casingWidth: 5.2,
+              casingOpacity: 0.85,
             ),
             label: l10n.locationTrackLegendNewer,
           ),
           SymbolLegendItem(
             swatch: LineSwatch(
-              color: const Color(0xFFFFB74D).vision,
-              width: 3,
+              color: _oldRawColor.vision,
+              width: 3.0,
               opacity: _oldOpacity,
+              casingColor: Colors.white.vision,
+              casingWidth: 5.0,
+              casingOpacity: 0.45,
             ),
             label: l10n.locationTrackLegendOlder,
           ),
           SymbolLegendItem(
+            swatch: Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                color: Colors.white.vision,
+                shape: BoxShape.circle,
+                border: Border.all(color: _newRawColor.vision, width: 2.5),
+              ),
+            ),
+            label: l10n.locationTrackLegendStay,
+          ),
+          SymbolLegendItem(
             swatch: LegendDot(
-              color: const Color(0xFFEF6C00).vision,
+              color: _newRawColor.vision,
               size: 12,
               borderWidth: 2,
             ),
@@ -533,7 +1038,18 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
   Future<void> _removeFromMap(MapLibreMapController controller) async {
     if (!_added) return;
     _added = false;
-    for (final layerId in [_latestId, _dotId, _lineId]) {
+    for (final layerId in [
+      _latestId,
+      _latestHaloId,
+      _selectedStayId,
+      _selectedStayHaloId,
+      _selectedLineId,
+      _selectedLineCasingId,
+      _stayId,
+      _dotId,
+      _lineId,
+      _casingId,
+    ]) {
       try {
         await controller.removeLayer(layerId);
       } catch (_) {
@@ -573,14 +1089,19 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
 }
 
 /// The feature collection for [digest] — strokes and lone dots grouped into
-/// [LocationTrackMapLayer._shades] shades of age, plus the last position.
+/// [LocationTrackMapLayer._shades] shades of age, stay pins, optional selected
+/// entry highlight, and the last position.
 ///
 /// `r` is the recency within the window, 0 for its oldest fix and 1 for its
 /// newest; the layer's paint ramps run on it. Relative rather than absolute
 /// age, so every window uses the whole ramp: "today" fades across the day and
 /// "all" across the years.
 @visibleForTesting
-Map<String, dynamic> trackGeoJson(TrackDigest? digest) {
+Map<String, dynamic> trackGeoJson(
+  TrackDigest? digest, {
+  TrackTimeline? timeline,
+  String? selectedEntryId,
+}) {
   final features = <Map<String, dynamic>>[];
   final first = digest?.first;
   final latest = digest?.latest;
@@ -624,6 +1145,45 @@ Map<String, dynamic> trackGeoJson(TrackDigest? digest) {
         });
       }
     }
+
+    // Add stay pins when timeline segmentation is available.
+    if (timeline != null && timeline.stays.isNotEmpty) {
+      features.add({
+        'type': 'Feature',
+        'geometry': {
+          'type': 'MultiPoint',
+          'coordinates': [
+            for (final stay in timeline.stays) [stay.longitude, stay.latitude],
+          ],
+        },
+        'properties': {'kind': 'stay', 'r': 1},
+      });
+    }
+
+    // Highlight the currently selected stay or trip on top of the base track.
+    final selected = timeline?.byId(selectedEntryId);
+    if (selected is TrackStayEntry) {
+      features.add({
+        'type': 'Feature',
+        'geometry': {
+          'type': 'Point',
+          'coordinates': [selected.stay.longitude, selected.stay.latitude],
+        },
+        'properties': {'kind': 'selected-stay', 'r': 1},
+      });
+    } else if (selected is TrackTripEntry && selected.trip.path.length >= 2) {
+      features.add({
+        'type': 'Feature',
+        'geometry': {
+          'type': 'LineString',
+          'coordinates': [
+            for (final (lat, lng) in selected.trip.path) [lng, lat],
+          ],
+        },
+        'properties': {'kind': 'selected-trip', 'r': 1},
+      });
+    }
+
     features.add({
       'type': 'Feature',
       'geometry': {

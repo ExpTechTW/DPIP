@@ -3526,6 +3526,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get locationTrackRangeToday => '오늘';
 
   @override
+  String get locationTrackRangeDay => '일간';
+
+  @override
   String get locationTrackRangeWeek => '7일';
 
   @override
@@ -3598,6 +3601,94 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get locationTrackLegendLatest => '마지막 위치';
+
+  @override
+  String get locationTrackLegendStay => '머문 장소';
+
+  @override
+  String get locationTrackTimelineSection => '타임라인';
+
+  @override
+  String get locationTrackMetricDistance => '이동 거리';
+
+  @override
+  String get locationTrackMetricPlaces => '머문 장소';
+
+  @override
+  String get locationTrackMetricMoving => '이동 시간';
+
+  @override
+  String get locationTrackStayLabel => '머문 장소';
+
+  @override
+  String locationTrackStayDuration(String duration) {
+    return '$duration 머무름';
+  }
+
+  @override
+  String get locationTrackTripWalking => '도보';
+
+  @override
+  String get locationTrackTripCycling => '자전거';
+
+  @override
+  String get locationTrackTripDriving => '이동';
+
+  @override
+  String get locationTrackPrevDay => '이전 날';
+
+  @override
+  String get locationTrackNextDay => '다음 날';
+
+  @override
+  String get locationTrackPickDate => '날짜 선택';
+
+  @override
+  String get locationTrackRecenter => '전체 경로 보기';
+
+  @override
+  String locationTrackDurationHoursMinutes(int hours, int minutes) {
+    return '$hours시간 $minutes분';
+  }
+
+  @override
+  String locationTrackDurationHours(int hours) {
+    return '$hours시간';
+  }
+
+  @override
+  String locationTrackDurationMinutes(int minutes) {
+    return '$minutes분';
+  }
+
+  @override
+  String get locationTrackDurationUnderMinute => '1분 미만';
+
+  @override
+  String get locationTrackDayEmptyAction => '최근 7일 보기';
+
+  @override
+  String get locationTrackMoreActions => '더보기';
+
+  @override
+  String get locationTrackExportCsvGz => '이동 경로 내보내기 (.csv.gz)';
+
+  @override
+  String get locationTrackImportMerge => '이동 경로 가져오기 및 병합';
+
+  @override
+  String get locationTrackExportFailed => '이동 경로를 내보내지 못했습니다';
+
+  @override
+  String locationTrackImportMerged(String added, String total) {
+    return '새 지점 $added개를 병합했습니다 (총 $total개)';
+  }
+
+  @override
+  String get locationTrackImportEmpty => '파일에서 유효한 이동 경로 데이터를 찾지 못했습니다';
+
+  @override
+  String get locationTrackImportFailed => '이동 경로를 가져오지 못했습니다';
 
   @override
   String get eewCancelled => '취소됨';

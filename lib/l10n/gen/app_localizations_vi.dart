@@ -3613,6 +3613,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get locationTrackRangeToday => 'Hôm nay';
 
   @override
+  String get locationTrackRangeDay => 'Theo ngày';
+
+  @override
   String get locationTrackRangeWeek => '7 ngày';
 
   @override
@@ -3686,6 +3689,95 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get locationTrackLegendLatest => 'Vị trí mới nhất';
+
+  @override
+  String get locationTrackLegendStay => 'Điểm dừng';
+
+  @override
+  String get locationTrackTimelineSection => 'Dòng thời gian';
+
+  @override
+  String get locationTrackMetricDistance => 'Quãng đường';
+
+  @override
+  String get locationTrackMetricPlaces => 'Địa điểm';
+
+  @override
+  String get locationTrackMetricMoving => 'Di chuyển';
+
+  @override
+  String get locationTrackStayLabel => 'Điểm dừng';
+
+  @override
+  String locationTrackStayDuration(String duration) {
+    return 'Dừng $duration';
+  }
+
+  @override
+  String get locationTrackTripWalking => 'Đi bộ';
+
+  @override
+  String get locationTrackTripCycling => 'Đạp xe';
+
+  @override
+  String get locationTrackTripDriving => 'Di chuyển';
+
+  @override
+  String get locationTrackPrevDay => 'Ngày trước';
+
+  @override
+  String get locationTrackNextDay => 'Ngày sau';
+
+  @override
+  String get locationTrackPickDate => 'Chọn ngày';
+
+  @override
+  String get locationTrackRecenter => 'Xem toàn bộ lộ trình';
+
+  @override
+  String locationTrackDurationHoursMinutes(int hours, int minutes) {
+    return '$hours giờ $minutes phút';
+  }
+
+  @override
+  String locationTrackDurationHours(int hours) {
+    return '$hours giờ';
+  }
+
+  @override
+  String locationTrackDurationMinutes(int minutes) {
+    return '$minutes phút';
+  }
+
+  @override
+  String get locationTrackDurationUnderMinute => '< 1 phút';
+
+  @override
+  String get locationTrackDayEmptyAction => 'Xem 7 ngày qua';
+
+  @override
+  String get locationTrackMoreActions => 'Tùy chọn khác';
+
+  @override
+  String get locationTrackExportCsvGz => 'Xuất lộ trình (.csv.gz)';
+
+  @override
+  String get locationTrackImportMerge => 'Nhập và gộp lộ trình';
+
+  @override
+  String get locationTrackExportFailed => 'Không thể xuất lộ trình';
+
+  @override
+  String locationTrackImportMerged(String added, String total) {
+    return 'Đã gộp $added điểm mới (tổng $total điểm)';
+  }
+
+  @override
+  String get locationTrackImportEmpty =>
+      'Không tìm thấy điểm lộ trình hợp lệ trong tệp';
+
+  @override
+  String get locationTrackImportFailed => 'Không thể nhập lộ trình';
 
   @override
   String get eewCancelled => 'Đã hủy';

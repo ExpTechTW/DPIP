@@ -57,8 +57,15 @@ final class LocationTrackStore {
 
   private var db: OpaquePointer?
   private let queue = DispatchQueue(label: "com.exptech.dpip.location-track")
+  private let pathOverride: String?
 
-  private init() {}
+  internal init(pathOverride: String? = nil) {
+    self.pathOverride = pathOverride
+  }
+
+  deinit {
+    if let db { sqlite3_close(db) }
+  }
 
   /// Records one fix. Safe to call from any thread; never throws into the
   /// caller, because the caller is a location callback whose failure would take
@@ -117,11 +124,170 @@ final class LocationTrackStore {
     }
   }
 
+  /// Merges packed little-endian `(t, latE4, lngE4)` `Int64` triples from
+  /// [batchFilePath] into the on-device history in chronological order,
+  /// deduplicating exact `(t, latE4, lngE4)` matches and re-encoding the whole
+  /// table through the open handle so the 64-row anchor chain stays intact.
+  ///
+  /// Answers `(added, total)` once committed and trimmed to budget.
+  func merge(batchFilePath: String, completion: @escaping (Int, Int) -> Void) {
+    queue.async { [weak self] in
+      guard let self, let db = self.open() else {
+        completion(0, 0)
+        return
+      }
+      let incoming = Self.readBatch(batchFilePath)
+      guard !incoming.isEmpty else {
+        let total = Int(self.scalar(db, "SELECT COUNT(*) FROM fix") ?? 0)
+        completion(0, total)
+        return
+      }
+
+      var existing = self.readAllAbsolute(db)
+      existing.sort(by: Self.fixOrder)
+      var sortedIncoming = incoming
+      sortedIncoming.sort(by: Self.fixOrder)
+
+      var merged: [Fix] = []
+      merged.reserveCapacity(existing.count + sortedIncoming.count)
+      var added = 0
+      var i = 0
+      var j = 0
+
+      func appendUnique(_ fix: Fix, fromIncoming: Bool) {
+        if let last = merged.last, last == fix { return }
+        merged.append(fix)
+        if fromIncoming { added += 1 }
+      }
+
+      while i < existing.count && j < sortedIncoming.count {
+        let e = existing[i]
+        let inc = sortedIncoming[j]
+        if e == inc {
+          appendUnique(e, fromIncoming: false)
+          i += 1
+          j += 1
+        } else if Self.fixOrder(e, inc) {
+          appendUnique(e, fromIncoming: false)
+          i += 1
+        } else {
+          appendUnique(inc, fromIncoming: true)
+          j += 1
+        }
+      }
+      while i < existing.count {
+        appendUnique(existing[i], fromIncoming: false)
+        i += 1
+      }
+      while j < sortedIncoming.count {
+        appendUnique(sortedIncoming[j], fromIncoming: true)
+        j += 1
+      }
+
+      guard added > 0 else {
+        completion(0, existing.count)
+        return
+      }
+
+      self.exec(db, "BEGIN IMMEDIATE")
+      self.exec(db, "DELETE FROM fix")
+      var stmt: OpaquePointer?
+      let ok = sqlite3_prepare_v2(
+        db, "INSERT INTO fix (id, t, lat, lng) VALUES (?, ?, ?, ?)", -1, &stmt, nil
+      ) == SQLITE_OK
+      if ok, let stmt {
+        defer { sqlite3_finalize(stmt) }
+        var prev: Fix?
+        for (index, fix) in merged.enumerated() {
+          // Start at an anchor boundary so the first row is always absolute.
+          let rowid = Self.anchorEvery + Int64(index)
+          let isAnchor = rowid % Self.anchorEvery == 0 || prev == nil
+          let dt = isAnchor ? fix.t : fix.t - prev!.t
+          let dlat = isAnchor ? fix.lat : fix.lat - prev!.lat
+          let dlng = isAnchor ? fix.lng : fix.lng - prev!.lng
+          sqlite3_reset(stmt)
+          sqlite3_clear_bindings(stmt)
+          sqlite3_bind_int64(stmt, 1, rowid)
+          sqlite3_bind_int64(stmt, 2, dt)
+          sqlite3_bind_int64(stmt, 3, dlat)
+          sqlite3_bind_int64(stmt, 4, dlng)
+          sqlite3_step(stmt)
+          prev = fix
+        }
+        self.exec(db, "COMMIT")
+      } else {
+        self.exec(db, "ROLLBACK")
+        completion(0, existing.count)
+        return
+      }
+
+      self.evictIfNeeded(db, force: true)
+      let total = Int(self.scalar(db, "SELECT COUNT(*) FROM fix") ?? 0)
+      completion(added, total)
+    }
+  }
+
   // MARK: - storage
+
+  private struct Fix: Equatable {
+    let t: Int64
+    let lat: Int64
+    let lng: Int64
+  }
+
+  private static func fixOrder(_ a: Fix, _ b: Fix) -> Bool {
+    if a.t != b.t { return a.t < b.t }
+    if a.lat != b.lat { return a.lat < b.lat }
+    return a.lng < b.lng
+  }
+
+  private static func readBatch(_ path: String) -> [Fix] {
+    guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
+          data.count >= 24
+    else { return [] }
+    let recordSize = 24
+    let count = data.count / recordSize
+    var out: [Fix] = []
+    out.reserveCapacity(count)
+    data.withUnsafeBytes { raw in
+      for i in 0..<count {
+        let base = i * recordSize
+        let t = Int64(littleEndian: raw.loadUnaligned(fromByteOffset: base, as: Int64.self))
+        let lat = Int64(littleEndian: raw.loadUnaligned(fromByteOffset: base + 8, as: Int64.self))
+        let lng = Int64(littleEndian: raw.loadUnaligned(fromByteOffset: base + 16, as: Int64.self))
+        out.append(Fix(t: t, lat: lat, lng: lng))
+      }
+    }
+    return out
+  }
+
+  private func readAllAbsolute(_ db: OpaquePointer) -> [Fix] {
+    var statement: OpaquePointer?
+    guard sqlite3_prepare_v2(
+      db, "SELECT id, t, lat, lng FROM fix ORDER BY id", -1, &statement, nil
+    ) == SQLITE_OK else { return [] }
+    defer { sqlite3_finalize(statement) }
+
+    var out: [Fix] = []
+    var current: Fix?
+    while sqlite3_step(statement) == SQLITE_ROW {
+      let id = sqlite3_column_int64(statement, 0)
+      let t = sqlite3_column_int64(statement, 1)
+      let lat = sqlite3_column_int64(statement, 2)
+      let lng = sqlite3_column_int64(statement, 3)
+      if id % Self.anchorEvery == 0 || current == nil {
+        current = Fix(t: t, lat: lat, lng: lng)
+      } else if let prev = current {
+        current = Fix(t: prev.t + t, lat: prev.lat + lat, lng: prev.lng + lng)
+      }
+      if let fix = current { out.append(fix) }
+    }
+    return out
+  }
 
   private func open() -> OpaquePointer? {
     if let db { return db }
-    guard let path = Self.path() else { return nil }
+    guard let path = pathOverride ?? Self.path() else { return nil }
     var handle: OpaquePointer?
     guard sqlite3_open_v2(
       path, &handle, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nil
@@ -238,9 +404,9 @@ final class LocationTrackStore {
   /// Whole groups, never single rows: a delta row is meaningless without the
   /// anchor it counts from, so removing one row from the middle would shift
   /// every position after it without any way to notice.
-  private func evictIfNeeded(_ db: OpaquePointer) {
+  private func evictIfNeeded(_ db: OpaquePointer, force: Bool = false) {
     let last = lastRowId(db)
-    guard last % Self.checkEvery == 0 else { return }
+    guard force || last % Self.checkEvery == 0 else { return }
     guard let pageSize = scalar(db, "PRAGMA page_size"),
           let pageCount = scalar(db, "PRAGMA page_count")
     else { return }

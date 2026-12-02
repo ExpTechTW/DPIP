@@ -9,6 +9,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import org.maplibre.android.MapLibre
+import java.io.File
 
 /**
  * Hosts the app's native platform channels. Each capability that replaces a
@@ -31,6 +32,7 @@ class MainActivity : FlutterActivity() {
      */
     private var widgetHomeChannel: MethodChannel? = null
     private var pendingWidgetHome = false
+    private var pendingTrackFilePick: ((String?) -> Unit)? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         // The maplibre_gl fork's HttpRequestImpl class-init calls
@@ -75,7 +77,9 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler(StorageScanChannel(applicationContext))
 
         MethodChannel(messenger, BackgroundLocationChannel.NAME)
-            .setMethodCallHandler(BackgroundLocationChannel(applicationContext))
+            .setMethodCallHandler(
+                BackgroundLocationChannel(applicationContext, ::launchTrackFilePicker),
+            )
         // On every start and in every mode, independent of the background
         // location grant and of `start` / `stop`; KEEP makes a relaunch free.
         ReportHeartbeat.ensure(applicationContext)
@@ -155,7 +159,53 @@ class MainActivity : FlutterActivity() {
         widgetHomeChannel?.invokeMethod(METHOD_OPEN_HOME, null)
     }
 
+    @Suppress("DEPRECATION")
+    private fun launchTrackFilePicker(callback: (String?) -> Unit) {
+        pendingTrackFilePick?.invoke(null)
+        pendingTrackFilePick = callback
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        try {
+            startActivityForResult(intent, REQUEST_PICK_TRACK_FILE)
+        } catch (_: Throwable) {
+            pendingTrackFilePick = null
+            callback(null)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQUEST_PICK_TRACK_FILE) {
+            val callback = pendingTrackFilePick
+            pendingTrackFilePick = null
+            val uri = if (resultCode == RESULT_OK) data?.data else null
+            if (callback == null) return
+            if (uri == null) {
+                callback(null)
+                return
+            }
+            val app = applicationContext
+            Thread {
+                val outPath = try {
+                    val temp = File.createTempFile("dpip-track-import-", ".tmp", app.cacheDir)
+                    app.contentResolver.openInputStream(uri)?.use { input ->
+                        temp.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    temp.absolutePath
+                } catch (_: Throwable) {
+                    null
+                }
+                callback(outPath)
+            }.start()
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
     companion object {
+        private const val REQUEST_PICK_TRACK_FILE = 41073
         /** The same name `WidgetHomeIntent.channel` uses on the Dart side. */
         const val WIDGET_HOME_CHANNEL = "com.exptech.dpip/widget_home"
 

@@ -7,7 +7,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dpip/core/geo/location_track.dart';
+import 'package:dpip/core/geo/town.dart';
+import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/geo/track_digest.dart';
+import 'package:dpip/core/geo/track_timeline.dart';
 import 'package:dpip/core/platform/background_location.dart';
 import 'package:dpip/features/map/presentation/layers/location_track_layer.dart';
 import 'package:dpip/shared/map/map_layer_category.dart';
@@ -385,5 +388,172 @@ void main() {
         containsAll(['latest']),
       );
     });
+
+    test('includes stay pins and highlights selected stay or trip', () {
+      final builder = TrackTimelineBuilder();
+      final t0 = DateTime.utc(2026, 10, 16).millisecondsSinceEpoch ~/ 1000;
+      builder
+        ..add(t0, 250330, 1215654)
+        ..add(t0 + 1800, 250330, 1215654)
+        ..add(t0 + 2100, 250430, 1215654)
+        ..add(t0 + 2400, 250530, 1215654)
+        ..add(t0 + 4200, 250530, 1215654);
+      final timeline = builder.build();
+      final digest = digestOf([
+        (t0, 250330, 1215654),
+        (t0 + 2100, 250430, 1215654),
+        (t0 + 4200, 250530, 1215654),
+      ]);
+
+      final stay = timeline.stays.first;
+      final stayJson = trackGeoJson(
+        digest,
+        timeline: timeline,
+        selectedEntryId: stay.id,
+      );
+      final stayKinds = [
+        for (final f in stayJson['features'] as List)
+          (f as Map)['properties']['kind'],
+      ];
+      expect(stayKinds, containsAll(['stay', 'selected-stay', 'latest']));
+
+      final trip = timeline.entries.whereType<TrackTripEntry>().first.trip;
+      final tripJson = trackGeoJson(
+        digest,
+        timeline: timeline,
+        selectedEntryId: trip.id,
+      );
+      final tripKinds = [
+        for (final f in tripJson['features'] as List)
+          (f as Map)['properties']['kind'],
+      ];
+      expect(tripKinds, containsAll(['stay', 'selected-trip', 'latest']));
+    });
+  });
+
+  test(
+    'selectDay filters to a single Taipei calendar day and stepDay moves',
+    () async {
+      // 3 days ago (Oct 13 Taipei) vs today (Oct 16 Taipei).
+      writeTrackFixture(path, [
+        ..._walk(const Duration(days: 3), lat: 24.0),
+        ..._walk(const Duration(hours: 2), lat: 25.0),
+      ]);
+      final layer = LocationTrackMapLayer(
+        service,
+        open: () async => LocationTrack.at(path),
+        now: () => _now,
+        townDirectory: const TownDirectory({
+          '63000030': Town(
+            code: '63000030',
+            city: '臺北',
+            town: '大安',
+            lat: 25.026,
+            lng: 121.543,
+            cityLevel: '市',
+            townLevel: '區',
+          ),
+        }),
+      );
+      await layer.render(map);
+      await layer.pending;
+
+      expect(layer.resolvePlaceName(25.0330, 121.5654), '臺北市 大安區');
+
+      await layer.selectDay(DateTime(2026, 10, 13));
+      expect(layer.selectedDay.value, DateTime(2026, 10, 13));
+      expect(layer.snapshot.value!.digest.fixes, 10);
+
+      // Stepping forward into an empty day (Oct 14) shows 0 fixes.
+      await layer.stepDay(1);
+      expect(layer.selectedDay.value, DateTime(2026, 10, 14));
+      expect(layer.snapshot.value!.digest.fixes, 0);
+
+      // Selecting today clears selectedDay and switches to TrackRange.today.
+      await layer.selectDay(DateTime(2026, 10, 16));
+      expect(layer.selectedDay.value, isNull);
+      expect(layer.range.value, TrackRange.today);
+      expect(layer.snapshot.value!.digest.fixes, 10);
+
+      await layer.clear(map);
+    },
+  );
+
+  test('exportTrackCsvGzTo writes .csv.gz and importTrackFile merges via native channel', () async {
+    writeTrackFixture(path, _walk(const Duration(hours: 2), count: 4));
+    final layer = makeLayer();
+    await layer.render(map);
+    await layer.pending;
+
+    final exportDir = Directory.systemTemp.createTempSync('track_export_test');
+    addTearDown(() => exportDir.deleteSync(recursive: true));
+
+    final exported = await layer.exportTrackCsvGzTo(exportDir);
+    expect(exported, isNotNull);
+    expect(exported!.count, 4);
+    expect(exported.path, endsWith('dpip-track-20261016.csv.gz'));
+    expect(File(exported.path).existsSync(), isTrue);
+
+    int? mergedBatchBytes;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          channelCalls.add(call.method);
+          if (call.method == 'mergeTrack') {
+            final args = Map<String, Object?>.from(call.arguments as Map);
+            final batchPath = args['path']! as String;
+            mergedBatchBytes = File(batchPath).lengthSync();
+            return {'added': 2, 'total': 6};
+          }
+          return null;
+        });
+
+    final outcome = await layer.importTrackFile(exported.path);
+    expect(channelCalls, ['mergeTrack']);
+    expect(mergedBatchBytes, 4 * 24);
+    expect(outcome, isA<TrackImportMerged>());
+    final merged = outcome as TrackImportMerged;
+    expect(merged.added, 2);
+    expect(merged.total, 6);
+
+    await layer.clear(map);
+  });
+
+  test('exportTrackCsvGzTo writes .csv.gz and importTrackFile merges via native channel', () async {
+    writeTrackFixture(path, _walk(const Duration(hours: 2), count: 4));
+    final layer = makeLayer();
+    await layer.render(map);
+    await layer.pending;
+
+    final exportDir = Directory.systemTemp.createTempSync('track_export_test');
+    addTearDown(() => exportDir.deleteSync(recursive: true));
+
+    final exported = await layer.exportTrackCsvGzTo(exportDir);
+    expect(exported, isNotNull);
+    expect(exported!.count, 4);
+    expect(exported.path, endsWith('dpip-track-20261016.csv.gz'));
+    expect(File(exported.path).existsSync(), isTrue);
+
+    int? mergedBatchBytes;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          channelCalls.add(call.method);
+          if (call.method == 'mergeTrack') {
+            final args = Map<String, Object?>.from(call.arguments as Map);
+            final batchPath = args['path']! as String;
+            mergedBatchBytes = File(batchPath).lengthSync();
+            return {'added': 2, 'total': 6};
+          }
+          return null;
+        });
+
+    final outcome = await layer.importTrackFile(exported.path);
+    expect(channelCalls, ['mergeTrack']);
+    expect(mergedBatchBytes, 4 * 24);
+    expect(outcome, isA<TrackImportMerged>());
+    final merged = outcome as TrackImportMerged;
+    expect(merged.added, 2);
+    expect(merged.total, 6);
+
+    await layer.clear(map);
   });
 }

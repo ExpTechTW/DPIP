@@ -308,3 +308,58 @@ final class LiveActivityTokenPluginTests: XCTestCase {
     XCTAssertTrue(events.isEmpty)
   }
 }
+
+final class LocationTrackStoreTests: XCTestCase {
+  func testMergeChronologicallyDeduplicatesAndPreservesAnchors() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+
+    let dbPath = dir.appendingPathComponent("location_track.db").path
+    let store = LocationTrackStore(pathOverride: dbPath)
+
+    // Record 2 initial fixes (t=2000, t=3000).
+    store.record(latitude: 25.0330, longitude: 121.5654, at: Date(timeIntervalSince1970: 2000))
+    store.record(latitude: 25.0340, longitude: 121.5660, at: Date(timeIntervalSince1970: 3000))
+
+    // Prepare a batch with 70 fixes spanning before, duplicating, and after existing rows.
+    let batchURL = dir.appendingPathComponent("batch.bin")
+    var batch = Data()
+    func appendFix(_ t: Int64, _ latE4: Int64, _ lngE4: Int64) {
+      var values = [t.littleEndian, latE4.littleEndian, lngE4.littleEndian]
+      withUnsafeBytes(of: &values[0]) { batch.append(contentsOf: $0) }
+      withUnsafeBytes(of: &values[1]) { batch.append(contentsOf: $0) }
+      withUnsafeBytes(of: &values[2]) { batch.append(contentsOf: $0) }
+    }
+    // Older fix (t=1000)
+    appendFix(1000, 250300, 1215600)
+    // Duplicate of existing t=2000
+    appendFix(2000, 250330, 1215654)
+    // 68 newer fixes (crosses the 64-row anchor boundary!)
+    for i in 1...68 {
+      appendFix(3000 + Int64(i * 60), 250340 + Int64(i), 1215660 + Int64(i))
+    }
+    try batch.write(to: batchURL)
+
+    let exp1 = expectation(description: "first merge")
+    var firstResult: (Int, Int) = (-1, -1)
+    store.merge(batchFilePath: batchURL.path) { added, total in
+      firstResult = (added, total)
+      exp1.fulfill()
+    }
+    wait(for: [exp1], timeout: 5)
+    XCTAssertEqual(firstResult.0, 69)
+    XCTAssertEqual(firstResult.1, 71)
+
+    // Merging the exact same batch a second time adds 0 rows (idempotent).
+    let exp2 = expectation(description: "idempotent merge")
+    var secondResult: (Int, Int) = (-1, -1)
+    store.merge(batchFilePath: batchURL.path) { added, total in
+      secondResult = (added, total)
+      exp2.fulfill()
+    }
+    wait(for: [exp2], timeout: 5)
+    XCTAssertEqual(secondResult.0, 0)
+    XCTAssertEqual(secondResult.1, 71)
+  }
+}

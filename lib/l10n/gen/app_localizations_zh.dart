@@ -3500,6 +3500,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get locationTrackRangeToday => '今天';
 
   @override
+  String get locationTrackRangeDay => '單日';
+
+  @override
   String get locationTrackRangeWeek => '7 天';
 
   @override
@@ -3570,6 +3573,94 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get locationTrackLegendLatest => '最新位置';
+
+  @override
+  String get locationTrackLegendStay => '停留地點';
+
+  @override
+  String get locationTrackTimelineSection => '時間軸';
+
+  @override
+  String get locationTrackMetricDistance => '移動距離';
+
+  @override
+  String get locationTrackMetricPlaces => '停留地點';
+
+  @override
+  String get locationTrackMetricMoving => '移動時間';
+
+  @override
+  String get locationTrackStayLabel => '停留地點';
+
+  @override
+  String locationTrackStayDuration(String duration) {
+    return '停留 $duration';
+  }
+
+  @override
+  String get locationTrackTripWalking => '步行';
+
+  @override
+  String get locationTrackTripCycling => '騎乘';
+
+  @override
+  String get locationTrackTripDriving => '移動';
+
+  @override
+  String get locationTrackPrevDay => '前一天';
+
+  @override
+  String get locationTrackNextDay => '後一天';
+
+  @override
+  String get locationTrackPickDate => '選擇日期';
+
+  @override
+  String get locationTrackRecenter => '顯示全部軌跡';
+
+  @override
+  String locationTrackDurationHoursMinutes(int hours, int minutes) {
+    return '$hours 小時 $minutes 分';
+  }
+
+  @override
+  String locationTrackDurationHours(int hours) {
+    return '$hours 小時';
+  }
+
+  @override
+  String locationTrackDurationMinutes(int minutes) {
+    return '$minutes 分鐘';
+  }
+
+  @override
+  String get locationTrackDurationUnderMinute => '不到 1 分鐘';
+
+  @override
+  String get locationTrackDayEmptyAction => '查看最近 7 天';
+
+  @override
+  String get locationTrackMoreActions => '更多選項';
+
+  @override
+  String get locationTrackExportCsvGz => '匯出軌跡 (.csv.gz)';
+
+  @override
+  String get locationTrackImportMerge => '匯入並合併軌跡';
+
+  @override
+  String get locationTrackExportFailed => '匯出軌跡失敗';
+
+  @override
+  String locationTrackImportMerged(String added, String total) {
+    return '已合併 $added 個新點（共 $total 個點）';
+  }
+
+  @override
+  String get locationTrackImportEmpty => '檔案中沒有有效的軌跡資料';
+
+  @override
+  String get locationTrackImportFailed => '匯入軌跡失敗';
 
   @override
   String get eewCancelled => '已取消';
@@ -7872,6 +7963,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get locationTrackRangeToday => '今天';
 
   @override
+  String get locationTrackRangeDay => '单日';
+
+  @override
   String get locationTrackRangeWeek => '7 天';
 
   @override
@@ -7941,6 +8035,94 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get locationTrackLegendLatest => '最新位置';
+
+  @override
+  String get locationTrackLegendStay => '停留地点';
+
+  @override
+  String get locationTrackTimelineSection => '时间轴';
+
+  @override
+  String get locationTrackMetricDistance => '移动距离';
+
+  @override
+  String get locationTrackMetricPlaces => '停留地点';
+
+  @override
+  String get locationTrackMetricMoving => '移动时间';
+
+  @override
+  String get locationTrackStayLabel => '停留地点';
+
+  @override
+  String locationTrackStayDuration(String duration) {
+    return '停留 $duration';
+  }
+
+  @override
+  String get locationTrackTripWalking => '步行';
+
+  @override
+  String get locationTrackTripCycling => '骑行';
+
+  @override
+  String get locationTrackTripDriving => '移动';
+
+  @override
+  String get locationTrackPrevDay => '前一天';
+
+  @override
+  String get locationTrackNextDay => '后一天';
+
+  @override
+  String get locationTrackPickDate => '选择日期';
+
+  @override
+  String get locationTrackRecenter => '显示全部轨迹';
+
+  @override
+  String locationTrackDurationHoursMinutes(int hours, int minutes) {
+    return '$hours 小时 $minutes 分';
+  }
+
+  @override
+  String locationTrackDurationHours(int hours) {
+    return '$hours 小时';
+  }
+
+  @override
+  String locationTrackDurationMinutes(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String get locationTrackDurationUnderMinute => '不到 1 分钟';
+
+  @override
+  String get locationTrackDayEmptyAction => '查看最近 7 天';
+
+  @override
+  String get locationTrackMoreActions => '更多选项';
+
+  @override
+  String get locationTrackExportCsvGz => '导出轨迹 (.csv.gz)';
+
+  @override
+  String get locationTrackImportMerge => '导入并合并轨迹';
+
+  @override
+  String get locationTrackExportFailed => '导出轨迹失败';
+
+  @override
+  String locationTrackImportMerged(String added, String total) {
+    return '已合并 $added 个新点（共 $total 个点）';
+  }
+
+  @override
+  String get locationTrackImportEmpty => '文件中没有有效的轨迹数据';
+
+  @override
+  String get locationTrackImportFailed => '导入轨迹失败';
 
   @override
   String get eewCancelled => '已取消';
@@ -12243,6 +12425,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get locationTrackRangeToday => '今日';
 
   @override
+  String get locationTrackRangeDay => '單日';
+
+  @override
   String get locationTrackRangeWeek => '7 日';
 
   @override
@@ -12313,6 +12498,94 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get locationTrackLegendLatest => '最新位置';
+
+  @override
+  String get locationTrackLegendStay => '停留地點';
+
+  @override
+  String get locationTrackTimelineSection => '時間軸';
+
+  @override
+  String get locationTrackMetricDistance => '移動距離';
+
+  @override
+  String get locationTrackMetricPlaces => '停留地點';
+
+  @override
+  String get locationTrackMetricMoving => '移動時間';
+
+  @override
+  String get locationTrackStayLabel => '停留地點';
+
+  @override
+  String locationTrackStayDuration(String duration) {
+    return '停留 $duration';
+  }
+
+  @override
+  String get locationTrackTripWalking => '步行';
+
+  @override
+  String get locationTrackTripCycling => '踩單車';
+
+  @override
+  String get locationTrackTripDriving => '移動';
+
+  @override
+  String get locationTrackPrevDay => '前一日';
+
+  @override
+  String get locationTrackNextDay => '後一日';
+
+  @override
+  String get locationTrackPickDate => '選擇日期';
+
+  @override
+  String get locationTrackRecenter => '顯示全部軌跡';
+
+  @override
+  String locationTrackDurationHoursMinutes(int hours, int minutes) {
+    return '$hours 小時 $minutes 分';
+  }
+
+  @override
+  String locationTrackDurationHours(int hours) {
+    return '$hours 小時';
+  }
+
+  @override
+  String locationTrackDurationMinutes(int minutes) {
+    return '$minutes 分鐘';
+  }
+
+  @override
+  String get locationTrackDurationUnderMinute => '少於 1 分鐘';
+
+  @override
+  String get locationTrackDayEmptyAction => '查看最近 7 日';
+
+  @override
+  String get locationTrackMoreActions => '更多選項';
+
+  @override
+  String get locationTrackExportCsvGz => '匯出軌跡 (.csv.gz)';
+
+  @override
+  String get locationTrackImportMerge => '匯入並合併軌跡';
+
+  @override
+  String get locationTrackExportFailed => '匯出軌跡失敗';
+
+  @override
+  String locationTrackImportMerged(String added, String total) {
+    return '已合併 $added 個新點（共 $total 個點）';
+  }
+
+  @override
+  String get locationTrackImportEmpty => '檔案中沒有有效的軌跡資料';
+
+  @override
+  String get locationTrackImportFailed => '匯入軌跡失敗';
 
   @override
   String get eewCancelled => '已取消';
@@ -16615,6 +16888,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get locationTrackRangeToday => '今天';
 
   @override
+  String get locationTrackRangeDay => '單日';
+
+  @override
   String get locationTrackRangeWeek => '7 天';
 
   @override
@@ -16685,6 +16961,94 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get locationTrackLegendLatest => '最新位置';
+
+  @override
+  String get locationTrackLegendStay => '停留地點';
+
+  @override
+  String get locationTrackTimelineSection => '時間軸';
+
+  @override
+  String get locationTrackMetricDistance => '移動距離';
+
+  @override
+  String get locationTrackMetricPlaces => '停留地點';
+
+  @override
+  String get locationTrackMetricMoving => '移動時間';
+
+  @override
+  String get locationTrackStayLabel => '停留地點';
+
+  @override
+  String locationTrackStayDuration(String duration) {
+    return '停留 $duration';
+  }
+
+  @override
+  String get locationTrackTripWalking => '步行';
+
+  @override
+  String get locationTrackTripCycling => '騎乘';
+
+  @override
+  String get locationTrackTripDriving => '移動';
+
+  @override
+  String get locationTrackPrevDay => '前一天';
+
+  @override
+  String get locationTrackNextDay => '後一天';
+
+  @override
+  String get locationTrackPickDate => '選擇日期';
+
+  @override
+  String get locationTrackRecenter => '顯示全部軌跡';
+
+  @override
+  String locationTrackDurationHoursMinutes(int hours, int minutes) {
+    return '$hours 小時 $minutes 分';
+  }
+
+  @override
+  String locationTrackDurationHours(int hours) {
+    return '$hours 小時';
+  }
+
+  @override
+  String locationTrackDurationMinutes(int minutes) {
+    return '$minutes 分鐘';
+  }
+
+  @override
+  String get locationTrackDurationUnderMinute => '不到 1 分鐘';
+
+  @override
+  String get locationTrackDayEmptyAction => '查看最近 7 天';
+
+  @override
+  String get locationTrackMoreActions => '更多選項';
+
+  @override
+  String get locationTrackExportCsvGz => '匯出軌跡 (.csv.gz)';
+
+  @override
+  String get locationTrackImportMerge => '匯入並合併軌跡';
+
+  @override
+  String get locationTrackExportFailed => '匯出軌跡失敗';
+
+  @override
+  String locationTrackImportMerged(String added, String total) {
+    return '已合併 $added 個新點（共 $total 個點）';
+  }
+
+  @override
+  String get locationTrackImportEmpty => '檔案中沒有有效的軌跡資料';
+
+  @override
+  String get locationTrackImportFailed => '匯入軌跡失敗';
 
   @override
   String get eewCancelled => '已取消';

@@ -3607,6 +3607,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get locationTrackRangeToday => 'Today';
 
   @override
+  String get locationTrackRangeDay => 'Day';
+
+  @override
   String get locationTrackRangeWeek => '7 days';
 
   @override
@@ -3679,6 +3682,94 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locationTrackLegendLatest => 'Latest position';
+
+  @override
+  String get locationTrackLegendStay => 'Visited place';
+
+  @override
+  String get locationTrackTimelineSection => 'Timeline';
+
+  @override
+  String get locationTrackMetricDistance => 'Distance';
+
+  @override
+  String get locationTrackMetricPlaces => 'Places';
+
+  @override
+  String get locationTrackMetricMoving => 'Moving';
+
+  @override
+  String get locationTrackStayLabel => 'Visited place';
+
+  @override
+  String locationTrackStayDuration(String duration) {
+    return 'Stayed $duration';
+  }
+
+  @override
+  String get locationTrackTripWalking => 'Walking';
+
+  @override
+  String get locationTrackTripCycling => 'Cycling';
+
+  @override
+  String get locationTrackTripDriving => 'Moving';
+
+  @override
+  String get locationTrackPrevDay => 'Previous day';
+
+  @override
+  String get locationTrackNextDay => 'Next day';
+
+  @override
+  String get locationTrackPickDate => 'Pick a date';
+
+  @override
+  String get locationTrackRecenter => 'Fit track';
+
+  @override
+  String locationTrackDurationHoursMinutes(int hours, int minutes) {
+    return '${hours}h ${minutes}m';
+  }
+
+  @override
+  String locationTrackDurationHours(int hours) {
+    return '${hours}h';
+  }
+
+  @override
+  String locationTrackDurationMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get locationTrackDurationUnderMinute => '< 1 min';
+
+  @override
+  String get locationTrackDayEmptyAction => 'View last 7 days';
+
+  @override
+  String get locationTrackMoreActions => 'More options';
+
+  @override
+  String get locationTrackExportCsvGz => 'Export track (.csv.gz)';
+
+  @override
+  String get locationTrackImportMerge => 'Import & merge track';
+
+  @override
+  String get locationTrackExportFailed => 'Could not export track';
+
+  @override
+  String locationTrackImportMerged(String added, String total) {
+    return 'Merged $added new points ($total total)';
+  }
+
+  @override
+  String get locationTrackImportEmpty => 'No valid track points found in file';
+
+  @override
+  String get locationTrackImportFailed => 'Could not import track';
 
   @override
   String get eewCancelled => 'Cancelled';

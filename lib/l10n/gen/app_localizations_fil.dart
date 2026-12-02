@@ -3632,6 +3632,9 @@ class AppLocalizationsFil extends AppLocalizations {
   String get locationTrackRangeToday => 'Ngayon';
 
   @override
+  String get locationTrackRangeDay => 'Araw';
+
+  @override
   String get locationTrackRangeWeek => '7 araw';
 
   @override
@@ -3704,6 +3707,95 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get locationTrackLegendLatest => 'Pinakabagong lokasyon';
+
+  @override
+  String get locationTrackLegendStay => 'Pinuntahang lugar';
+
+  @override
+  String get locationTrackTimelineSection => 'Timeline';
+
+  @override
+  String get locationTrackMetricDistance => 'Distansya';
+
+  @override
+  String get locationTrackMetricPlaces => 'Mga lugar';
+
+  @override
+  String get locationTrackMetricMoving => 'Paggalaw';
+
+  @override
+  String get locationTrackStayLabel => 'Pinuntahang lugar';
+
+  @override
+  String locationTrackStayDuration(String duration) {
+    return 'Namalagi nang $duration';
+  }
+
+  @override
+  String get locationTrackTripWalking => 'Naglalakad';
+
+  @override
+  String get locationTrackTripCycling => 'Nagbibisikleta';
+
+  @override
+  String get locationTrackTripDriving => 'Pagbiyahe';
+
+  @override
+  String get locationTrackPrevDay => 'Nakaraang araw';
+
+  @override
+  String get locationTrackNextDay => 'Susunod na araw';
+
+  @override
+  String get locationTrackPickDate => 'Pumili ng petsa';
+
+  @override
+  String get locationTrackRecenter => 'Ipakita ang buong ruta';
+
+  @override
+  String locationTrackDurationHoursMinutes(int hours, int minutes) {
+    return '$hours oras $minutes min';
+  }
+
+  @override
+  String locationTrackDurationHours(int hours) {
+    return '$hours oras';
+  }
+
+  @override
+  String locationTrackDurationMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get locationTrackDurationUnderMinute => '< 1 min';
+
+  @override
+  String get locationTrackDayEmptyAction => 'Tingnan ang nakaraang 7 araw';
+
+  @override
+  String get locationTrackMoreActions => 'Iba pang opsyon';
+
+  @override
+  String get locationTrackExportCsvGz => 'I-export ang ruta (.csv.gz)';
+
+  @override
+  String get locationTrackImportMerge => 'I-import at isama ang ruta';
+
+  @override
+  String get locationTrackExportFailed => 'Hindi ma-export ang ruta';
+
+  @override
+  String locationTrackImportMerged(String added, String total) {
+    return 'Naisama ang $added bagong punto ($total kabuuan)';
+  }
+
+  @override
+  String get locationTrackImportEmpty =>
+      'Walang nakitang wastong punto ng ruta sa file';
+
+  @override
+  String get locationTrackImportFailed => 'Hindi ma-import ang ruta';
 
   @override
   String get eewCancelled => 'Kinansela';

@@ -251,6 +251,43 @@ class BackgroundLocationService {
     }
   }
 
+  /// Merges a binary batch of packed `(t, latE4, lngE4)` little-endian `int64`
+  /// triples into the native track database on its own writer queue.
+  ///
+  /// Returns `(added, total)` once committed, or null on failure / unsupported
+  /// platform.
+  Future<({int added, int total})?> mergeTrack(String batchFilePath) async {
+    try {
+      final raw = await _channel.invokeMapMethod<String, Object?>(
+        'mergeTrack',
+        {'path': batchFilePath},
+      );
+      if (raw == null) return null;
+      final added = (raw['added'] as num?)?.toInt();
+      final total = (raw['total'] as num?)?.toInt();
+      if (added == null || total == null) return null;
+      return (added: added, total: total);
+    } on MissingPluginException {
+      return null;
+    } on Object catch (error, stackTrace) {
+      Log.handle(error, stackTrace, 'background location mergeTrack');
+      return null;
+    }
+  }
+
+  /// Opens the platform document picker for importing a `.csv.gz` (or `.csv`)
+  /// track file and returns a readable local file path, or null if cancelled.
+  Future<String?> pickTrackFile() async {
+    try {
+      return await _channel.invokeMethod<String>('pickTrackFile');
+    } on MissingPluginException {
+      return null;
+    } on Object catch (error, stackTrace) {
+      Log.handle(error, stackTrace, 'background location pickTrackFile');
+      return null;
+    }
+  }
+
   /// Disables background reporting.
   Future<void> stop() async {
     try {

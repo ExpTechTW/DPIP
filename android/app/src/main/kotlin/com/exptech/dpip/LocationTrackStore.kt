@@ -3,6 +3,8 @@ package com.exptech.dpip
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /**
  * The device's own movement history, written where the fixes arrive.
@@ -116,6 +118,104 @@ object LocationTrackStore {
         }
     }
 
+    /**
+     * Merges packed little-endian `(t, latE4, lngE4)` `Long` triples from
+     * [batchFilePath] into the on-device history in chronological order,
+     * deduplicating exact `(t, latE4, lngE4)` matches and re-encoding the whole
+     * table through the open handle so the 64-row anchor chain stays intact.
+     *
+     * Returns `(added, total)` once committed and trimmed to budget.
+     */
+    @Synchronized
+    fun merge(context: Context, batchFilePath: String): Pair<Int, Int> {
+        val handle = open(context) ?: return 0 to 0
+        val incoming = readBatch(batchFilePath)
+        if (incoming.isEmpty()) {
+            return 0 to scalar(handle, "SELECT COUNT(*) FROM fix").toInt()
+        }
+
+        val existing = readAllAbsolute(handle).sortedWith(FIX_ORDER)
+        val sortedIncoming = incoming.sortedWith(FIX_ORDER)
+        val merged = ArrayList<Fix>(existing.size + sortedIncoming.size)
+        var added = 0
+        var i = 0
+        var j = 0
+
+        fun appendUnique(fix: Fix, fromIncoming: Boolean) {
+            if (merged.isNotEmpty() && merged[merged.size - 1] == fix) return
+            merged.add(fix)
+            if (fromIncoming) added++
+        }
+
+        while (i < existing.size && j < sortedIncoming.size) {
+            val e = existing[i]
+            val inc = sortedIncoming[j]
+            val cmp = FIX_ORDER.compare(e, inc)
+            when {
+                cmp == 0 -> {
+                    appendUnique(e, fromIncoming = false)
+                    i++
+                    j++
+                }
+                cmp < 0 -> {
+                    appendUnique(e, fromIncoming = false)
+                    i++
+                }
+                else -> {
+                    appendUnique(inc, fromIncoming = true)
+                    j++
+                }
+            }
+        }
+        while (i < existing.size) {
+            appendUnique(existing[i], fromIncoming = false)
+            i++
+        }
+        while (j < sortedIncoming.size) {
+            appendUnique(sortedIncoming[j], fromIncoming = true)
+            j++
+        }
+
+        if (added == 0) {
+            return 0 to existing.size
+        }
+
+        handle.beginTransaction()
+        try {
+            handle.execSQL("DELETE FROM fix")
+            val stmt = handle.compileStatement(
+                "INSERT INTO fix (id, t, lat, lng) VALUES (?, ?, ?, ?)",
+            )
+            try {
+                var prev: Fix? = null
+                for (index in merged.indices) {
+                    val fix = merged[index]
+                    val rowid = ANCHOR_EVERY + index.toLong()
+                    val p = prev
+                    val isAnchor = rowid % ANCHOR_EVERY == 0L || p == null
+                    stmt.clearBindings()
+                    stmt.bindLong(1, rowid)
+                    stmt.bindLong(2, if (isAnchor) fix.t else fix.t - p.t)
+                    stmt.bindLong(3, if (isAnchor) fix.lat else fix.lat - p.lat)
+                    stmt.bindLong(4, if (isAnchor) fix.lng else fix.lng - p.lng)
+                    stmt.executeInsert()
+                    prev = fix
+                }
+            } finally {
+                stmt.close()
+            }
+            handle.setTransactionSuccessful()
+        } catch (_: Throwable) {
+            return 0 to existing.size
+        } finally {
+            handle.endTransaction()
+        }
+
+        evictIfNeeded(handle, lastRowId(handle), force = true)
+        val total = scalar(handle, "SELECT COUNT(*) FROM fix").toInt()
+        return added to total
+    }
+
     private fun open(context: Context): SQLiteDatabase? {
         db?.let { if (it.isOpen) return it }
         return try {
@@ -151,6 +251,51 @@ object LocationTrackStore {
     }
 
     private data class Fix(val t: Long, val lat: Long, val lng: Long)
+
+    private val FIX_ORDER = compareBy<Fix>({ it.t }, { it.lat }, { it.lng })
+
+    private fun readBatch(path: String): List<Fix> {
+        val file = File(path)
+        if (!file.exists()) return emptyList()
+        val bytes = try {
+            file.readBytes()
+        } catch (_: Throwable) {
+            return emptyList()
+        }
+        val recordBytes = 24
+        val count = bytes.size / recordBytes
+        if (count == 0) return emptyList()
+        val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        val out = ArrayList<Fix>(count)
+        for (i in 0 until count) {
+            out.add(Fix(buf.long, buf.long, buf.long))
+        }
+        return out
+    }
+
+    private fun readAllAbsolute(handle: SQLiteDatabase): List<Fix> {
+        val out = ArrayList<Fix>()
+        var current: Fix? = null
+        handle.rawQuery(
+            "SELECT id, t, lat, lng FROM fix ORDER BY id",
+            null,
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(0)
+                val t = cursor.getLong(1)
+                val lat = cursor.getLong(2)
+                val lng = cursor.getLong(3)
+                val next = if (id % ANCHOR_EVERY == 0L || current == null) {
+                    Fix(t, lat, lng)
+                } else {
+                    Fix(current.t + t, current.lat + lat, current.lng + lng)
+                }
+                current = next
+                out.add(next)
+            }
+        }
+        return out
+    }
 
     /**
      * Runs a PRAGMA that returns a row, and reads that row.
@@ -208,8 +353,8 @@ object LocationTrackStore {
     }
 
     /** Drops the oldest anchor groups until the file is back inside its budget. */
-    private fun evictIfNeeded(handle: SQLiteDatabase, rowid: Long) {
-        if (rowid % CHECK_EVERY != 0L) return
+    private fun evictIfNeeded(handle: SQLiteDatabase, rowid: Long, force: Boolean = false) {
+        if (!force && rowid % CHECK_EVERY != 0L) return
         val pageSize = scalar(handle, "PRAGMA page_size")
         var bytes = pageSize * scalar(handle, "PRAGMA page_count")
         if (bytes <= BUDGET_BYTES) return
