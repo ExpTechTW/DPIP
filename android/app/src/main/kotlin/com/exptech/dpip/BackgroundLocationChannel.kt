@@ -20,8 +20,10 @@ import io.flutter.plugin.common.MethodChannel
  * The foreground `DeviceLocationReporter` covers the app-open case; this is the
  * terminated/background safety net.
  */
-class BackgroundLocationChannel(private val context: Context) :
-    MethodChannel.MethodCallHandler {
+class BackgroundLocationChannel(
+    private val context: Context,
+    private val pickTrackFile: (((String?) -> Unit) -> Unit)? = null,
+) : MethodChannel.MethodCallHandler {
 
     companion object {
         const val NAME = "com.exptech.dpip/background_location"
@@ -168,6 +170,34 @@ class BackgroundLocationChannel(private val context: Context) :
                     LocationTrackStore.clear(app)
                     Handler(Looper.getMainLooper()).post { result.success(null) }
                 }.start()
+            }
+
+            "mergeTrack" -> {
+                val path = call.argument<String>("path")
+                if (path == null) {
+                    result.error("bad_args", "Missing mergeTrack path", null)
+                    return
+                }
+                val app = context.applicationContext
+                Thread {
+                    val (added, total) = LocationTrackStore.merge(app, path)
+                    Handler(Looper.getMainLooper()).post {
+                        result.success(mapOf("added" to added, "total" to total))
+                    }
+                }.start()
+            }
+
+            "pickTrackFile" -> {
+                val picker = pickTrackFile
+                if (picker == null) {
+                    result.success(null)
+                } else {
+                    picker { pickedPath ->
+                        Handler(Looper.getMainLooper()).post {
+                            result.success(pickedPath)
+                        }
+                    }
+                }
             }
 
             else -> result.notImplemented()

@@ -1,6 +1,7 @@
 import CoreLocation
 import Flutter
 import UIKit
+import UniformTypeIdentifiers
 
 /// Native, autonomous background device-location reporting.
 ///
@@ -21,7 +22,9 @@ import UIKit
 ///
 /// `allowsBackgroundLocationUpdates` requires the `location` background mode and
 /// an "Always" authorization string in `Info.plist`.
-public class BackgroundLocationPlugin: NSObject, FlutterPlugin, CLLocationManagerDelegate {
+public class BackgroundLocationPlugin: NSObject, FlutterPlugin, CLLocationManagerDelegate,
+  UIDocumentPickerDelegate
+{
   private static let shared = BackgroundLocationPlugin()
 
   private let manager = CLLocationManager()
@@ -37,6 +40,8 @@ public class BackgroundLocationPlugin: NSObject, FlutterPlugin, CLLocationManage
 
   /// Callers waiting on an "upgrade to Always" prompt — see `requestAlways`.
   private var alwaysWaiters: [FlutterResult] = []
+  /// Pending result for `pickTrackFile`.
+  private var pendingFilePick: FlutterResult?
   /// Whether the app went inactive while waiting, i.e. the prompt is showing.
   private var alwaysPromptShown = false
   private var alwaysObservers: [NSObjectProtocol] = []
@@ -151,9 +156,72 @@ public class BackgroundLocationPlugin: NSObject, FlutterPlugin, CLLocationManage
       LocationTrackStore.shared.clear {
         DispatchQueue.main.async { result(nil) }
       }
+    case "mergeTrack":
+      guard
+        let args = call.arguments as? [String: Any],
+        let path = args["path"] as? String
+      else {
+        result(FlutterError(code: "bad_args", message: "Missing mergeTrack path", details: nil))
+        return
+      }
+      LocationTrackStore.shared.merge(batchFilePath: path) { added, total in
+        DispatchQueue.main.async {
+          result(["added": added, "total": total])
+        }
+      }
+    case "pickTrackFile":
+      pickTrackFile(result)
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  private func pickTrackFile(_ result: @escaping FlutterResult) {
+    DispatchQueue.main.async { [weak self] in
+      guard let self else {
+        result(nil)
+        return
+      }
+      self.pendingFilePick?(nil)
+      self.pendingFilePick = nil
+
+      guard let presenter = Self.topViewController() else {
+        result(nil)
+        return
+      }
+      self.pendingFilePick = result
+      let types: [UTType] = [.gzip, .commaSeparatedText, .data]
+      let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
+      picker.delegate = self
+      picker.allowsMultipleSelection = false
+      presenter.present(picker, animated: true)
+    }
+  }
+
+  public func documentPicker(
+    _ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]
+  ) {
+    let reply = pendingFilePick
+    pendingFilePick = nil
+    reply?(urls.first?.path)
+  }
+
+  public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    let reply = pendingFilePick
+    pendingFilePick = nil
+    reply?(nil)
+  }
+
+  private static func topViewController() -> UIViewController? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    let window =
+      scenes.flatMap(\.windows).first(where: \.isKeyWindow)
+      ?? scenes.flatMap(\.windows).first
+    var top = window?.rootViewController
+    while let presented = top?.presentedViewController {
+      top = presented
+    }
+    return top
   }
 
   /// A snapshot of whether background reporting is actually working, for the

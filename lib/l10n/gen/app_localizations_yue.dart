@@ -3501,6 +3501,9 @@ class AppLocalizationsYue extends AppLocalizations {
   String get locationTrackRangeToday => '今日';
 
   @override
+  String get locationTrackRangeDay => '單日';
+
+  @override
   String get locationTrackRangeWeek => '7 日';
 
   @override
@@ -3571,6 +3574,94 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get locationTrackLegendLatest => '最新位置';
+
+  @override
+  String get locationTrackLegendStay => '停留地點';
+
+  @override
+  String get locationTrackTimelineSection => '時間軸';
+
+  @override
+  String get locationTrackMetricDistance => '行咗幾遠';
+
+  @override
+  String get locationTrackMetricPlaces => '停留地點';
+
+  @override
+  String get locationTrackMetricMoving => '移動時間';
+
+  @override
+  String get locationTrackStayLabel => '停留地點';
+
+  @override
+  String locationTrackStayDuration(String duration) {
+    return '停留咗 $duration';
+  }
+
+  @override
+  String get locationTrackTripWalking => '行路';
+
+  @override
+  String get locationTrackTripCycling => '踩單車';
+
+  @override
+  String get locationTrackTripDriving => '移動';
+
+  @override
+  String get locationTrackPrevDay => '前一日';
+
+  @override
+  String get locationTrackNextDay => '後一日';
+
+  @override
+  String get locationTrackPickDate => '揀日期';
+
+  @override
+  String get locationTrackRecenter => '睇晒全部軌跡';
+
+  @override
+  String locationTrackDurationHoursMinutes(int hours, int minutes) {
+    return '$hours 個鐘 $minutes 分';
+  }
+
+  @override
+  String locationTrackDurationHours(int hours) {
+    return '$hours 個鐘';
+  }
+
+  @override
+  String locationTrackDurationMinutes(int minutes) {
+    return '$minutes 分鐘';
+  }
+
+  @override
+  String get locationTrackDurationUnderMinute => '唔夠 1 分鐘';
+
+  @override
+  String get locationTrackDayEmptyAction => '睇最近 7 日';
+
+  @override
+  String get locationTrackMoreActions => '更多選項';
+
+  @override
+  String get locationTrackExportCsvGz => '匯出軌跡 (.csv.gz)';
+
+  @override
+  String get locationTrackImportMerge => '匯入並合併軌跡';
+
+  @override
+  String get locationTrackExportFailed => '匯出軌跡失敗';
+
+  @override
+  String locationTrackImportMerged(String added, String total) {
+    return '已合併 $added 個新點（共 $total 個點）';
+  }
+
+  @override
+  String get locationTrackImportEmpty => '檔案入面搵唔到有效嘅軌跡資料';
+
+  @override
+  String get locationTrackImportFailed => '匯入軌跡失敗';
 
   @override
   String get eewCancelled => '已取消';

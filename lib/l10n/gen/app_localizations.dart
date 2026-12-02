@@ -6708,6 +6708,12 @@ abstract class AppLocalizations {
   /// **'Today'**
   String get locationTrackRangeToday;
 
+  /// Range pill: single-day timeline mode (shows the day navigator below)
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get locationTrackRangeDay;
+
   /// Movement-track time range pill: the last 7 days
   ///
   /// In en, this message translates to:
@@ -6827,6 +6833,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Latest position'**
   String get locationTrackLegendLatest;
+
+  /// Map legend row: a place the device lingered at on the timeline
+  ///
+  /// In en, this message translates to:
+  /// **'Visited place'**
+  String get locationTrackLegendStay;
+
+  /// Section header above the chronological stops and trips timeline
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get locationTrackTimelineSection;
+
+  /// Summary metric label: total distance moved in the selected period
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get locationTrackMetricDistance;
+
+  /// Summary metric label: number of visited places in the selected period
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get locationTrackMetricPlaces;
+
+  /// Summary metric label: total time spent moving in the selected period
+  ///
+  /// In en, this message translates to:
+  /// **'Moving'**
+  String get locationTrackMetricMoving;
+
+  /// Fallback title for a visited place when no administrative district name is available
+  ///
+  /// In en, this message translates to:
+  /// **'Visited place'**
+  String get locationTrackStayLabel;
+
+  /// Duration stayed at a visited place on the timeline
+  ///
+  /// In en, this message translates to:
+  /// **'Stayed {duration}'**
+  String locationTrackStayDuration(String duration);
+
+  /// Timeline label for a slow movement segment inferred as walking
+  ///
+  /// In en, this message translates to:
+  /// **'Walking'**
+  String get locationTrackTripWalking;
+
+  /// Timeline label for a moderate-speed movement segment inferred as cycling
+  ///
+  /// In en, this message translates to:
+  /// **'Cycling'**
+  String get locationTrackTripCycling;
+
+  /// Timeline label for a faster movement segment (driving or transit)
+  ///
+  /// In en, this message translates to:
+  /// **'Moving'**
+  String get locationTrackTripDriving;
+
+  /// Tooltip for stepping the timeline date navigator back one day
+  ///
+  /// In en, this message translates to:
+  /// **'Previous day'**
+  String get locationTrackPrevDay;
+
+  /// Tooltip for stepping the timeline date navigator forward one day
+  ///
+  /// In en, this message translates to:
+  /// **'Next day'**
+  String get locationTrackNextDay;
+
+  /// Tooltip for opening the calendar date picker on the timeline
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get locationTrackPickDate;
+
+  /// Tooltip for fitting the map camera back to the entire visible track
+  ///
+  /// In en, this message translates to:
+  /// **'Fit track'**
+  String get locationTrackRecenter;
+
+  /// Formatted duration with both hours and minutes
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h {minutes}m'**
+  String locationTrackDurationHoursMinutes(int hours, int minutes);
+
+  /// Formatted duration in whole hours
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h'**
+  String locationTrackDurationHours(int hours);
+
+  /// Formatted duration in minutes
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String locationTrackDurationMinutes(int minutes);
+
+  /// Formatted duration shorter than one minute
+  ///
+  /// In en, this message translates to:
+  /// **'< 1 min'**
+  String get locationTrackDurationUnderMinute;
+
+  /// Action button when a single day has no track points, switching to the 7-day overview
+  ///
+  /// In en, this message translates to:
+  /// **'View last 7 days'**
+  String get locationTrackDayEmptyAction;
+
+  /// Tooltip for the overflow menu in the track sheet header (export / import)
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get locationTrackMoreActions;
+
+  /// Menu item to export the local movement track as a .csv.gz archive
+  ///
+  /// In en, this message translates to:
+  /// **'Export track (.csv.gz)'**
+  String get locationTrackExportCsvGz;
+
+  /// Menu item to pick a .csv.gz or .csv file and merge it into the local movement track
+  ///
+  /// In en, this message translates to:
+  /// **'Import & merge track'**
+  String get locationTrackImportMerge;
+
+  /// Snackbar when exporting the movement track fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export track'**
+  String get locationTrackExportFailed;
+
+  /// Snackbar after importing and merging track points
+  ///
+  /// In en, this message translates to:
+  /// **'Merged {added} new points ({total} total)'**
+  String locationTrackImportMerged(String added, String total);
+
+  /// Snackbar when the selected file contains no valid track points
+  ///
+  /// In en, this message translates to:
+  /// **'No valid track points found in file'**
+  String get locationTrackImportEmpty;
+
+  /// Snackbar when importing and merging the track fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import track'**
+  String get locationTrackImportFailed;
 
   /// Tag on an earthquake early warning card once the issuing agency has cancelled the alert
   ///

@@ -1,6 +1,7 @@
 /// Full-screen map tab — assembles overlay layers for [MapScaffold].
 library;
 
+import 'package:dpip/core/geo/town_boundaries.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/platform/background_location.dart';
 import 'package:dpip/core/realtime/realtime_notifier.dart';
@@ -145,8 +146,20 @@ class _MapPageState extends State<MapPage> {
       context.read<MeshNodeStore>(),
       service: context.read<MeshtasticService>(),
     ),
-    LocationTrackMapLayer(context.read<BackgroundLocationService>()),
+    LocationTrackMapLayer(
+      context.read<BackgroundLocationService>(),
+      townDirectory: context.read<TownDirectory>(),
+      townBoundaries: _readOptional<Future<TownBoundaries>>(context),
+    ),
   ];
+
+  static T? _readOptional<T>(BuildContext context) {
+    try {
+      return context.read<T>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

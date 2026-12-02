@@ -2865,8 +2865,12 @@
   "@autoResolved": {
     "description": "An Auto option that also names what Auto resolves to right now, e.g. Auto (Clear).",
     "placeholders": {
-      "auto": {"type": "String"},
-      "mode": {"type": "String"}
+      "auto": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
     }
   },
   "typhoonLabelProbCircle": "70% probability circle",
@@ -3859,14 +3863,18 @@
   "@permissionSwitchOnMessage": {
     "description": "Body of that sheet when turning on; {what} is the switch name",
     "placeholders": {
-      "what": { "type": "String" }
+      "what": {
+        "type": "String"
+      }
     }
   },
   "permissionSwitchOffMessage": "“{what}” can only be turned off in Settings. Alerts still arrive as notifications.",
   "@permissionSwitchOffMessage": {
     "description": "Body of that sheet when turning off; {what} is the switch name",
     "placeholders": {
-      "what": { "type": "String" }
+      "what": {
+        "type": "String"
+      }
     }
   },
   "notifyLivePresentationOn": "On — tap to turn it off in Settings",
@@ -4390,6 +4398,10 @@
   "@locationTrackRangeToday": {
     "description": "Movement-track time range pill: since midnight today"
   },
+  "locationTrackRangeDay": "Day",
+  "@locationTrackRangeDay": {
+    "description": "Range pill: single-day timeline mode (shows the day navigator below)"
+  },
   "locationTrackRangeWeek": "7 days",
   "@locationTrackRangeWeek": {
     "description": "Movement-track time range pill: the last 7 days"
@@ -4497,6 +4509,141 @@
   "locationTrackLegendLatest": "Latest position",
   "@locationTrackLegendLatest": {
     "description": "Map legend row: the marker on the most recent recorded position"
+  },
+  "locationTrackLegendStay": "Visited place",
+  "@locationTrackLegendStay": {
+    "description": "Map legend row: a place the device lingered at on the timeline"
+  },
+  "locationTrackTimelineSection": "Timeline",
+  "@locationTrackTimelineSection": {
+    "description": "Section header above the chronological stops and trips timeline"
+  },
+  "locationTrackMetricDistance": "Distance",
+  "@locationTrackMetricDistance": {
+    "description": "Summary metric label: total distance moved in the selected period"
+  },
+  "locationTrackMetricPlaces": "Places",
+  "@locationTrackMetricPlaces": {
+    "description": "Summary metric label: number of visited places in the selected period"
+  },
+  "locationTrackMetricMoving": "Moving",
+  "@locationTrackMetricMoving": {
+    "description": "Summary metric label: total time spent moving in the selected period"
+  },
+  "locationTrackStayLabel": "Visited place",
+  "@locationTrackStayLabel": {
+    "description": "Fallback title for a visited place when no administrative district name is available"
+  },
+  "locationTrackStayDuration": "Stayed {duration}",
+  "@locationTrackStayDuration": {
+    "description": "Duration stayed at a visited place on the timeline",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "locationTrackTripWalking": "Walking",
+  "@locationTrackTripWalking": {
+    "description": "Timeline label for a slow movement segment inferred as walking"
+  },
+  "locationTrackTripCycling": "Cycling",
+  "@locationTrackTripCycling": {
+    "description": "Timeline label for a moderate-speed movement segment inferred as cycling"
+  },
+  "locationTrackTripDriving": "Moving",
+  "@locationTrackTripDriving": {
+    "description": "Timeline label for a faster movement segment (driving or transit)"
+  },
+  "locationTrackPrevDay": "Previous day",
+  "@locationTrackPrevDay": {
+    "description": "Tooltip for stepping the timeline date navigator back one day"
+  },
+  "locationTrackNextDay": "Next day",
+  "@locationTrackNextDay": {
+    "description": "Tooltip for stepping the timeline date navigator forward one day"
+  },
+  "locationTrackPickDate": "Pick a date",
+  "@locationTrackPickDate": {
+    "description": "Tooltip for opening the calendar date picker on the timeline"
+  },
+  "locationTrackRecenter": "Fit track",
+  "@locationTrackRecenter": {
+    "description": "Tooltip for fitting the map camera back to the entire visible track"
+  },
+  "locationTrackDurationHoursMinutes": "{hours}h {minutes}m",
+  "@locationTrackDurationHoursMinutes": {
+    "description": "Formatted duration with both hours and minutes",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "locationTrackDurationHours": "{hours}h",
+  "@locationTrackDurationHours": {
+    "description": "Formatted duration in whole hours",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "locationTrackDurationMinutes": "{minutes} min",
+  "@locationTrackDurationMinutes": {
+    "description": "Formatted duration in minutes",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "locationTrackDurationUnderMinute": "< 1 min",
+  "@locationTrackDurationUnderMinute": {
+    "description": "Formatted duration shorter than one minute"
+  },
+  "locationTrackDayEmptyAction": "View last 7 days",
+  "@locationTrackDayEmptyAction": {
+    "description": "Action button when a single day has no track points, switching to the 7-day overview"
+  },
+  "locationTrackMoreActions": "More options",
+  "@locationTrackMoreActions": {
+    "description": "Tooltip for the overflow menu in the track sheet header (export / import)"
+  },
+  "locationTrackExportCsvGz": "Export track (.csv.gz)",
+  "@locationTrackExportCsvGz": {
+    "description": "Menu item to export the local movement track as a .csv.gz archive"
+  },
+  "locationTrackImportMerge": "Import & merge track",
+  "@locationTrackImportMerge": {
+    "description": "Menu item to pick a .csv.gz or .csv file and merge it into the local movement track"
+  },
+  "locationTrackExportFailed": "Could not export track",
+  "@locationTrackExportFailed": {
+    "description": "Snackbar when exporting the movement track fails"
+  },
+  "locationTrackImportMerged": "Merged {added} new points ({total} total)",
+  "@locationTrackImportMerged": {
+    "description": "Snackbar after importing and merging track points",
+    "placeholders": {
+      "added": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "locationTrackImportEmpty": "No valid track points found in file",
+  "@locationTrackImportEmpty": {
+    "description": "Snackbar when the selected file contains no valid track points"
+  },
+  "locationTrackImportFailed": "Could not import track",
+  "@locationTrackImportFailed": {
+    "description": "Snackbar when importing and merging the track fails"
   },
   "eewCancelled": "Cancelled",
   "@eewCancelled": {
@@ -5099,25 +5246,78 @@
   "homeManualLocationHint": "Location set by hand — tap to switch back to automatic",
   "locationModeWarningDismiss": "Dismiss for {days} days",
   "locationModeManualBadge": "Location set by hand",
-  "@locationModeTitle": {"description": "Title of the page (and its row on the notification settings page) that chooses where the app takes the user's location from: GPS or a township set by hand."},
-  "@locationModeAuto": {"description": "Option: the location comes from the phone's GPS (the default)."},
-  "@locationModeAutoSubtitle": {"description": "Explains the automatic option."},
-  "@locationModeManual": {"description": "Option: the user picks one township and the app always uses it."},
-  "@locationModeManualSubtitle": {"description": "Explains the manual option."},
-  "@locationModeManualSummary": {"description": "Short status of a location set by hand; place is the township, e.g. \"Taipei City Zhongzheng District\".", "placeholders": {"place": {"type": "String"}}},
-  "@locationModeManualBanner": {"description": "Warning shown while the location is set by hand; place is the township.", "placeholders": {"place": {"type": "String"}}},
-  "@locationModeSwitchToAuto": {"description": "Button that returns to the GPS location."},
-  "@locationModeChangeTown": {"description": "Row that picks a different township while the location is set by hand."},
-  "@locationModeWarningTitle": {"description": "Title of the strong warning shown before setting the location by hand."},
-  "@locationModeWarningBody": {"description": "Body of that warning: every alert, earthquake early warnings included, will follow the chosen township instead of where the user is."},
-  "@locationModeWarningAcknowledge": {"description": "Checkbox the user must tick before the manual setting is allowed."},
-  "@locationModeWarningContinue": {"description": "Button that proceeds to set the location by hand after the warning."},
-  "@locationModeKeepAuto": {"description": "Button that dismisses the warning and keeps the GPS location."},
-  "@locationModePickTownTitle": {"description": "Title of the township picker for a location set by hand."},
-  "@locationModeSwitchedToAuto": {"description": "Confirmation after returning to the GPS location."},
-  "@homeManualLocationHint": {"description": "Tappable hint under the place name on the home screen while the location is set by hand."},
-  "@locationModeWarningDismiss": {"description": "Tooltip of the close button on the More page's warning that the location is set by hand; the warning comes back after days.", "placeholders": {"days": {"type": "int"}}},
-  "@locationModeManualBadge": {"description": "Screen-reader label of the yellow exclamation mark on the notification settings row while the location is set by hand."},
+  "@locationModeTitle": {
+    "description": "Title of the page (and its row on the notification settings page) that chooses where the app takes the user's location from: GPS or a township set by hand."
+  },
+  "@locationModeAuto": {
+    "description": "Option: the location comes from the phone's GPS (the default)."
+  },
+  "@locationModeAutoSubtitle": {
+    "description": "Explains the automatic option."
+  },
+  "@locationModeManual": {
+    "description": "Option: the user picks one township and the app always uses it."
+  },
+  "@locationModeManualSubtitle": {
+    "description": "Explains the manual option."
+  },
+  "@locationModeManualSummary": {
+    "description": "Short status of a location set by hand; place is the township, e.g. \"Taipei City Zhongzheng District\".",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "@locationModeManualBanner": {
+    "description": "Warning shown while the location is set by hand; place is the township.",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "@locationModeSwitchToAuto": {
+    "description": "Button that returns to the GPS location."
+  },
+  "@locationModeChangeTown": {
+    "description": "Row that picks a different township while the location is set by hand."
+  },
+  "@locationModeWarningTitle": {
+    "description": "Title of the strong warning shown before setting the location by hand."
+  },
+  "@locationModeWarningBody": {
+    "description": "Body of that warning: every alert, earthquake early warnings included, will follow the chosen township instead of where the user is."
+  },
+  "@locationModeWarningAcknowledge": {
+    "description": "Checkbox the user must tick before the manual setting is allowed."
+  },
+  "@locationModeWarningContinue": {
+    "description": "Button that proceeds to set the location by hand after the warning."
+  },
+  "@locationModeKeepAuto": {
+    "description": "Button that dismisses the warning and keeps the GPS location."
+  },
+  "@locationModePickTownTitle": {
+    "description": "Title of the township picker for a location set by hand."
+  },
+  "@locationModeSwitchedToAuto": {
+    "description": "Confirmation after returning to the GPS location."
+  },
+  "@homeManualLocationHint": {
+    "description": "Tappable hint under the place name on the home screen while the location is set by hand."
+  },
+  "@locationModeWarningDismiss": {
+    "description": "Tooltip of the close button on the More page's warning that the location is set by hand; the warning comes back after days.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@locationModeManualBadge": {
+    "description": "Screen-reader label of the yellow exclamation mark on the notification settings row while the location is set by hand."
+  },
   "eventHazardEarthquake": "Earthquake",
   "@eventHazardEarthquake": {
     "description": "Hazard label of an event card: earthquake"
@@ -5286,7 +5486,9 @@
   "@eventDetailShowAll": {
     "description": "Expands a long list on the event detail page; count is how many lines it has in all.",
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "@eventDetailShowLess": {
@@ -5369,66 +5571,144 @@
   },
   "eventUntranslatedTag": "Not translated",
   "eventUntranslatedNotice": "This hasn't been translated into your language yet, so it's shown in the original Chinese.",
-  "@eventUntranslatedTag": {"description": "Small tag on an event row whose text is shown in the original (Taiwan Traditional Chinese) because its translation into the reader's language is not done yet."},
-  "@eventUntranslatedNotice": {"description": "Notice on an event report shown in the original Chinese because its translation into the reader's language is not done yet."},
+  "@eventUntranslatedTag": {
+    "description": "Small tag on an event row whose text is shown in the original (Taiwan Traditional Chinese) because its translation into the reader's language is not done yet."
+  },
+  "@eventUntranslatedNotice": {
+    "description": "Notice on an event report shown in the original Chinese because its translation into the reader's language is not done yet."
+  },
   "liveUpdateChannelName": "Live earthquake early warning",
-  "@liveUpdateChannelName": {"description": "Android notification channel name for the silent, ongoing earthquake early warning Live Update (Android 16) shown next to the ordinary alert"},
+  "@liveUpdateChannelName": {
+    "description": "Android notification channel name for the silent, ongoing earthquake early warning Live Update (Android 16) shown next to the ordinary alert"
+  },
   "liveUpdateChannelDescription": "Keeps the latest report and the countdown to the shaking in the status bar, silently.",
-  "@liveUpdateChannelDescription": {"description": "Android notification channel description for the earthquake early warning Live Update"},
+  "@liveUpdateChannelDescription": {
+    "description": "Android notification channel description for the earthquake early warning Live Update"
+  },
   "liveUpdateKindWarning": "Emergency earthquake alert",
-  "@liveUpdateKindWarning": {"description": "Live Update title: the report is an alert-level (alert = 1) earthquake early warning, 緊急地震速報. Followed by the report number"},
+  "@liveUpdateKindWarning": {
+    "description": "Live Update title: the report is an alert-level (alert = 1) earthquake early warning, 緊急地震速報. Followed by the report number"
+  },
   "liveUpdateKindForecast": "Earthquake early warning",
-  "@liveUpdateKindForecast": {"description": "Live Update title: the report is an ordinary (alert = 0) earthquake early warning, 地震速報. Followed by the report number"},
+  "@liveUpdateKindForecast": {
+    "description": "Live Update title: the report is an ordinary (alert = 0) earthquake early warning, 地震速報. Followed by the report number"
+  },
   "liveUpdateKindCancelled": "Cancellation",
-  "@liveUpdateKindCancelled": {"description": "Live Update title: the issuing agency cancelled the warning, 取消報. Followed by the report number"},
+  "@liveUpdateKindCancelled": {
+    "description": "Live Update title: the issuing agency cancelled the warning, 取消報. Followed by the report number"
+  },
   "liveUpdateSerialFinal": "#{serial} (final)",
-  "@liveUpdateSerialFinal": {"description": "Live Update title: number of the agency's last report for the event, e.g. #6(最終)", "placeholders": {"serial": {"type": "int"}}},
+  "@liveUpdateSerialFinal": {
+    "description": "Live Update title: number of the agency's last report for the event, e.g. #6(最終)",
+    "placeholders": {
+      "serial": {
+        "type": "int"
+      }
+    }
+  },
   "liveUpdateSerialCancelled": "#{serial} (cancelled)",
-  "@liveUpdateSerialCancelled": {"description": "Live Update title: number of the report that cancelled the event, e.g. #2(取消)", "placeholders": {"serial": {"type": "int"}}},
+  "@liveUpdateSerialCancelled": {
+    "description": "Live Update title: number of the report that cancelled the event, e.g. #2(取消)",
+    "placeholders": {
+      "serial": {
+        "type": "int"
+      }
+    }
+  },
   "liveUpdateSourceCwa": "CWA",
-  "@liveUpdateSourceCwa": {"description": "Live Update header: short name of Taiwan's Central Weather Administration as the source of the report"},
+  "@liveUpdateSourceCwa": {
+    "description": "Live Update header: short name of Taiwan's Central Weather Administration as the source of the report"
+  },
   "liveUpdatePrecisionUsable": "Usable precision",
-  "@liveUpdatePrecisionUsable": {"description": "Live Update header: TREM's epicentre is precise enough to use (confidence code 3–4)"},
+  "@liveUpdatePrecisionUsable": {
+    "description": "Live Update header: TREM's epicentre is precise enough to use (confidence code 3–4)"
+  },
   "liveUpdatePrecisionLow": "Low precision",
-  "@liveUpdatePrecisionLow": {"description": "Live Update header: TREM's epicentre has low precision (confidence code 1–2)"},
+  "@liveUpdatePrecisionLow": {
+    "description": "Live Update header: TREM's epicentre has low precision (confidence code 1–2)"
+  },
   "liveUpdatePrecisionAssumed": "Assumed epicentre",
-  "@liveUpdatePrecisionAssumed": {"description": "Live Update header: TREM gave no source parameters, so the epicentre is an assumed placeholder"},
+  "@liveUpdatePrecisionAssumed": {
+    "description": "Live Update header: TREM gave no source parameters, so the epicentre is an assumed placeholder"
+  },
   "liveUpdateNoSourceParameters": "No source parameters estimated",
-  "@liveUpdateNoSourceParameters": {"description": "Live Update text, in place of the epicentre: the report carries no estimated source parameters (magnitude 1.0 placeholder)"},
+  "@liveUpdateNoSourceParameters": {
+    "description": "Live Update text, in place of the epicentre: the report carries no estimated source parameters (magnitude 1.0 placeholder)"
+  },
   "liveUpdateLocalRealtime": "Here · live",
-  "@liveUpdateLocalRealtime": {"description": "Live Update text: the intensity at the user's location comes from real-time observation of their own township, not only the model; replaces 'Estimated at my location'"},
+  "@liveUpdateLocalRealtime": {
+    "description": "Live Update text: the intensity at the user's location comes from real-time observation of their own township, not only the model; replaces 'Estimated at my location'"
+  },
   "liveUpdateMaxEstimate": "Max estimate",
-  "@liveUpdateMaxEstimate": {"description": "Live Update text: label before the highest estimated intensity anywhere"},
+  "@liveUpdateMaxEstimate": {
+    "description": "Live Update text: label before the highest estimated intensity anywhere"
+  },
   "liveUpdateArrived": "Arrived",
-  "@liveUpdateArrived": {"description": "Live Update status-bar chip once the countdown to the shaking has ended. Keep very short (about 7 characters)"},
+  "@liveUpdateArrived": {
+    "description": "Live Update status-bar chip once the countdown to the shaking has ended. Keep very short (about 7 characters)"
+  },
   "liveUpdateCancelledChip": "Cancelled",
-  "@liveUpdateCancelledChip": {"description": "Live Update status-bar chip for a cancelled warning. Keep very short (about 7 characters)"},
+  "@liveUpdateCancelledChip": {
+    "description": "Live Update status-bar chip for a cancelled warning. Keep very short (about 7 characters)"
+  },
   "liveUpdateNotProvided": "N/A",
-  "@liveUpdateNotProvided": {"description": "Live Update status-bar chip when there is no arrival countdown because the report has no source parameters. Keep very short"},
+  "@liveUpdateNotProvided": {
+    "description": "Live Update status-bar chip when there is no arrival countdown because the report has no source parameters. Keep very short"
+  },
   "liveUpdateNoteCancelled": "The emergency earthquake alert just issued has been cancelled",
-  "@liveUpdateNoteCancelled": {"description": "Live Update note on a cancelled TREM warning (trem-monitor's wording)"},
+  "@liveUpdateNoteCancelled": {
+    "description": "Live Update note on a cancelled TREM warning (trem-monitor's wording)"
+  },
   "liveUpdateNoteFinal": "Watch for further information.",
-  "@liveUpdateNoteFinal": {"description": "Live Update note on the last report of an alert-level TREM warning (trem-monitor's wording)"},
+  "@liveUpdateNoteFinal": {
+    "description": "Live Update note on the last report of an alert-level TREM warning (trem-monitor's wording)"
+  },
   "liveUpdateNoteSevere": "Special warning: severe shaking is expected. Protect yourself.",
-  "@liveUpdateNoteSevere": {"description": "Live Update note when TREM estimates intensity 6- (6弱) or higher anywhere (trem-monitor's wording)"},
+  "@liveUpdateNoteSevere": {
+    "description": "Live Update note when TREM estimates intensity 6- (6弱) or higher anywhere (trem-monitor's wording)"
+  },
   "liveUpdateNoteFirstAlert": "An emergency earthquake alert has been issued. Be alert for strong shaking.",
-  "@liveUpdateNoteFirstAlert": {"description": "Live Update note on the first alert-level report of a TREM event (trem-monitor's wording)"},
+  "@liveUpdateNoteFirstAlert": {
+    "description": "Live Update note on the first alert-level report of a TREM event (trem-monitor's wording)"
+  },
   "liveUpdateNoteNsspe": "Strong acceleration was detected, so the estimate is intensity {intensity}.",
-  "@liveUpdateNoteNsspe": {"description": "Live Update note when real-time observation (NSSPE) exceeds the model's estimate (trem-monitor's wording)", "placeholders": {"intensity": {"type": "String", "example": "5弱"}}},
+  "@liveUpdateNoteNsspe": {
+    "description": "Live Update note when real-time observation (NSSPE) exceeds the model's estimate (trem-monitor's wording)",
+    "placeholders": {
+      "intensity": {
+        "type": "String",
+        "example": "5弱"
+      }
+    }
+  },
   "liveUpdateNoteDirect": "Intensity estimated directly from real-time data.",
-  "@liveUpdateNoteDirect": {"description": "Live Update note when the estimate comes straight from real-time data (trem-monitor's wording)"},
+  "@liveUpdateNoteDirect": {
+    "description": "Live Update note when the estimate comes straight from real-time data (trem-monitor's wording)"
+  },
   "liveUpdateNoteLowPrecision": "Only a few stations were used, so the epicentre may be imprecise.",
-  "@liveUpdateNoteLowPrecision": {"description": "Live Update note when TREM's epicentre is imprecise and there is no intensity estimate yet (trem-monitor's wording)"},
+  "@liveUpdateNoteLowPrecision": {
+    "description": "Live Update note when TREM's epicentre is imprecise and there is no intensity estimate yet (trem-monitor's wording)"
+  },
   "liveUpdateDisclaimer": "Final results are those published by the CWA",
-  "@liveUpdateDisclaimer": {"description": "Live Update disclaimer on every TREM report"},
+  "@liveUpdateDisclaimer": {
+    "description": "Live Update disclaimer on every TREM report"
+  },
   "liveUpdateIntensityLevelSuffix": "",
-  "@liveUpdateIntensityLevelSuffix": {"description": "Written after an intensity level 0–4 or 7 (e.g. Chinese 4級). Empty where the language writes the bare number"},
+  "@liveUpdateIntensityLevelSuffix": {
+    "description": "Written after an intensity level 0–4 or 7 (e.g. Chinese 4級). Empty where the language writes the bare number"
+  },
   "liveUpdateIntensityLowerSuffix": "−",
-  "@liveUpdateIntensityLowerSuffix": {"description": "Written after 5 or 6 for the lower half of the level (5弱 = 5−)"},
+  "@liveUpdateIntensityLowerSuffix": {
+    "description": "Written after 5 or 6 for the lower half of the level (5弱 = 5−)"
+  },
   "liveUpdateIntensityUpperSuffix": "+",
-  "@liveUpdateIntensityUpperSuffix": {"description": "Written after 5 or 6 for the upper half of the level (5強 = 5+)"},
+  "@liveUpdateIntensityUpperSuffix": {
+    "description": "Written after 5 or 6 for the upper half of the level (5強 = 5+)"
+  },
   "liveUpdateArrivalLabel": "Arrival",
-  "@liveUpdateArrivalLabel": {"description": "Live Update on Android 17: label of the metric that counts down to the shaking (its value is the countdown, then 「抵達」/Arrived, 未提供 or 取消). Keep very short"},
+  "@liveUpdateArrivalLabel": {
+    "description": "Live Update on Android 17: label of the metric that counts down to the shaking (its value is the countdown, then 「抵達」/Arrived, 未提供 or 取消). Keep very short"
+  },
   "notifyVolumeSection": "Volume",
   "@notifyVolumeSection": {
     "description": "Heading of the volume choices in a notification category sheet (Android)"

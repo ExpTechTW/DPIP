@@ -3523,6 +3523,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get locationTrackRangeToday => '今日';
 
   @override
+  String get locationTrackRangeDay => '1日';
+
+  @override
   String get locationTrackRangeWeek => '7日間';
 
   @override
@@ -3595,6 +3598,94 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get locationTrackLegendLatest => '最新の位置';
+
+  @override
+  String get locationTrackLegendStay => '滞在場所';
+
+  @override
+  String get locationTrackTimelineSection => 'タイムライン';
+
+  @override
+  String get locationTrackMetricDistance => '移動距離';
+
+  @override
+  String get locationTrackMetricPlaces => '滞在場所';
+
+  @override
+  String get locationTrackMetricMoving => '移動時間';
+
+  @override
+  String get locationTrackStayLabel => '滞在場所';
+
+  @override
+  String locationTrackStayDuration(String duration) {
+    return '$duration 滞在';
+  }
+
+  @override
+  String get locationTrackTripWalking => '徒歩';
+
+  @override
+  String get locationTrackTripCycling => '自転車';
+
+  @override
+  String get locationTrackTripDriving => '移動';
+
+  @override
+  String get locationTrackPrevDay => '前日';
+
+  @override
+  String get locationTrackNextDay => '翌日';
+
+  @override
+  String get locationTrackPickDate => '日付を選択';
+
+  @override
+  String get locationTrackRecenter => '全体を表示';
+
+  @override
+  String locationTrackDurationHoursMinutes(int hours, int minutes) {
+    return '$hours時間$minutes分';
+  }
+
+  @override
+  String locationTrackDurationHours(int hours) {
+    return '$hours時間';
+  }
+
+  @override
+  String locationTrackDurationMinutes(int minutes) {
+    return '$minutes分';
+  }
+
+  @override
+  String get locationTrackDurationUnderMinute => '1分未満';
+
+  @override
+  String get locationTrackDayEmptyAction => '直近7日間を表示';
+
+  @override
+  String get locationTrackMoreActions => 'その他のオプション';
+
+  @override
+  String get locationTrackExportCsvGz => '軌跡をエクスポート (.csv.gz)';
+
+  @override
+  String get locationTrackImportMerge => '軌跡をインポートして統合';
+
+  @override
+  String get locationTrackExportFailed => '軌跡をエクスポートできませんでした';
+
+  @override
+  String locationTrackImportMerged(String added, String total) {
+    return '$added 件の新しい地点を統合しました（合計 $total 件）';
+  }
+
+  @override
+  String get locationTrackImportEmpty => 'ファイル内に有効な軌跡データが見つかりませんでした';
+
+  @override
+  String get locationTrackImportFailed => '軌跡をインポートできませんでした';
 
   @override
   String get eewCancelled => '取り消し';

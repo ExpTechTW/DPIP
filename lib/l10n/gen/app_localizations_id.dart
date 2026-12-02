@@ -3619,6 +3619,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get locationTrackRangeToday => 'Hari ini';
 
   @override
+  String get locationTrackRangeDay => 'Harian';
+
+  @override
   String get locationTrackRangeWeek => '7 hari';
 
   @override
@@ -3691,6 +3694,95 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get locationTrackLegendLatest => 'Posisi terakhir';
+
+  @override
+  String get locationTrackLegendStay => 'Tempat singgah';
+
+  @override
+  String get locationTrackTimelineSection => 'Linimasa';
+
+  @override
+  String get locationTrackMetricDistance => 'Jarak';
+
+  @override
+  String get locationTrackMetricPlaces => 'Tempat';
+
+  @override
+  String get locationTrackMetricMoving => 'Bergerak';
+
+  @override
+  String get locationTrackStayLabel => 'Tempat singgah';
+
+  @override
+  String locationTrackStayDuration(String duration) {
+    return 'Singgah $duration';
+  }
+
+  @override
+  String get locationTrackTripWalking => 'Berjalan';
+
+  @override
+  String get locationTrackTripCycling => 'Bersepeda';
+
+  @override
+  String get locationTrackTripDriving => 'Perjalanan';
+
+  @override
+  String get locationTrackPrevDay => 'Hari sebelumnya';
+
+  @override
+  String get locationTrackNextDay => 'Hari berikutnya';
+
+  @override
+  String get locationTrackPickDate => 'Pilih tanggal';
+
+  @override
+  String get locationTrackRecenter => 'Tampilkan seluruh jejak';
+
+  @override
+  String locationTrackDurationHoursMinutes(int hours, int minutes) {
+    return '$hours j $minutes m';
+  }
+
+  @override
+  String locationTrackDurationHours(int hours) {
+    return '$hours jam';
+  }
+
+  @override
+  String locationTrackDurationMinutes(int minutes) {
+    return '$minutes mnt';
+  }
+
+  @override
+  String get locationTrackDurationUnderMinute => '< 1 mnt';
+
+  @override
+  String get locationTrackDayEmptyAction => 'Lihat 7 hari terakhir';
+
+  @override
+  String get locationTrackMoreActions => 'Opsi lainnya';
+
+  @override
+  String get locationTrackExportCsvGz => 'Ekspor jejak (.csv.gz)';
+
+  @override
+  String get locationTrackImportMerge => 'Impor & gabungkan jejak';
+
+  @override
+  String get locationTrackExportFailed => 'Tidak dapat mengekspor jejak';
+
+  @override
+  String locationTrackImportMerged(String added, String total) {
+    return '$added titik baru digabungkan (total $total)';
+  }
+
+  @override
+  String get locationTrackImportEmpty =>
+      'Tidak ada data jejak yang valid dalam file';
+
+  @override
+  String get locationTrackImportFailed => 'Tidak dapat mengimpor jejak';
 
   @override
   String get eewCancelled => 'Dibatalkan';

@@ -201,8 +201,9 @@ class LocationTrack {
   static void scan(
     String path,
     DateTime from,
-    void Function(int seconds, int latE4, int lngE4) visit,
-  ) {
+    void Function(int seconds, int latE4, int lngE4) visit, {
+    DateTime? to,
+  }) {
     if (!File(path).existsSync()) return;
     final db = sqlite3.open(path, mode: OpenMode.readOnly);
     try {
@@ -210,6 +211,7 @@ class LocationTrack {
       // crash report.
       if (db.select(_fixTableQuery).isEmpty) return;
       final fromMs = from.millisecondsSinceEpoch;
+      final toMs = to?.millisecondsSinceEpoch;
       final anchor = db.select(_anchorQuery, [fromMs ~/ 1000]);
       final start = anchor.isEmpty
           ? 0
@@ -228,7 +230,9 @@ class LocationTrack {
           );
           // The same cut [since] makes, in the same units: a fix stamped in
           // whole seconds is in the window when its instant is not before it.
-          if (decoder.t * 1000 < fromMs) continue;
+          final ms = decoder.t * 1000;
+          if (ms < fromMs) continue;
+          if (toMs != null && ms >= toMs) continue;
           visit(decoder.t, decoder.lat, decoder.lng);
         }
       } finally {
