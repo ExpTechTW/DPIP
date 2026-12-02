@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AABB00000000000000000014 /* InstagramStoriesPluginTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABB00000000000000000013 /* InstagramStoriesPluginTests.swift */; };
+		AABB00000000000000000012 /* InstagramStoriesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABB00000000000000000011 /* InstagramStoriesPlugin.swift */; };
 		0334844EBD87BB9124BAF331 /* ForecastWidgetRefreshService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B53B5D0DB4B0DCDB7D278B6 /* ForecastWidgetRefreshService.swift */; };
 		034479865F0359B00D72CD49 /* CurrentLocationCurrentWeatherWidgetRefreshService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AAE145B26A41B9DA98EAF99 /* CurrentLocationCurrentWeatherWidgetRefreshService.swift */; };
 		05A9E1F31DB4B19A7C04393F /* rain.aiff in Resources */ = {isa = PBXBuildFile; fileRef = A382CD9DEA741E45DBF741D7 /* rain.aiff */; };
@@ -218,6 +220,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		AABB00000000000000000013 /* InstagramStoriesPluginTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstagramStoriesPluginTests.swift; sourceTree = "<group>"; };
+		AABB00000000000000000011 /* InstagramStoriesPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstagramStoriesPlugin.swift; sourceTree = "<group>"; };
 		07B4AE57C7A28415CBCDB754 /* NativeLog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NativeLog.swift; path = Shared/NativeLog.swift; sourceTree = "<group>"; };
 		0AAE145B26A41B9DA98EAF99 /* CurrentLocationCurrentWeatherWidgetRefreshService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CurrentLocationCurrentWeatherWidgetRefreshService.swift; path = DPIPWidgets/CurrentLocationCurrentWeatherWidgetRefreshService.swift; sourceTree = "<group>"; };
 		0E3744900574669D023D98FE /* CurrentWeatherWidgetRefreshPipeline.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CurrentWeatherWidgetRefreshPipeline.swift; path = DPIPWidgets/CurrentWeatherWidgetRefreshPipeline.swift; sourceTree = "<group>"; };
@@ -680,6 +684,7 @@
 				LR0S00000000000000000003 /* LocationReportSenderTests.swift */,
 				SK0S00000000000000000003 /* SecretStorePluginTests.swift */,
 				AABB00000000000000000003 /* StoreUpdatePluginTests.swift */,
+				AABB00000000000000000013 /* InstagramStoriesPluginTests.swift */,
 				RH0B00000000000000000003 /* ReportHeartbeatTests.swift */,
 				PL0L00000000000000000003 /* PingLaunchTests.swift */,
 				PP0G00000000000000000003 /* PingPushTests.swift */,
@@ -772,6 +777,7 @@
 				AA0000000000000000000D01 /* DeviceInfoPlugin.swift */,
 				NL0G00000000000000000001 /* NativeLogPlugin.swift */,
 				IMSV00000000000000000001 /* ImageSaverPlugin.swift */,
+				AABB00000000000000000011 /* InstagramStoriesPlugin.swift */,
 				NS1K00000000000000000001 /* NotificationSettingsLinkPlugin.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
@@ -1177,7 +1183,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Uploads this build's dSYM to Crashlytics. Only a Release build ships, so\n# Debug and Profile builds (flutter run, the RunnerTests suite) skip it: they\n# have nothing to symbolicate, and they must build offline.\nif [ \"${CONFIGURATION}\" != \"Release\" ]; then\n  exit 0\nfi\n# Where Swift Package Manager cloned firebase-ios-sdk: DerivedData when\n# xcodebuild runs alone (the release workflow's archive), build/ios when Flutter\n# drives it, since Flutter passes -clonedSourcePackagesDirPath.\nfor packages in \"${BUILD_DIR%/Build/*}/SourcePackages\" \"${SRCROOT}/../build/ios/SourcePackages\"; do\n  run=\"${packages}/checkouts/firebase-ios-sdk/Crashlytics/run\"\n  if [ -x \"${run}\" ]; then\n    exec \"${run}\"\n  fi\ndone\necho \"error: Crashlytics upload script not found in DerivedData or build/ios/SourcePackages\" >&2\nexit 1\n";
+			shellScript = "# Uploads this build's dSYM to Crashlytics. Only a Release build ships, so\n# Debug and Profile builds (flutter run, the RunnerTests suite) skip it: they\n# have nothing to symbolicate, and they must build offline.\nif [ \"${CONFIGURATION}\" != \"Release\" ] || [ \"${DPIP_SKIP_CRASHLYTICS_UPLOAD:-}\" = \"YES\" ]; then\n  exit 0\nfi\n# Where Swift Package Manager cloned firebase-ios-sdk: DerivedData when\n# xcodebuild runs alone (the release workflow's archive), build/ios when Flutter\n# drives it, since Flutter passes -clonedSourcePackagesDirPath.\nfor packages in \"${BUILD_DIR%/Build/*}/SourcePackages\" \"${SRCROOT}/../build/ios/SourcePackages\"; do\n  run=\"${packages}/checkouts/firebase-ios-sdk/Crashlytics/run\"\n  if [ -x \"${run}\" ]; then\n    exec \"${run}\"\n  fi\ndone\necho \"error: Crashlytics upload script not found in DerivedData or build/ios/SourcePackages\" >&2\nexit 1\n";
 		};
 		9740EEB61CF901F6004384FC /* Run Script */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -1251,6 +1257,7 @@
 				LR0S00000000000000000004 /* LocationReportSenderTests.swift in Sources */,
 				SK0S00000000000000000004 /* SecretStorePluginTests.swift in Sources */,
 				AABB00000000000000000004 /* StoreUpdatePluginTests.swift in Sources */,
+				AABB00000000000000000014 /* InstagramStoriesPluginTests.swift in Sources */,
 				RH0B00000000000000000004 /* ReportHeartbeatTests.swift in Sources */,
 				PL0L00000000000000000004 /* PingLaunchTests.swift in Sources */,
 				PP0G00000000000000000004 /* PingPushTests.swift in Sources */,
@@ -1347,6 +1354,7 @@
 				AA0000000000000000000D02 /* DeviceInfoPlugin.swift in Sources */,
 				NL0G00000000000000000002 /* NativeLogPlugin.swift in Sources */,
 				IMSV00000000000000000002 /* ImageSaverPlugin.swift in Sources */,
+				AABB00000000000000000012 /* InstagramStoriesPlugin.swift in Sources */,
 				NS1K00000000000000000002 /* NotificationSettingsLinkPlugin.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,

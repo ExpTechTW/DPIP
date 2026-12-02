@@ -1914,6 +1914,54 @@ abstract class AppLocalizations {
   /// **'Saving to photos is unavailable on this device.'**
   String get reportDetailImageSaveUnavailable;
 
+  /// No description provided for @reportShareInstagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Stories'**
+  String get reportShareInstagram;
+
+  /// No description provided for @reportShareInstagramAccessibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Share to Instagram Stories'**
+  String get reportShareInstagramAccessibility;
+
+  /// No description provided for @reportShareInstagramUnsupportedFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram Stories supports 4:5 or 9:16 images.'**
+  String get reportShareInstagramUnsupportedFormat;
+
+  /// No description provided for @reportShareInstagramUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram Stories is currently unavailable on this device.'**
+  String get reportShareInstagramUnavailable;
+
+  /// No description provided for @reportShareInstagramOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram opened. Check the image in the Stories editor.'**
+  String get reportShareInstagramOpened;
+
+  /// No description provided for @reportShareInstagramLaunchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Instagram Stories. Try again.'**
+  String get reportShareInstagramLaunchFailed;
+
+  /// No description provided for @reportShareSystemShare.
+  ///
+  /// In en, this message translates to:
+  /// **'System sharing'**
+  String get reportShareSystemShare;
+
+  /// No description provided for @reportShareExporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting image'**
+  String get reportShareExporting;
+
   /// No description provided for @reportShareSend.
   ///
   /// In en, this message translates to:

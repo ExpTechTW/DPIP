@@ -1009,6 +1009,35 @@ class AppLocalizationsId extends AppLocalizations {
       'Penyimpanan ke galeri tidak tersedia di perangkat ini.';
 
   @override
+  String get reportShareInstagram => 'Cerita';
+
+  @override
+  String get reportShareInstagramAccessibility =>
+      'Bagikan ke Instagram Stories';
+
+  @override
+  String get reportShareInstagramUnsupportedFormat =>
+      'Instagram Stories mendukung gambar 4:5 atau 9:16.';
+
+  @override
+  String get reportShareInstagramUnavailable =>
+      'Instagram Stories saat ini tidak tersedia di perangkat ini.';
+
+  @override
+  String get reportShareInstagramOpened =>
+      'Instagram dibuka. Periksa gambar di editor Stories.';
+
+  @override
+  String get reportShareInstagramLaunchFailed =>
+      'Tidak dapat membuka Instagram Stories. Coba lagi.';
+
+  @override
+  String get reportShareSystemShare => 'Menu berbagi sistem';
+
+  @override
+  String get reportShareExporting => 'Mengekspor gambar';
+
+  @override
   String get reportShareSend => 'Bagikan';
 
   @override

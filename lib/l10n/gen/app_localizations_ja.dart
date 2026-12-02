@@ -986,6 +986,34 @@ class AppLocalizationsJa extends AppLocalizations {
   String get reportDetailImageSaveUnavailable => 'この端末では写真に保存できません。';
 
   @override
+  String get reportShareInstagram => 'ストーリーズ';
+
+  @override
+  String get reportShareInstagramAccessibility => 'Instagramストーリーズにシェア';
+
+  @override
+  String get reportShareInstagramUnsupportedFormat =>
+      'Instagramストーリーズでは4:5または9:16の画像を使用できます。';
+
+  @override
+  String get reportShareInstagramUnavailable =>
+      'この端末では現在、Instagramストーリーズを利用できません。';
+
+  @override
+  String get reportShareInstagramOpened =>
+      'Instagramを開きました。ストーリーズの編集画面で画像を確認してください。';
+
+  @override
+  String get reportShareInstagramLaunchFailed =>
+      'Instagramストーリーズを開けませんでした。もう一度お試しください。';
+
+  @override
+  String get reportShareSystemShare => '端末の共有メニュー';
+
+  @override
+  String get reportShareExporting => '画像を書き出し中';
+
+  @override
   String get reportShareSend => '共有';
 
   @override
