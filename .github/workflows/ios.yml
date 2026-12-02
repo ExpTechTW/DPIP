@@ -166,7 +166,7 @@ jobs:
     # when GitHub decides, and the layout tests measure text, which is wider on
     # some iOS runtimes than others: the move would arrive as a red pull request
     # nobody changed. Moving is a change made here, on purpose. The widget job
-    # below names the same image, and release.yml still says `macos-latest`.
+    # below and release.yml's iOS build name the same image.
     runs-on: macos-26
     permissions:
       contents: read
