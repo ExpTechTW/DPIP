@@ -277,8 +277,7 @@ enum EEWCountdownFormat: Equatable {
         }
     }
 
-    /// The live text. With [frozenAt], the seconds are drawn as they read at
-    /// that instant (tests, previews); m:ss is always the live timer.
+    /// The system timer, or a fixed reading at [frozenAt] in previews and tests.
     func text(locale: Locale, frozenAt: Date?) -> Text {
         switch self {
         case .seconds(let range):
@@ -289,6 +288,11 @@ enum EEWCountdownFormat: Equatable {
             }
             return Text(timerInterval: range.lowerBound...range.upperBound, countsDown: true, showsHours: false)
         case .minutes(let range):
+            if let frozenAt {
+                let remaining = range.upperBound.timeIntervalSince(max(range.lowerBound, frozenAt))
+                let seconds = Int(ceil(max(0, remaining)))
+                return Text(verbatim: Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond).locale(locale)))
+            }
             return Text(timerInterval: range, countsDown: true, showsHours: false)
         }
     }
