@@ -124,6 +124,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
   EarthquakeShareRenderKey? _requested;
   int _cacheEpoch = 0;
   int _generation = 0;
+  int _instagramLifecycleEpoch = 0;
   _ExportAction? _activeExport;
   bool get _exporting => _activeExport != null;
   final _systemShareButton = GlobalKey();
@@ -153,6 +154,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) ++_instagramLifecycleEpoch;
     if (state == AppLifecycleState.resumed && _route?.isCurrent == true) {
       _refreshInstagramAvailability();
     }
@@ -514,11 +516,14 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
         case _ExportAction.copy:
           if (await copyPngToClipboard(png)) feedback = _ExportFeedback.copied;
         case _ExportAction.instagramStories:
+          final lifecycleEpoch = _instagramLifecycleEpoch;
           final handoff = await InstagramStories.sharePng(
             png,
             mode: instagramMode!,
             isCurrent: () =>
-                _isCurrent(generation) && identical(png, _readyPng),
+                lifecycleEpoch == _instagramLifecycleEpoch &&
+                _isCurrent(generation) &&
+                identical(png, _readyPng),
             dark: _theme == EqTheme.dark,
           );
           feedback = switch (handoff) {
