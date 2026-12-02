@@ -1014,6 +1014,12 @@ abstract class AppLocalizations {
   /// **'Meshtastic'**
   String get meshtasticTitle;
 
+  /// Title of the tinted card above the More menu that opens the project website
+  ///
+  /// In en, this message translates to:
+  /// **'Official website'**
+  String get moreWebsiteTitle;
+
   /// Bottom-nav label and page title for the More tab
   ///
   /// In en, this message translates to:

@@ -291,6 +291,7 @@
   },
   "reportListYesterday": "어제",
   "moreSectionLinks": "링크",
+  "moreWebsiteTitle": "ExpTech 공식 웹사이트",
   "feedOffline": "연결이 끊어졌습니다",
   "freshnessSavedCopy": "연결할 수 없음 · {age} 전 데이터 표시 중",
   "freshnessSavedCopyUnknownAge": "연결할 수 없음 · 저장된 데이터 표시 중",

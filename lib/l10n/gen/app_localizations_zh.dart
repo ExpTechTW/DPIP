@@ -489,6 +489,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get meshtasticTitle => 'Meshtastic';
 
   @override
+  String get moreWebsiteTitle => 'ExpTech 官方網站';
+
+  @override
   String get navMore => '更多';
 
   @override
@@ -4856,6 +4859,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get meshtasticTitle => 'Meshtastic';
+
+  @override
+  String get moreWebsiteTitle => 'ExpTech 官方网站';
 
   @override
   String get navMore => '更多';
@@ -9226,6 +9232,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get meshtasticTitle => 'Meshtastic';
 
   @override
+  String get moreWebsiteTitle => 'ExpTech 官方網站';
+
+  @override
   String get navMore => '更多';
 
   @override
@@ -13593,6 +13602,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get meshtasticTitle => 'Meshtastic';
+
+  @override
+  String get moreWebsiteTitle => 'ExpTech 官方網站';
 
   @override
   String get navMore => '更多';

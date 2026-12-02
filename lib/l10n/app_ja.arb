@@ -291,6 +291,7 @@
   },
   "reportListYesterday": "昨日",
   "moreSectionLinks": "関連リンク",
+  "moreWebsiteTitle": "ExpTech 公式サイト",
   "feedOffline": "接続が切断されました",
   "freshnessSavedCopy": "接続できません・{age}前のデータを表示中",
   "freshnessSavedCopyUnknownAge": "接続できません・保存済みのデータを表示中",

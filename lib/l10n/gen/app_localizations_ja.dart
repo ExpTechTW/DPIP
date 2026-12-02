@@ -493,6 +493,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get meshtasticTitle => 'Meshtastic';
 
   @override
+  String get moreWebsiteTitle => 'ExpTech 公式サイト';
+
+  @override
   String get navMore => 'その他';
 
   @override

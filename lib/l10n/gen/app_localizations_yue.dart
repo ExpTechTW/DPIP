@@ -489,6 +489,9 @@ class AppLocalizationsYue extends AppLocalizations {
   String get meshtasticTitle => 'Meshtastic';
 
   @override
+  String get moreWebsiteTitle => 'ExpTech 官方網站';
+
+  @override
   String get navMore => '更多';
 
   @override
