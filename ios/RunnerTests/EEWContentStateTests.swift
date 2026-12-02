@@ -13,6 +13,22 @@ final class EEWContentStateTests: XCTestCase {
 
     // MARK: - Contract
 
+    #if DEBUG
+        func testActivityPreviewStatesResolveWithoutTheAppGroup() throws {
+            let now = EEWCountdownPreview.now
+            let expected: [EEWPresentation.Arrival] = [
+                .countdown(now.addingTimeInterval(9)), .countdown(now.addingTimeInterval(59)),
+                .countdown(now.addingTimeInterval(60)), .countdown(now.addingTimeInterval(600)),
+                .arrived, .unavailable, .cancelled,
+            ]
+            let states = EEWCountdownPreview.allCases.map(\.state)
+            XCTAssertEqual(Set(states).count, expected.count)
+            let reports = try states.map { try XCTUnwrap(EEWCountdownPreview.report(for: $0)) }
+            XCTAssertEqual(reports.map(\.arrival), expected)
+            XCTAssertEqual(reports.map(\.localIsLive), [true, true, true, true, true, false, false])
+        }
+    #endif
+
     /// The content state is `{"d": "…"}` and nothing else.
     func testContentStateIsTheStringAlone() throws {
         let state = try JSONDecoder().decode(
@@ -600,17 +616,18 @@ final class EEWContentStateTests: XCTestCase {
         XCTAssertTrue(report.kindLabel.hasSuffix(" 1/2"))
     }
 
-    /// The 40 mm Smart Stack card is 152 × 69.5 pt (Apple's Live Activities HIG).
+    /// Apple's Live Activities HIG lists 152 × 69.5 pt for the 40 mm Smart
+    /// Stack and three CarPlay sizes. Include the largest Smart Stack too.
     /// Draw into a larger canvas so the live ring can actually cross the card
     /// boundary and be detected if the view does not reserve room for it.
     @MainActor
-    func testWatchLayoutFitsTheSmartStack() throws {
+    func testSmallFamilyFitsSmartStackAndCarPlay() throws {
         let surround: CGFloat = 8
         let scale: CGFloat = 2
         for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
             let strings = Self.catalogStrings(language)
             for report in try reports(strings, stale: false) + reports(strings, stale: true) {
-                for (width, height) in [(152.0, 69.5), (198.0, 81.5)] {
+                for (width, height) in [(152.0, 69.5), (198.0, 81.5), (170, 78), (240, 78), (240, 100)] {
                     let label = "\(width) pt, \(language), \(report.arrival), live=\(report.localIsLive)"
                     try autoreleasepool {
                         let card = EEWWatchView(report: report)
@@ -640,21 +657,21 @@ final class EEWContentStateTests: XCTestCase {
         guard #available(iOS 18.0, *) else { throw XCTSkip("The seconds countdown needs iOS 18") }
         let origin = Date(timeIntervalSince1970: 5_000_000_000)
         let payload = try XCTUnwrap(EEWPayload(
-            "1|3|9|5000000000|22.78|121.38|臺東縣近海|6.2|20|4|5|2|5", provider: "trem"))
+            "1|123|11|5000000000|22.78|121.38|花蓮縣壽豐鄉東南方外海（臺灣東部海域）|6.2|20|4|5|2|8", provider: "trem"))
         let width: CGFloat = 152
         for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
             let strings = Self.catalogStrings(language)
             let locale = Locale(identifier: language)
             for (milliseconds, text, unit) in [
                 (9_000, "9", strings.secondsUnit), (59_000, "59", strings.secondsUnit),
-                (60_000, "1:00", nil), (599_900, "10:00", nil),
+                (60_000, "1:00", nil), (599_900, "10:00", nil), (600_000, "10:00", nil),
             ] {
                 let report = EEWActivityReport(
                     payload: payload, estimate: .init(scale: 4, intensity: 4, sArrivalMs: milliseconds),
                     isStale: false, now: origin, strings: strings)
                 let card = EEWWatchView(report: report)
                     .environment(\.locale, locale)
-                    .environment(\.eewCountdownFrozenAt, origin)
+                    .environment(\.eewCountdownFrozenAt, milliseconds < 60_000 ? origin : nil)
                     .frame(width: width)
                 let tile = EEWIntensityBlock.Metrics.watch
                 let rowHeight = tile.side + 2 * (tile.ringGap + tile.ringWidth)
@@ -821,7 +838,7 @@ final class EEWContentStateTests: XCTestCase {
         XCTAssertTrue(narrow.matches(clock))
     }
 
-    /// The countdown is never cut. At 61, 83, 120 and 599 s (m:ss) and 9, 45
+    /// The countdown is never cut. At 60, 61, 83, 120, 599 and 600 s (m:ss) and 9, 45
     /// and 59 s (seconds), in three languages, the Lock Screen's arrival
     /// column, the expanded Island's trailing region and the compact trailing
     /// region each draw exactly what plain text of the value draws; a compact
@@ -835,7 +852,7 @@ final class EEWContentStateTests: XCTestCase {
         let origin = Date(timeIntervalSince1970: 5_000_000_000)
         let payload = try XCTUnwrap(EEWPayload("1|3|9|5000000000|22.78|121.38|臺東縣近海|6.2|20|4|5|2|5", provider: "trem"))
         let margin = EEWIslandExpandedLayout.margin
-        for seconds in [9, 45, 59, 61, 83, 120, 599] {
+        for seconds in [9, 45, 59, 60, 61, 83, 120, 599, 600] {
             for language in ["zh-Hant", "ja", "en"] {
                 let strings = Self.catalogStrings(language)
                 let report = EEWActivityReport(
@@ -855,7 +872,7 @@ final class EEWContentStateTests: XCTestCase {
                 let label = "\(seconds) s, \(language)"
 
                 // Lock Screen: the arrival column, below its label.
-                let lockScreen = try reference(.lockScreen)
+                let lockScreen = try reference(seconds >= 600 ? .lockScreen.scaled(0.85) : .lockScreen)
                 for width in [320.0, 375, 430] {
                     let column = CGRect(
                         x: width - 14 - EEWLockScreenView.arrivalColumn, y: 49,

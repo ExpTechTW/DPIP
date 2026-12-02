@@ -8,6 +8,10 @@ import WidgetKit
 /// them out; this file only places them.
 @available(iOS 16.1, *)
 struct EEWLiveActivity: Widget {
+    #if DEBUG
+        var isCountdownPreview = false
+    #endif
+
     var body: some WidgetConfiguration {
         // iOS 18 also shows a Live Activity in the Apple Watch Smart Stack.
         // Without `.small` the watch gets the compact Island pieces; with it,
@@ -20,32 +24,32 @@ struct EEWLiveActivity: Widget {
 
     private var configuration: some WidgetConfiguration {
         ActivityConfiguration(for: EEWActivityAttributes.self) { context in
-            EEWActivityContent(report: EEWActivityReport(context))
+            rendered(EEWActivityContent(report: report(for: context)))
         } dynamicIsland: { context in
             // A format version this build does not understand shows nothing.
-            let report = EEWActivityReport(context)
+            let report = report(for: context)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    if let report { EEWIslandExpandedLeading(report: report) }
+                    if let report { rendered(EEWIslandExpandedLeading(report: report)) }
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    if let report { EEWIslandExpandedCenter(report: report) }
+                    if let report { rendered(EEWIslandExpandedCenter(report: report)) }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if let report { EEWIslandExpandedArrival(report: report) }
+                    if let report { rendered(EEWIslandExpandedArrival(report: report)) }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     if let report {
-                        EEWIslandExpandedBottom(report: report)
+                        rendered(EEWIslandExpandedBottom(report: report))
                             .padding(.top, 4)
                     }
                 }
             } compactLeading: {
-                if let report { EEWIslandCompactLeading(report: report) }
+                if let report { rendered(EEWIslandCompactLeading(report: report)) }
             } compactTrailing: {
-                if let report { EEWIslandCompactTrailing(report: report) }
+                if let report { rendered(EEWIslandCompactTrailing(report: report)) }
             } minimal: {
-                if let report { EEWIslandMinimal(report: report) }
+                if let report { rendered(EEWIslandMinimal(report: report)) }
             }
             // One even margin on every side of the expanded Island, so the
             // leading block's top and left margins match and its
@@ -54,6 +58,21 @@ struct EEWLiveActivity: Widget {
             .contentMargins(.all, EEWIslandExpandedLayout.margin, for: .expanded)
             .keylineTint(report?.style.background.color)
         }
+    }
+
+    private func report(for context: ActivityViewContext<EEWActivityAttributes>) -> EEWActivityReport? {
+        #if DEBUG
+            if isCountdownPreview { return EEWCountdownPreview.report(for: context.state) }
+        #endif
+        return EEWActivityReport(context)
+    }
+
+    private func rendered<Content: View>(_ content: Content) -> some View {
+        #if DEBUG
+            content.environment(\.eewCountdownFrozenAt, isCountdownPreview ? EEWCountdownPreview.now : nil)
+        #else
+            content
+        #endif
     }
 }
 
@@ -118,10 +137,7 @@ extension EEWActivityReport {
 
 #if DEBUG
     // Canvas-only fixtures: no Activity.request, Flutter bridge, or manager state.
-    // The widget previews go through the App Group like a real render, so
-    // without the app's table there they show 未提供; the plain view previews
-    // below inject an estimate to show the countdown and 抵達.
-    @available(iOS 16.2, *)
+    @available(iOS 16.1, *)
     enum EEWActivityPreviewData {
         static let cwa = EEWActivityAttributes(provider: "cwa", eventId: "preview-cwa")
         static let trem = EEWActivityAttributes(provider: "trem", eventId: "preview-trem")
@@ -161,6 +177,74 @@ extension EEWActivityReport {
                 : nil
             return EEWActivityReport(payload: payload, estimate: estimate, isStale: isStale)
         }
+    }
+
+    @available(iOS 17.0, *)
+    #Preview("Lock Screen / Content Small — Countdown", as: .content, using: EEWCountdownPreview.attributes) {
+        EEWLiveActivity(isCountdownPreview: true)
+    } contentStates: {
+        for scenario in EEWCountdownPreview.allCases { scenario.state }
+    }
+
+    @available(iOS 17.0, *)
+    #Preview(
+        "Dynamic Island — Expanded Countdown", as: .dynamicIsland(.expanded), using: EEWCountdownPreview.attributes
+    ) {
+        EEWLiveActivity(isCountdownPreview: true)
+    } contentStates: {
+        for scenario in EEWCountdownPreview.allCases { scenario.state }
+    }
+
+    @available(iOS 17.0, *)
+    #Preview(
+        "Dynamic Island — Compact Countdown", as: .dynamicIsland(.compact), using: EEWCountdownPreview.attributes
+    ) {
+        EEWLiveActivity(isCountdownPreview: true)
+    } contentStates: {
+        for scenario in EEWCountdownPreview.allCases { scenario.state }
+    }
+
+    @available(iOS 17.0, *)
+    #Preview(
+        "Dynamic Island — Minimal Countdown", as: .dynamicIsland(.minimal), using: EEWCountdownPreview.attributes
+    ) {
+        EEWLiveActivity(isCountdownPreview: true)
+    } contentStates: {
+        for scenario in EEWCountdownPreview.allCases { scenario.state }
+    }
+
+    @available(iOS 17.0, *)
+    #Preview("Dynamic Island — Minimal Landscape 28 pt") {
+        HStack(spacing: 8) {
+            ForEach(EEWCountdownPreview.allCases) { scenario in
+                if let report = scenario.report {
+                    EEWIslandMinimal(report: report).presentation(limitedInWidth: true)
+                        .frame(width: 28, height: 28)
+                        .background(.black, in: Circle())
+                        .clipShape(Circle())
+                }
+            }
+        }
+        .environment(\.eewCountdownFrozenAt, EEWCountdownPreview.now)
+        .environment(\.colorScheme, .dark)
+        .padding()
+    }
+
+    @available(iOS 17.0, *)
+    #Preview("Small Family — 152 × 69.5 pt") {
+        VStack(spacing: 8) {
+            ForEach(EEWCountdownPreview.allCases) { scenario in
+                if let report = scenario.report {
+                    EEWWatchView(report: report)
+                        .frame(width: 152, height: 69.5)
+                        .background(report.style.tint.color, in: RoundedRectangle(cornerRadius: 10))
+                }
+            }
+        }
+        .environment(\.eewCountdownFrozenAt, EEWCountdownPreview.now)
+        .environment(\.colorScheme, .dark)
+        .padding()
+        .background(.black)
     }
 
     @available(iOS 17.0, *)
