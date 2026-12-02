@@ -57,19 +57,13 @@ abstract final class InstagramStories {
     if (!isCurrent()) return null;
     final args = {'mode': mode.name, 'png': png, 'dark': dark};
     try {
-      final Object payload;
-      if (defaultTargetPlatform == TargetPlatform.android) {
-        final token = await _channel.invokeMethod<String>('preparePng', args);
-        if (token == null) return InstagramStoriesHandoff.failed;
-        if (!isCurrent()) {
-          await _channel.invokeMethod<bool>('discardPng', token);
-          return null;
-        }
-        payload = token;
-      } else {
-        payload = args;
+      final token = await _channel.invokeMethod<String>('preparePng', args);
+      if (token == null) return InstagramStoriesHandoff.failed;
+      if (!isCurrent()) {
+        await _channel.invokeMethod<bool>('discardPng', token);
+        return null;
       }
-      final opened = await _channel.invokeMethod<bool>('sharePng', payload);
+      final opened = await _channel.invokeMethod<bool>('sharePng', token);
       return opened == true
           ? InstagramStoriesHandoff.opened
           : InstagramStoriesHandoff.failed;
