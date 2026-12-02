@@ -37,6 +37,7 @@ void routeNotificationTap(
   NotificationRouteNavigator? navigate,
   NotificationUrlLauncher? launch,
   NotificationMapFocus? focusMapLayer,
+  void Function()? selectNationwide,
 }) {
   final go = navigate ?? appRouter.goNamed;
   Log.info(
@@ -58,6 +59,10 @@ void routeNotificationTap(
     return;
   }
   final route = routeForNotificationChannel(tap.channelKey);
+  if (tap.channelKey == 'tsunami-silent-v2') {
+    // Pacific news is nationwide, not whichever township the session last read.
+    selectNationwide?.call();
+  }
   // Says *why* it is the list rather than an item, because "went to the list"
   // is what both a channel with no detail route and a missing target look like.
   final reason = notificationChannelDetailRoutes.containsKey(tap.channelKey)
@@ -110,7 +115,6 @@ const Map<String, String> notificationChannelMapLayers = {
   'eq-v2': monitorMapLayerId,
   'tsunami-important-v2': tsunamiMapLayerId,
   'tsunami-general-v2': tsunamiMapLayerId,
-  'tsunami-silent-v2': tsunamiMapLayerId,
 };
 
 /// `RtsMapLayer.id` — 強震監視器. A literal because `app/router` must not import
@@ -228,7 +232,8 @@ const Map<String, String> notificationChannelRoutes = {
   // overlay the session last used, so the route alone is not a destination.
   'tsunami-important-v2': AppRoutes.map,
   'tsunami-general-v2': AppRoutes.map,
-  'tsunami-silent-v2': AppRoutes.map,
+  // Pacific news has no warning overlay; read it in the nationwide timeline.
+  'tsunami-silent-v2': AppRoutes.events,
   // LoRa 網狀網路
   'mesh_message': AppRoutes.meshtastic,
   'mesh_node': AppRoutes.meshtastic,

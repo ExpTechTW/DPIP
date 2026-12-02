@@ -3511,7 +3511,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tsunamiHistoryEmpty => '沒有歷史海嘯事件';
 
   @override
-  String get tsunamiNoCurrent => '最近 7 天沒有海嘯事件';
+  String get tsunamiNoCurrent => '最近 7 天沒有海嘯警報事件';
 
   @override
   String tsunamiReportNumber(int n) {
@@ -8021,7 +8021,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get tsunamiHistoryEmpty => '没有历史海啸事件';
 
   @override
-  String get tsunamiNoCurrent => '最近 7 天没有海啸事件';
+  String get tsunamiNoCurrent => '最近 7 天没有海啸警报事件';
 
   @override
   String tsunamiReportNumber(int n) {
@@ -12530,7 +12530,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get tsunamiHistoryEmpty => '沒有歷史海嘯事件';
 
   @override
-  String get tsunamiNoCurrent => '最近 7 天沒有海嘯事件';
+  String get tsunamiNoCurrent => '最近 7 天沒有海嘯警報事件';
 
   @override
   String tsunamiReportNumber(int n) {
@@ -17040,7 +17040,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get tsunamiHistoryEmpty => '沒有歷史海嘯事件';
 
   @override
-  String get tsunamiNoCurrent => '最近 7 天沒有海嘯事件';
+  String get tsunamiNoCurrent => '最近 7 天沒有海嘯警報事件';
 
   @override
   String tsunamiReportNumber(int n) {

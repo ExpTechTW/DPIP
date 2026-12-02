@@ -203,7 +203,10 @@ Future<void> main() async {
       await tester.pumpAndSettle();
       // Both events are past seven days, so Current is empty for a reason that
       // is not an all-clear and the sheet must say so.
-      expect(find.text('No tsunami event in the last 7 days'), findsOneWidget);
+      expect(
+        find.text('No tsunami warning event in the last 7 days'),
+        findsOneWidget,
+      );
       expect(find.text('History'), findsOneWidget);
       expect(find.byType(MenuItemButton), findsNothing);
       await tester.tap(find.text('History'));
@@ -212,7 +215,10 @@ Future<void> main() async {
       // Opening History lands on its newest event instead of a blank sheet.
       expect(layer.selectedEvent.value, 1);
       expect(layer.report?.id, 'old');
-      expect(find.text('No tsunami event in the last 7 days'), findsNothing);
+      expect(
+        find.text('No tsunami warning event in the last 7 days'),
+        findsNothing,
+      );
       expect(find.text(newest), findsOneWidget);
       await tester.drag(
         find.byType(DraggableScrollableSheet),
@@ -239,7 +245,10 @@ Future<void> main() async {
       expect(layer.viewingHistory.value, isFalse);
       expect(layer.report, isNull);
       expect(find.byType(MenuItemButton), findsNothing);
-      expect(find.text('No tsunami event in the last 7 days'), findsOneWidget);
+      expect(
+        find.text('No tsunami warning event in the last 7 days'),
+        findsOneWidget,
+      );
       expect(find.text(older), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       await layer.clear(RecordingMapController());
