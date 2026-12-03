@@ -14,27 +14,81 @@ struct WidgetFixtureApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ZStack {
-                Color.gray.opacity(0.25).ignoresSafeArea()
+            fixture
+        }
+    }
 
-                // A sibling of the widget: its accessibility frame cannot grow
-                // when the widget's descendants overflow the clipped card.
-                Rectangle()
-                    .fill(isDark ? .black : .white)
-                    .frame(width: scenario.card.width, height: scenario.card.height)
-                    .accessibilityLabel("Fixture presentation boundary")
-                    .accessibilityIdentifier("widget-presentation-boundary")
-
-                weatherView
-                    .environment(\.locale, scenario.locale)
-                    .environment(\.timeZone, WeatherScenario.timeZone)
-                    .environment(\.dynamicTypeSize, scenario.dynamicTypeSize)
-                    .environment(\.colorScheme, isDark ? .dark : .light)
-                    .frame(width: scenario.card.width - 2 * margin, height: scenario.card.height - 2 * margin,
-                           alignment: .topLeading)
-                    .padding(margin)
-                    .clipped()
+    @ViewBuilder
+    private var fixture: some View {
+        #if DEBUG
+            let selection = ProcessInfo.processInfo.environment["DPIP_FIXTURE_EEW_EPICENTER"]
+            if selection == "1" {
+                epicenterAccessibilityFixture
+            } else if selection == "widths", let report = EEWEpicenterPreview.directionalOffshore.report {
+                epicenterWidths(report)
+            } else if let selection, let scenario = EEWEpicenterPreview.allCases.first(where: {
+                String(describing: $0) == selection
+            }), let report = scenario.report {
+                EEWEpicenterSurfaceFixture(scenario: selection, report: report)
+            } else {
+                weatherFixture
             }
+        #else
+            weatherFixture
+        #endif
+    }
+
+    #if DEBUG
+    @ViewBuilder
+    private var epicenterAccessibilityFixture: some View {
+        if let report = EEWEpicenterPreview.directionalOffshore.report {
+            VStack(alignment: .leading, spacing: 16) {
+                EEWLockScreenView(report: report).frame(width: 320)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("eew-lock-screen")
+                EEWIslandExpandedCenter(report: report).frame(width: 96)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("eew-island-expanded")
+                HStack(spacing: 8) {
+                    EEWWatchView(report: report).frame(width: 152, height: 69.5)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("eew-small-family")
+                    EEWWatchView(report: report).frame(width: 170, height: 78)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("eew-carplay-reference")
+                }
+                EEWEpicenterView(report: report)
+                    .font(.system(size: 15, weight: .semibold))
+                    .frame(width: 50, alignment: .leading)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("eew-epicenter-truncated")
+            }
+            .environment(\.eewCountdownFrozenAt, report.now)
+        }
+    }
+    #endif
+
+    private var weatherFixture: some View {
+        ZStack {
+            Color.gray.opacity(0.25).ignoresSafeArea()
+
+            // A sibling of the widget: its accessibility frame cannot grow
+            // when the widget's descendants overflow the clipped card.
+            Rectangle()
+                .fill(isDark ? .black : .white)
+                .frame(width: scenario.card.width, height: scenario.card.height)
+                .accessibilityLabel("Fixture presentation boundary")
+                .accessibilityIdentifier("widget-presentation-boundary")
+
+            weatherView
+                .environment(\.locale, scenario.locale)
+                .environment(\.timeZone, WeatherScenario.timeZone)
+                .environment(\.dynamicTypeSize, scenario.dynamicTypeSize)
+                .environment(\.colorScheme, isDark ? .dark : .light)
+                .frame(width: scenario.card.width - 2 * margin, height: scenario.card.height - 2 * margin,
+                       alignment: .topLeading)
+                .padding(margin)
+                .clipped()
         }
     }
 
@@ -49,6 +103,105 @@ struct WidgetFixtureApp: App {
         }
     }
 }
+
+#if DEBUG
+    private func epicenterWidths(_ report: EEWActivityReport) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Epicenter fitting")
+                .font(.headline)
+            ForEach([200, 150, 96, 50], id: \.self) { width in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(width) pt").font(.caption).foregroundStyle(.secondary)
+                    EEWEpicenterView(report: report)
+                        .font(.system(size: 15, weight: .semibold))
+                        .frame(width: CGFloat(width), alignment: .leading)
+                        .padding(.vertical, 6)
+                        .background(.secondary.opacity(0.12))
+                }
+            }
+        }
+        .padding()
+    }
+
+    private struct EEWEpicenterSurfaceFixture: View {
+        let scenario: String
+        let report: EEWActivityReport
+        @Environment(\.colorScheme) private var colorScheme
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(verbatim: scenario)
+                    .font(.headline)
+                section("Lock Screen · 320 pt") {
+                    EEWLockScreenView(report: report)
+                        .frame(width: 320)
+                        .background(report.style.tint(for: colorScheme).color, in: .rect(cornerRadius: 24))
+                }
+                section("Dynamic Island Expanded · 350 pt") {
+                    VStack(spacing: 4) {
+                        HStack(spacing: 8) {
+                            EEWIslandExpandedLeading(report: report)
+                            EEWIslandExpandedCenter(report: report)
+                            EEWIslandExpandedArrival(report: report)
+                        }
+                        EEWIslandExpandedBottom(report: report)
+                    }
+                    .padding(EEWIslandExpandedLayout.margin)
+                    .frame(width: 350)
+                    .environment(\.colorScheme, .dark)
+                    .background(.black, in: .rect(cornerRadius: 38))
+                }
+                HStack(alignment: .top, spacing: 8) {
+                    section("Small Family · 152 × 69.5") {
+                        smallCard(width: 152, height: 69.5)
+                    }
+                    section("CarPlay · 170 × 78") {
+                        smallCard(width: 170, height: 78)
+                    }
+                }
+            }
+            .environment(\.eewCountdownFrozenAt, report.now)
+            .padding(.vertical, 8)
+        }
+
+        private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: title).font(.caption).foregroundStyle(.secondary)
+                content()
+            }
+        }
+
+        private func smallCard(width: CGFloat, height: CGFloat) -> some View {
+            EEWWatchView(report: report)
+                .frame(width: width, height: height)
+                .background(report.style.tint(for: colorScheme).color, in: .rect(cornerRadius: 12))
+        }
+    }
+
+    @available(iOS 17.0, *)
+    #Preview("Adaptive Epicenter — Small Family (152 × 69.5 / 170 × 78 pt)", traits: .sizeThatFitsLayout) {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(EEWEpicenterPreview.allCases) { scenario in
+                if let report = scenario.report {
+                    HStack(spacing: 8) {
+                        EEWWatchView(report: report).frame(width: 152, height: 69.5)
+                        EEWWatchView(report: report).frame(width: 170, height: 78)
+                    }
+                }
+            }
+        }
+        .environment(\.eewCountdownFrozenAt, EEWEpicenterPreview.now)
+        .preferredColorScheme(.dark)
+        .padding(8)
+    }
+
+    @available(iOS 17.0, *)
+    #Preview("Adaptive Epicenter — Full, Concise, Regional, Truncated", traits: .sizeThatFitsLayout) {
+        if let report = EEWEpicenterPreview.directionalOffshore.report {
+            epicenterWidths(report)
+        }
+    }
+#endif
 
 private struct WeatherScenario {
     enum Family: String {
