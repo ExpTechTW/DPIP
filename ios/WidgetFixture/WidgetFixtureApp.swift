@@ -26,7 +26,8 @@ struct WidgetFixtureApp: App {
             if let state = environment["DPIP_FIXTURE_EEW_STATE"], let report = eewReport(state) {
                 EEWSurfaceFixture(
                     scenario: state, report: report, showsIslandSizes: true,
-                    showsCarPlaySizes: environment["DPIP_FIXTURE_EEW_CARPLAY"] == "1")
+                    showsCarPlaySizes: environment["DPIP_FIXTURE_EEW_CARPLAY"] == "1",
+                    lockScreenWidth: environment["DPIP_FIXTURE_EEW_WIDE"] == "1" ? 390 : 320)
                     .environment(\.locale, scenario.locale)
                     .preferredColorScheme(isDark ? .dark : .light)
             } else if selection == "1" {
@@ -76,6 +77,14 @@ struct WidgetFixtureApp: App {
                 "1|123|0|1800000000|23.85|121.62|花蓮縣壽豐鄉近海|6.1||4", provider: "cwa")
         case "long-countdown": sample = EEWCountdownPreview.tenMinutes.report
         case "epicenter": sample = EEWEpicenterPreview.directionalOffshore.report
+        case "low-confidence", "low-confidence-shorter-serial", "assumed-source", "usable-confidence":
+            let origin = Int(EEWCountdownPreview.now.timeIntervalSince1970)
+            let magnitude = state == "assumed-source" ? "1.0" : "6.1"
+            let rank = state == "usable-confidence" ? 4 : 2
+            let serial = state == "low-confidence-shorter-serial" ? 1234567 : 1234567890
+            sample = fixtureEEWReport(
+                "1|\(serial)|11|\(origin)|23.85|121.62|花蓮縣壽豐鄉東南方外海|\(magnitude)|10|\(rank)|6|2|5|2|2",
+                provider: "trem", scale: 4)
         case "normal", "emergency", "final":
             let flags = ["normal": 0, "emergency": 1, "final": 3][state]!
             let now = EEWCountdownPreview.now
@@ -192,6 +201,7 @@ struct WidgetFixtureApp: App {
         let report: EEWActivityReport
         var showsIslandSizes = false
         var showsCarPlaySizes = false
+        var lockScreenWidth: CGFloat = 320
         @Environment(\.colorScheme) private var colorScheme
 
         var body: some View {
@@ -210,9 +220,9 @@ struct WidgetFixtureApp: App {
             VStack(alignment: .leading, spacing: 16) {
                 Text(verbatim: scenario)
                     .font(.headline)
-                section("Lock Screen · 320 pt") {
+                section("Lock Screen · \(Int(lockScreenWidth)) pt") {
                     EEWLockScreenView(report: report)
-                        .frame(width: 320)
+                        .frame(width: lockScreenWidth)
                         .background(report.style.tint(for: colorScheme).color, in: .rect(cornerRadius: 24))
                         .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("eew-state-lock")

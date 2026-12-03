@@ -689,16 +689,18 @@ struct EEWLockScreenView: View {
 /// The Lock Screen's title row: kind (and 「1/2」), report number, origin
 /// time, and the precision or the source on the right.
 ///
-/// Nothing in it is cut. When it does not fit — 「1/2」 after a long kind and
-/// a final report's number, in English, on the narrowest phones — the
-/// precision keeps its dot and drops its words; the kind, the number and
-/// the time stay whole.
+/// Low precision and assumed sources share a dot color. Keep their text
+/// when the row gets crowded by dropping the visible origin time first.
+/// Usable precision keeps its existing dot fallback.
 @available(iOS 16.1, *)
 struct EEWLockScreenTitle: View {
-    enum Variant: CaseIterable {
+    enum Variant {
         case full
-        /// The precision as its dot alone.
         case precisionDot
+        case withoutTime
+        case confidenceText
+
+        var showsTime: Bool { self == .full || self == .precisionDot }
     }
 
     let report: EEWActivityReport
@@ -711,7 +713,13 @@ struct EEWLockScreenTitle: View {
                 row(variant)
             } else {
                 ViewThatFits(in: .horizontal) {
-                    ForEach(Variant.allCases, id: \.self) { row($0) }
+                    row(.full)
+                    if report.precision == .low || report.precision == .assumed {
+                        row(.withoutTime)
+                        row(.confidenceText)
+                    } else {
+                        row(.precisionDot)
+                    }
                 }
             }
         }
@@ -719,25 +727,44 @@ struct EEWLockScreenTitle: View {
     }
 
     private func row(_ variant: Variant) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: variant == .confidenceText ? 4 : 6) {
             EEWKindBadge(report: report)
-            Text(verbatim: report.reportNumber)
-                .font(.system(size: 12, weight: .bold))
-                .monospacedDigit()
-                .fixedSize()
-                .accessibilityLabel(Text(verbatim: report.strings.spokenReportNumber(report.payload)))
-            Text(verbatim: report.originTime)
-                .font(.system(size: 12))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .fixedSize()
-                .accessibilityLabel(Text(verbatim: report.strings.spokenOriginTime(report.originTime)))
-                .accessibilityHidden(report.payload.origin == nil)
-            Spacer(minLength: 4)
-            EEWHeaderTrailing(report: report, showsPrecisionText: variant == .full)
+            reportNumber(variant)
+            if variant.showsTime {
+                Text(verbatim: report.originTime)
+                    .font(.system(size: 12))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+                    .accessibilityLabel(Text(verbatim: report.strings.spokenOriginTime(report.originTime)))
+                    .accessibilityHidden(report.payload.origin == nil)
+            }
+            Spacer(minLength: variant == .confidenceText ? 0 : 4)
+            EEWHeaderTrailing(
+                report: report, showsPrecisionText: variant != .precisionDot,
+                showsPrecisionDot: variant != .confidenceText)
                 .fixedSize()
         }
         .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private func reportNumber(_ variant: Variant) -> some View {
+        let number = Text(verbatim: report.reportNumber)
+            .font(.system(size: 12, weight: .bold))
+            .fontWidth(variant == .confidenceText ? .condensed : nil)
+            .monospacedDigit()
+            // Squeeze only the report number after dropping the time and dot.
+            // An extreme serial still keeps its final suffix and spoken value.
+            .minimumScaleFactor(variant == .confidenceText ? 0.84 : 1)
+            .truncationMode(.middle)
+            .fixedSize(horizontal: variant != .confidenceText, vertical: true)
+            .accessibilityLabel(Text(verbatim: report.strings.spokenReportNumber(report.payload)))
+        if !variant.showsTime, report.payload.origin != nil {
+            number.accessibilityValue(Text(verbatim: report.strings.spokenOriginTime(report.originTime)))
+        } else {
+            number
+        }
     }
 }
 
@@ -747,16 +774,19 @@ struct EEWHeaderTrailing: View {
     let report: EEWActivityReport
     /// False: the precision's dot alone, its words left to VoiceOver.
     var showsPrecisionText = true
+    var showsPrecisionDot = true
 
     var body: some View {
         HStack(spacing: 5) {
             if let precision = report.precision {
                 let text = report.strings.precision(precision)
-                Circle()
-                    .fill(EEWPresentation.precisionDot(precision).color)
-                    .frame(width: 7, height: 7)
-                    .accessibilityHidden(showsPrecisionText)
-                    .accessibilityLabel(Text(verbatim: text))
+                if showsPrecisionDot {
+                    Circle()
+                        .fill(EEWPresentation.precisionDot(precision).color)
+                        .frame(width: 7, height: 7)
+                        .accessibilityHidden(showsPrecisionText)
+                        .accessibilityLabel(Text(verbatim: text))
+                }
                 if showsPrecisionText { Text(verbatim: text) }
             } else if report.source == .cwa {
                 Text(verbatim: report.sourceText)

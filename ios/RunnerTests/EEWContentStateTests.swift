@@ -785,7 +785,9 @@ final class EEWContentStateTests: XCTestCase {
             for report in try reports(Self.catalogStrings(language), stale: false) where report.kind != .cancelled {
                 let label = "\(language) \(report.kindLabel) \(report.reportNumber)"
                 // The Lock Screen card is 14 pt in from each side.
-                let lockScreen = ideal(EEWLockScreenTitle(report: report, variant: .precisionDot))
+                let lockFallback: EEWLockScreenTitle.Variant =
+                    report.precision == .low || report.precision == .assumed ? .confidenceText : .precisionDot
+                let lockScreen = ideal(EEWLockScreenTitle(report: report, variant: lockFallback))
                 XCTAssertLessThanOrEqual(lockScreen, 320 - 28 - spare, label)
                 // The 152 pt watch card is 8 pt in from each side; the report
                 // number, at least without its (最終), stays.
@@ -803,6 +805,24 @@ final class EEWContentStateTests: XCTestCase {
         // fallback.
         let report = try XCTUnwrap(reports(strings, stale: false).first { $0.payload.quakePosition != nil })
         XCTAssertTrue(report.kindLabel.hasSuffix(" 1/2"))
+    }
+
+    @MainActor
+    func testLockScreenFitsEmergencyFinalAndCriticalConfidenceAtReferenceWidth() throws {
+        let width: CGFloat = 320
+        for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
+            for magnitude in ["1.0", "6.1"] {
+                let payload = try XCTUnwrap(EEWPayload(
+                    "1|1234567890|11|1795888105|23.85|121.62|花蓮縣近海|\(magnitude)|10|2|6|2|5|2|2",
+                    provider: "trem"))
+                let report = EEWActivityReport(
+                    payload: payload, estimate: nil, isStale: false, now: origin, strings: Self.catalogStrings(language))
+                let card = measured(EEWLockScreenView(report: report), width: width)
+                let label = "\(language), magnitude \(magnitude)"
+                XCTAssertLessThanOrEqual(card.width, width + 0.5, label)
+                XCTAssertLessThanOrEqual(card.height, 160, label)
+            }
+        }
     }
 
     /// Apple's Live Activities HIG lists 152 × 69.5 pt for the 40 mm Smart
