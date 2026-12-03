@@ -9,7 +9,25 @@ import WidgetKit
 @available(iOS 16.1, *)
 struct EEWLiveActivity: Widget {
     #if DEBUG
-        var isCountdownPreview = false
+        enum Preview {
+            case countdown, epicenter
+
+            var now: Date {
+                switch self {
+                case .countdown: EEWCountdownPreview.now
+                case .epicenter: EEWEpicenterPreview.now
+                }
+            }
+
+            func report(for state: EEWActivityAttributes.ContentState) -> EEWActivityReport? {
+                switch self {
+                case .countdown: EEWCountdownPreview.report(for: state)
+                case .epicenter: EEWEpicenterPreview.report(for: state)
+                }
+            }
+        }
+
+        var preview: Preview? = nil
     #endif
 
     var body: some WidgetConfiguration {
@@ -62,14 +80,14 @@ struct EEWLiveActivity: Widget {
 
     private func report(for context: ActivityViewContext<EEWActivityAttributes>) -> EEWActivityReport? {
         #if DEBUG
-            if isCountdownPreview { return EEWCountdownPreview.report(for: context.state) }
+            if let preview { return preview.report(for: context.state) }
         #endif
         return EEWActivityReport(context)
     }
 
     private func rendered<Content: View>(_ content: Content) -> some View {
         #if DEBUG
-            content.environment(\.eewCountdownFrozenAt, isCountdownPreview ? EEWCountdownPreview.now : nil)
+            content.environment(\.eewCountdownFrozenAt, preview?.now)
         #else
             content
         #endif
@@ -181,7 +199,7 @@ extension EEWActivityReport {
 
     @available(iOS 17.0, *)
     #Preview("Lock Screen / Content Small — Countdown", as: .content, using: EEWCountdownPreview.attributes) {
-        EEWLiveActivity(isCountdownPreview: true)
+        EEWLiveActivity(preview: .countdown)
     } contentStates: {
         for scenario in EEWCountdownPreview.allCases { scenario.state }
     }
@@ -190,7 +208,7 @@ extension EEWActivityReport {
     #Preview(
         "Dynamic Island — Expanded Countdown", as: .dynamicIsland(.expanded), using: EEWCountdownPreview.attributes
     ) {
-        EEWLiveActivity(isCountdownPreview: true)
+        EEWLiveActivity(preview: .countdown)
     } contentStates: {
         for scenario in EEWCountdownPreview.allCases { scenario.state }
     }
@@ -199,7 +217,7 @@ extension EEWActivityReport {
     #Preview(
         "Dynamic Island — Compact Countdown", as: .dynamicIsland(.compact), using: EEWCountdownPreview.attributes
     ) {
-        EEWLiveActivity(isCountdownPreview: true)
+        EEWLiveActivity(preview: .countdown)
     } contentStates: {
         for scenario in EEWCountdownPreview.allCases { scenario.state }
     }
@@ -208,9 +226,28 @@ extension EEWActivityReport {
     #Preview(
         "Dynamic Island — Minimal Countdown", as: .dynamicIsland(.minimal), using: EEWCountdownPreview.attributes
     ) {
-        EEWLiveActivity(isCountdownPreview: true)
+        EEWLiveActivity(preview: .countdown)
     } contentStates: {
         for scenario in EEWCountdownPreview.allCases { scenario.state }
+    }
+
+    @available(iOS 17.0, *)
+    #Preview(
+        "Adaptive Epicenter — Lock Screen", as: .content, using: EEWEpicenterPreview.attributes
+    ) {
+        EEWLiveActivity(preview: .epicenter)
+    } contentStates: {
+        for scenario in EEWEpicenterPreview.allCases { scenario.state }
+    }
+
+    @available(iOS 17.0, *)
+    #Preview(
+        "Adaptive Epicenter — Dynamic Island Expanded", as: .dynamicIsland(.expanded),
+        using: EEWEpicenterPreview.attributes
+    ) {
+        EEWLiveActivity(preview: .epicenter)
+    } contentStates: {
+        for scenario in EEWEpicenterPreview.allCases { scenario.state }
     }
 
     @available(iOS 17.0, *)

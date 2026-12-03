@@ -13,6 +13,160 @@ final class EEWContentStateTests: XCTestCase {
 
     // MARK: - Contract
 
+    func testEpicenterCandidatesPreserveGeographyAndOrder() throws {
+        let cases: [[String]] = [
+            ["花蓮縣"],
+            ["花蓮縣近海", "花蓮近海"],
+            ["花蓮縣壽豐鄉近海", "花蓮壽豐近海", "花蓮近海"],
+            ["花蓮縣壽豐鄉東南方外海", "花蓮壽豐東南方外海", "花蓮外海"],
+            ["花蓮縣東南方外海", "花蓮東南方外海", "花蓮外海"],
+            ["臺東縣池上鄉", "臺東池上", "臺東縣"],
+            ["台東縣池上鄉", "台東池上", "台東縣"],
+            ["臺東縣成功鎮東方近海", "臺東成功東方近海", "臺東近海"],
+            ["臺東縣蘭嶼鄉近海", "臺東蘭嶼近海"],
+            ["新竹縣五峰鄉", "新竹縣五峰", "新竹縣"],
+            ["新竹市東區", "新竹市"],
+            ["嘉義縣阿里山鄉", "嘉義縣阿里山", "嘉義縣"],
+            ["嘉義市西區", "嘉義市"],
+            ["花蓮縣花蓮市", "花蓮縣"],
+        ]
+        for expected in cases {
+            let name = try XCTUnwrap(expected.first)
+            let payload = try epicenterPayload(name)
+            let candidates = strings.epicenterCandidates(payload)
+            XCTAssertEqual(candidates, expected, name)
+            XCTAssertEqual(Set(candidates).count, candidates.count, name)
+            XCTAssertEqual(strings.epicenter(payload), name)
+        }
+    }
+
+    func testEpicenterCandidatesPreserveUnsupportedFormatsAndSourceStates() throws {
+        let unsupported = [
+            "花蓮縣大安區近海", "池上鄉", "花蓮縣秀林鄉東南方 30 公里外海",
+            "花蓮縣政府南方 64.9 公里（臺灣東部海域）",
+            "花蓮縣壽豐鄉東南方外海（臺灣東部海域）", "南投縣西方外海",
+            "臺灣東部海域", "沖繩海槽", "花蓮縣東部外海",
+            "花莲县寿丰乡东南方向外海", "Offshore southeast of Shoufeng Township, Hualien County",
+            "花蓮県寿豊郷の南東沖", "화롄현 서우펑향 남동쪽 해상",
+        ]
+        for language in ["zh-Hant", "zh-Hans", "en", "ja", "ko"] {
+            let strings = Self.catalogStrings(language)
+            for name in unsupported {
+                XCTAssertEqual(strings.epicenterCandidates(try epicenterPayload(name)), [name], language)
+            }
+            let name = "花蓮縣壽豐鄉近海"
+            XCTAssertEqual(
+                strings.epicenterCandidates(try epicenterPayload(name)),
+                [name, "花蓮壽豐近海", "花蓮近海"], language)
+            XCTAssertEqual(strings.epicenterCandidates(try epicenterPayload("")), ["—"])
+            XCTAssertEqual(strings.epicenterCandidates(try epicenterPayload(name, flags: 4)), ["—"])
+            XCTAssertEqual(
+                strings.epicenterCandidates(try epicenterPayload(name, magnitude: 1)),
+                [strings.lookup("eew.noSource")])
+        }
+    }
+
+    @MainActor
+    func testEpicenterDrawsFirstWholeCandidateAtActualTextWidths() throws {
+        let full = "花蓮縣壽豐鄉東南方外海"
+        let concise = "花蓮壽豐東南方外海"
+        let regional = "花蓮外海"
+        let report = EEWActivityReport(
+            payload: try epicenterPayload(full), estimate: nil, isStale: false, strings: strings)
+        let font = Font.system(size: 15, weight: .semibold)
+        func text(_ name: String) -> some View {
+            Text(verbatim: name).font(font).lineLimit(1).truncationMode(.tail)
+        }
+        func ideal(_ name: String) -> CGFloat {
+            measured(text(name).fixedSize(), width: 1_000).width
+        }
+
+        for (width, expected) in [
+            (ideal(full) + 1, full),
+            ((ideal(full) + ideal(concise)) / 2, concise),
+            ((ideal(concise) + ideal(regional)) / 2, regional),
+            (ideal(regional) - 10, regional),
+            (200, full), (150, concise), (96, regional), (50, regional),
+        ] {
+            let actual = try XCTUnwrap(EEWInk.of(EEWEpicenterView(report: report).font(font), width: width))
+            let expectedInk = try XCTUnwrap(EEWInk.of(text(expected), width: width))
+            XCTAssertTrue(actual.matches(expectedInk), "\(expected) at \(width) pt: \(actual) vs \(expectedInk)")
+            XCTAssertLessThanOrEqual(CGFloat(actual.width) / EEWInk.scale, width + 1)
+        }
+        XCTAssertEqual(report.epicenter, full)
+    }
+
+    @MainActor
+    func testNoSourceStatusStaysReadableInTheNarrowLockScreenColumn() throws {
+        let report = EEWActivityReport(
+            payload: try epicenterPayload("花蓮縣壽豐鄉近海", magnitude: 1),
+            estimate: nil, isStale: false, strings: strings)
+        let width = 320 - 28 - EEWLockScreenView.localColumn - EEWLockScreenView.arrivalColumn
+            - 2 * EEWLockScreenView.tableSpacing
+        let font = Font.system(size: 15, weight: .semibold)
+        let status = Text(verbatim: "無震源參數推定").font(font).lineLimit(1)
+        let actual = try XCTUnwrap(EEWInk.of(EEWEpicenterView(report: report).font(font), width: width))
+        let whole = try XCTUnwrap(EEWInk.of(status.minimumScaleFactor(0.85), width: width))
+        let truncated = try XCTUnwrap(EEWInk.of(status.truncationMode(.tail), width: width))
+
+        XCTAssertFalse(whole.matches(truncated))
+        XCTAssertTrue(actual.matches(whole))
+    }
+
+    @MainActor
+    func testEpicenterKeepsTheSmallFamilyTextBaselineWhenItFits() throws {
+        let name = "花蓮縣"
+        let report = EEWActivityReport(
+            payload: try epicenterPayload(name), estimate: nil, isStale: false, strings: strings)
+        func row<Label: View>(_ label: Label) -> some View {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                label.font(.system(size: 12, weight: .semibold))
+                Spacer(minLength: 0)
+                Text(verbatim: report.magnitude)
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .layoutPriority(1)
+            }
+            .lineLimit(1)
+        }
+        let reference = try XCTUnwrap(EEWInk.of(row(Text(verbatim: name)), width: 136))
+        let actual = try XCTUnwrap(EEWInk.of(row(EEWEpicenterView(report: report)), width: 136))
+        XCTAssertTrue(actual.matches(reference), "\(actual) vs \(reference)")
+    }
+
+    @MainActor
+    func testLongLocalizedEpicentersDrawTheTruncatedSource() throws {
+        let cases = [
+            ("zh-Hant", "位於花蓮縣政府南方六十四點九公里的臺灣東部海域"),
+            ("zh-Hans", "位于花莲县政府南方六十四点九公里的台湾东部海域"),
+            ("en", "64.9 km south of Hualien County Government in eastern Taiwan waters"),
+            ("ja", "花蓮県庁の南方六十四キロメートルにある台湾東部海域"),
+            ("ko", "화롄현청에서 남쪽으로 육십사 킬로미터 떨어진 대만 동부 해역"),
+        ]
+        let width: CGFloat = 96
+        let font = Font.system(size: 12, weight: .semibold)
+        for (language, name) in cases {
+            let report = EEWActivityReport(
+                payload: try epicenterPayload(name), estimate: nil, isStale: false,
+                strings: Self.catalogStrings(language))
+            let locale = Locale(identifier: language)
+            let reference = Text(verbatim: name).font(font).lineLimit(1).truncationMode(.tail)
+                .environment(\.locale, locale)
+            let actual = try XCTUnwrap(EEWInk.of(
+                EEWEpicenterView(report: report).font(font).environment(\.locale, locale), width: width))
+            let truncated = try XCTUnwrap(EEWInk.of(reference, width: width))
+            let whole = try XCTUnwrap(EEWInk.of(reference.fixedSize()))
+            XCTAssertTrue(actual.matches(truncated), language)
+            XCTAssertFalse(actual.matches(whole), language)
+            XCTAssertEqual(report.epicenter, name, language)
+        }
+    }
+
+    private func epicenterPayload(_ name: String, flags: Int = 9, magnitude: Int = 6) throws -> EEWPayload {
+        try XCTUnwrap(EEWPayload(
+            "1|12345|\(flags)|1795888105|23.85|121.62|\(name)|\(magnitude)|15|4|8|2|9", provider: "trem"))
+    }
+
     #if DEBUG
         func testActivityPreviewStatesResolveWithoutTheAppGroup() throws {
             let now = EEWCountdownPreview.now
@@ -26,6 +180,24 @@ final class EEWContentStateTests: XCTestCase {
             let reports = try states.map { try XCTUnwrap(EEWCountdownPreview.report(for: $0)) }
             XCTAssertEqual(reports.map(\.arrival), expected)
             XCTAssertEqual(reports.map(\.localIsLive), [true, true, true, true, true, false, false])
+        }
+
+        func testEpicenterPreviewStatesResolveWithoutTheAppGroup() throws {
+            let states = EEWEpicenterPreview.allCases.map(\.state)
+            XCTAssertEqual(Set(states).count, states.count)
+            let reports = try states.map { try XCTUnwrap(EEWEpicenterPreview.report(for: $0)) }
+            let stress = reports[EEWEpicenterPreview.directionalOffshore.rawValue]
+            XCTAssertEqual(stress.kind, .emergency)
+            XCTAssertTrue(stress.localIsLive)
+            XCTAssertEqual(stress.plainReportNumber, "#12347")
+            XCTAssertEqual(stress.arrival, .countdown(EEWEpicenterPreview.now.addingTimeInterval(125)))
+            XCTAssertEqual(stress.epicenterCandidates, ["花蓮縣壽豐鄉東南方外海", "花蓮壽豐東南方外海", "花蓮外海"])
+            XCTAssertTrue(reports[EEWEpicenterPreview.noSource.rawValue].payload.hasNoSource)
+            XCTAssertEqual(reports[EEWEpicenterPreview.cancelled.rawValue].arrival, .cancelled)
+            XCTAssertNil(reports[EEWEpicenterPreview.missing.rawValue].payload.epicenter)
+            let unavailable = reports[EEWEpicenterPreview.unavailable.rawValue]
+            XCTAssertEqual(unavailable.arrival, .unavailable)
+            XCTAssertEqual(unavailable.epicenter, stress.epicenter)
         }
     #endif
 
@@ -523,6 +695,7 @@ final class EEWContentStateTests: XCTestCase {
             ("trem", "1|6|3|1795888105|23.85|121.62|花蓮縣壽豐鄉近海|7.1|15|4|8|2|0", 7),
             ("trem", "1|2|4|1795888105|||||||||0", nil),
             ("trem", "1|123|11|1795888105|23.85|121.62|\(String(repeating: "花蓮縣壽豐鄉東南方外海", count: 3))|7.1|120|4|9|2|9", 9),
+            ("trem", "1|12345|9|1795888105|23.85|121.62|花蓮縣壽豐鄉東南方外海|7.1|120|4|9|2|9", 9),
             // Two quakes at once: 「1/2」, 「2/2」 after the kind.
             ("trem", "1|3|9|1795888105|22.78|121.38|臺東縣近海|6.2|20|4|5|2|5|1|2", 3),
             ("trem", "1|12|3|1795888105|23.85|121.62|花蓮縣壽豐鄉近海|7.1|15|4|8|2|0|2|2", 7),

@@ -58,6 +58,7 @@ struct EEWActivityReport {
     var sourceText: String { strings.source(source) }
     var originTime: String { EEWStrings.originTime(payload.origin) }
     var epicenter: String { strings.epicenter(payload) }
+    var epicenterCandidates: [String] { strings.epicenterCandidates(payload) }
     var magnitude: String { strings.magnitude(payload) }
     var depth: String { strings.depth(payload) }
     var localLabel: String { strings.localLabel(live: localIsLive) }
@@ -77,6 +78,33 @@ struct EEWUnknownIntensityMark: View {
         Capsule()
             .frame(width: size, height: size * 0.15)
             .accessibilityHidden(true)
+    }
+}
+
+@available(iOS 16.1, *)
+struct EEWEpicenterView: View {
+    let report: EEWActivityReport
+
+    var body: some View {
+        let candidates = report.epicenterCandidates
+        ViewThatFits(in: .horizontal) {
+            ForEach(candidates, id: \.self) { name in
+                Text(verbatim: name)
+                    .lineLimit(1)
+                    // Make the ideal width the whole line, even when its
+                    // parent would normally compress one-line text.
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+
+            Text(verbatim: candidates.last ?? report.epicenter)
+                .lineLimit(1)
+                // Keep the full status readable in the narrow source column.
+                .minimumScaleFactor(report.payload.hasNoSource ? 0.85 : 1)
+                .truncationMode(.tail)
+        }
+        .accessibilityRepresentation {
+            Text(verbatim: report.epicenter)
+        }
     }
 }
 
@@ -514,10 +542,8 @@ struct EEWLockScreenView: View {
             VStack(alignment: .leading, spacing: 6) {
                 label(report.strings.sourceLabel, live: false)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: report.epicenter)
+                    EEWEpicenterView(report: report)
                         .font(.system(size: 15, weight: .semibold))
-                        .lineLimit(1)
-                        .truncationMode(.tail)
                     Spacer(minLength: 0)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(verbatim: report.magnitude)
@@ -674,10 +700,9 @@ struct EEWIslandExpandedCenter: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: report.epicenter)
+            EEWEpicenterView(report: report)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(.primary)
-                .truncationMode(.tail)
             Text("\(Text(verbatim: report.magnitude).fontWeight(.bold).foregroundColor(.white))\(Text(verbatim: " · \(report.depth) · \(report.reportNumber)"))")
                 .font(.system(size: 12))
                 .monospacedDigit()
@@ -961,9 +986,8 @@ struct EEWWatchView: View {
         VStack(alignment: .leading, spacing: 0) {
             EEWWatchTitle(report: report)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(verbatim: report.epicenter)
+                EEWEpicenterView(report: report)
                     .font(.system(size: 12, weight: .semibold))
-                    .truncationMode(.tail)
                 Spacer(minLength: 0)
                 Text(verbatim: report.magnitude)
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
@@ -1122,6 +1146,46 @@ struct EEWWatchTitle: View {
                 payload: payload, estimate: seconds.map {
                     EEWLocalShaking.Estimate(scale: 4, intensity: 4, sArrivalMs: $0 * 1000)
                 }, isStale: self == .arrived, now: Self.now)
+        }
+
+        static func report(for state: EEWActivityAttributes.ContentState) -> EEWActivityReport? {
+            allCases.first { $0.state == state }?.report
+        }
+    }
+
+    @available(iOS 16.1, *)
+    enum EEWEpicenterPreview: Int, CaseIterable, Identifiable {
+        case county, townshipNearshore, directionalOffshore, inland, ambiguous, referenceDistance
+        case missing, noSource, cancelled, unavailable
+
+        static let attributes = EEWActivityAttributes(provider: "trem", eventId: "preview-epicenter")
+        static let now = EEWCountdownPreview.now
+        var id: Self { self }
+
+        var state: EEWActivityAttributes.ContentState {
+            let origin = Int(Self.now.timeIntervalSince1970)
+            let serial = 12345 + rawValue
+            if self == .cancelled { return .init(d: "1|\(serial)|4|\(origin)|||||||||0") }
+            let magnitude = self == .noSource ? "1.0" : "6.1"
+            let name: String
+            switch self {
+            case .county: name = "花蓮縣"
+            case .townshipNearshore, .noSource: name = "花蓮縣壽豐鄉近海"
+            case .directionalOffshore, .unavailable: name = "花蓮縣壽豐鄉東南方外海"
+            case .inland: name = "嘉義縣阿里山鄉"
+            case .ambiguous: name = "新竹縣五峰鄉"
+            case .referenceDistance: name = "花蓮縣政府南方 64.9 公里（臺灣東部海域）"
+            case .missing, .cancelled: name = ""
+            }
+            return .init(d: "1|\(serial)|9|\(origin)|23.85|121.62|\(name)|\(magnitude)|15|4|9|2|9")
+        }
+
+        var report: EEWActivityReport? {
+            guard let payload = EEWPayload(state.d, provider: Self.attributes.provider) else { return nil }
+            let estimate = EEWPresentation.hasSource(payload) && self != .unavailable
+                ? EEWLocalShaking.Estimate(scale: 4, intensity: 4, sArrivalMs: 125_000)
+                : nil
+            return EEWActivityReport(payload: payload, estimate: estimate, isStale: false, now: Self.now)
         }
 
         static func report(for state: EEWActivityAttributes.ContentState) -> EEWActivityReport? {
