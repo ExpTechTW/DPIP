@@ -573,20 +573,20 @@ struct EEWCountdownInkTests {
         let past = Date(timeIntervalSince1970: 1_000_000_000)
         for seconds in [9, 45, 59, 61, 83, 120, 599] {
             for language in ["zh-Hant", "ja", "en"] {
-                let unit = EEWContentStateTests.catalogStrings(language).secondsUnit
+                let strings = EEWContentStateTests.catalogStrings(language)
                 for metrics in [
                     EEWCountdown.Metrics.lockScreen, .expanded, .watch, .compact, .compact.scaled(0.8), .minimal,
                 ] {
                     let after = past.addingTimeInterval(TimeInterval(seconds))
                     for (now, frozen, shown) in [(future, future, seconds), (past, after.addingTimeInterval(30), 0)] {
                         let arrival = now.addingTimeInterval(TimeInterval(seconds))
-                        let countdown = EEWCountdown(arrival: arrival, now: now, metrics: metrics, unit: unit)
+                        let countdown = EEWCountdown(arrival: arrival, now: now, metrics: metrics, strings: strings)
                             .foregroundStyle(.white)
                             .environment(\.eewCountdownFrozenAt, frozen)
                             .environment(\.locale, Locale(identifier: language))
                         let reference = EEWCountdownReference(
                             text: seconds > 59 ? EEWCountdownReference.minutes(shown) : "\(shown)",
-                            unit: seconds > 59 ? nil : unit, metrics: metrics
+                            unit: seconds > 59 ? nil : strings.secondsUnit, metrics: metrics
                         )
                         .environment(\.locale, Locale(identifier: language))
                         let actual = try #require(try EEWInk.of(countdown))
