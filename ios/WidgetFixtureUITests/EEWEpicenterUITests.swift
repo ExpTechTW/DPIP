@@ -79,6 +79,56 @@ final class EEWCancellationUITests: XCTestCase {
 
 final class EEWInformationUITests: XCTestCase {
     @MainActor
+    func testLockScreenKeepsCriticalConfidenceAsTextInEveryLanguage() {
+        let descriptions = [
+            "en": ("Low precision", "Assumed source"),
+            "ja": ("精度低", "仮定震源"),
+            "ko": ("정밀도 낮음", "가정 진원"),
+            "zh-Hans": ("精度低", "假定震源"),
+            "zh-Hant": ("精度低", "假定震源"),
+        ]
+        for (language, (low, assumed)) in descriptions.sorted(by: { $0.key < $1.key }) {
+            for (state, description) in [("low-confidence", low), ("assumed-source", assumed)] {
+                let app = launch(state, language: language)
+                let card = app.otherElements["eew-state-lock"]
+                XCTAssertTrue(card.waitForExistence(timeout: 5), "\(language) \(state)")
+                XCTAssertEqual(card.staticTexts.matching(NSPredicate(format: "label == %@", description)).count, 1,
+                               "\(language) \(state)")
+                app.terminate()
+            }
+        }
+    }
+
+    @MainActor
+    func testLockScreenPreservesSpokenOriginWhenConfidenceDisplacesVisibleTime() {
+        let origin = NSPredicate(format: "label BEGINSWITH %@", "Earthquake origin time")
+        let cases = [
+            ("low-confidence", 1234567890, false),
+            ("low-confidence-shorter-serial", 1234567, false),
+            ("low-confidence-shorter-serial", 1234567, true),
+        ]
+        for (state, serial, wide) in cases {
+            let app = launch(state, wideLockScreen: wide)
+            let final = NSPredicate(format: "label == %@", "Final early warning report number \(serial)")
+            let card = app.otherElements["eew-state-lock"]
+            XCTAssertTrue(card.waitForExistence(timeout: 5))
+            XCTAssertTrue(card.staticTexts["EEW Alert 2/2"].exists)
+            XCTAssertTrue(card.staticTexts["Low precision"].exists)
+            let number = card.staticTexts.matching(final).firstMatch
+            XCTAssertTrue(number.exists)
+            let time = card.staticTexts.matching(origin).firstMatch
+            if wide {
+                XCTAssertTrue(time.exists)
+                XCTAssertFalse((number.value as? String)?.contains("Earthquake origin time") == true)
+            } else {
+                XCTAssertFalse(time.exists)
+                XCTAssertTrue((number.value as? String)?.contains("Earthquake origin time") == true)
+            }
+            app.terminate()
+        }
+    }
+
+    @MainActor
     func testLiveAndMaximumIntensityAreDistinctInEveryLanguage() {
         let phrases = [
             "en": ("Local intensity informed by real-time observations", "Level 4", "Maximum estimated intensity: Level 5 strong"),
@@ -169,10 +219,11 @@ final class EEWInformationUITests: XCTestCase {
     private let arrivalSurfaces = ["lock", "expanded", "watch", "carplay", "compact", "compact-narrow", "minimal"]
 
     @MainActor
-    private func launch(_ state: String, language: String = "en") -> XCUIApplication {
+    private func launch(_ state: String, language: String = "en", wideLockScreen: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["DPIP_FIXTURE_EEW_STATE"] = state
         app.launchEnvironment["DPIP_FIXTURE_LANGUAGE"] = language
+        if wideLockScreen { app.launchEnvironment["DPIP_FIXTURE_EEW_WIDE"] = "1" }
         app.launch()
         return app
     }
