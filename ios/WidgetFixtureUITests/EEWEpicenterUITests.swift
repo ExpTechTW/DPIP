@@ -79,12 +79,61 @@ final class EEWCancellationUITests: XCTestCase {
 
 final class EEWInformationUITests: XCTestCase {
     @MainActor
+    func testLiveAndMaximumIntensityAreDistinctInEveryLanguage() {
+        let phrases = [
+            "en": ("Local intensity informed by real-time observations", "Level 4", "Maximum estimated intensity: Level 5 strong"),
+            "ja": ("リアルタイムの観測データを反映した現在地の震度", "震度4", "最大予想震度：震度5強"),
+            "ko": ("실시간 관측 데이터를 반영한 현재 위치 진도", "진도 4", "최대 예상 진도: 진도 5강"),
+            "zh-Hans": ("所在地震度（参考实时观测）", "4级", "最大预估震度：5强"),
+            "zh-Hant": ("所在地震度（參考即時觀測）", "4級", "最大預估震度：5強"),
+        ]
+        for (language, (local, value, maximum)) in phrases.sorted(by: { $0.key < $1.key }) {
+            let app = launch("live", language: language)
+            for id in localSurfaces {
+                assertValue(value, named: local, in: id, app: app)
+            }
+            for id in ["lock", "expanded"] {
+                XCTAssertEqual(labels(in: id, app: app).filter { $0 == maximum }.count, 1, "\(language) \(id)")
+            }
+            app.terminate()
+        }
+    }
+
+    @MainActor
+    func testEstimateZeroAndMissingAreAnnouncedWithoutDuplicateArrival() {
+        for (state, intensity) in [("unknown", "Not determined"), ("zero", "Level 0"), ("estimated", "Level 4")] {
+            let app = launch(state)
+            for id in localSurfaces {
+                assertValue(intensity, named: "Estimated intensity at your location", in: id, app: app)
+            }
+            if state == "estimated" {
+                for id in arrivalSurfaces {
+                    assertValue("20", named: "S-wave arrival", in: id, app: app)
+                }
+            } else {
+                for id in arrivalSurfaces {
+                    assertValue("Unavailable", named: "S-wave arrival", in: id, app: app)
+                }
+                XCTAssertTrue(labels(in: "lock", app: app).contains { $0.contains("Maximum estimated intensity: Level 0") })
+            }
+            app.terminate()
+        }
+    }
+
+    @MainActor
     func testUnavailableSourceMetricsDoNotDisplaceValidValues() {
         let app = launch("no-source")
+        for id in localSurfaces {
+            assertValue("Level 5 weak", named: "Local intensity informed by real-time observations", in: id, app: app)
+        }
         for id in ["lock", "expanded", "watch", "carplay"] {
             let spoken = labels(in: id, app: app)
             XCTAssertTrue(spoken.contains { $0.contains("No source data") }, id)
             XCTAssertFalse(spoken.contains { $0.contains("M—") || $0.contains("— km") }, id)
+            if id == "lock" || id == "expanded" {
+                XCTAssertTrue(spoken.contains { $0.contains("Maximum estimated intensity: Level 5 strong") }, id)
+                XCTAssertTrue(spoken.contains { $0.contains("CWA's official report") }, id)
+            }
         }
         app.terminate()
 
@@ -98,6 +147,26 @@ final class EEWInformationUITests: XCTestCase {
             partial.terminate()
         }
     }
+
+    @MainActor
+    func testArrivalAndFinalReportHaveCompleteAnnouncements() {
+        let arrived = launch("arrived")
+        for id in arrivalSurfaces {
+            assertValue("Arrived", named: "S-wave", in: id, app: arrived)
+        }
+        arrived.terminate()
+
+        let final = launch("final")
+        for id in ["lock", "expanded", "watch", "carplay"] {
+            // The expanded center combines the report metadata with the full
+            // epicenter for VoiceOver. XCUI also exposes the combined view's children.
+            XCTAssertTrue(
+                labels(in: id, app: final).contains { $0.contains("Final early warning report number 123") }, id)
+        }
+    }
+
+    private let localSurfaces = ["lock", "expanded", "watch", "carplay", "compact", "compact-narrow"]
+    private let arrivalSurfaces = ["lock", "expanded", "watch", "carplay", "compact", "compact-narrow", "minimal"]
 
     @MainActor
     private func launch(_ state: String, language: String = "en") -> XCUIApplication {
@@ -118,5 +187,12 @@ final class EEWInformationUITests: XCTestCase {
     @MainActor
     private func labels(in id: String, app: XCUIApplication) -> [String] {
         elements(in: id, app: app).map(\.label)
+    }
+
+    @MainActor
+    private func assertValue(_ value: String, named label: String, in id: String, app: XCUIApplication) {
+        let elements = elements(in: id, app: app)
+        let matches = elements.filter { $0.label == label && ($0.value as? String)?.contains(value) == true }
+        XCTAssertEqual(matches.count, 1, "\(id): expected \(label), \(value), got \(elements.map(\.label))")
     }
 }
