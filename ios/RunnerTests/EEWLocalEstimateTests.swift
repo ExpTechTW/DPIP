@@ -263,8 +263,10 @@ final class EEWLocalEstimateTests: XCTestCase {
                 case "source": XCTAssertEqual(report.sourceText, text, name)
                 case "precision": XCTAssertEqual(report.precision.map(strings.precision), text, name)
                 case "epicenter": XCTAssertEqual(report.epicenter, text, name)
-                case "magnitude": XCTAssertEqual(report.magnitude, text, name)
-                case "depth": XCTAssertEqual(report.depth, text, name)
+                // The shared vectors use Android's placeholders. iOS omits
+                // those fields while retaining all source values that exist.
+                case "magnitude": XCTAssertEqual(report.magnitude, text == "M—" ? nil : text, name)
+                case "depth": XCTAssertEqual(report.depth, text == "— km" ? nil : text, name)
                 case "maxEstimate": XCTAssertEqual(strings.intensity(report.maxIntensity), text, name)
                 case "localIntensity": XCTAssertEqual(strings.intensity(report.localIntensity), text, name)
                 case "localLabel": XCTAssertEqual(report.localLabel, text, name)

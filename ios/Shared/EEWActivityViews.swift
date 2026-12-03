@@ -59,8 +59,8 @@ struct EEWActivityReport {
     var originTime: String { EEWStrings.originTime(payload.origin) }
     var epicenter: String { strings.epicenter(payload) }
     var epicenterCandidates: [String] { strings.epicenterCandidates(payload) }
-    var magnitude: String { strings.magnitude(payload) }
-    var depth: String { strings.depth(payload) }
+    var magnitude: String? { strings.magnitude(payload) }
+    var depth: String? { strings.depth(payload) }
     var localLabel: String { strings.localLabel(live: localIsLive) }
     var arrivalLabel: String { strings.arrivalLabel(arrival) }
     var maxEstimate: String { strings.maxEstimate(maxIntensity) }
@@ -69,13 +69,13 @@ struct EEWActivityReport {
 
 // MARK: - Pieces
 
-/// The em dash follows the font's baseline metrics and sits below the tile's
-/// center. Give the unknown marker the proportions of the heavy rounded dash.
+/// Keep the unknown marker centered in its existing fitting envelope.
 struct EEWUnknownIntensityMark: View {
     let size: CGFloat
 
     var body: some View {
         Capsule()
+            .frame(width: size * 0.8, height: size * 0.12)
             .frame(width: size, height: size * 0.15)
             .accessibilityHidden(true)
     }
@@ -602,7 +602,10 @@ struct EEWLockScreenView: View {
     }
 
     private var table: some View {
-        HStack(alignment: .top, spacing: Self.tableSpacing) {
+        let magnitude = report.magnitude
+        let depth = report.depth
+        let showsSourceMetrics = magnitude != nil || depth != nil
+        return HStack(alignment: .top, spacing: Self.tableSpacing) {
             VStack(spacing: 6) {
                 label(report.localLabel, live: report.localIsLive)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -615,23 +618,29 @@ struct EEWLockScreenView: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 label(report.strings.sourceLabel, live: false)
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: showsSourceMetrics ? 0 : 4) {
                     EEWEpicenterView(report: report)
                         .font(.system(size: 15, weight: .semibold))
-                    Spacer(minLength: 0)
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(verbatim: report.magnitude)
-                            .font(.system(size: 19, weight: .heavy, design: .rounded))
-                        Text(verbatim: report.depth)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
+                    if showsSourceMetrics {
+                        Spacer(minLength: 0)
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            if let magnitude {
+                                Text(verbatim: magnitude)
+                                    .font(.system(size: 19, weight: .heavy, design: .rounded))
+                            }
+                            if let depth {
+                                Text(verbatim: depth)
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        Spacer(minLength: 0)
                     }
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    Spacer(minLength: 0)
                     EEWMaxEstimate(report: report)
                 }
-                .frame(height: EEWIntensityBlock.Metrics.lockScreen.side)
+                .frame(height: EEWIntensityBlock.Metrics.lockScreen.side, alignment: .top)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
@@ -780,7 +789,7 @@ struct EEWIslandExpandedCenter: View {
                 EEWEpicenterView(report: report)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.primary)
-                Text("\(Text(verbatim: report.magnitude).fontWeight(.bold).foregroundColor(.white))\(Text(verbatim: " · \(report.depth) · \(report.reportNumber)"))")
+                sourceDetails
                     .font(.system(size: 12))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
@@ -789,6 +798,13 @@ struct EEWIslandExpandedCenter: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
         }
+    }
+
+    private var sourceDetails: Text {
+        let trailing = [report.depth, report.reportNumber].compactMap { $0 }.joined(separator: " · ")
+        guard let magnitude = report.magnitude else { return Text(verbatim: trailing) }
+        let magnitudeText = Text(verbatim: magnitude).fontWeight(.bold).foregroundColor(.white)
+        return Text("\(magnitudeText)\(Text(verbatim: " · \(trailing)"))")
     }
 }
 
@@ -1127,11 +1143,13 @@ struct EEWWatchView: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 EEWEpicenterView(report: report)
                     .font(.system(size: 12, weight: .semibold))
-                Spacer(minLength: 0)
-                Text(verbatim: report.magnitude)
-                    .font(.system(size: 13, weight: .heavy, design: .rounded))
-                    .monospacedDigit()
-                    .layoutPriority(1)
+                if let magnitude = report.magnitude {
+                    Spacer(minLength: 0)
+                    Text(verbatim: magnitude)
+                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                        .layoutPriority(1)
+                }
             }
             HStack(spacing: 4) {
                 localIntensity
