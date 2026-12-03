@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
@@ -15,6 +14,7 @@ import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/features/earthquake/domain/earthquake_report.dart';
 import 'package:dpip/features/earthquake/domain/earthquake_report_snapshot.dart';
 import 'package:dpip/features/earthquake/domain/earthquake_share_input_v3.dart';
+import 'package:dpip/features/earthquake/presentation/widgets/earthquake_share_customization.dart';
 import 'package:dpip/features/earthquake/presentation/widgets/earthquake_share_png_cache.dart';
 import 'package:dpip/features/earthquake/presentation/widgets/report_image_save_feedback.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
@@ -97,8 +97,11 @@ class EarthquakeShareSheet extends StatefulWidget {
 
 class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     with WidgetsBindingObserver {
-  EqShareFormat _format = EqShareFormat.information4By5;
-  EqMapMode _mode = EqMapMode.cluster;
+  EqShareFormat _format = EqShareFormat.story9By16;
+  EqMapMode _mode = EqMapMode.stations;
+  EqTheme? _appearanceOverride;
+  late EqTheme _appTheme;
+  EqTheme get _theme => _appearanceOverride ?? _appTheme;
 
   _ShareOptions get _options => _ShareOptions(
     _format,
@@ -106,14 +109,12 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     _theme,
   );
 
-  late EqTheme _theme;
   Locale? _locale;
   ModalRoute<dynamic>? _route;
-  ui.Image? _visiblePreview;
+  ({ui.Image image, EqShareFormat format})? _visiblePreview;
   Uint8List? _readyPng;
   _ShareIssue? _issue;
-  bool _rendering = false;
-  bool _supportsProductionStory = false;
+  Set<EqShareFormat>? _supportedFormats;
   Timer? _previewTimer;
   final _cache = EarthquakeSharePngCache<_RenderKey>();
   final _inFlight = <_RenderKey, Future<Uint8List>>{};
@@ -131,6 +132,8 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
   int _generation = 0;
   bool _exporting = false;
   Object? _feedback;
+
+  bool get _canCustomize => !_exporting && _supportedFormats?.isEmpty != true;
 
   @override
   void initState() {
@@ -153,9 +156,9 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     _replacePreview(null);
   }
 
-  void _replacePreview(ui.Image? image) {
-    _visiblePreview?.dispose();
-    _visiblePreview = image;
+  void _replacePreview(({ui.Image image, EqShareFormat format})? preview) {
+    _visiblePreview?.image.dispose();
+    _visiblePreview = preview;
   }
 
   @override
@@ -184,14 +187,16 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     super.didChangeDependencies();
     _route = ModalRoute.of(context);
     final locale = Localizations.localeOf(context);
-    if (_locale == null) {
-      _theme = Theme.of(context).brightness == Brightness.dark
-          ? EqTheme.dark
-          : EqTheme.light;
-    }
-    if (locale != _locale) {
-      _replacePreview(null);
-      _locale = locale;
+    final previousTheme = _locale == null ? null : _theme;
+    _appTheme = Theme.of(context).brightness == Brightness.dark
+        ? EqTheme.dark
+        : EqTheme.light;
+    final localeChanged = locale != _locale;
+    if (localeChanged || previousTheme != _theme) {
+      if (localeChanged) {
+        _replacePreview(null);
+        _locale = locale;
+      }
       _start();
     }
   }
@@ -218,7 +223,6 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     _requested = null;
     _issue = null;
     _readyPng = null;
-    _rendering = false;
     _previewTimer?.cancel();
     _previewTimer = Timer(widget.renderTimeout, () {
       if (!_isActive(generation)) return;
@@ -229,16 +233,38 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
         ++_generation;
         _issue = _ShareIssue.timeout;
         _readyPng = null;
-        _rendering = false;
         _replacePreview(null);
       });
     });
-    unawaited(_preparePreview(generation, _options));
+    unawaited(_preparePreview(generation));
   }
 
-  Future<void> _preparePreview(int generation, _ShareOptions options) async {
+  Future<void> _preparePreview(int generation) async {
     try {
-      final png = await _generate(generation, options);
+      final locale = _locale!;
+      if (locale != kHomeLocale) throw _ShareIssue.language;
+      if (!_isCurrent(generation)) throw _ShareIssue.report;
+      final input = _input ??= _adaptDisplayedSource();
+      if (_supportedFormats == null) {
+        final renderer = await _openRenderer();
+        if (!_isCurrent(generation)) throw _ShareIssue.report;
+        final supported = renderer.supportedShareFormats;
+        setState(() {
+          _supportedFormats = supported;
+          if (!supported.contains(_format)) {
+            if (supported.contains(EqShareFormat.information4By5)) {
+              _format = EqShareFormat.information4By5;
+            } else if (supported.contains(EqShareFormat.landscape16By9)) {
+              _format = EqShareFormat.landscape16By9;
+            }
+          }
+        });
+      }
+      final options = _options;
+      if (!_supportedFormats!.contains(options.format)) {
+        throw _ShareIssue.incompatible;
+      }
+      final png = await _generate(locale, input, options);
       if (!_isActive(generation)) return;
       if (!widget.isReportCurrent()) throw _ShareIssue.report;
       // The PNG cache stores compressed bytes. Keep the displayed frame
@@ -257,7 +283,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
         return;
       }
       setState(() {
-        _replacePreview(image);
+        _replacePreview((image: image, format: options.format));
         _readyPng = png;
       });
     } catch (error) {
@@ -268,7 +294,6 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
       setState(() {
         _issue = _issueFor(error);
         _readyPng = null;
-        _rendering = false;
         _replacePreview(null);
       });
     } finally {
@@ -276,11 +301,11 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     }
   }
 
-  Future<Uint8List> _generate(int generation, _ShareOptions options) async {
-    final locale = _locale!;
-    if (locale != kHomeLocale) throw _ShareIssue.language;
-    if (!_isCurrent(generation)) throw _ShareIssue.report;
-    final input = _input ??= _adaptDisplayedSource();
+  Future<Uint8List> _generate(
+    Locale locale,
+    EarthquakeShareInputV3 input,
+    _ShareOptions options,
+  ) async {
     final key = (
       snapshot: (
         reportId: input.snapshot.reportId,
@@ -297,7 +322,6 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     _requested = key;
     final cached = _cache.lookup(key);
     if (cached != null) return cached;
-    setState(() => _rendering = true);
     return _inFlight[key] ?? _scheduleRender(key, input.bytes);
   }
 
@@ -336,12 +360,6 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
           final cacheEpoch = _cacheEpoch;
           final renderer = await _openRenderer();
           if (!isPending() || _requested != key) throw _ShareIssue.report;
-          if (_supportsProductionStory !=
-              renderer.supportsProductionStory9By16) {
-            setState(() {
-              _supportsProductionStory = renderer.supportsProductionStory9By16;
-            });
-          }
           final response = await renderer.renderSharePngV3(
             input,
             mode: key.mode,
@@ -409,7 +427,9 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     _ExportAction action, {
     Rect? shareOrigin,
   }) async {
-    if (_exporting || !_isCurrent(generation)) return;
+    if (_exporting || !_isCurrent(generation) || !identical(png, _readyPng)) {
+      return;
+    }
     setState(() {
       _exporting = true;
       _feedback = null;
@@ -457,7 +477,8 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
       if (mounted) {
         setState(() {
           _exporting = false;
-          if (_isCurrent(generation)) _feedback = feedback;
+          if (!_isCurrent(generation)) return;
+          _feedback = feedback;
         });
       }
     }
@@ -542,175 +563,218 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
       _ShareIssue.failed => l10n.reportShareRenderFailed,
       null => null,
     };
+    final theme = Theme.of(context);
+    final showOptions =
+        issue != _ShareIssue.language &&
+        issue != _ShareIssue.report &&
+        issue != _ShareIssue.renderer;
+    final preview = _buildPreview(
+      context,
+      message: message,
+      coverage: issue == _ShareIssue.coverage,
+      canRetry: issue == _ShareIssue.failed || issue == _ShareIssue.timeout,
+    );
+    final options = showOptions
+        ? EarthquakeShareCustomization(
+            format: _format,
+            supportedFormats: _supportedFormats,
+            appearanceOverride: _appearanceOverride,
+            mode: _mode,
+            showsMap: _options.showsMap,
+            enabled: _canCustomize,
+            onFormatChanged: _selectFormat,
+            onAppearanceChanged: _selectAppearance,
+            onModeChanged: _selectMode,
+          )
+        : null;
     return SafeArea(
       top: false,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final theme = Theme.of(context);
-          final preview = _buildPreview(
-            context,
-            message: message,
-            coverage: issue == _ShareIssue.coverage,
-            canRetry:
-                issue == _ShareIssue.failed || issue == _ShareIssue.timeout,
-            maxHeight: constraints.maxHeight * 0.5,
-          );
-          final showOptions =
-              issue != _ShareIssue.language &&
-              issue != _ShareIssue.report &&
-              issue != _ShareIssue.renderer;
-          final options = showOptions ? _buildOptions(l10n) : null;
-          final sideBySide =
-              options != null &&
-              constraints.maxWidth >= 600 &&
-              constraints.maxHeight < 500;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                  AppSpacing.sm,
-                  AppSpacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          l10n.reportShareTitle,
-                          style: theme.textTheme.titleLarge,
-                        ),
-                      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.sm,
+              AppSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.reportShareTitle,
+                      style: theme.textTheme.titleLarge,
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      tooltip: l10n.commonClose,
-                      icon: const Icon(Icons.close),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (sideBySide)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: options),
-                            const SizedBox(width: AppSpacing.lg),
-                            Expanded(child: preview),
-                          ],
-                        )
-                      else ...[
-                        if (options != null) ...[
-                          options,
-                          const SizedBox(height: AppSpacing.lg),
-                        ],
-                        preview,
-                      ],
-                      if (_feedback case final feedback?) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(switch (feedback) {
-                            _ExportFeedback.saved =>
-                              l10n.reportDetailImageSaved,
-                            _ExportFeedback.copied => l10n.reportShareCopied,
-                            _ExportFeedback.copyFailed =>
-                              l10n.reportShareCopyFailed,
-                            ImageSaveFailureReason reason => reason.message(
-                              l10n,
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  tooltip: l10n.commonClose,
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final sideBySide =
+                      constraints.maxWidth >= 568 &&
+                      constraints.maxHeight < 440;
+                  final width = sideBySide
+                      ? (constraints.maxWidth - AppSpacing.lg) / 2
+                      : constraints.maxWidth;
+                  final actions = _buildActionArea(
+                    l10n,
+                    generation,
+                    png,
+                    feedback: _feedback,
+                  );
+                  final controls = [
+                    ?options,
+                    actions,
+                    const SizedBox(height: AppSpacing.sm),
+                  ];
+                  if (sideBySide) {
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: message == null
+                              ? preview
+                              : Center(
+                                  child: SingleChildScrollView(
+                                    primary: false,
+                                    child: preview,
+                                  ),
+                                ),
+                        ),
+                        const SizedBox(width: AppSpacing.lg),
+                        Expanded(
+                          child: _fillOrScroll(
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: controls,
                             ),
-                            _ => l10n.reportShareExportFailed,
-                          }),
-                        ),
-                        if (feedback ==
-                            ImageSaveFailureReason.permissionSettingsRequired)
-                          TextButton(
-                            onPressed: openAppSettingsPage,
-                            child: Text(l10n.permissionOpenSettings),
                           ),
+                        ),
                       ],
-                    ],
-                  ),
-                ),
+                    );
+                  }
+                  return _fillOrScroll(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: message == null
+                              // When controls need more room, retain a useful
+                              // preview and scroll the sheet as a single column.
+                              ? SizedBox(
+                                  height: math.min(
+                                    width * 9 / 16,
+                                    constraints.maxHeight / 2,
+                                  ),
+                                  child: preview,
+                                )
+                              : preview,
+                        ),
+                        if (options != null)
+                          const SizedBox(height: AppSpacing.sm),
+                        ...controls,
+                      ],
+                    ),
+                  );
+                },
               ),
-              const Divider(height: 1),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.sm,
-                ),
-                child: _buildActions(l10n, generation, png),
-              ),
-            ],
-          );
-        },
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildOptions(AppLocalizations l10n) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _ShareChoices<EqShareFormat>(
-        label: l10n.reportShareFormat,
-        options: {
-          EqShareFormat.landscape16By9: '16:9',
-          EqShareFormat.information4By5: '4:5',
-          if (_supportsProductionStory) EqShareFormat.story9By16: '9:16',
-        },
-        value: _format,
-        onChanged: _exporting
-            ? null
-            : (format) => setState(() {
-                _format = format;
-                _start();
-              }),
-      ),
-      if (_options.showsMap) ...[
-        const SizedBox(height: AppSpacing.sm),
-        _ShareChoices<EqMapMode>(
-          label: l10n.reportShareMapMode,
-          options: {
-            EqMapMode.cluster: l10n.reportShareCluster,
-            EqMapMode.stations: l10n.reportShareStations,
-            EqMapMode.towns: l10n.reportShareTowns,
-          },
-          value: _mode,
-          onChanged: _exporting
-              ? null
-              : (mode) => setState(() {
-                  _mode = mode;
-                  _start();
-                }),
-        ),
+  Widget _fillOrScroll(Widget child) => CustomScrollView(
+    primary: false,
+    slivers: [SliverFillRemaining(hasScrollBody: false, child: child)],
+  );
+
+  void _selectFormat(EqShareFormat format) {
+    if (!_canCustomize || format == _format) return;
+    setState(() {
+      _format = format;
+      _start();
+    });
+  }
+
+  void _selectAppearance(EqTheme? appearance) {
+    if (!_canCustomize || appearance == _appearanceOverride) return;
+    setState(() {
+      final previousTheme = _theme;
+      _appearanceOverride = appearance;
+      if (previousTheme != _theme) _start();
+    });
+  }
+
+  void _selectMode(EqMapMode mode) {
+    if (!_canCustomize || mode == _mode || !_options.showsMap) return;
+    setState(() {
+      _mode = mode;
+      _start();
+    });
+  }
+
+  Widget _buildExportStatus(
+    AppLocalizations l10n, {
+    required Object? feedback,
+  }) {
+    final message = switch (feedback) {
+      _ExportFeedback.saved => l10n.reportDetailImageSaved,
+      _ExportFeedback.copied => l10n.reportShareCopied,
+      _ExportFeedback.copyFailed => l10n.reportShareCopyFailed,
+      ImageSaveFailureReason reason => reason.message(l10n),
+      _ExportFeedback.shareFailed => l10n.reportShareExportFailed,
+      _ => null,
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (message != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: Semantics(liveRegion: true, child: Text(message)),
+          ),
+        if (feedback == ImageSaveFailureReason.permissionSettingsRequired)
+          TextButton(
+            onPressed: openAppSettingsPage,
+            child: Text(l10n.permissionOpenSettings),
+          ),
       ],
-      const SizedBox(height: AppSpacing.sm),
-      _ShareChoices<EqTheme>(
-        label: l10n.reportShareTheme,
-        options: {EqTheme.light: l10n.themeLight, EqTheme.dark: l10n.themeDark},
-        value: _theme,
-        onChanged: _exporting
-            ? null
-            : (theme) => setState(() {
-                _theme = theme;
-                _start();
-              }),
-      ),
-    ],
+    );
+  }
+
+  Widget _buildActionArea(
+    AppLocalizations l10n,
+    int generation,
+    Uint8List? png, {
+    required Object? feedback,
+  }) => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.sm),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (feedback != null) ...[
+          _buildExportStatus(l10n, feedback: feedback),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        _buildActions(l10n, generation, png),
+      ],
+    ),
   );
 
   Widget _buildPreview(
@@ -718,7 +782,6 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     required String? message,
     required bool coverage,
     required bool canRetry,
-    required double maxHeight,
   }) {
     final l10n = AppLocalizations.of(context);
     if (message != null) {
@@ -736,7 +799,10 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
             const SizedBox(height: AppSpacing.sm),
           ],
           Semantics(liveRegion: true, child: Text(message)),
-          if (coverage && _options.showsMap)
+          if (coverage &&
+              _options.showsMap &&
+              _supportedFormats?.contains(EqShareFormat.information4By5) ==
+                  true)
             TextButton(
               onPressed: _exporting
                   ? null
@@ -746,10 +812,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
                           !_isCurrent(_generation)) {
                         return;
                       }
-                      setState(() {
-                        _format = EqShareFormat.information4By5;
-                        _start();
-                      });
+                      _selectFormat(EqShareFormat.information4By5);
                     },
               child: Text(l10n.reportShareSwitchToInformationCard),
             ),
@@ -762,32 +825,23 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
       );
     }
 
-    // One stage size for all formats. The displayed image can lag the
-    // selection by a decode without moving or resizing the options.
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHigh,
-        borderRadius: AppRadius.medium,
-      ),
-      child: SizedBox(
-        height: maxHeight,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          child: switch (_visiblePreview) {
-            final image? => Semantics(
+    final preview = _visiblePreview;
+    return Center(
+      child: preview == null
+          ? CircularProgressIndicator(semanticsLabel: l10n.commonLoading)
+          : Semantics(
               image: true,
-              label: l10n.reportSharePreview,
-              child: RawImage(image: image, fit: BoxFit.contain),
-            ),
-            null when _input == null || _rendering => Center(
-              child: CircularProgressIndicator(
-                semanticsLabel: l10n.commonLoading,
+              liveRegion: true,
+              // Keep the label constant across pending selections. It changes
+              // only once when updating starts and once when the PNG is ready.
+              label: _readyPng == null
+                  ? l10n.reportSharePreviewUpdating
+                  : l10n.reportSharePreview,
+              child: AspectRatio(
+                aspectRatio: preview.format.width / preview.format.height,
+                child: RawImage(image: preview.image, fit: BoxFit.contain),
               ),
             ),
-            null => null,
-          },
-        ),
-      ),
     );
   }
 
@@ -833,41 +887,4 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
       ],
     );
   }
-}
-
-class _ShareChoices<T> extends StatelessWidget {
-  const _ShareChoices({
-    required this.label,
-    required this.options,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String label;
-  final Map<T, String> options;
-  final T value;
-  final ValueChanged<T>? onChanged;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: Theme.of(context).textTheme.labelLarge),
-      Wrap(
-        spacing: AppSpacing.sm,
-        children: [
-          for (final entry in options.entries)
-            ChoiceChip(
-              label: Text(entry.value),
-              selected: value == entry.key,
-              onSelected: onChanged == null
-                  ? null
-                  : (selected) {
-                      if (selected) onChanged!(entry.key);
-                    },
-            ),
-        ],
-      ),
-    ],
-  );
 }

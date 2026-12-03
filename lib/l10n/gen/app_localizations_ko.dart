@@ -954,13 +954,22 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reportSharePreview => '지진 이미지 미리보기';
 
   @override
+  String get reportSharePreviewUpdating => '이미지 미리보기 업데이트 중';
+
+  @override
   String get reportShareFormat => '형식';
 
   @override
-  String get reportShareMapMode => '지도 유형';
+  String get reportShareMapMode => '지도';
 
   @override
-  String get reportShareTheme => '테마';
+  String get reportShareTheme => '화면 모드';
+
+  @override
+  String get reportShareFollowApp => '앱 설정 따르기';
+
+  @override
+  String get reportShareNoMap => '지도 없음';
 
   @override
   String get reportShareCluster => '군집';

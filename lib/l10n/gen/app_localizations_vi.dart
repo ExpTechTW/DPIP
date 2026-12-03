@@ -973,13 +973,23 @@ class AppLocalizationsVi extends AppLocalizations {
   String get reportSharePreview => 'Xem trước ảnh động đất';
 
   @override
+  String get reportSharePreviewUpdating =>
+      'Đang cập nhật bản xem trước hình ảnh';
+
+  @override
   String get reportShareFormat => 'Định dạng';
 
   @override
-  String get reportShareMapMode => 'Kiểu bản đồ';
+  String get reportShareMapMode => 'Bản đồ';
 
   @override
-  String get reportShareTheme => 'Chủ đề';
+  String get reportShareTheme => 'Giao diện';
+
+  @override
+  String get reportShareFollowApp => 'Theo ứng dụng';
+
+  @override
+  String get reportShareNoMap => 'Không có bản đồ';
 
   @override
   String get reportShareCluster => 'Cụm';

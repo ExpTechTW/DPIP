@@ -1266,9 +1266,15 @@
   "shelterCapacityLabel": "Capacity",
   "reportShareTitle": "Earthquake share image",
   "reportSharePreview": "Image preview",
+  "reportSharePreviewUpdating": "Updating image preview",
+  "@reportSharePreviewUpdating": {
+    "description": "Screen reader label for the earthquake share preview while the previous image remains visible and a replacement is being generated"
+  },
   "reportShareFormat": "Format",
-  "reportShareMapMode": "Map style",
-  "reportShareTheme": "Theme",
+  "reportShareMapMode": "Map",
+  "reportShareTheme": "Appearance",
+  "reportShareFollowApp": "Follow App",
+  "reportShareNoMap": "No map",
   "reportShareCluster": "Clusters",
   "reportShareStations": "Stations",
   "reportShareTowns": "Townships",
