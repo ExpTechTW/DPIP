@@ -332,6 +332,12 @@ final class EEWPresentationTests: XCTestCase {
             try check(EEWIslandIntensityBadge(intensity: nil, dense: dense) { Text(verbatim: EEWStrings.placeholder) },
                       name: dense ? "Minimal and dense Compact" : "Compact")
         }
+        let mark = EEWUnknownIntensityMark(size: 32).foregroundStyle(.white)
+        let size = measured(mark, width: 80)
+        let ink = try XCTUnwrap(EEWInk.of(mark))
+        XCTAssertEqual(size.width, 32, accuracy: 0.25)
+        XCTAssertEqual(size.height, 4.8, accuracy: 0.25)
+        XCTAssertEqual(CGFloat(ink.width) / EEWInk.scale, 25.6, accuracy: 0.5)
     }
 
     @MainActor

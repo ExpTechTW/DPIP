@@ -76,3 +76,47 @@ final class EEWCancellationUITests: XCTestCase {
         }
     }
 }
+
+final class EEWInformationUITests: XCTestCase {
+    @MainActor
+    func testUnavailableSourceMetricsDoNotDisplaceValidValues() {
+        let app = launch("no-source")
+        for id in ["lock", "expanded", "watch", "carplay"] {
+            let spoken = labels(in: id, app: app)
+            XCTAssertTrue(spoken.contains { $0.contains("No source data") }, id)
+            XCTAssertFalse(spoken.contains { $0.contains("M—") || $0.contains("— km") }, id)
+        }
+        app.terminate()
+
+        for (state, present) in [("missing-magnitude", "0 km"), ("missing-depth", "M6.1")] {
+            let partial = launch(state)
+            for id in ["lock", "expanded"] {
+                let spoken = labels(in: id, app: partial)
+                XCTAssertTrue(spoken.contains { $0.contains(present) }, "\(state) \(id)")
+                XCTAssertFalse(spoken.contains { $0.contains("M—") || $0.contains("— km") }, "\(state) \(id)")
+            }
+            partial.terminate()
+        }
+    }
+
+    @MainActor
+    private func launch(_ state: String, language: String = "en") -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["DPIP_FIXTURE_EEW_STATE"] = state
+        app.launchEnvironment["DPIP_FIXTURE_LANGUAGE"] = language
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    private func elements(in id: String, app: XCUIApplication) -> [XCUIElement] {
+        let surface = app.descendants(matching: .any).matching(identifier: "eew-state-\(id)").firstMatch
+        XCTAssertTrue(surface.waitForExistence(timeout: 5), id)
+        return [surface] + surface.descendants(matching: .any).allElementsBoundByIndex
+    }
+
+    @MainActor
+    private func labels(in id: String, app: XCUIApplication) -> [String] {
+        elements(in: id, app: app).map(\.label)
+    }
+}
