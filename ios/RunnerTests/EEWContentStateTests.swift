@@ -731,6 +731,18 @@ final class EEWContentStateTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testCancellationTitleFitsNarrowLockScreenInEveryLanguage() {
+        let titleWidth: CGFloat = 320 - 2 * 14
+        // The one-line cancellation headline starts at 22 pt and can shrink to 85%.
+        // Compare its whole text to the available width so an ellipsis cannot pass.
+        for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
+            let title = Self.catalogStrings(language).cancelledTitle
+            let whole = Text(verbatim: title).font(.system(size: 22 * 0.85, weight: .bold)).fixedSize()
+            XCTAssertLessThanOrEqual(measured(whole, width: 2_000).width, titleWidth, "\(language): \(title)")
+        }
+    }
+
     /// A TREM card keeps its note line even without a note, so the disclaimer
     /// never moves; a CWA card has neither line.
     @MainActor
@@ -753,7 +765,7 @@ final class EEWContentStateTests: XCTestCase {
             measured(EEWLockScreenView(report: withNote), width: 375).height)
     }
 
-    /// No title row is ever cut, 「1/2」 included. Each row's last fallback
+    /// No active report's title row is ever cut, 「1/2」 included. Each row's last fallback
     /// fits whole, with room to spare — the Lock Screen's at the narrowest
     /// card, the watch's in the Smart Stack, the expanded Island's bottom row
     /// at the narrowest Island — so the fitting never has to truncate. Every
@@ -766,13 +778,13 @@ final class EEWContentStateTests: XCTestCase {
         // fallbacks keep this much spare.
         let spare: CGFloat = 4
         for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
-            for report in try reports(Self.catalogStrings(language), stale: false) {
+            for report in try reports(Self.catalogStrings(language), stale: false) where report.kind != .cancelled {
                 let label = "\(language) \(report.kindLabel) \(report.reportNumber)"
                 // The Lock Screen card is 14 pt in from each side.
                 let lockScreen = ideal(EEWLockScreenTitle(report: report, variant: .precisionDot))
                 XCTAssertLessThanOrEqual(lockScreen, 320 - 28 - spare, label)
                 // The 152 pt watch card is 8 pt in from each side; the report
-                // number, at least without its (最終)/(取消), stays.
+                // number, at least without its (最終), stays.
                 XCTAssertLessThanOrEqual(ideal(EEWWatchTitle(report: report, variant: .plainNumber)), 136 - spare, label)
                 // The expanded Island's bottom row, inset from the Island's
                 // margin on both sides by the view itself.
@@ -874,7 +886,7 @@ final class EEWContentStateTests: XCTestCase {
     @MainActor
     func testExpandedIslandKeepsClearOfItsCorners() throws {
         let margin = EEWIslandExpandedLayout.margin
-        for language in ["zh-Hant", "en", "ja"] {
+        for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
             for report in try reports(Self.catalogStrings(language), stale: false)
                 + reports(Self.catalogStrings(language), stale: true) {
                 for width in [350.0, 371, 390] {
@@ -918,20 +930,54 @@ final class EEWContentStateTests: XCTestCase {
                 for (width, height) in [(52.33, 36.67), (62.33, 36.67), (28, 28)] {
                     let limited = width == 28
                     let message = "\(language), \(arrival), \(width) pt"
-                    func checkInk<V: View>(_ view: V) throws {
+                    func renderedInk<V: View>(_ view: V) throws -> EEWInk? {
+                        if arrival == .cancelled {
+                            // Paint every frame before measuring an empty candidate. ImageRenderer can
+                            // otherwise return pixels from the previous draw when this view draws nothing.
+                            return try EEWInk.of(view.background(.black).luminanceToAlpha())
+                        }
+                        return try EEWInk.of(view)
+                    }
+                    func checkedInk<V: View>(_ view: V) throws -> EEWInk? {
                         let region = view
                             .frame(width: width, height: height)
                             .environment(\.locale, Locale(identifier: language))
                             .environment(\.colorScheme, .dark)
                             .environment(\.eewCountdownFrozenAt, now)
-                        let full = try XCTUnwrap(EEWInk.of(region.padding(4)), message)
+                        let full = try renderedInk(region.padding(4))
                         let clipped = limited
-                            ? try EEWInk.of(region.clipShape(Circle()).padding(4))
-                            : try EEWInk.of(region.clipped().padding(4))
-                        XCTAssertEqual(clipped?.pixels, full.pixels, message)
+                            ? try renderedInk(region.clipShape(Circle()).padding(4))
+                            : try renderedInk(region.clipped().padding(4))
+                        XCTAssertEqual(clipped?.pixels, full?.pixels, message)
+                        return full
                     }
-                    try checkInk(leading)
-                    try checkInk(trailing)
+                    let leadingInk = try checkedInk(leading)
+                    let trailingInk = try checkedInk(trailing)
+                    if arrival == .cancelled {
+                        let symbol = try XCTUnwrap(checkedInk(EEWIslandArrivalSymbol(report: report)), message)
+                        XCTAssertTrue(leadingInk?.matches(symbol) == true, message)
+                        let label = try XCTUnwrap(strings.slot(.cancelled))
+                        if limited && language == "en" {
+                            XCTAssertNil(trailingInk, message)
+                        } else {
+                            let matches = try [13.0, 10.4, 10].contains { size in
+                                let text = Text(verbatim: label).font(.system(size: size, weight: .bold)).fixedSize()
+                                let reference = try XCTUnwrap(renderedInk(text
+                                    .frame(width: width, height: height)
+                                    .environment(\.locale, Locale(identifier: language))
+                                    .environment(\.colorScheme, .dark)
+                                    .padding(4)), message)
+                                return trailingInk?.matches(reference) == true
+                            }
+                            XCTAssertTrue(matches, "\(message): \(String(describing: trailingInk))")
+                        }
+                        if limited {
+                            XCTAssertNil(try checkedInk(trailing.presentation(limitedInWidth: true)), message)
+                        }
+                    } else {
+                        XCTAssertNotNil(leadingInk, message)
+                        XCTAssertNotNil(trailingInk, message)
+                    }
                 }
             }
         }

@@ -99,6 +99,42 @@
         }
       }
     },
+    "eew.cancelled.title" : {
+      "comment" : "Title and VoiceOver announcement when the earthquake warning has been cancelled.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earthquake warning cancelled"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "緊急地震速報は取り消されました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지진 조기경보가 취소되었습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地震预警已取消"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地震速報已取消"
+          }
+        }
+      }
+    },
     "eew.disclaimer" : {
       "comment" : "TREM disclaimer: the official CWA report is authoritative",
       "localizations" : {
@@ -970,6 +1006,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "緊急地震速報的特別警報，請注意自身安全。"
+          }
+        }
+      }
+    },
+    "eew.origin.spoken.format" : {
+      "comment" : "VoiceOver label for the earthquake origin time, including on cancellation. %@ is the time in Taiwan.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earthquake origin time %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地震発生時刻 %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지진 발생 시각 %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地震发生时间 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地震發生時間 %@"
           }
         }
       }

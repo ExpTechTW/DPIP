@@ -484,7 +484,65 @@ struct EEWArrivalSlot: View {
 
 // MARK: - Lock Screen
 
-/// The Lock Screen (and StandBy) card. Everything has a fixed place:
+@available(iOS 16.1, *)
+private struct EEWCancellationContent: View {
+    enum Surface {
+        case lockScreen, expanded, small
+
+        var titleSize: CGFloat {
+            switch self {
+            case .lockScreen: 22
+            case .expanded: 18
+            case .small: 15
+            }
+        }
+    }
+
+    let report: EEWActivityReport
+    let surface: Surface
+
+    var body: some View {
+        let isSmall = surface == .small
+        let isCentered = surface == .expanded
+        VStack(alignment: isCentered ? .center : .leading, spacing: isSmall ? 4 : 6) {
+            Text(verbatim: report.strings.cancelledTitle)
+                .font(.system(size: surface.titleSize, weight: .bold))
+                .accessibilityAddTraits(.isHeader)
+                .lineLimit(isSmall ? 2 : 1)
+                .minimumScaleFactor(0.85)
+
+            Text(verbatim: metadata())
+                .font(.system(size: isSmall ? 10 : 12))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .accessibilityLabel(Text(verbatim: metadata(spoken: true)))
+
+            if !isSmall, report.showsDisclaimer {
+                Text(verbatim: report.strings.disclaimer)
+                    .font(.system(size: surface == .expanded ? 10 : 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+        }
+        .multilineTextAlignment(isCentered ? .center : .leading)
+        .frame(maxWidth: .infinity, alignment: isCentered ? .center : .leading)
+    }
+
+    private func metadata(spoken: Bool = false) -> String {
+        var fields = [report.sourceText]
+        if report.payload.serial != nil { fields.append(report.plainReportNumber) }
+        if let position = report.payload.quakePosition { fields.append(position) }
+        if surface != .small, report.payload.origin != nil {
+            // This is the earthquake's origin, even on the cancellation report.
+            fields.append(spoken ? report.strings.spokenOriginTime(report.originTime) : report.originTime)
+        }
+        return fields.joined(separator: " · ")
+    }
+}
+
+/// The Lock Screen (and StandBy) card. In active reports everything has a fixed place:
 ///
 ///     [kind] #3 01:48:25                    ● 精度可用 | 氣象署
 ///     所在地預估 │ 震源               │ 震波預計抵達
@@ -505,6 +563,19 @@ struct EEWLockScreenView: View {
     static let arrivalColumn: CGFloat = 92
 
     var body: some View {
+        Group {
+            if report.kind == .cancelled {
+                EEWCancellationContent(report: report, surface: .lockScreen)
+            } else {
+                earthquakeContent
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .foregroundStyle(.primary)
+    }
+
+    private var earthquakeContent: some View {
         VStack(alignment: .leading, spacing: 8) {
             EEWLockScreenTitle(report: report)
             table
@@ -528,9 +599,6 @@ struct EEWLockScreenView: View {
                 }
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .foregroundStyle(.primary)
     }
 
     private var table: some View {
@@ -690,12 +758,14 @@ struct EEWIslandExpandedLeading: View {
     let report: EEWActivityReport
 
     var body: some View {
-        EEWIntensityBlock(
-            ordinal: report.localIntensity, live: report.localIsLive, metrics: .expanded, strings: report.strings)
-            // Room for the nsspe ring, which is drawn outside.
-            .padding(EEWIslandExpandedLayout.ringRoom)
-            .accessibilityLabel(Text(verbatim: report.localLabel))
-            .accessibilityValue(Text(verbatim: report.strings.spokenIntensity(report.localIntensity)))
+        if report.kind != .cancelled {
+            EEWIntensityBlock(
+                ordinal: report.localIntensity, live: report.localIsLive, metrics: .expanded, strings: report.strings)
+                // Room for the nsspe ring, which is drawn outside.
+                .padding(EEWIslandExpandedLayout.ringRoom)
+                .accessibilityLabel(Text(verbatim: report.localLabel))
+                .accessibilityValue(Text(verbatim: report.strings.spokenIntensity(report.localIntensity)))
+        }
     }
 }
 
@@ -705,18 +775,20 @@ struct EEWIslandExpandedCenter: View {
     let report: EEWActivityReport
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            EEWEpicenterView(report: report)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.primary)
-            Text("\(Text(verbatim: report.magnitude).fontWeight(.bold).foregroundColor(.white))\(Text(verbatim: " · \(report.depth) · \(report.reportNumber)"))")
-                .font(.system(size: 12))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+        if report.kind != .cancelled {
+            VStack(alignment: .leading, spacing: 2) {
+                EEWEpicenterView(report: report)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.primary)
+                Text("\(Text(verbatim: report.magnitude).fontWeight(.bold).foregroundColor(.white))\(Text(verbatim: " · \(report.depth) · \(report.reportNumber)"))")
+                    .font(.system(size: 12))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
         }
-        .lineLimit(1)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -746,6 +818,19 @@ struct EEWIslandExpandedBottom: View {
     static let inset: CGFloat = 16
 
     var body: some View {
+        Group {
+            if report.kind == .cancelled {
+                // The bottom region spans the Island below the camera cutout.
+                EEWCancellationContent(report: report, surface: .expanded)
+            } else {
+                earthquakeContent
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .center)
+        .padding(.horizontal, Self.inset)
+    }
+
+    private var earthquakeContent: some View {
         VStack(spacing: 6) {
             Group {
                 if let variant {
@@ -767,8 +852,6 @@ struct EEWIslandExpandedBottom: View {
                     .minimumScaleFactor(0.8)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .center)
-        .padding(.horizontal, Self.inset)
     }
 
     private func row(_ variant: Variant) -> some View {
@@ -787,22 +870,24 @@ struct EEWIslandExpandedBottom: View {
     }
 }
 
-/// Expanded, trailing: the countdown at 30 pt, or 抵達 / 未提供 / 取消.
+/// Expanded, trailing: the countdown at 30 pt, or 抵達 / 未提供.
 @available(iOS 16.1, *)
 struct EEWIslandExpandedArrival: View {
     let report: EEWActivityReport
 
     var body: some View {
-        EEWArrivalSlot(report: report, metrics: .expanded)
-            // Centred on the leading block, and inset from the edge as much
-            // as the block is: the top-right corner curves in as tightly as
-            // the top-left, and a countdown pushed into it would poke into
-            // the curve.
-            .frame(minHeight: EEWIslandExpandedLayout.blockRow)
-            .padding(.horizontal, EEWIslandExpandedLayout.ringRoom)
-            // The countdown is fixed-size: the centre gives way (its
-            // epicentre truncates by design), never the number.
-            .layoutPriority(1)
+        if report.kind != .cancelled {
+            EEWArrivalSlot(report: report, metrics: .expanded)
+                // Centred on the leading block, and inset from the edge as much
+                // as the block is: the top-right corner curves in as tightly as
+                // the top-left, and a countdown pushed into it would poke into
+                // the curve.
+                .frame(minHeight: EEWIslandExpandedLayout.blockRow)
+                .padding(.horizontal, EEWIslandExpandedLayout.ringRoom)
+                // The countdown is fixed-size: the centre gives way (its
+                // epicentre truncates by design), never the number.
+                .layoutPriority(1)
+        }
     }
 }
 
@@ -813,6 +898,14 @@ struct EEWIslandCompactLeading: View {
     let report: EEWActivityReport
 
     var body: some View {
+        if report.kind == .cancelled {
+            EEWIslandArrivalSymbol(report: report)
+        } else {
+            intensity
+        }
+    }
+
+    private var intensity: some View {
         EEWIslandWidthReader { limited in
             EEWIslandIntensityPresentation(
                 intensity: report.localIntensity, live: report.localIsLive, limitedInWidth: limited
@@ -831,15 +924,34 @@ struct EEWIslandCompactLeading: View {
     }
 }
 
-/// Compact, trailing: the countdown, 抵達, 未提供 or 取消,
-/// then the same a size smaller; a symbol only when even that does not fit.
+/// Compact, trailing: the countdown or status, then a smaller fit.
+/// Cancellation already has its symbol in the leading region.
 @available(iOS 16.1, *)
 struct EEWIslandCompactTrailing: View {
     let report: EEWActivityReport
 
     var body: some View {
-        EEWIslandWidthReader { limited in
-            EEWIslandFittingView(limitedInWidth: limited) {
+        EEWIslandWidthReader { presentation(limitedInWidth: $0) }
+    }
+
+    @ViewBuilder
+    func presentation(limitedInWidth: Bool) -> some View {
+        if report.kind == .cancelled {
+            if !limitedInWidth {
+                EEWIslandFittingView(limitedInWidth: false) {
+                    cancellationText(size: 13)
+                } compact: {
+                    cancellationText(size: 10.4)
+                } smallest: {
+                    cancellationText(size: 10)
+                } fallback: {
+                    Color.clear.frame(width: 0, height: 0)
+                }
+                // The leading symbol supplies the full status at every width.
+                .accessibilityHidden(true)
+            }
+        } else {
+            EEWIslandFittingView(limitedInWidth: limitedInWidth) {
                 slot(scale: 1)
             } compact: {
                 slot(scale: 0.8)
@@ -847,6 +959,12 @@ struct EEWIslandCompactTrailing: View {
                 EEWIslandArrivalSymbol(report: report)
             }
         }
+    }
+
+    private func cancellationText(size: CGFloat) -> some View {
+        Text(verbatim: report.strings.lookup("eew.cancelled"))
+            .font(.system(size: size, weight: .bold))
+            .foregroundStyle(.primary)
     }
 
     // Sizes go in here rather than on the candidate: an inner font wins over
@@ -896,7 +1014,9 @@ struct EEWIslandArrivalSymbol: View {
                 case .countdown(let arrival):
                     EEWCountdown(
                         arrival: arrival, now: report.now, metrics: .compact, unit: report.strings.secondsUnit)
-                case .arrived, .unavailable, .cancelled:
+                case .cancelled:
+                    Text(verbatim: report.strings.cancelledTitle)
+                case .arrived, .unavailable:
                     Text(verbatim: report.arrivalLabel)
                         .accessibilityValue(Text(verbatim: report.strings.slot(report.arrival) ?? ""))
                 }
@@ -989,6 +1109,19 @@ struct EEWWatchView: View {
     let report: EEWActivityReport
 
     var body: some View {
+        Group {
+            if report.kind == .cancelled {
+                EEWCancellationContent(report: report, surface: .small)
+            } else {
+                earthquakeContent
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 1)
+        .foregroundStyle(.primary)
+    }
+
+    private var earthquakeContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             EEWWatchTitle(report: report)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -1007,9 +1140,6 @@ struct EEWWatchView: View {
             }
         }
         .lineLimit(1)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 1)
-        .foregroundStyle(.primary)
     }
 
     private var localIntensity: some View {
