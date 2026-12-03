@@ -118,11 +118,12 @@ final class EEWContentStateTests: XCTestCase {
         let name = "花蓮縣"
         let report = EEWActivityReport(
             payload: try epicenterPayload(name), estimate: nil, isStale: false, strings: strings)
+        let magnitude = try XCTUnwrap(report.magnitude)
         func row<Label: View>(_ label: Label) -> some View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 label.font(.system(size: 12, weight: .semibold))
                 Spacer(minLength: 0)
-                Text(verbatim: report.magnitude)
+                Text(verbatim: magnitude)
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .layoutPriority(1)
@@ -470,7 +471,7 @@ final class EEWContentStateTests: XCTestCase {
     // MARK: - Text
 
     func testReportNumbersAndPlaceholders() throws {
-        func text(_ d: String) throws -> [String] {
+        func text(_ d: String) throws -> [String?] {
             let payload = try XCTUnwrap(EEWPayload(d, provider: "trem"))
             return [
                 strings.reportNumber(payload), strings.epicenter(payload), strings.magnitude(payload),
@@ -479,13 +480,16 @@ final class EEWContentStateTests: XCTestCase {
         }
         XCTAssertEqual(try text("1|3|0|1795888105|23.95|121.71|花蓮縣近海|5.8|20|4|4||0"),
                        ["#3", "花蓮縣近海", "M5.8", "20 km", "01:48:25"])
-        XCTAssertEqual(try text("1|6|3|1795888105|23.85|121.62|x|7.1|15|4|8|2|0").first, "#6(最終)")
-        XCTAssertEqual(try text("1|2|6|1795888105|||||||||0"), ["#2(取消)", "—", "M—", "— km", "01:48:25"])
-        // No source parameters: the slots stay, the values become placeholders,
-        // and the epicentre name sent alongside is ignored.
+        XCTAssertEqual(try text("1|6|3|1795888105|23.85|121.62|x|7.1|15|4|8|2|0")[0], "#6(最終)")
+        XCTAssertEqual(try text("1|2|6|1795888105|||||||||0"), ["#2(取消)", "—", nil, nil, "01:48:25"])
+        // TREM's placeholder magnitude, depth and epicenter do not describe a source.
         XCTAssertEqual(try text("1|1|8|1795888105|23.99|121.60|花蓮縣|1.0|10|2|||3"),
-                       ["#1", "無震源參數推定", "M—", "— km", "01:48:25"])
-        XCTAssertEqual(try text("1"), ["#—", "—", "M—", "— km", "—"])
+                       ["#1", "無震源參數推定", nil, nil, "01:48:25"])
+        XCTAssertEqual(try text("1"), ["#—", "—", nil, nil, "—"])
+        XCTAssertEqual(try text("1|3|0|1795888105|23.95|121.71|花蓮縣近海||0|4|4||0"),
+                       ["#3", "花蓮縣近海", nil, "0 km", "01:48:25"])
+        XCTAssertEqual(try text("1|3|0|1795888105|23.95|121.71|花蓮縣近海|5.8||4|4||0"),
+                       ["#3", "花蓮縣近海", "M5.8", nil, "01:48:25"])
     }
 
     func testIntensityText() {

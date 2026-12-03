@@ -24,7 +24,9 @@ struct WidgetFixtureApp: App {
             let environment = ProcessInfo.processInfo.environment
             let selection = environment["DPIP_FIXTURE_EEW_EPICENTER"]
             if let state = environment["DPIP_FIXTURE_EEW_STATE"], let report = eewReport(state) {
-                EEWSurfaceFixture(scenario: state, report: report, showsIslandSizes: true)
+                EEWSurfaceFixture(
+                    scenario: state, report: report, showsIslandSizes: true,
+                    showsCarPlaySizes: environment["DPIP_FIXTURE_EEW_CARPLAY"] == "1")
                     .environment(\.locale, scenario.locale)
                     .preferredColorScheme(isDark ? .dark : .light)
             } else if selection == "1" {
@@ -50,6 +52,22 @@ struct WidgetFixtureApp: App {
         case "cancelled": sample = EEWEpicenterPreview.cancelled.report
         case "unavailable": sample = EEWEpicenterPreview.unavailable.report
         case "countdown": sample = EEWCountdownPreview.nineSeconds.report
+        case "unknown", "zero":
+            // A report without origin time can still provide a source for the
+            // local estimate. Neither fixture has an arrival time.
+            sample = fixtureEEWReport(
+                "1|123|0||23.85|121.62|花蓮縣壽豐鄉東南方外海|6.1|15|0",
+                provider: "cwa", scale: state == "zero" ? 0 : nil)
+        case "no-source":
+            sample = fixtureEEWReport(
+                "1|123|8|1800000000|23.85|121.62|花蓮縣壽豐鄉近海|1.0|10|2|6|2|5",
+                provider: "trem")
+        case "missing-magnitude":
+            sample = fixtureEEWReport(
+                "1|123|0|1800000000|23.85|121.62|花蓮縣壽豐鄉近海||0|4", provider: "cwa")
+        case "missing-depth":
+            sample = fixtureEEWReport(
+                "1|123|0|1800000000|23.85|121.62|花蓮縣壽豐鄉近海|6.1||4", provider: "cwa")
         case "long-countdown": sample = EEWCountdownPreview.tenMinutes.report
         case "epicenter": sample = EEWEpicenterPreview.directionalOffshore.report
         case "normal", "emergency", "final":
@@ -68,6 +86,15 @@ struct WidgetFixtureApp: App {
         return EEWActivityReport(
             payload: sample.payload, estimate: sample.estimate, isStale: sample.isStale, now: sample.now,
             strings: EEWStrings { EEWText.string($0, bundle: scenario.bundle) })
+    }
+
+    private func fixtureEEWReport(_ data: String, provider: String, scale: Int? = nil) -> EEWActivityReport? {
+        EEWPayload(data, provider: provider).map { payload in
+            EEWActivityReport(
+                payload: payload,
+                estimate: scale.map { .init(scale: $0, intensity: Double($0), sArrivalMs: 20_000) },
+                isStale: false, now: EEWCountdownPreview.now)
+        }
     }
 
     @ViewBuilder
@@ -158,9 +185,22 @@ struct WidgetFixtureApp: App {
         let scenario: String
         let report: EEWActivityReport
         var showsIslandSizes = false
+        var showsCarPlaySizes = false
         @Environment(\.colorScheme) private var colorScheme
 
         var body: some View {
+            Group {
+                if showsCarPlaySizes {
+                    carPlayCards
+                } else {
+                    surfaces
+                }
+            }
+            .environment(\.eewCountdownFrozenAt, report.now)
+            .padding(.vertical, 8)
+        }
+
+        private var surfaces: some View {
             VStack(alignment: .leading, spacing: 16) {
                 Text(verbatim: scenario)
                     .font(.headline)
@@ -223,8 +263,15 @@ struct WidgetFixtureApp: App {
                     }
                 }
             }
-            .environment(\.eewCountdownFrozenAt, report.now)
-            .padding(.vertical, 8)
+        }
+
+        private var carPlayCards: some View {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(verbatim: scenario).font(.headline)
+                section("CarPlay · 170 × 78") { smallCard(width: 170, height: 78) }
+                section("CarPlay · 240 × 78") { smallCard(width: 240, height: 78) }
+                section("CarPlay · 240 × 100") { smallCard(width: 240, height: 100) }
+            }
         }
 
         private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
