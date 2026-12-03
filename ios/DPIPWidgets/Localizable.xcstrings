@@ -736,19 +736,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No source estimate"
+            "value" : "No source data"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "震源要素の推定なし"
+            "value" : "震源推定なし"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "진원 요소 추정 없음"
+            "value" : "진원 추정 없음"
           }
         },
         "zh-Hans" : {

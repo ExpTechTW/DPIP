@@ -516,17 +516,13 @@ struct EEWStrings {
         return EEWEpicenterNames.candidates(for: full)
     }
 
-    func magnitude(_ payload: EEWPayload) -> String {
-        guard EEWPresentation.hasSource(payload), let magnitude = payload.magnitude else {
-            return "M" + Self.placeholder
-        }
+    func magnitude(_ payload: EEWPayload) -> String? {
+        guard EEWPresentation.hasSource(payload), let magnitude = payload.magnitude else { return nil }
         return String(format: "M%.1f", magnitude)
     }
 
-    func depth(_ payload: EEWPayload) -> String {
-        guard EEWPresentation.hasSource(payload), let depth = payload.depthKm else {
-            return Self.placeholder + " km"
-        }
+    func depth(_ payload: EEWPayload) -> String? {
+        guard EEWPresentation.hasSource(payload), let depth = payload.depthKm else { return nil }
         return String(format: "%.0f km", depth)
     }
 
