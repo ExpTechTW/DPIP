@@ -52,12 +52,18 @@ struct WidgetFixtureApp: App {
         case "cancelled": sample = EEWEpicenterPreview.cancelled.report
         case "unavailable": sample = EEWEpicenterPreview.unavailable.report
         case "countdown": sample = EEWCountdownPreview.nineSeconds.report
+        case "arrived": sample = EEWCountdownPreview.arrived.report
         case "unknown", "zero":
             // A report without origin time can still provide a source for the
             // local estimate. Neither fixture has an arrival time.
             sample = fixtureEEWReport(
                 "1|123|0||23.85|121.62|花蓮縣壽豐鄉東南方外海|6.1|15|0",
                 provider: "cwa", scale: state == "zero" ? 0 : nil)
+        case "estimated", "live":
+            let localNsspe = state == "live" ? 4 : 0
+            sample = fixtureEEWReport(
+                "1|123|8|1800000000|23.85|121.62|花蓮縣壽豐鄉東南方外海|6.1|15|4|6|2|\(localNsspe)",
+                provider: "trem", scale: 4)
         case "no-source":
             sample = fixtureEEWReport(
                 "1|123|8|1800000000|23.85|121.62|花蓮縣壽豐鄉近海|1.0|10|2|6|2|5",
