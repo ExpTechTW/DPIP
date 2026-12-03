@@ -61,6 +61,11 @@ enum EEWPresentation {
         let foreground: EEWRGB
         /// `activityBackgroundTint`.
         let tint: EEWRGB
+        let lightTint: EEWRGB
+
+        func tint(for scheme: ColorScheme) -> EEWRGB {
+            scheme == .dark ? tint : lightTint
+        }
     }
 
     static func kind(for payload: EEWPayload) -> Kind {
@@ -82,16 +87,16 @@ enum EEWPresentation {
     static func style(for payload: EEWPayload) -> Style {
         switch kind(for: payload) {
         case .cancelled:
-            return Style(background: 0x48484A, foreground: 0xE5E5EA, tint: 0x1C1C1E)
+            return Style(background: 0x48484A, foreground: 0xE5E5EA, tint: 0x1C1C1E, lightTint: 0xF2F2F7)
         case .emergency:
-            return Style(background: 0xFF0000, foreground: .white, tint: 0x3A0808)
+            return Style(background: 0xFF0000, foreground: .white, tint: 0x3A0808, lightTint: 0xFDE8E8)
         case .standard where payload.source == .cwa:
-            return Style(background: 0xFFAA00, foreground: .black, tint: 0x211B04)
+            return Style(background: 0xFFAA00, foreground: .black, tint: 0x211B04, lightTint: 0xFFF4D6)
         case .standard where precision(for: payload) == .usable:
-            return Style(background: 0xFFC800, foreground: .black, tint: 0x211B04)
+            return Style(background: 0xFFC800, foreground: .black, tint: 0x211B04, lightTint: 0xFFF4D6)
         case .standard:
             // 精度低, 假定震源, and a TREM report with no rk at all.
-            return Style(background: 0x003264, foreground: .white, tint: 0x07162A)
+            return Style(background: 0x003264, foreground: .white, tint: 0x07162A, lightTint: 0xE6F0FA)
         }
     }
 
@@ -272,8 +277,7 @@ enum EEWCountdownFormat: Equatable {
         }
     }
 
-    /// The live text. With [frozenAt], the seconds are drawn as they read at
-    /// that instant (tests, previews); m:ss is always the live timer.
+    /// The system timer, or a fixed reading at [frozenAt] in previews and tests.
     func text(locale: Locale, frozenAt: Date?) -> Text {
         switch self {
         case .seconds(let range):
@@ -284,6 +288,11 @@ enum EEWCountdownFormat: Equatable {
             }
             return Text(timerInterval: range.lowerBound...range.upperBound, countsDown: true, showsHours: false)
         case .minutes(let range):
+            if let frozenAt {
+                let remaining = range.upperBound.timeIntervalSince(max(range.lowerBound, frozenAt))
+                let seconds = Int(ceil(max(0, remaining)))
+                return Text(verbatim: Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond).locale(locale)))
+            }
             return Text(timerInterval: range, countsDown: true, showsHours: false)
         }
     }
@@ -397,14 +406,6 @@ enum EEWText {
     }
 }
 
-@available(iOS 16.1, *)
-extension Text {
-    /// A catalog string, never the raw key (see `EEWText`).
-    init(eew key: String) {
-        self.init(verbatim: EEWText.string(key))
-    }
-}
-
 /// Every string the Live Activity shows, formatted. The lookup is injectable so
 /// tests can render with the catalog's own zh-Hant text.
 @available(iOS 16.1, *)
@@ -433,6 +434,12 @@ struct EEWStrings {
         if payload.isCancelled { return format("eew.report.cancelled.format", serial) }
         if payload.isFinal { return format("eew.report.final.format", serial) }
         return "#\(serial)"
+    }
+
+    func spokenReportNumber(_ payload: EEWPayload) -> String {
+        guard payload.isFinal, !payload.isCancelled else { return reportNumber(payload) }
+        guard let serial = payload.serial else { return lookup("eew.report.spoken.final") }
+        return format("eew.report.spoken.final.format", serial)
     }
 
     func source(_ source: EEWPayload.Source) -> String {
@@ -464,13 +471,25 @@ struct EEWStrings {
         lookup(live ? "eew.label.local.live" : "eew.label.local")
     }
 
+    func spokenLocalLabel(live: Bool) -> String {
+        lookup(live ? "eew.local.spoken.live" : "eew.local.spoken.estimate")
+    }
+
     var sourceLabel: String { lookup("eew.label.source") }
+
+    var cancelledTitle: String { lookup("eew.cancelled.title") }
+
+    func spokenOriginTime(_ time: String) -> String {
+        format("eew.origin.spoken.format", time)
+    }
 
     /// The small unit after the countdown's digits: 秒, s.
     var secondsUnit: String { lookup("eew.unit.seconds") }
 
+    var estimatedArrivalLabel: String { lookup("eew.label.arrival") }
+
     func arrivalLabel(_ arrival: EEWPresentation.Arrival) -> String {
-        lookup(arrival == .arrived ? "eew.label.arrived" : "eew.label.arrival")
+        arrival == .arrived ? lookup("eew.label.arrived") : estimatedArrivalLabel
     }
 
     /// 抵達, 未提供 or 取消; nil while counting down.
@@ -483,6 +502,10 @@ struct EEWStrings {
         }
     }
 
+    func spokenArrivalStatus(_ arrival: EEWPresentation.Arrival) -> String {
+        arrival == .unavailable ? lookup("eew.arrival.spoken.unavailable") : slot(arrival) ?? ""
+    }
+
     /// The epicentre's name; 無震源參數推定 when TREM sent placeholders (its
     /// `eq.loc` is still sent, and ignored).
     func epicenter(_ payload: EEWPayload) -> String {
@@ -491,17 +514,23 @@ struct EEWStrings {
         return payload.epicenter ?? Self.placeholder
     }
 
-    func magnitude(_ payload: EEWPayload) -> String {
-        guard EEWPresentation.hasSource(payload), let magnitude = payload.magnitude else {
-            return "M" + Self.placeholder
-        }
+    /// Source names are verbatim in every UI language. Only the Taiwan directory's
+    /// county/township names (including 台/臺 spellings) and the marine forms below
+    /// have display variants. Distances, named sea areas, qualifiers and other
+    /// writing systems keep the original, including their punctuation.
+    func epicenterCandidates(_ payload: EEWPayload) -> [String] {
+        let full = epicenter(payload)
+        guard EEWPresentation.hasSource(payload), payload.epicenter != nil else { return [full] }
+        return EEWEpicenterNames.candidates(for: full)
+    }
+
+    func magnitude(_ payload: EEWPayload) -> String? {
+        guard EEWPresentation.hasSource(payload), let magnitude = payload.magnitude else { return nil }
         return String(format: "M%.1f", magnitude)
     }
 
-    func depth(_ payload: EEWPayload) -> String {
-        guard EEWPresentation.hasSource(payload), let depth = payload.depthKm else {
-            return Self.placeholder + " km"
-        }
+    func depth(_ payload: EEWPayload) -> String? {
+        guard EEWPresentation.hasSource(payload), let depth = payload.depthKm else { return nil }
         return String(format: "%.0f km", depth)
     }
 
@@ -535,6 +564,10 @@ struct EEWStrings {
         format("eew.maxEstimate.format", intensity(ordinal))
     }
 
+    func spokenMaxEstimate(_ ordinal: Int?) -> String {
+        format("eew.maxEstimate.spoken.format", spokenIntensity(ordinal))
+    }
+
     func note(_ note: EEWPresentation.Note) -> String {
         switch note {
         case .cancelled: return lookup("eew.note.cancelled")
@@ -548,4 +581,85 @@ struct EEWStrings {
     }
 
     var disclaimer: String { lookup("eew.disclaimer") }
+}
+
+/// Matches source names against the widget's bundled township directory.
+private enum EEWEpicenterNames {
+    private final class ResourceBundle: NSObject {}
+
+    private struct Directory: Decodable {
+        struct Township: Decodable {
+            let administrativeAreaName: String
+            let displayName: String
+        }
+
+        let schemaVersion: Int
+        let townships: [Township]
+    }
+
+    private static let townshipsByCounty: [String: [String]] = {
+        let bundle = Bundle(for: ResourceBundle.self)
+        guard let url = bundle.url(forResource: "WidgetTownshipDirectory", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let directory = try? JSONDecoder().decode(Directory.self, from: data),
+              directory.schemaVersion == 1 else { return [:] }
+        return Dictionary(grouping: directory.townships, by: \.administrativeAreaName)
+            .mapValues { $0.map(\.displayName) }
+    }()
+
+    private static let sharedCountyStems = Set(
+        Dictionary(grouping: townshipsByCounty.keys, by: { $0.dropLast() })
+            .filter { $0.value.count > 1 }.keys
+    )
+
+    private static let marineSuffixes = ["東南方", "東北方", "西南方", "西北方", "東方", "西方", "南方", "北方", ""]
+        .flatMap { [$0 + "近海", $0 + "外海"] }
+    private static let inlandCounties: Set<String> = ["臺北市", "南投縣", "嘉義市"]
+
+    // A township's administrative parent does not establish that it shares
+    // the county's coast (e.g. 蘭嶼). The national coastal plan confirms these
+    // townships share their county's mainland Pacific coast. Else keep the
+    // township name. https://www.nlma.gov.tw/uploads/files/a390222a0b62d20b69188afe04a261fb.pdf
+    private static let mainlandCoastalTownships: [String: Set<String>] = [
+        "花蓮縣": ["秀林鄉", "新城鄉", "花蓮市", "吉安鄉", "壽豐鄉", "豐濱鄉"],
+        "臺東縣": ["長濱鄉", "成功鎮", "東河鄉", "卑南鄉", "臺東市", "太麻里鄉", "大武鄉", "達仁鄉"],
+    ]
+
+    static func candidates(for full: String) -> [String] {
+        let normalized = full.replacingOccurrences(of: "台", with: "臺")
+        guard let county = townshipsByCounty.keys.first(where: { normalized.hasPrefix($0) }),
+              let townships = townshipsByCounty[county] else { return [full] }
+
+        let remainder = normalized.dropFirst(county.count)
+        guard !remainder.isEmpty else { return [full] }
+        let marine = marineSuffixes.first { remainder.hasSuffix($0) } ?? ""
+        let township = String(remainder.dropLast(marine.count))
+        guard township.isEmpty || townships.contains(township),
+              marine.isEmpty || !inlandCounties.contains(county) else { return [full] }
+
+        let countyStem = county.dropLast()
+        let sourceCounty = full.prefix(county.count)
+        let shortCounty = sharedCountyStems.contains(countyStem) ? sourceCounty : sourceCounty.dropLast()
+        let townshipStem = township.dropLast()
+        // 東區 needs its suffix to read as a place name instead of a bearing.
+        let dropsTownshipSuffix = townshipStem.count > 1
+            && townships.filter { $0.dropLast() == townshipStem }.count == 1
+        let sourceTownship = full.dropFirst(county.count).prefix(township.count)
+        let shortTownship = dropsTownshipSuffix ? sourceTownship.dropLast() : sourceTownship
+        var candidates = [full]
+        if townshipStem != countyStem {
+            candidates.append(String(shortCounty) + shortTownship + marine)
+        }
+
+        if marine.isEmpty {
+            candidates.append(String(sourceCounty))
+        } else if township.isEmpty || mainlandCoastalTownships[county]?.contains(township) == true {
+            // Omitting the direction generalizes the area. Moving the
+            // direction from a township to its county would change its origin.
+            candidates.append(String(shortCounty) + marine.suffix(2))
+        }
+
+        var seen = Set<String>()
+        return candidates.filter { seen.insert($0).inserted }
+    }
 }
