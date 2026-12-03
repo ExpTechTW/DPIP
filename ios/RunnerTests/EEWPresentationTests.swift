@@ -745,6 +745,8 @@ struct EEWInk: CustomStringConvertible {
         if let width { renderer.proposedSize = ProposedViewSize(width: width, height: nil) }
         guard let image = renderer.cgImage, let bytes = image.dataProvider?.data,
               let data = CFDataGetBytePtr(bytes) else { return nil }
+        // The byte pointer borrows from CFData. Keep it alive through the mask scan.
+        defer { withExtendedLifetime(bytes) {} }
         let channel = [.premultipliedFirst, .first, .noneSkipFirst].contains(image.alphaInfo) ? 0 : 3
         func alpha(_ x: Int, _ y: Int) -> UInt8 { data[y * image.bytesPerRow + x * (image.bitsPerPixel / 8) + channel] }
         let area = crop.map {

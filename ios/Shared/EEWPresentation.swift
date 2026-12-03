@@ -475,6 +475,12 @@ struct EEWStrings {
 
     var sourceLabel: String { lookup("eew.label.source") }
 
+    var cancelledTitle: String { lookup("eew.cancelled.title") }
+
+    func spokenOriginTime(_ time: String) -> String {
+        format("eew.origin.spoken.format", time)
+    }
+
     /// The small unit after the countdown's digits: 秒, s.
     var secondsUnit: String { lookup("eew.unit.seconds") }
 
