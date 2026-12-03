@@ -62,6 +62,8 @@ struct EEWActivityReport {
     var magnitude: String? { strings.magnitude(payload) }
     var depth: String? { strings.depth(payload) }
     var localLabel: String { strings.localLabel(live: localIsLive) }
+    var spokenLocalLabel: String { strings.spokenLocalLabel(live: localIsLive) }
+    var spokenLocalIntensity: String { strings.spokenIntensity(localIntensity) }
     var arrivalLabel: String { strings.arrivalLabel(arrival) }
     var maxEstimate: String { strings.maxEstimate(maxIntensity) }
     var noteText: String? { note.map(strings.note) }
@@ -253,6 +255,8 @@ struct EEWMaxEstimate: View {
         }
         .font(.system(size: 11))
         .foregroundStyle(.secondary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: report.strings.spokenMaxEstimate(report.maxIntensity)))
     }
 }
 
@@ -286,7 +290,7 @@ struct EEWCountdown: View {
     /// The render's own now: where the count starts.
     let now: Date
     let metrics: Metrics
-    let unit: String
+    let strings: EEWStrings
     var reservesBothFormats = true
 
     @Environment(\.eewCountdownFrozenAt) private var frozenAt
@@ -331,7 +335,7 @@ struct EEWCountdown: View {
         .lineLimit(1)
         .fixedSize()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(eew: "eew.label.arrival"))
+        .accessibilityLabel(Text(verbatim: strings.estimatedArrivalLabel))
         .accessibilityValue(format.text(locale: countdownLocale, frozenAt: frozenAt))
     }
 
@@ -350,7 +354,7 @@ struct EEWCountdown: View {
         HStack(alignment: .firstTextBaseline, spacing: metrics.spacing) {
             digits
                 .font(.system(size: metrics.digits, weight: .heavy, design: .rounded))
-            Text(verbatim: unit)
+            Text(verbatim: strings.secondsUnit)
                 .font(.system(size: metrics.unit, weight: .bold))
         }
         .fixedSize()
@@ -420,6 +424,18 @@ extension EnvironmentValues {
     }
 }
 
+@available(iOS 16.1, *)
+private struct EEWArrivalStatusAccessibility: ViewModifier {
+    let report: EEWActivityReport
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: report.arrivalLabel))
+            .accessibilityValue(Text(verbatim: report.strings.spokenArrivalStatus(report.arrival)))
+    }
+}
+
 /// What sits under 震波預計抵達: the countdown, 抵達, 未提供 or 取消.
 @available(iOS 16.1, *)
 struct EEWArrivalSlot: View {
@@ -461,17 +477,20 @@ struct EEWArrivalSlot: View {
             .foregroundStyle(.primary)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
+            .modifier(EEWArrivalStatusAccessibility(report: report))
         case .unavailable, .cancelled:
             Text(verbatim: report.strings.slot(report.arrival) ?? "")
                 .font(.system(size: metrics.text, weight: .bold))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .accessibilityLabel(Text(verbatim: report.arrivalLabel))
+                .accessibilityValue(Text(verbatim: report.strings.spokenArrivalStatus(report.arrival)))
         }
     }
 
     private func countdown(_ arrival: Date, metrics: EEWCountdown.Metrics) -> some View {
-        EEWCountdown(arrival: arrival, now: report.now, metrics: metrics, unit: report.strings.secondsUnit)
+        EEWCountdown(arrival: arrival, now: report.now, metrics: metrics, strings: report.strings)
             .foregroundStyle(.primary)
     }
 }
@@ -608,7 +627,9 @@ struct EEWLockScreenView: View {
                     strings: report.strings, ringColor: .primary)
             }
             .frame(width: Self.localColumn)
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: report.spokenLocalLabel))
+            .accessibilityValue(Text(verbatim: report.spokenLocalIntensity))
 
             VStack(alignment: .leading, spacing: 6) {
                 label(report.strings.sourceLabel, live: false)
@@ -642,13 +663,16 @@ struct EEWLockScreenView: View {
             VStack(alignment: .trailing, spacing: 6) {
                 label(report.arrivalLabel, live: false)
                     .frame(maxWidth: .infinity, alignment: .trailing)
+                    .accessibilityHidden(true)
                 EEWArrivalSlot(report: report, metrics: .lockScreen)
                     .frame(
                         width: Self.arrivalColumn, height: EEWIntensityBlock.Metrics.lockScreen.side,
                         alignment: .trailing)
             }
             .frame(width: Self.arrivalColumn)
-            .accessibilityElement(children: .combine)
+            .accessibilityRepresentation {
+                EEWArrivalSlot(report: report, metrics: .lockScreen)
+            }
         }
     }
 
@@ -701,11 +725,14 @@ struct EEWLockScreenTitle: View {
                 .font(.system(size: 12, weight: .bold))
                 .monospacedDigit()
                 .fixedSize()
+                .accessibilityLabel(Text(verbatim: report.strings.spokenReportNumber(report.payload)))
             Text(verbatim: report.originTime)
                 .font(.system(size: 12))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .fixedSize()
+                .accessibilityLabel(Text(verbatim: report.strings.spokenOriginTime(report.originTime)))
+                .accessibilityHidden(report.payload.origin == nil)
             Spacer(minLength: 4)
             EEWHeaderTrailing(report: report, showsPrecisionText: variant == .full)
                 .fixedSize()
@@ -766,8 +793,8 @@ struct EEWIslandExpandedLeading: View {
                 ordinal: report.localIntensity, live: report.localIsLive, metrics: .expanded, strings: report.strings)
                 // Room for the nsspe ring, which is drawn outside.
                 .padding(EEWIslandExpandedLayout.ringRoom)
-                .accessibilityLabel(Text(verbatim: report.localLabel))
-                .accessibilityValue(Text(verbatim: report.strings.spokenIntensity(report.localIntensity)))
+                .accessibilityLabel(Text(verbatim: report.spokenLocalLabel))
+                .accessibilityValue(Text(verbatim: report.spokenLocalIntensity))
         }
     }
 }
@@ -787,6 +814,9 @@ struct EEWIslandExpandedCenter: View {
                     .font(.system(size: 12))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
+                    .accessibilityLabel(Text(verbatim: [
+                        report.magnitude, report.depth, report.strings.spokenReportNumber(report.payload),
+                    ].compactMap { $0 }.joined(separator: ", ")))
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -871,6 +901,10 @@ struct EEWIslandExpandedBottom: View {
                 .font(.system(size: 11))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
+                .accessibilityLabel(Text(verbatim: [
+                    report.sourceText,
+                    report.payload.origin.map { _ in report.strings.spokenOriginTime(report.originTime) },
+                ].compactMap { $0 }.joined(separator: ", ")))
             EEWMaxEstimate(report: report, square: 7)
         }
         // A row is only chosen with a little room to spare: text is a
@@ -928,8 +962,8 @@ struct EEWIslandCompactLeading: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: report.localLabel))
-        .accessibilityValue(Text(verbatim: report.strings.spokenIntensity(report.localIntensity)))
+        .accessibilityLabel(Text(verbatim: report.spokenLocalLabel))
+        .accessibilityValue(Text(verbatim: report.spokenLocalIntensity))
         .accessibilityHint(Text(verbatim: report.sourceText))
     }
 }
@@ -984,7 +1018,7 @@ struct EEWIslandCompactTrailing: View {
         case .countdown(let arrival):
             EEWCountdown(
                 arrival: arrival, now: report.now, metrics: EEWCountdown.Metrics.compact.scaled(scale),
-                unit: report.strings.secondsUnit)
+                strings: report.strings)
                 .foregroundStyle(.primary)
         case .arrived:
             HStack(spacing: 3) {
@@ -995,14 +1029,13 @@ struct EEWIslandCompactTrailing: View {
             }
             .font(.system(size: 13 * scale, weight: .heavy))
             .foregroundStyle(.primary)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(Text(verbatim: report.arrivalLabel))
+            .modifier(EEWArrivalStatusAccessibility(report: report))
         case .unavailable, .cancelled:
             Text(verbatim: report.strings.slot(report.arrival) ?? "")
                 .font(.system(size: 13 * scale, weight: .bold))
                 .foregroundStyle(.secondary)
                 .accessibilityLabel(Text(verbatim: report.arrivalLabel))
-                .accessibilityValue(Text(verbatim: report.strings.slot(report.arrival) ?? ""))
+                .accessibilityValue(Text(verbatim: report.strings.spokenArrivalStatus(report.arrival)))
         }
     }
 }
@@ -1023,12 +1056,12 @@ struct EEWIslandArrivalSymbol: View {
                 switch report.arrival {
                 case .countdown(let arrival):
                     EEWCountdown(
-                        arrival: arrival, now: report.now, metrics: .compact, unit: report.strings.secondsUnit)
+                        arrival: arrival, now: report.now, metrics: .compact, strings: report.strings)
                 case .cancelled:
                     Text(verbatim: report.strings.cancelledTitle)
                 case .arrived, .unavailable:
                     Text(verbatim: report.arrivalLabel)
-                        .accessibilityValue(Text(verbatim: report.strings.slot(report.arrival) ?? ""))
+                        .accessibilityValue(Text(verbatim: report.strings.spokenArrivalStatus(report.arrival)))
                 }
             }
     }
@@ -1061,7 +1094,8 @@ struct EEWIslandMinimal: View {
                         Text(verbatim: report.strings.compactIntensity(report.localIntensity))
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(verbatim: report.strings.spokenIntensity(report.localIntensity)))
+                    .accessibilityLabel(Text(verbatim: report.spokenLocalLabel))
+                    .accessibilityValue(Text(verbatim: report.spokenLocalIntensity))
                     arrival(metrics: .minimal.scaled(0.9))
                 }
                 // Allow for the 22 pt ring at the rounded sides.
@@ -1096,7 +1130,7 @@ struct EEWIslandMinimal: View {
         switch report.arrival {
         case .countdown(let arrival):
             EEWCountdown(
-                arrival: arrival, now: report.now, metrics: metrics, unit: report.strings.secondsUnit,
+                arrival: arrival, now: report.now, metrics: metrics, strings: report.strings,
                 reservesBothFormats: false)
                 .foregroundStyle(.primary)
         case .arrived, .unavailable, .cancelled:
@@ -1171,8 +1205,8 @@ struct EEWWatchView: View {
         }
         .fixedSize()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: report.localLabel))
-        .accessibilityValue(Text(verbatim: report.strings.spokenIntensity(report.localIntensity)))
+        .accessibilityLabel(Text(verbatim: report.spokenLocalLabel))
+        .accessibilityValue(Text(verbatim: report.spokenLocalIntensity))
     }
 
     private var arrival: some View {
@@ -1181,6 +1215,7 @@ struct EEWWatchView: View {
                 Text(verbatim: report.strings.arrivalLabel(.arrived))
                     .font(.system(size: 9))
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
                 EEWArrivalSlot(report: report, metrics: .watch)
             }
             .fixedSize()
@@ -1190,18 +1225,9 @@ struct EEWWatchView: View {
             case .countdown(let date):
                 EEWCountdown(
                     arrival: date, now: report.now, metrics: .watch.scaled(0.85),
-                    unit: report.strings.secondsUnit)
+                    strings: report.strings)
             case .arrived, .unavailable, .cancelled:
                 EEWArrivalSlot(report: report, metrics: .watch)
-            }
-        }
-        .accessibilityRepresentation {
-            switch report.arrival {
-            case .countdown:
-                EEWArrivalSlot(report: report, metrics: .watch)
-            case .arrived, .unavailable, .cancelled:
-                Text(verbatim: report.arrivalLabel)
-                    .accessibilityValue(Text(verbatim: report.strings.slot(report.arrival) ?? ""))
             }
         }
     }
@@ -1242,11 +1268,14 @@ struct EEWWatchTitle: View {
         let smaller = variant != .full && variant != .withoutSource
         return HStack(spacing: 6) {
             EEWKindBadge(report: report, size: smaller ? 9 : 10)
+                .accessibilityLabel(Text(verbatim: variant == .kindOnly && report.payload.isFinal
+                    ? "\(report.kindLabel), \(report.strings.spokenReportNumber(report.payload))" : report.kindLabel))
             if variant != .kindOnly {
                 Text(verbatim: variant == .plainNumber ? report.plainReportNumber : report.reportNumber)
                     .font(.system(size: smaller ? 10 : 11, weight: .bold))
                     .monospacedDigit()
                     .fixedSize()
+                    .accessibilityLabel(Text(verbatim: report.strings.spokenReportNumber(report.payload)))
             }
             Spacer(minLength: 4)
             if variant == .full {

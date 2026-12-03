@@ -406,14 +406,6 @@ enum EEWText {
     }
 }
 
-@available(iOS 16.1, *)
-extension Text {
-    /// A catalog string, never the raw key (see `EEWText`).
-    init(eew key: String) {
-        self.init(verbatim: EEWText.string(key))
-    }
-}
-
 /// Every string the Live Activity shows, formatted. The lookup is injectable so
 /// tests can render with the catalog's own zh-Hant text.
 @available(iOS 16.1, *)
@@ -442,6 +434,12 @@ struct EEWStrings {
         if payload.isCancelled { return format("eew.report.cancelled.format", serial) }
         if payload.isFinal { return format("eew.report.final.format", serial) }
         return "#\(serial)"
+    }
+
+    func spokenReportNumber(_ payload: EEWPayload) -> String {
+        guard payload.isFinal, !payload.isCancelled else { return reportNumber(payload) }
+        guard let serial = payload.serial else { return lookup("eew.report.spoken.final") }
+        return format("eew.report.spoken.final.format", serial)
     }
 
     func source(_ source: EEWPayload.Source) -> String {
@@ -473,6 +471,10 @@ struct EEWStrings {
         lookup(live ? "eew.label.local.live" : "eew.label.local")
     }
 
+    func spokenLocalLabel(live: Bool) -> String {
+        lookup(live ? "eew.local.spoken.live" : "eew.local.spoken.estimate")
+    }
+
     var sourceLabel: String { lookup("eew.label.source") }
 
     var cancelledTitle: String { lookup("eew.cancelled.title") }
@@ -484,8 +486,10 @@ struct EEWStrings {
     /// The small unit after the countdown's digits: 秒, s.
     var secondsUnit: String { lookup("eew.unit.seconds") }
 
+    var estimatedArrivalLabel: String { lookup("eew.label.arrival") }
+
     func arrivalLabel(_ arrival: EEWPresentation.Arrival) -> String {
-        lookup(arrival == .arrived ? "eew.label.arrived" : "eew.label.arrival")
+        arrival == .arrived ? lookup("eew.label.arrived") : estimatedArrivalLabel
     }
 
     /// 抵達, 未提供 or 取消; nil while counting down.
@@ -496,6 +500,10 @@ struct EEWStrings {
         case .unavailable: return lookup("eew.unavailable")
         case .cancelled: return lookup("eew.cancelled")
         }
+    }
+
+    func spokenArrivalStatus(_ arrival: EEWPresentation.Arrival) -> String {
+        arrival == .unavailable ? lookup("eew.arrival.spoken.unavailable") : slot(arrival) ?? ""
     }
 
     /// The epicentre's name; 無震源參數推定 when TREM sent placeholders (its
@@ -554,6 +562,10 @@ struct EEWStrings {
     /// 最大預估 5弱.
     func maxEstimate(_ ordinal: Int?) -> String {
         format("eew.maxEstimate.format", intensity(ordinal))
+    }
+
+    func spokenMaxEstimate(_ ordinal: Int?) -> String {
+        format("eew.maxEstimate.spoken.format", spokenIntensity(ordinal))
     }
 
     func note(_ note: EEWPresentation.Note) -> String {
