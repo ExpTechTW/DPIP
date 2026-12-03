@@ -21,15 +21,20 @@ struct WidgetFixtureApp: App {
     @ViewBuilder
     private var fixture: some View {
         #if DEBUG
-            let selection = ProcessInfo.processInfo.environment["DPIP_FIXTURE_EEW_EPICENTER"]
-            if selection == "1" {
+            let environment = ProcessInfo.processInfo.environment
+            let selection = environment["DPIP_FIXTURE_EEW_EPICENTER"]
+            if let state = environment["DPIP_FIXTURE_EEW_STATE"], let report = eewReport(state) {
+                EEWSurfaceFixture(scenario: state, report: report, showsIslandSizes: true)
+                    .environment(\.locale, scenario.locale)
+                    .preferredColorScheme(isDark ? .dark : .light)
+            } else if selection == "1" {
                 epicenterAccessibilityFixture
             } else if selection == "widths", let report = EEWEpicenterPreview.directionalOffshore.report {
                 epicenterWidths(report)
             } else if let selection, let scenario = EEWEpicenterPreview.allCases.first(where: {
                 String(describing: $0) == selection
             }), let report = scenario.report {
-                EEWEpicenterSurfaceFixture(scenario: selection, report: report)
+                EEWSurfaceFixture(scenario: selection, report: report)
             } else {
                 weatherFixture
             }
@@ -39,6 +44,32 @@ struct WidgetFixtureApp: App {
     }
 
     #if DEBUG
+    private func eewReport(_ state: String) -> EEWActivityReport? {
+        let sample: EEWActivityReport?
+        switch state {
+        case "cancelled": sample = EEWEpicenterPreview.cancelled.report
+        case "unavailable": sample = EEWEpicenterPreview.unavailable.report
+        case "countdown": sample = EEWCountdownPreview.nineSeconds.report
+        case "long-countdown": sample = EEWCountdownPreview.tenMinutes.report
+        case "epicenter": sample = EEWEpicenterPreview.directionalOffshore.report
+        case "normal", "emergency", "final":
+            let flags = ["normal": 0, "emergency": 1, "final": 3][state]!
+            let now = EEWCountdownPreview.now
+            let origin = Int(now.timeIntervalSince1970)
+            let provider = state == "final" ? "trem" : "cwa"
+            let data = "1|123|\(flags)|\(origin)|23.85|121.62|花蓮縣壽豐鄉東南方外海|6.1|15|4|9"
+            sample = EEWPayload(data, provider: provider).map {
+                EEWActivityReport(
+                    payload: $0, estimate: .init(scale: 4, intensity: 4, sArrivalMs: 83_000), isStale: false, now: now)
+            }
+        default: sample = nil
+        }
+        guard let sample else { return nil }
+        return EEWActivityReport(
+            payload: sample.payload, estimate: sample.estimate, isStale: sample.isStale, now: sample.now,
+            strings: EEWStrings { EEWText.string($0, bundle: scenario.bundle) })
+    }
+
     @ViewBuilder
     private var epicenterAccessibilityFixture: some View {
         if let report = EEWEpicenterPreview.directionalOffshore.report {
@@ -123,9 +154,10 @@ struct WidgetFixtureApp: App {
         .padding()
     }
 
-    private struct EEWEpicenterSurfaceFixture: View {
+    private struct EEWSurfaceFixture: View {
         let scenario: String
         let report: EEWActivityReport
+        var showsIslandSizes = false
         @Environment(\.colorScheme) private var colorScheme
 
         var body: some View {
@@ -136,6 +168,8 @@ struct WidgetFixtureApp: App {
                     EEWLockScreenView(report: report)
                         .frame(width: 320)
                         .background(report.style.tint(for: colorScheme).color, in: .rect(cornerRadius: 24))
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("eew-state-lock")
                 }
                 section("Dynamic Island Expanded · 350 pt") {
                     VStack(spacing: 4) {
@@ -150,13 +184,42 @@ struct WidgetFixtureApp: App {
                     .frame(width: 350)
                     .environment(\.colorScheme, .dark)
                     .background(.black, in: .rect(cornerRadius: 38))
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("eew-state-expanded")
                 }
                 HStack(alignment: .top, spacing: 8) {
                     section("Small Family · 152 × 69.5") {
                         smallCard(width: 152, height: 69.5)
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("eew-state-watch")
                     }
                     section("CarPlay · 170 × 78") {
                         smallCard(width: 170, height: 78)
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("eew-state-carplay")
+                    }
+                }
+                if showsIslandSizes {
+                    HStack(alignment: .top, spacing: 10) {
+                        section("Compact") {
+                            compact(width: 62.33, height: 36.67)
+                                .accessibilityElement(children: .contain)
+                                .accessibilityIdentifier("eew-state-compact")
+                        }
+                        section("Compact · 28 pt") {
+                            compact(width: 28, height: 28, limitedInWidth: true)
+                                .accessibilityElement(children: .contain)
+                                .accessibilityIdentifier("eew-state-compact-narrow")
+                        }
+                        section("Minimal · 28 pt") {
+                            EEWIslandMinimal(report: report).presentation(limitedInWidth: true)
+                                .environment(\.colorScheme, .dark)
+                                .frame(width: 28, height: 28)
+                                .background(.black, in: Circle())
+                                .clipShape(Circle())
+                                .accessibilityElement(children: .combine)
+                                .accessibilityIdentifier("eew-state-minimal")
+                        }
                     }
                 }
             }
@@ -175,6 +238,25 @@ struct WidgetFixtureApp: App {
             EEWWatchView(report: report)
                 .frame(width: width, height: height)
                 .background(report.style.tint(for: colorScheme).color, in: .rect(cornerRadius: 12))
+        }
+
+        private func compact(width: CGFloat, height: CGFloat, limitedInWidth: Bool = false) -> some View {
+            HStack(spacing: 4) {
+                EEWIslandCompactLeading(report: report)
+                    .frame(width: width, height: height)
+                    .background(.black, in: Capsule())
+                    .clipShape(Capsule())
+                let trailing = EEWIslandCompactTrailing(report: report)
+                if limitedInWidth, report.kind == .cancelled {
+                    trailing.presentation(limitedInWidth: true)
+                } else {
+                    trailing
+                        .frame(width: width, height: height)
+                        .background(.black, in: Capsule())
+                        .clipShape(Capsule())
+                }
+            }
+            .environment(\.colorScheme, .dark)
         }
     }
 
