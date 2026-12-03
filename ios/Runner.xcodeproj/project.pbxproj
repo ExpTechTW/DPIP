@@ -151,6 +151,13 @@
 		NS1K00000000000000000002 /* NotificationSettingsLinkPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = NS1K00000000000000000001 /* NotificationSettingsLinkPlugin.swift */; };
 		NSE000000000000000000002 /* NotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = NSE000000000000000000001 /* NotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		NSE000000000000000000012 /* NotificationDeliveryBreadcrumbTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSE000000000000000000011 /* NotificationDeliveryBreadcrumbTests.swift */; };
+		EEBC00000000000000000001 /* Shared/EEWActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA100000000000000000003 /* Shared/EEWActivityAttributes.swift */; };
+		EEBC00000000000000000002 /* Shared/EEWPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA200000000000000000003 /* Shared/EEWPresentation.swift */; };
+		EEBC00000000000000000003 /* Shared/EEWIslandLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA400000000000000000003 /* Shared/EEWIslandLayout.swift */; };
+		EEBC00000000000000000004 /* Shared/EEWActivityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA500000000000000000003 /* Shared/EEWActivityViews.swift */; };
+		EEBC00000000000000000005 /* Shared/EEWPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA700000000000000000003 /* Shared/EEWPayload.swift */; };
+		EEBC00000000000000000006 /* Shared/EEWLocalEstimate.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA800000000000000000003 /* Shared/EEWLocalEstimate.swift */; };
+		EEBC00000000000000000008 /* EEWEpicenterUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEBC00000000000000000007 /* EEWEpicenterUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -371,6 +378,7 @@
 		NS1K00000000000000000001 /* NotificationSettingsLinkPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSettingsLinkPlugin.swift; sourceTree = "<group>"; };
 		NSE000000000000000000001 /* NotificationService.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		NSE000000000000000000011 /* NotificationDeliveryBreadcrumbTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationDeliveryBreadcrumbTests.swift; sourceTree = "<group>"; };
+		EEBC00000000000000000007 /* EEWEpicenterUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = EEWEpicenterUITests.swift; path = WidgetFixtureUITests/EEWEpicenterUITests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -855,6 +863,7 @@
 				489AD678C4C1C65F1C591DD1 /* WidgetTownshipBoundaries.bin */,
 				B0B571D3A475DE50D92BA8B1 /* WidgetTownshipDirectory.json */,
 				9F83C02F5BF6754ACD109090 /* MediumWeatherUITests.swift */,
+				EEBC00000000000000000007 /* EEWEpicenterUITests.swift */,
 			);
 			name = "WidgetFixture Infrastructure";
 			sourceTree = "<group>";
@@ -1310,6 +1319,12 @@
 				E24998AC18239DD02F6C6F8D /* CurrentWeatherSnapshotAddress.swift in Sources */,
 				BB16CD8381FB73B7482A59ED /* CurrentWeatherSnapshotStorage.swift in Sources */,
 				4C8A94A5C08FADC030321CD1 /* WeatherWidgetConfiguration.intentdefinition in Sources */,
+				EEBC00000000000000000001 /* Shared/EEWActivityAttributes.swift in Sources */,
+				EEBC00000000000000000002 /* Shared/EEWPresentation.swift in Sources */,
+				EEBC00000000000000000003 /* Shared/EEWIslandLayout.swift in Sources */,
+				EEBC00000000000000000004 /* Shared/EEWActivityViews.swift in Sources */,
+				EEBC00000000000000000005 /* Shared/EEWPayload.swift in Sources */,
+				EEBC00000000000000000006 /* Shared/EEWLocalEstimate.swift in Sources */,
 				28B6943C2D56690DE902653F /* WidgetFixtureApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1319,6 +1334,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A9940B18359A7E21BBE6CEC0 /* MediumWeatherUITests.swift in Sources */,
+				EEBC00000000000000000008 /* EEWEpicenterUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1879,6 +1895,8 @@
 				PRODUCT_BUNDLE_IDENTIFIER = tw.exptech.dpip.widgetfixture;
 				PRODUCT_NAME = WidgetFixture;
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};

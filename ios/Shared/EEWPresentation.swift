@@ -500,6 +500,16 @@ struct EEWStrings {
         return payload.epicenter ?? Self.placeholder
     }
 
+    /// Source names are verbatim in every UI language. Only the Taiwan directory's
+    /// county/township names (including 台/臺 spellings) and the marine forms below
+    /// have display variants. Distances, named sea areas, qualifiers and other
+    /// writing systems keep the original, including their punctuation.
+    func epicenterCandidates(_ payload: EEWPayload) -> [String] {
+        let full = epicenter(payload)
+        guard EEWPresentation.hasSource(payload), payload.epicenter != nil else { return [full] }
+        return EEWEpicenterNames.candidates(for: full)
+    }
+
     func magnitude(_ payload: EEWPayload) -> String {
         guard EEWPresentation.hasSource(payload), let magnitude = payload.magnitude else {
             return "M" + Self.placeholder
@@ -557,4 +567,85 @@ struct EEWStrings {
     }
 
     var disclaimer: String { lookup("eew.disclaimer") }
+}
+
+/// Matches source names against the widget's bundled township directory.
+private enum EEWEpicenterNames {
+    private final class ResourceBundle: NSObject {}
+
+    private struct Directory: Decodable {
+        struct Township: Decodable {
+            let administrativeAreaName: String
+            let displayName: String
+        }
+
+        let schemaVersion: Int
+        let townships: [Township]
+    }
+
+    private static let townshipsByCounty: [String: [String]] = {
+        let bundle = Bundle(for: ResourceBundle.self)
+        guard let url = bundle.url(forResource: "WidgetTownshipDirectory", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let directory = try? JSONDecoder().decode(Directory.self, from: data),
+              directory.schemaVersion == 1 else { return [:] }
+        return Dictionary(grouping: directory.townships, by: \.administrativeAreaName)
+            .mapValues { $0.map(\.displayName) }
+    }()
+
+    private static let sharedCountyStems = Set(
+        Dictionary(grouping: townshipsByCounty.keys, by: { $0.dropLast() })
+            .filter { $0.value.count > 1 }.keys
+    )
+
+    private static let marineSuffixes = ["東南方", "東北方", "西南方", "西北方", "東方", "西方", "南方", "北方", ""]
+        .flatMap { [$0 + "近海", $0 + "外海"] }
+    private static let inlandCounties: Set<String> = ["臺北市", "南投縣", "嘉義市"]
+
+    // A township's administrative parent does not establish that it shares
+    // the county's coast (e.g. 蘭嶼). The national coastal plan confirms these
+    // townships share their county's mainland Pacific coast. Else keep the
+    // township name. https://www.nlma.gov.tw/uploads/files/a390222a0b62d20b69188afe04a261fb.pdf
+    private static let mainlandCoastalTownships: [String: Set<String>] = [
+        "花蓮縣": ["秀林鄉", "新城鄉", "花蓮市", "吉安鄉", "壽豐鄉", "豐濱鄉"],
+        "臺東縣": ["長濱鄉", "成功鎮", "東河鄉", "卑南鄉", "臺東市", "太麻里鄉", "大武鄉", "達仁鄉"],
+    ]
+
+    static func candidates(for full: String) -> [String] {
+        let normalized = full.replacingOccurrences(of: "台", with: "臺")
+        guard let county = townshipsByCounty.keys.first(where: { normalized.hasPrefix($0) }),
+              let townships = townshipsByCounty[county] else { return [full] }
+
+        let remainder = normalized.dropFirst(county.count)
+        guard !remainder.isEmpty else { return [full] }
+        let marine = marineSuffixes.first { remainder.hasSuffix($0) } ?? ""
+        let township = String(remainder.dropLast(marine.count))
+        guard township.isEmpty || townships.contains(township),
+              marine.isEmpty || !inlandCounties.contains(county) else { return [full] }
+
+        let countyStem = county.dropLast()
+        let sourceCounty = full.prefix(county.count)
+        let shortCounty = sharedCountyStems.contains(countyStem) ? sourceCounty : sourceCounty.dropLast()
+        let townshipStem = township.dropLast()
+        // 東區 needs its suffix to read as a place name instead of a bearing.
+        let dropsTownshipSuffix = townshipStem.count > 1
+            && townships.filter { $0.dropLast() == townshipStem }.count == 1
+        let sourceTownship = full.dropFirst(county.count).prefix(township.count)
+        let shortTownship = dropsTownshipSuffix ? sourceTownship.dropLast() : sourceTownship
+        var candidates = [full]
+        if townshipStem != countyStem {
+            candidates.append(String(shortCounty) + shortTownship + marine)
+        }
+
+        if marine.isEmpty {
+            candidates.append(String(sourceCounty))
+        } else if township.isEmpty || mainlandCoastalTownships[county]?.contains(township) == true {
+            // Omitting the direction generalizes the area. Moving the
+            // direction from a township to its county would change its origin.
+            candidates.append(String(shortCounty) + marine.suffix(2))
+        }
+
+        var seen = Set<String>()
+        return candidates.filter { seen.insert($0).inserted }
+    }
 }
