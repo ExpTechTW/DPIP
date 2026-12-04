@@ -262,11 +262,17 @@ struct EEWCountdown: View {
                 // Live time text takes all the width it is offered in a widget
                 // host; give it exactly the slot and align it to the right.
                 GeometryReader { geometry in
-                    format.text(locale: .autoupdatingCurrent, frozenAt: frozenAt)
+                    let timer = format.text(locale: .autoupdatingCurrent, frozenAt: frozenAt)
                         .font(.system(size: metrics.digits, weight: .heavy, design: .rounded))
                         .monospacedDigit()
                         .multilineTextAlignment(.trailing)
                         .frame(width: geometry.size.width, height: geometry.size.height, alignment: .trailing)
+                    if #available(iOS 27.2, *) {
+                        // The system can briefly mix old minutes with new seconds during a rollover.
+                        timer.contentTransition(.identity)
+                    } else {
+                        timer
+                    }
                 }
             }
         }
