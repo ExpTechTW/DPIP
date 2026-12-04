@@ -2044,6 +2044,14 @@
   "@mapLayerTsunami": {
     "description": "Tsunami feature string: mapLayerTsunami"
   },
+  "tsunamiCurrent": "現在",
+  "@tsunamiCurrent": {
+    "description": "Tab label for current tsunami information"
+  },
+  "tsunamiHistory": "履歴",
+  "@tsunamiHistory": {
+    "description": "Tab label for historical tsunami information"
+  },
   "tsunamiLegendEpicenter": "震央",
   "@tsunamiLegendEpicenter": {
     "description": "Tsunami feature string: tsunamiLegendEpicenter"
@@ -2079,6 +2087,18 @@
   "tsunamiEmpty": "現在、津波に関する情報はありません",
   "@tsunamiEmpty": {
     "description": "Tsunami feature string: tsunamiEmpty"
+  },
+  "tsunamiEvent": "津波",
+  "@tsunamiEvent": {
+    "description": "Tsunami feature string: tsunamiEvent"
+  },
+  "tsunamiHistoryEmpty": "過去の津波情報はありません",
+  "@tsunamiHistoryEmpty": {
+    "description": "Tsunami feature string: tsunamiHistoryEmpty"
+  },
+  "tsunamiNoCurrent": "過去 7 日間に津波警報の事象はありません",
+  "@tsunamiNoCurrent": {
+    "description": "Tsunami feature string: tsunamiNoCurrent"
   },
   "tsunamiReportNumber": "第 {n} 報",
   "@tsunamiReportNumber": {

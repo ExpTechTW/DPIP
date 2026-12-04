@@ -2044,6 +2044,14 @@
   "@mapLayerTsunami": {
     "description": "Tsunami feature string: mapLayerTsunami"
   },
+  "tsunamiCurrent": "Kasalukuyan",
+  "@tsunamiCurrent": {
+    "description": "Tab label for current tsunami information"
+  },
+  "tsunamiHistory": "Kasaysayan",
+  "@tsunamiHistory": {
+    "description": "Tab label for historical tsunami information"
+  },
   "tsunamiLegendEpicenter": "Episentro ng lindol",
   "@tsunamiLegendEpicenter": {
     "description": "Tsunami feature string: tsunamiLegendEpicenter"
@@ -2079,6 +2087,18 @@
   "tsunamiEmpty": "Walang inilabas na bulletin ng tsunami sa ngayon",
   "@tsunamiEmpty": {
     "description": "Tsunami feature string: tsunamiEmpty"
+  },
+  "tsunamiEvent": "Tsunami",
+  "@tsunamiEvent": {
+    "description": "Tsunami feature string: tsunamiEvent"
+  },
+  "tsunamiHistoryEmpty": "Walang nakaraang kaganapan ng tsunami",
+  "@tsunamiHistoryEmpty": {
+    "description": "Tsunami feature string: tsunamiHistoryEmpty"
+  },
+  "tsunamiNoCurrent": "Walang kaganapan ng babala sa tsunami sa nakaraang 7 araw",
+  "@tsunamiNoCurrent": {
+    "description": "Tsunami feature string: tsunamiNoCurrent"
   },
   "tsunamiReportNumber": "Ulat {n}",
   "@tsunamiReportNumber": {

@@ -6624,6 +6624,18 @@ abstract class AppLocalizations {
   /// **'Tsunami'**
   String get mapLayerTsunami;
 
+  /// Tab label for current tsunami information
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get tsunamiCurrent;
+
+  /// Tab label for historical tsunami information
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get tsunamiHistory;
+
   /// Tsunami feature string: tsunamiLegendEpicenter
   ///
   /// In en, this message translates to:
@@ -6677,6 +6689,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No tsunami bulletin has been issued'**
   String get tsunamiEmpty;
+
+  /// Tsunami feature string: tsunamiEvent
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get tsunamiEvent;
+
+  /// Tsunami feature string: tsunamiHistoryEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'No past tsunami events'**
+  String get tsunamiHistoryEmpty;
+
+  /// Tsunami feature string: tsunamiNoCurrent
+  ///
+  /// In en, this message translates to:
+  /// **'No tsunami warning event in the last 7 days'**
+  String get tsunamiNoCurrent;
 
   /// Tsunami feature string: tsunamiReportNumber
   ///

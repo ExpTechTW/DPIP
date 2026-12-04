@@ -3572,6 +3572,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get mapLayerTsunami => 'Peringatan tsunami';
 
   @override
+  String get tsunamiCurrent => 'Saat ini';
+
+  @override
+  String get tsunamiHistory => 'Riwayat';
+
+  @override
   String get tsunamiLegendEpicenter => 'Episentrum gempa';
 
   @override
@@ -3597,6 +3603,16 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get tsunamiEmpty => 'Belum ada buletin tsunami yang diterbitkan';
+
+  @override
+  String get tsunamiEvent => 'Tsunami';
+
+  @override
+  String get tsunamiHistoryEmpty => 'Tidak ada peristiwa tsunami sebelumnya';
+
+  @override
+  String get tsunamiNoCurrent =>
+      'Tidak ada peristiwa peringatan tsunami dalam 7 hari terakhir';
 
   @override
   String tsunamiReportNumber(int n) {

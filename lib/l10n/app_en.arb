@@ -4332,6 +4332,14 @@
   "@mapLayerTsunami": {
     "description": "Tsunami feature string: mapLayerTsunami"
   },
+  "tsunamiCurrent": "Current",
+  "@tsunamiCurrent": {
+    "description": "Tab label for current tsunami information"
+  },
+  "tsunamiHistory": "History",
+  "@tsunamiHistory": {
+    "description": "Tab label for historical tsunami information"
+  },
   "tsunamiLegendEpicenter": "Earthquake epicentre",
   "@tsunamiLegendEpicenter": {
     "description": "Tsunami feature string: tsunamiLegendEpicenter"
@@ -4367,6 +4375,18 @@
   "tsunamiEmpty": "No tsunami bulletin has been issued",
   "@tsunamiEmpty": {
     "description": "Tsunami feature string: tsunamiEmpty"
+  },
+  "tsunamiEvent": "Event",
+  "@tsunamiEvent": {
+    "description": "Tsunami feature string: tsunamiEvent"
+  },
+  "tsunamiHistoryEmpty": "No past tsunami events",
+  "@tsunamiHistoryEmpty": {
+    "description": "Tsunami feature string: tsunamiHistoryEmpty"
+  },
+  "tsunamiNoCurrent": "No tsunami warning event in the last 7 days",
+  "@tsunamiNoCurrent": {
+    "description": "Tsunami feature string: tsunamiNoCurrent"
   },
   "tsunamiReportNumber": "Report {n}",
   "@tsunamiReportNumber": {

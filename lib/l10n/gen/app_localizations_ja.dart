@@ -3477,6 +3477,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mapLayerTsunami => '津波警報';
 
   @override
+  String get tsunamiCurrent => '現在';
+
+  @override
+  String get tsunamiHistory => '履歴';
+
+  @override
   String get tsunamiLegendEpicenter => '震央';
 
   @override
@@ -3502,6 +3508,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tsunamiEmpty => '現在、津波に関する情報はありません';
+
+  @override
+  String get tsunamiEvent => '津波';
+
+  @override
+  String get tsunamiHistoryEmpty => '過去の津波情報はありません';
+
+  @override
+  String get tsunamiNoCurrent => '過去 7 日間に津波警報の事象はありません';
 
   @override
   String tsunamiReportNumber(int n) {

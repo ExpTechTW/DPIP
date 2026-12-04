@@ -3584,6 +3584,12 @@ class AppLocalizationsFil extends AppLocalizations {
   String get mapLayerTsunami => 'Babala sa tsunami';
 
   @override
+  String get tsunamiCurrent => 'Kasalukuyan';
+
+  @override
+  String get tsunamiHistory => 'Kasaysayan';
+
+  @override
   String get tsunamiLegendEpicenter => 'Episentro ng lindol';
 
   @override
@@ -3610,6 +3616,16 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get tsunamiEmpty => 'Walang inilabas na bulletin ng tsunami sa ngayon';
+
+  @override
+  String get tsunamiEvent => 'Tsunami';
+
+  @override
+  String get tsunamiHistoryEmpty => 'Walang nakaraang kaganapan ng tsunami';
+
+  @override
+  String get tsunamiNoCurrent =>
+      'Walang kaganapan ng babala sa tsunami sa nakaraang 7 araw';
 
   @override
   String tsunamiReportNumber(int n) {

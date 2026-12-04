@@ -3455,6 +3455,12 @@ class AppLocalizationsYue extends AppLocalizations {
   String get mapLayerTsunami => '海嘯警報';
 
   @override
+  String get tsunamiCurrent => '而家';
+
+  @override
+  String get tsunamiHistory => '歷史';
+
+  @override
   String get tsunamiLegendEpicenter => '地震震央';
 
   @override
@@ -3480,6 +3486,15 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get tsunamiEmpty => '目前沒有海嘯警報';
+
+  @override
+  String get tsunamiEvent => '海嘯';
+
+  @override
+  String get tsunamiHistoryEmpty => '冇歷史海嘯事件';
+
+  @override
+  String get tsunamiNoCurrent => '最近 7 天冇海嘯警報事件';
 
   @override
   String tsunamiReportNumber(int n) {

@@ -216,6 +216,7 @@ class _AppServicesHostState extends State<_AppServicesHost>
       tap,
       focusMapLayer: (layerId) =>
           mapCamera.request(BaseMap.taiwanBounds, layerId: layerId),
+      selectNationwide: () => widget.regionStore.select(0),
     );
     // The home-screen Widget's surface tap. Android delivers a warm tap through
     // the channel and a cold-start tap only when asked, which is what `listen`
