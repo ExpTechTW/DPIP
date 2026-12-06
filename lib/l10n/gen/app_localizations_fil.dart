@@ -2359,7 +2359,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get regionSaveNote =>
-      'Ipapadala ang mga abiso batay sa iyong lokasyon ng GPS. Ang pag-set ng paboritong lugar ay hindi nagbabago kung saan ipinapadala ang alerto — ang mga paboritong lugar ay para lang mabilis mong makita ang kalagayan ng bawat lugar sa home. Ibigay ang pahintulot sa lokasyon, kung hindi hindi gagana ang mga abiso.';
+      'Ipinapadala ang mga abiso batay sa lokasyon mula sa GPS o sa manu-manong itinakdang lokasyon. Ang mga naka-save na rehiyon ay para lang sa pagtingin ng impormasyon at hindi nakaaapekto sa pagpapadala ng mga abiso. Itugma ang manu-manong lokasyon sa aktuwal mong lokasyon para hindi mapalampas ang mga lokal na abiso.';
 
   @override
   String get typhoonLegendCone => 'Kono ng forecast';

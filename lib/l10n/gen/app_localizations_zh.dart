@@ -2271,7 +2271,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get regionSaveNote =>
-      '通知是以 GPS 所在地位置發送的，設定常用地區不會改變或影響通知發送，常用地區只是用於首頁快速查看不同區域狀態，所以務必授予 GPS 定位權限，否則通知無法運作';
+      '通知依 GPS 或手動設定的所在地發送，常用地區僅供查看資訊，不影響通知發送。手動所在地請與實際位置保持一致，以免錯過當地通知。';
 
   @override
   String get typhoonLegendCone => '預測圓錐';
@@ -6734,7 +6734,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get regionSaveNote =>
-      '通知是基于 GPS 所在位置发送的，设置常用地区不会改变或影响通知发送，常用地区仅用于在首页快速查看不同区域状态，所以请务必授予 GPS 定位权限，否则通知无法运作';
+      '通知根据 GPS 或手动设置的所在地发送，常用地区仅供查看信息，不影响通知发送。手动设置的所在地请与实际位置保持一致，以免错过当地通知。';
 
   @override
   String get typhoonLegendCone => '预测圆锥';
@@ -11196,7 +11196,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get regionSaveNote =>
-      '通知是以 GPS 所在地位置發送的，設定常用地區不會改變或影響通知發送，常用地區只是用於首頁快速查看不同區域狀態，所以務必授予 GPS 定位權限，否則通知無法運作';
+      '通知依 GPS 或手動設定的所在地發送，常用地區僅供查看資訊，不影響通知發送。手動所在地請與實際位置保持一致，以免錯過當地通知。';
 
   @override
   String get typhoonLegendCone => '預測圓錐';
@@ -15659,7 +15659,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get regionSaveNote =>
-      '通知是以 GPS 所在地位置發送的，設定常用地區不會改變或影響通知發送，常用地區只是用於首頁快速查看不同區域狀態，所以務必授予 GPS 定位權限，否則通知無法運作';
+      '通知依 GPS 或手動設定的所在地發送，常用地區僅供查看資訊，不影響通知發送。手動所在地請與實際位置保持一致，以免錯過當地通知。';
 
   @override
   String get typhoonLegendCone => '預測圓錐';
