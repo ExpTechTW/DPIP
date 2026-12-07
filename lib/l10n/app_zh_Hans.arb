@@ -1068,7 +1068,7 @@
     "description": "Age of the last sent packet"
   },
   "regionManageTitle": "常用地区",
-  "regionSaveNote": "通知是基于 GPS 所在位置发送的，设置常用地区不会改变或影响通知发送，常用地区仅用于在首页快速查看不同区域状态，所以请务必授予 GPS 定位权限，否则通知无法运作",
+  "regionSaveNote": "通知根据 GPS 或手动设置的所在地发送，常用地区仅供查看信息，不影响通知发送。手动设置的所在地请与实际位置保持一致，以免错过当地通知。",
   "@regionSaveNote": {
     "description": "常用地区与通知发送机制的说明"
   },

@@ -2344,7 +2344,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get regionSaveNote =>
-      'Thông báo được gửi dựa trên vị trí GPS của bạn. Việc đặt khu vực thường dùng không thay đổi nơi nhận cảnh báo — khu vực thường dùng chỉ giúp xem nhanh trạng thái từng khu vực trên trang chủ. Hãy cấp quyền vị trí, nếu không thông báo sẽ không hoạt động.';
+      'Thông báo được gửi theo vị trí GPS hoặc vị trí đặt thủ công. Khu vực đã lưu chỉ dùng để xem thông tin, không ảnh hưởng đến việc gửi thông báo. Hãy cập nhật vị trí thủ công cho khớp với vị trí thực tế để không bỏ lỡ thông báo tại địa phương.';
 
   @override
   String get typhoonLegendCone => 'Nón dự báo';

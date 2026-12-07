@@ -4353,7 +4353,7 @@ abstract class AppLocalizations {
   /// Note about how notifications and saved regions work
   ///
   /// In en, this message translates to:
-  /// **'Notifications are sent based on your GPS location. Setting a saved region does not change where alerts are sent — saved regions only affect which areas the home screen shows at a glance. Grant location permission, or alerts cannot work.'**
+  /// **'Notifications are sent based on your GPS or manually set location. Saved regions are only for viewing information and do not affect notifications. Keep your manual location matched to your actual location to avoid missing local notifications.'**
   String get regionSaveNote;
 
   /// Typhoon map legend: uncertainty cone

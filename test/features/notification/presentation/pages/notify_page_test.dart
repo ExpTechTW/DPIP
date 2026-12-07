@@ -265,7 +265,10 @@ void main() {
     await _pump(tester, repo: _Repo(Ok(_settings())));
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
     expect(find.text(l10n.notifyUnavailable), findsOneWidget);
-    expect(find.text(l10n.notifyTitle), findsOneWidget);
+    // The page carries the same name as the row that opens it.
+    expect(find.text(l10n.notifySettingsMenu), findsOneWidget);
+    // Where the alerts are for does not need a token, so it is still here.
+    expect(find.text(l10n.locationModeTitle), findsOneWidget);
   });
 
   testWidgets('a failed fetch offers retry and then the channel list', (
@@ -273,13 +276,17 @@ void main() {
   ) async {
     final repo = _Repo(const Err(NetworkFailure('down')));
     await _pump(tester, repo: repo, token: 'token');
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
     expect(find.text('down'), findsOneWidget);
+    // Where the alerts are for is this phone's own setting, so the error
+    // covers the channels but not this row — which is the way in to the
+    // location grant a 401 on a fresh install is waiting for.
+    expect(find.text(l10n.locationModeTitle), findsOneWidget);
 
     repo._result = Ok(_settings());
     await tester.tap(find.byType(FilledButton).first);
     await tester.pumpAndSettle();
 
-    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
     expect(
       find.text(notifyChannelTitle(NotifyChannel.eew, l10n)),
       findsOneWidget,

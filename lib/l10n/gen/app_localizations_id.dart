@@ -2346,7 +2346,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get regionSaveNote =>
-      'Notifikasi dikirim berdasarkan lokasi GPS Anda. Menyimpan wilayah sering dipakai tidak mengubah tempat pengiriman peringatan — wilayah sering dipakai hanya agar status tiap wilayah terlihat cepat di beranda. Izinkan akses lokasi, jika tidak notifikasi tidak berfunosm.';
+      'Notifikasi dikirim berdasarkan lokasi GPS atau lokasi yang diatur secara manual. Wilayah tersimpan hanya untuk melihat informasi dan tidak memengaruhi pengiriman notifikasi. Pastikan lokasi manual sesuai dengan lokasi Anda yang sebenarnya agar tidak melewatkan notifikasi setempat.';
 
   @override
   String get typhoonLegendCone => 'Kerucut prakiraan';

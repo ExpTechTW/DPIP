@@ -63,7 +63,9 @@ class _NotifyView extends StatelessWidget {
     final controller = context.watch<NotifyController>();
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.notifyTitle),
+        // The same wording as the row that opens this page, so the page and the
+        // way to it read as one thing.
+        title: Text(l10n.notifySettingsMenu),
         actions: [
           // Outside the status switch below on purpose. The settings on this
           // page need a push token; hearing whether this phone rings at all
@@ -76,18 +78,33 @@ class _NotifyView extends StatelessWidget {
           ),
         ],
       ),
-      body: switch (controller.status) {
-        NotifyLoadStatus.noToken => EmptyView(
-          icon: Icons.notifications_off_outlined,
-          message: l10n.notifyUnavailable,
-        ),
-        NotifyLoadStatus.loading => const LoadingView(),
-        NotifyLoadStatus.error => ErrorView(
-          detail: controller.failure?.message,
-          onRetry: controller.load,
-        ),
-        NotifyLoadStatus.ready => _NotifyList(controller: controller),
-      },
+      // Location is local and must remain reachable even before the server
+      // knows this token, so the user can fix the missing location grant.
+      body: controller.status == NotifyLoadStatus.ready
+          ? _NotifyList(controller: controller)
+          : Column(
+              children: [
+                const _LocationModeTile(),
+                const Divider(
+                  height: 1,
+                  indent: AppSpacing.lg,
+                  endIndent: AppSpacing.lg,
+                ),
+                Expanded(
+                  child: switch (controller.status) {
+                    NotifyLoadStatus.noToken => EmptyView(
+                      icon: Icons.notifications_off_outlined,
+                      message: l10n.notifyUnavailable,
+                    ),
+                    NotifyLoadStatus.error => ErrorView(
+                      detail: controller.failure?.message,
+                      onRetry: controller.load,
+                    ),
+                    _ => const LoadingView(),
+                  },
+                ),
+              ],
+            ),
     );
   }
 }

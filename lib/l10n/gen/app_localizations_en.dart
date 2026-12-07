@@ -2343,7 +2343,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get regionSaveNote =>
-      'Notifications are sent based on your GPS location. Setting a saved region does not change where alerts are sent — saved regions only affect which areas the home screen shows at a glance. Grant location permission, or alerts cannot work.';
+      'Notifications are sent based on your GPS or manually set location. Saved regions are only for viewing information and do not affect notifications. Keep your manual location matched to your actual location to avoid missing local notifications.';
 
   @override
   String get typhoonLegendCone => 'Forecast cone';
