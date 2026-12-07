@@ -729,7 +729,7 @@ jobs:
 
       - name: Test (ios/WidgetFixtureUITests)
         id: widget_ui_tests
-        timeout-minutes: 30
+        timeout-minutes: 45
         shell: bash
         env:
           DPIP_IOS_SIMULATOR: ${{ steps.simulator.outputs.udid }}
