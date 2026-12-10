@@ -179,7 +179,7 @@ jobs:
       # shares this key, so it has to save after its job too, or not at all, for
       # the entry to keep the built tool.
       - name: Install toolchain (mise)
-        uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           cache_save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           cache_save_post: true
@@ -309,7 +309,7 @@ jobs:
 
       # Restore only: `checks` is the job that saves this entry (see there).
       - name: Install toolchain (mise)
-        uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           cache_save: false
 
