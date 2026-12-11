@@ -68,38 +68,40 @@ class MoonEphemeris {
   factory MoonEphemeris.at(DateTime utc) {
     final t = julianCenturies(utc);
 
-    // Mean arguments (Meeus 45.1–45.5), degrees. Their quadratic and higher
-    // terms are dropped: over 1900–2100 they move λ by well under the
-    // truncation error of the table below.
-    final lp = 218.3164477 + 481267.88123421 * t; // mean longitude L'
-    final d = 297.8501921 + 445267.1114034 * t; // elongation D
-    final m = 357.5291092 + 35999.0502909 * t; // sun's anomaly M
-    final mp = 134.9633964 + 477198.8675055 * t; // moon's anomaly M'
-    final f = 93.2720950 + 483202.0175233 * t; // argument of latitude F
+    // Mean arguments (Meeus 45.1–45.5), converted to radians once.
+    final lpDeg = 218.3164477 + 481267.88123421 * t; // mean longitude L'
+    final lpRad = lpDeg * degrees;
+    final dRad = (297.8501921 + 445267.1114034 * t) * degrees; // elongation D
+    final mRad = (357.5291092 + 35999.0502909 * t) * degrees; // sun's anomaly M
+    final mpRad = (134.9633964 + 477198.8675055 * t) * degrees; // moon's M'
+    final fRad = (93.2720950 + 483202.0175233 * t) * degrees; // argument F
 
     // The Earth's orbit is slowly circularising, which detunes every term that
     // depends on the Sun's anomaly (Meeus 45.6).
     final e = 1 - 0.002516 * t - 0.0000074 * t * t;
+    final e2 = e * e;
 
     var sumL = 0.0; // 1e-6 degrees
     var sumR = 0.0; // 1e-3 km
-    for (var i = 0; i < _longitudeAndRadius.length; i += 6) {
-      final row = _longitudeAndRadius;
+    const lr = _longitudeAndRadius;
+    for (var i = 0; i < lr.length; i += 6) {
+      final mMul = lr[i + 1];
       final arg =
-          (row[i] * d + row[i + 1] * m + row[i + 2] * mp + row[i + 3] * f) *
-          degrees;
-      final scale = _eccentricityPower(e, row[i + 1]);
-      sumL += row[i + 4] * scale * math.sin(arg);
-      sumR += row[i + 5] * scale * math.cos(arg);
+          lr[i] * dRad + mMul * mRad + lr[i + 2] * mpRad + lr[i + 3] * fRad;
+      final scale = mMul == 0 ? 1.0 : (mMul == 1 || mMul == -1 ? e : e2);
+      sumL += lr[i + 4] * scale * math.sin(arg);
+      final sr = lr[i + 5];
+      if (sr != 0) sumR += sr * scale * math.cos(arg);
     }
 
     var sumB = 0.0; // 1e-6 degrees
-    for (var i = 0; i < _latitude.length; i += 5) {
-      final row = _latitude;
+    const lat = _latitude;
+    for (var i = 0; i < lat.length; i += 5) {
+      final mMul = lat[i + 1];
       final arg =
-          (row[i] * d + row[i + 1] * m + row[i + 2] * mp + row[i + 3] * f) *
-          degrees;
-      sumB += row[i + 4] * _eccentricityPower(e, row[i + 1]) * math.sin(arg);
+          lat[i] * dRad + mMul * mRad + lat[i + 2] * mpRad + lat[i + 3] * fRad;
+      final scale = mMul == 0 ? 1.0 : (mMul == 1 || mMul == -1 ? e : e2);
+      sumB += lat[i + 4] * scale * math.sin(arg);
     }
 
     // Venus, Jupiter and the Earth's flattening, folded into three fictitious
@@ -110,22 +112,22 @@ class MoonEphemeris {
     final a3 = (313.45 + 481266.484 * t) * degrees;
     sumL +=
         3958 * math.sin(a1) +
-        1962 * math.sin((lp - f) * degrees) +
+        1962 * math.sin(lpRad - fRad) +
         318 * math.sin(a2);
     sumB +=
-        -2235 * math.sin(lp * degrees) +
+        -2235 * math.sin(lpRad) +
         382 * math.sin(a3) +
-        175 * math.sin(a1 - f * degrees) +
-        175 * math.sin(a1 + f * degrees) +
-        127 * math.sin((lp - mp) * degrees) -
-        115 * math.sin((lp + mp) * degrees);
+        175 * math.sin(a1 - fRad) +
+        175 * math.sin(a1 + fRad) +
+        127 * math.sin(lpRad - mpRad) -
+        115 * math.sin(lpRad + mpRad);
 
     return MoonEphemeris(
-      longitude: turn((lp + sumL / 1e6) * degrees),
-      latitude: sumB / 1e6 * degrees,
-      distanceKm: 385000.56 + sumR / 1000,
+      longitude: turn((lpDeg + sumL * 1e-6) * degrees),
+      latitude: sumB * 1e-6 * degrees,
+      distanceKm: 385000.56 + sumR * 1e-3,
       sunLongitude: SunEphemeris.atCenturies(t).longitude,
-      argumentOfLatitude: turn(f * degrees),
+      argumentOfLatitude: turn(fRad),
       centuries: t,
     );
   }
@@ -171,15 +173,6 @@ class MoonEphemeris {
 
   /// Apparent angular diameter, radians — 29.4′ at apogee, 33.5′ at perigee.
   double get angularDiameter => 2 * math.asin(_moonRadiusKm / distanceKm);
-
-  /// `e` raised to |[solarAnomaly]| — the correction applies once per power of
-  /// M in the argument.
-  static double _eccentricityPower(double e, double solarAnomaly) =>
-      switch (solarAnomaly.abs()) {
-        0 => 1.0,
-        1 => e,
-        _ => e * e,
-      };
 }
 
 /// Periodic terms for longitude and distance — Meeus table 45.A, first 35 rows.

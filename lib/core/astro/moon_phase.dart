@@ -28,6 +28,10 @@ class MoonPhase {
   /// The Moon at [utc].
   factory MoonPhase.at(DateTime utc) => MoonPhase._(MoonEphemeris.at(utc));
 
+  /// View of an already-evaluated [ephemeris], avoiding a duplicate series run.
+  factory MoonPhase.fromEphemeris(MoonEphemeris ephemeris) =>
+      MoonPhase._(ephemeris);
+
   /// Phase angle in radians: 0 = new, π/2 = first quarter (waxing),
   /// π = full, 3π/2 = last quarter (waning), 2π = next new.
   double get angle => _ephemeris.phaseAngle;
@@ -80,6 +84,9 @@ class MoonPhase {
   /// in both directions.
   static DateTime nextNewMoon(DateTime utc) => nextAngle(utc, target: 0);
 
+  static final double _sinLunarInclination = math.sin(_lunarEquatorInclination);
+  static final double _cosLunarInclination = math.cos(_lunarEquatorInclination);
+
   /// Optical libration at [utc] as `(longitude, latitude)` in **radians** —
   /// the selenographic point facing Earth.
   ///
@@ -91,22 +98,24 @@ class MoonPhase {
   ///
   /// Optical libration only (Meeus ch. 51). The physical libration is under a
   /// tenth of a degree, invisible at any size this is drawn.
-  static ({double longitude, double latitude}) librationAt(DateTime utc) {
-    final moon = MoonEphemeris.at(utc);
+  static ({double longitude, double latitude}) librationAt(DateTime utc) =>
+      librationOf(MoonEphemeris.at(utc));
+
+  /// Same as [librationAt], reusing an already-evaluated [moon] ephemeris.
+  static ({double longitude, double latitude}) librationOf(MoonEphemeris moon) {
     // Mean longitude of the ascending node of the lunar orbit.
-    final node = (125.0445479 - 1934.1362891 * moon.centuries) * math.pi / 180;
+    final node = (125.0445479 - 1934.1362891 * moon.centuries) * degrees;
     final w = moon.longitude - node;
+    final sinW = math.sin(w);
+    final cosW = math.cos(w);
     final sinB = math.sin(moon.latitude);
     final cosB = math.cos(moon.latitude);
-    final sinI = math.sin(_lunarEquatorInclination);
-    final cosI = math.cos(_lunarEquatorInclination);
-    final a = math.atan2(
-      math.sin(w) * cosB * cosI - sinB * sinI,
-      math.cos(w) * cosB,
-    );
+    final sinI = _sinLunarInclination;
+    final cosI = _cosLunarInclination;
+    final a = math.atan2(sinW * cosB * cosI - sinB * sinI, cosW * cosB);
     return (
       longitude: _shortestWay(a - moon.argumentOfLatitude),
-      latitude: math.asin(-math.sin(w) * cosB * sinI - sinB * cosI),
+      latitude: math.asin(-sinW * cosB * sinI - sinB * cosI),
     );
   }
 

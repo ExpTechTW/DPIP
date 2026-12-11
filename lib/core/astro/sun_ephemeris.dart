@@ -107,19 +107,18 @@ class SunEphemeris {
   /// (so the Sun's apparent motion is uneven) and its axis is tilted (so that
   /// motion projects unevenly onto the equator).
   Duration get equationOfTime {
-    final y = math.pow(math.tan(meanObliquity(centuries) / 2), 2).toDouble();
+    final tanHalf = math.tan(meanObliquity(centuries) * 0.5);
+    final y = tanHalf * tanHalf;
     final eccentricity =
         0.016708634 -
         0.000042037 * centuries -
         0.0000001267 * centuries * centuries;
+    final sinM = math.sin(meanAnomaly);
+    final twoL0 = 2 * meanLongitude;
     final value =
-        y * math.sin(2 * meanLongitude) -
-        2 * eccentricity * math.sin(meanAnomaly) +
-        4 *
-            eccentricity *
-            y *
-            math.sin(meanAnomaly) *
-            math.cos(2 * meanLongitude) -
+        y * math.sin(twoL0) -
+        2 * eccentricity * sinM +
+        4 * eccentricity * y * sinM * math.cos(twoL0) -
         0.5 * y * y * math.sin(4 * meanLongitude) -
         1.25 * eccentricity * eccentricity * math.sin(2 * meanAnomaly);
     // Radians of Earth rotation → seconds of clock time.
