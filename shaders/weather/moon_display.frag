@@ -62,6 +62,11 @@ uniform sampler2D iHeight;
 out vec4 fragColor;
 
 const float PI = 3.14159265359;
+const float INV_PI = 0.31830988618;
+const float INV_TWO_PI = 0.15915494309;
+const float kStep = 0.004;
+// 1 / sqrt(1 + kStep^2): unit sphere step normalization factor.
+const float kInvStepLen = 0.9999920001;
 
 /// Equirectangular texel for a point on the unit sphere, in surface space.
 ///
@@ -72,7 +77,7 @@ const float PI = 3.14159265359;
 vec2 sphereUv(vec3 p) {
   float lon = atan(p.x, p.z);
   float lat = asin(clamp(p.y, -1.0, 1.0));
-  return vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI);
+  return vec2(lon * INV_TWO_PI + 0.5, 0.5 - lat * INV_PI);
 }
 
 float heightAt(vec3 p) { return texture(iHeight, sphereUv(p)).r; }
@@ -99,17 +104,17 @@ void main() {
   p.y = -p.y;
 
   float r2 = dot(p, p);
-  // Anti-aliased limb, one pixel wide in screen terms.
-  float px = 2.0 / iResolution.y;
-  float limb = 1.0 - smoothstep(1.0 - px * 1.5, 1.0, sqrt(r2));
-  if (limb <= 0.0) {
+  if (r2 >= 1.0) {
     fragColor = vec4(0.0);
     return;
   }
+  // Anti-aliased limb, one pixel wide in screen terms.
+  float px = 2.0 / iResolution.y;
+  float limb = 1.0 - smoothstep(1.0 - px * 1.5, 1.0, sqrt(r2));
 
   // Screen-space normal of the visible hemisphere: the disc *is* the sphere
   // seen orthographically, so z falls out of x and y.
-  vec3 view = vec3(p, sqrt(max(1.0 - r2, 0.0)));
+  vec3 view = vec3(p, sqrt(1.0 - r2));
 
   // Everything below is done in the Moon's own frame. Rotating the *light* and
   // the *eye* into it, rather than rotating a tangent basis back out of it,
@@ -126,13 +131,14 @@ void main() {
   // Relief: sample the elevation along two tangents of the sphere and tilt the
   // normal by the slope. In surface space, so a crater near the limb is shaded
   // by its own geometry rather than by its screen position.
-  vec3 tangentU = normalize(cross(vec3(0.0, 1.0, 0.0), surf) + vec3(1e-5));
+  vec3 tangentU = normalize(vec3(surf.z, 0.0, -surf.x) + vec3(1e-5));
   vec3 tangentV = cross(surf, tangentU);
-  float step = 0.004;
-  float hU = heightAt(normalize(surf + tangentU * step)) -
-             heightAt(normalize(surf - tangentU * step));
-  float hV = heightAt(normalize(surf + tangentV * step)) -
-             heightAt(normalize(surf - tangentV * step));
+  vec3 du = tangentU * kStep;
+  vec3 dv = tangentV * kStep;
+  float hU = heightAt((surf + du) * kInvStepLen) -
+             heightAt((surf - du) * kInvStepLen);
+  float hV = heightAt((surf + dv) * kInvStepLen) -
+             heightAt((surf - dv) * kInvStepLen);
   // Relief is exaggerated: at true scale the Moon is smoother than a billiard
   // ball and would show nothing at this size.
   const float relief = 9.0;
@@ -144,33 +150,28 @@ void main() {
   // measured from straight up, clockwise, so x = sin and y = cos.
   float sp = sin(iPhase), cp = cos(iPhase);
   float sLimb = sin(iLimb), cLimb = cos(iLimb);
-  vec3 sun = toMoonFrame(normalize(vec3(
-    sp * sLimb,
-    sp * cLimb,
-    -cp
-  )), cr, sr, cl, sl, cb, sb);
-  vec3 eye = toMoonFrame(vec3(0.0, 0.0, 1.0), cr, sr, cl, sl, cb, sb);
+  vec3 sun = toMoonFrame(vec3(sp * sLimb, sp * cLimb, -cp),
+                         cr, sr, cl, sl, cb, sb);
+  vec3 eye = vec3(sl, sb * cl, cb * cl);
 
   float mu0 = dot(n, sun);   // cos(incidence)
   float mu = dot(n, eye);    // cos(emission)
 
   // Lommel-Seeliger: bright to the limb, unlike Lambert.
-  float lit = clamp(mu0, 0.0, 1.0);
-  float scatter = lit > 0.0 ? mu0 / max(mu0 + mu, 0.05) : 0.0;
+  float scatter = mu0 > 0.0 ? mu0 / max(mu0 + mu, 0.05) : 0.0;
 
   // Opposition surge — a narrow brightening as the phase angle goes to zero.
   float alpha = PI - iPhase;
-  float surge = 1.0 + 0.55 * exp(-abs(alpha) / 0.12);
+  float surge = 1.0 + 0.55 * exp(-abs(alpha) * (1.0 / 0.12));
 
   // Terminator softening: the Sun is half a degree wide, so the shadow edge is
   // not a razor line.
   float terminator = smoothstep(-0.06, 0.10, mu0);
 
-  vec3 col = albedo * scatter * surge * terminator * 1.55;
-
   // Earthshine: a nearly full Earth lights the night side around new moon.
-  float earthshine = 0.055 * (1.0 + cos(iPhase)) * 0.5 * (1.0 - terminator);
-  col += albedo * vec3(0.45, 0.55, 0.85) * earthshine;
+  float earthshine = 0.0275 * (1.0 + cp) * (1.0 - terminator);
+  vec3 col = albedo * (vec3(scatter * surge * terminator * 1.55) +
+                       vec3(0.45, 0.55, 0.85) * earthshine);
 
   fragColor = vec4(col, limb);
 }

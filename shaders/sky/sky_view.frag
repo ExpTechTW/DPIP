@@ -76,12 +76,12 @@ void main() {
   vec3 dir = normalize(mix(uFrustumA, uFrustumC, uv.y));
 
   float theta = asin(clamp(dir.y, -1.0, 1.0));
-  float v = 0.5 + 0.5 * sign(theta) * sqrt(abs(theta) / (PI / 2.0));
+  float v = 0.5 + 0.5 * sign(theta) * sqrt(abs(theta) * (2.0 / PI));
 
   // The reference's remap into the 141-row LUT, plus its sub-texel dither (0.00375)
   // which hides the row seams in the steep gradient near the horizon.
   float jitter = (hash12(fc + vec2(0.0, floor(uTime * 8.0))) - 0.5) * 0.00375;
-  float lutV = clamp((v * 256.0 - 115.0) / 141.0 + jitter, 0.0, 1.0);
+  float lutV = clamp((v * 256.0 - 115.0) * (1.0 / 141.0) + jitter, 0.0, 1.0);
 
   vec3 color = sampleLut(vec2(clamp(uSunAngleY, 0.0, 1.0), lutV));
 

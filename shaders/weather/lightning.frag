@@ -81,9 +81,9 @@ float pathX(float y, float seed, float wander) {
 }
 
 /// Glow contribution of one channel, given the pixel's horizontal distance.
-float channel(float dist, float core, float glow) {
-  float c = smoothstep(core, 0.0, dist);          // hot core
-  float g = exp(-dist / max(glow, 1e-4)) * 0.55;  // corona
+float channel(float dist, float core, float invGlow) {
+  float c = smoothstep(core, 0.0, dist);   // hot core
+  float g = exp(-dist * invGlow) * 0.55;   // corona
   return c + g;
 }
 
@@ -117,37 +117,38 @@ void main() {
     // Aspect-correct so the channel is not stretched on wide screens.
     float px = (uv.x - originX) * aspect;
     float y = uv.y;
+    float growthLimit = grown * endY;
 
-    float visible = step(y, grown * endY);
-    float taper = 1.0 - smoothstep(endY * 0.7, endY, y); // thins toward the tip
-
-    // Main channel.
-    float mainX = pathX(y, iSeed, 0.16);
-    float mainDist = abs(px - mainX);
+    // Main channel: skip noise octaves below the growth front or after fade.
     float mainAge = clamp((iTime - iExpandPath - iBranchShow) /
                           max(iBranchFade, 1e-4), 0.0, 1.0);
     float mainLife = 1.0 - mainAge;
-    color += iBoltCol * channel(mainDist, 0.0035, 0.020) * visible * taper *
-             mainLife * boltAlpha;
+    if (y <= growthLimit && mainLife > 0.0) {
+      float taper = 1.0 - smoothstep(endY * 0.7, endY, y); // thins toward tip
+      float mainX = pathX(y, iSeed, 0.16);
+      color += iBoltCol * (channel(abs(px - mainX), 0.0035, 1.0 / 0.020) *
+                           taper * mainLife * boltAlpha);
+    }
 
     // Two forks, each leaving the trunk at its own height.
     float subAge = clamp((iTime - iExpandPath) / max(iSubFade, 1e-4), 0.0, 1.0);
     float subLife = 1.0 - subAge;
-    for (int i = 0; i < 2; i++) {
-      float fs = iSeed + float(i) * 23.0 + 4.0;
-      float forkY = mix(0.18, 0.50, hash11(fs));
-      if (y < forkY) continue;
-      float t = y - forkY;
-      // The fork inherits the trunk's position, then diverges.
-      float dir = hash11(fs * 3.0) > 0.5 ? 1.0 : -1.0;
-      float forkX = pathX(forkY, iSeed, 0.16) +
-                    pathX(y + fs, fs, 0.10) - pathX(forkY + fs, fs, 0.10) +
-                    dir * t * mix(0.35, 0.8, hash11(fs * 7.0));
-      float forkEnd = forkY + mix(0.10, 0.26, hash11(fs * 11.0));
-      float forkVis = step(y, min(grown * endY, forkEnd));
-      float forkTaper = 1.0 - smoothstep(forkY, forkEnd, y);
-      color += iBoltCol * channel(abs(px - forkX), 0.0018, 0.011) * forkVis *
-               forkTaper * subLife * boltAlpha * 0.7;
+    if (subLife > 0.0) {
+      for (int i = 0; i < 2; i++) {
+        float fs = iSeed + float(i) * 23.0 + 4.0;
+        float forkY = mix(0.18, 0.50, hash11(fs));
+        float forkEnd = forkY + mix(0.10, 0.26, hash11(fs * 11.0));
+        if (y < forkY || y > min(growthLimit, forkEnd)) continue;
+        float t = y - forkY;
+        // The fork inherits the trunk's position, then diverges.
+        float dir = hash11(fs * 3.0) > 0.5 ? 1.0 : -1.0;
+        float forkX = pathX(forkY, iSeed, 0.16) +
+                      pathX(y + fs, fs, 0.10) - pathX(forkY + fs, fs, 0.10) +
+                      dir * t * mix(0.35, 0.8, hash11(fs * 7.0));
+        float forkTaper = 1.0 - smoothstep(forkY, forkEnd, y);
+        color += iBoltCol * (channel(abs(px - forkX), 0.0018, 1.0 / 0.011) *
+                             forkTaper * subLife * boltAlpha * 0.7);
+      }
     }
   }
 

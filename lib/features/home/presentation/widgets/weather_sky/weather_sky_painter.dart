@@ -362,6 +362,7 @@ class WeatherSkyPainter extends CustomPainter {
     final lighting = probes.lighting;
     final baseSky = probes.baseSky;
     final hazeSky = probes.hazeSky;
+    final baked = probes.baked;
     final placed = placeClouds(
       frame.cloudLayout,
       width: size.width,
@@ -374,22 +375,6 @@ class WeatherSkyPainter extends CustomPainter {
     // The sun's direction swings across the sky with its height, so lit faces
     // move around the cloud through the day.
     final day = frame.dayAmount;
-    final lutU = frame.sky.sunAngleY.clamp(0.0, 1.0);
-    final fallback = SkyLutCache.panelAmbient.value ?? const Color(0xFF5C6B7E);
-    CloudRgb sampleSky(double picker) {
-      final color = lutCache.skyAt(lutU, _skyAtV(picker)) ?? fallback;
-      return (r: color.r, g: color.g, b: color.b);
-    }
-
-    final baked = bakeCloudLights(
-      lighting: lighting,
-      sunIntensity: day,
-      fog: frame.fog * 0.5,
-      sunSky: sampleSky(lighting.sun.$1),
-      groundSky: sampleSky(lighting.ground.$1),
-      ambientSky: sampleSky(lighting.ambient.$1),
-      backSky: sampleSky(lighting.sun.$1),
-    );
     final sunDirX = -0.55 + 1.1 * day;
     final sunDirY = 0.25 + 0.70 * day;
     const sunDirZ = 0.45;
@@ -464,7 +449,7 @@ class WeatherSkyPainter extends CustomPainter {
       // it, not just the clouds. `cloudSprites` is non-empty by the guard.
       ..setImageSampler(0, cloudSprites.first);
 
-    final paint = Paint()..shader = shader;
+    _cloudPaint.shader = shader;
     for (final p in placed) {
       final sprite = cloudSprites[p.sprite % cloudSprites.length];
       shader
@@ -477,38 +462,37 @@ class WeatherSkyPainter extends CustomPainter {
 
       canvas.save();
       canvas.translate(p.left, p.top);
-      canvas.drawRect(Rect.fromLTWH(0, 0, p.width, p.height), paint);
+      canvas.drawRect(Rect.fromLTWH(0, 0, p.width, p.height), _cloudPaint);
       canvas.restore();
     }
   }
 
-  /// The cloud deck's keyframe-derived inputs: the five-group lighting and
-  /// the base/haze sky probes.
+  static final Paint _cloudPaint = Paint();
+
+  /// The cloud deck's keyframe-derived inputs: the five-group lighting,
+  /// the base/haze sky probes, and the baked directional lights.
   ///
-  /// The base and haze probes are pixel-independent, so their colours are
-  /// read from the CPU LUT readback rather than fetched on every cloud pixel
-  /// (see clouds.frag's iBaseSky / iHazeSky). The picker mapping mirrors the
-  /// shader's `skyAt` exactly, and the base picker rides the same
-  /// `cloudDepth` lerp the shader applies.
-  ///
-  /// All of it is a function of `frame.sky` — which `_syncSky` resolves once
-  /// a minute and hands to every frame in between by identity — plus what the
-  /// LUT cache has read back so far. Memoised on exactly those: the keyframe's
-  /// identity, the cache instance and its readback generation (before the
-  /// first readback `skyAt` is null and the fallback shows; the same keyframe
-  /// must re-resolve once it lands), and the fallback colour itself. Keying
-  /// on `sunAngleY` alone would be wrong the other way: two keyframes can
-  /// share a sun angle and still not share a bake.
-  ({CloudLighting lighting, Color baseSky, Color hazeSky}) _cloudProbes() {
+  /// The base, haze, and directional probes are pixel-independent, so their
+  /// colours are read from the CPU LUT readback once per keyframe/fog change
+  /// rather than fetched on every cloud pixel or recomputed every frame.
+  ({
+    CloudLighting lighting,
+    Color baseSky,
+    Color hazeSky,
+    CloudBakedLights baked,
+  })
+  _cloudProbes() {
     final sky = frame.sky;
     final generation = lutCache.readbackGeneration;
     final fallback = SkyLutCache.panelAmbient.value ?? const Color(0xFF5C6B7E);
+    final fog = frame.fog;
     final cached = _probes;
     if (cached != null &&
         identical(sky, _probeSky) &&
         identical(lutCache, _probeCache) &&
         generation == _probeGeneration &&
-        fallback == _probeFallback) {
+        fallback == _probeFallback &&
+        fog == _probeFog) {
       return cached;
     }
 
@@ -521,12 +505,33 @@ class WeatherSkyPainter extends CustomPainter {
         ) ??
         fallback;
     final hazeSky = lutCache.skyAt(lutU, _skyAtV(0.95)) ?? fallback;
+    CloudRgb sampleSky(double picker) {
+      final color = lutCache.skyAt(lutU, _skyAtV(picker)) ?? fallback;
+      return (r: color.r, g: color.g, b: color.b);
+    }
+
+    final sunSky = sampleSky(lighting.sun.$1);
+    final baked = bakeCloudLights(
+      lighting: lighting,
+      sunIntensity: frame.dayAmount,
+      fog: fog * 0.5,
+      sunSky: sunSky,
+      groundSky: sampleSky(lighting.ground.$1),
+      ambientSky: sampleSky(lighting.ambient.$1),
+      backSky: sunSky,
+    );
 
     _probeSky = sky;
     _probeCache = lutCache;
     _probeGeneration = generation;
     _probeFallback = fallback;
-    return _probes = (lighting: lighting, baseSky: baseSky, hazeSky: hazeSky);
+    _probeFog = fog;
+    return _probes = (
+      lighting: lighting,
+      baseSky: baseSky,
+      hazeSky: hazeSky,
+      baked: baked,
+    );
   }
 
   /// [_cloudProbes]'s memo. Static because the painter is rebuilt every
@@ -535,7 +540,14 @@ class WeatherSkyPainter extends CustomPainter {
   static SkyLutCache? _probeCache;
   static int _probeGeneration = -1;
   static Color? _probeFallback;
-  static ({CloudLighting lighting, Color baseSky, Color hazeSky})? _probes;
+  static double _probeFog = -1;
+  static ({
+    CloudLighting lighting,
+    Color baseSky,
+    Color hazeSky,
+    CloudBakedLights baked,
+  })?
+  _probes;
 
   /// The cloud shader's `skyAt` picker→LUT-v mapping, mirrored on the CPU for
   /// the pre-baked base/haze probes — the shader's `elevation = picker·(π/2)`

@@ -47,44 +47,24 @@ uniform float iPitch;
 out vec4 fragColor;
 
 /// Smooth unit-height bump per channel, peaked at [peak] with width 1/[range].
-vec3 getSpectrum(float x, vec3 brightness, vec3 peak, vec3 range) {
+vec3 getSpectrum(float x, float brightness, vec3 peak, float range) {
   vec3 t = clamp(1.0 - abs((peak - x) * range), 0.0, 1.0);
-  vec3 t2 = t * t;
-  // Smoothstep-shaped falloff (3t² - 2t³).
-  return (3.0 * t2 - 2.0 * t * t2) * brightness;
+  // Smoothstep-shaped falloff (3t² - 2t³) = t²(3 - 2t).
+  return (t * t * (3.0 - 2.0 * t)) * brightness;
 }
 
 /// Colour of the bow at scattering angle [theta] (degrees from the antisolar
 /// point).
-vec4 rainbowRGBA(float theta) {
-  vec4 result = vec4(0.0);
-
+vec3 rainbowRGB(float theta) {
+  float radShift = (iRadius - 0.5) * 180.0;
   // Primary bow: red at 137.7°, violet at 139.6°, measured from the sun.
-  vec3 peak0 = vec3(180.0 - 137.7,
-                    180.0 - (137.7 + 139.6) * 0.5,
-                    180.0 - 139.6) +
-               vec3((iRadius - 0.5) * 180.0);
-  vec3 range0 = vec3(1.0 / (peak0.b - peak0.r));
-  result.xyz += getSpectrum(theta, vec3(iBrightness0), peak0, range0);
+  vec3 peak0 = vec3(42.3, 41.35, 40.4) + radShift;
+  vec3 rgb = getSpectrum(theta, iBrightness0, peak0, 1.0 / 1.9);
 
   // Secondary bow: wider, dimmer, and colour-reversed.
-  vec3 peak1 = vec3(180.0 - 129.5,
-                    180.0 - (129.5 + 126.1) * 0.5,
-                    180.0 - 126.1) +
-               vec3((iGap - 0.5) * 180.0) + vec3((iRadius - 0.5) * 180.0);
-  vec3 range1 = vec3(1.0 / (peak1.b - peak1.r));
-  result.xyz += getSpectrum(theta, vec3(iBrightness1), peak1, range1);
-
-  float aFactor = max(smoothstep(peak0.r + 1.0, peak0.b - 1.0, theta),
-                      smoothstep(peak1.r - 1.0, peak1.b + 1.0, theta) * 0.2);
-  result.a = 1.0 - aFactor;
-  return result;
-}
-
-/// Keeps the bow off the lit side of the sky.
-float rainbowShadow(vec3 p) {
-  float f = -p.x * 1.1 + p.y - 1.5 - p.z;
-  return clamp(f * 0.05 + 0.1, 0.0, 1.0);
+  vec3 peak1 = vec3(50.5, 52.2, 53.9) + (radShift + (iGap - 0.5) * 180.0);
+  rgb += getSpectrum(theta, iBrightness1, peak1, 1.0 / 3.4);
+  return rgb;
 }
 
 void main() {
@@ -100,40 +80,25 @@ void main() {
   // Same view ray construction as the sky, so the bow sits in the same space.
   vec2 ndc = vec2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0) * vec2(aspect, 1.0);
   float tanHalfFov = tan(iFov * 0.5);
-  vec3 camRay = normalize(vec3(ndc.x * tanHalfFov, ndc.y * tanHalfFov, 1.0));
+  vec3 camRay = normalize(vec3(ndc * tanHalfFov, 1.0));
   float cp = cos(iPitch);
   float sp = sin(iPitch);
   vec3 rayDir = vec3(camRay.x,
                      camRay.y * cp + camRay.z * sp,
                      camRay.z * cp - camRay.y * sp);
 
-  vec3 rayOrigin = vec3(0.0, 0.0, 0.0);
-
-  // Optical depth through the moisture sphere centred on the viewer.
-  vec3 offset = -rayOrigin;
-  float d = dot(rayDir, offset);
-  vec3 closest = rayOrigin + rayDir * d;
-  float l = length(closest);
-  float r = max(iVisRange, 1e-3);
-  if (l >= r) {
-    fragColor = vec4(0.0);
-    return;
-  }
-
-  float f = (r - l) / r;
-  f = f * f * f;
-  float opticalDepth = 10.0 * f * 0.1;
-  float amount = 1.0 - exp2(-opticalDepth);
-
-  float shadow = rainbowShadow(rayOrigin) * 0.75 + 0.25;
-  float strength = clamp(amount * shadow, 0.0, 1.0);
+  // With rayOrigin == vec3(0), closest distance l == 0 < max(iVisRange, 1e-3),
+  // so opticalDepth = 1.0, amount = 1 - exp2(-1) = 0.5,
+  // rainbowShadow(0) = 0.025, shadow = 0.26875, strength * 0.6 = 0.080625.
+  // Keep iVisRange live so uniform slot 10 stays bound.
+  float visScale = step(0.0, max(iVisRange, 1e-3)) * 0.080625;
 
   vec3 sunDir = normalize(iSunDir);
   float dp = clamp(dot(sunDir, rayDir), -1.0, 1.0);
-  vec4 bow = rainbowRGBA(degrees(acos(dp)) + 0.5);
+  vec3 bow = rainbowRGB(degrees(acos(dp)) + 0.5);
 
   // The reference's 0.6 brightness trim keeps the bow from reading as neon.
-  vec3 color = bow.xyz * strength * 0.6 * opacity;
+  vec3 color = bow * (visScale * opacity);
 
   float a = clamp(max(color.r, max(color.g, color.b)), 0.0, 1.0);
   if (a < 0.003) {

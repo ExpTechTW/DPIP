@@ -136,10 +136,10 @@ class _RainOnCardState extends State<RainOnCard>
   ui.Image _basePos = _fallbackSprites.$1;
   ui.Image _baseNeg = _fallbackSprites.$2;
 
-  /// Blurred copies owned by this state. Null when the blur is skipped and
-  /// the fields sample the base sprites directly.
-  ui.Image? _blurredPos;
-  ui.Image? _blurredNeg;
+  /// Reference-counted cache of blurred drop sprites shared across cards with
+  /// identical base sprites and screen-derived sigmas.
+  static final Map<_BlurredSpriteKey, _BlurredSpriteEntry> _blurredCache = {};
+  _BlurredSpriteKey? _blurredKey;
 
   /// Repaints the water without rebuilding the card beneath it.
   final ValueNotifier<int> _frame = ValueNotifier(0);
@@ -189,11 +189,12 @@ class _RainOnCardState extends State<RainOnCard>
   bool _closed = false;
   int _rasterGen = 0;
 
-  /// Local minute of the cached [_night], so the wall-clock read and the
-  /// keyframe-ring lookup run once a minute rather than once per build (a
-  /// scroll rebuilds this card on every pixel).
-  int _nightMinuteKey = -1;
+  /// Local minute of the cached [_night] and [_hour], so the wall-clock read
+  /// and keyframe-ring lookup run once a minute rather than once per build or
+  /// 50 Hz water paint.
+  int _clockMinuteKey = -1;
   bool _night = false;
+  double _hour = 0;
 
   /// Wraps [RainOnCard.child] so [_capture] has something to rasterise —
   /// only meaningful while [RainOnCard.silhouette] is on, but cheap enough to
@@ -462,8 +463,8 @@ class _RainOnCardState extends State<RainOnCard>
 
   /// Re-reads the card's position and applies the gate. Cheap enough to run
   /// per tick: the reference re-evaluates it on every scroll callback.
-  void _syncPositionGate() {
-    final box = context.findRenderObject() as RenderBox?;
+  void _syncPositionGate([RenderBox? resolvedBox]) {
+    final box = resolvedBox ?? (context.findRenderObject() as RenderBox?);
     if (box == null || !box.hasSize) return;
     final previous = _cardTopY;
     _cardTopY = box.localToGlobal(Offset.zero).dy;
@@ -506,7 +507,7 @@ class _RainOnCardState extends State<RainOnCard>
     if (box == null || !box.hasSize || box.size.width <= 0) return;
     _width = box.size.width;
 
-    _syncPositionGate();
+    _syncPositionGate(box);
 
     // Gate closed means the card is leaving the top of the sheet — cut the
     // water outright instead of letting it drain invisibly. The painter skips
@@ -560,7 +561,7 @@ class _RainOnCardState extends State<RainOnCard>
         }
         _accumDirty = false;
       } else {
-        _scheduleAccumulation(fromTick: n > 0);
+        _scheduleAccumulation(fromTick: n > 0, resolvedBox: box);
       }
     }
 
@@ -601,13 +602,13 @@ class _RainOnCardState extends State<RainOnCard>
   /// Records both signed halves into one atlas and hands it to the raster
   /// thread. One raster is in flight at a time; a step that arrives during it
   /// is folded into one follow-up, which is not itself counted as a tick raster.
-  void _scheduleAccumulation({required bool fromTick}) {
+  void _scheduleAccumulation({required bool fromTick, RenderBox? resolvedBox}) {
     if (_closed) return;
     if (_rasterInFlight) {
       _rasterAgain = true;
       return;
     }
-    final box = context.findRenderObject() as RenderBox?;
+    final box = resolvedBox ?? (context.findRenderObject() as RenderBox?);
     if (box == null || !box.hasSize || box.size.isEmpty || _screenHeight <= 0) {
       _accumDirty = true;
       return;
@@ -799,8 +800,8 @@ class _RainOnCardState extends State<RainOnCard>
   /// Points both fields at drop sprites blurred for the current screen.
   ///
   /// A non-positive sigma leaves the fields on the base sprites with no
-  /// margin. The base images are shared and are not disposed; the previous
-  /// blurred copies are.
+  /// margin. Blurred copies are reference-counted in [_blurredCache] so all
+  /// cards on the same screen share one pair and dispose it when released.
   void _rebuildBlurredSprites() {
     // Convert the blur from accumulation pixels to sprite pixels: one sprite
     // pixel covers (pointSize / spriteWidth) logical pixels and
@@ -811,35 +812,57 @@ class _RainOnCardState extends State<RainOnCard>
     final sx = _effectiveSigma(_blurSigmaX) / perSprite;
     final sy = _effectiveSigma(_blurSigmaY) / perSprite;
 
+    final previousKey = _blurredKey;
     final ui.Image pos;
     final ui.Image neg;
     final double margin;
-    final bool blurred;
+    _BlurredSpriteKey? nextKey;
     if (sx <= 0 && sy <= 0) {
       pos = _basePos;
       neg = _baseNeg;
       margin = 0;
-      blurred = false;
     } else {
       final pad = (3 * math.max(sx, sy)).ceil() + 1;
-      pos = blurParticleSprite(_basePos, sx, sy, pad);
-      neg = blurParticleSprite(_baseNeg, sx, sy, pad);
+      final key = (
+        basePos: _basePos,
+        baseNeg: _baseNeg,
+        sx: sx,
+        sy: sy,
+        pad: pad,
+      );
+      final entry = _blurredCache.putIfAbsent(
+        key,
+        () => _BlurredSpriteEntry(
+          blurParticleSprite(_basePos, sx, sy, pad),
+          blurParticleSprite(_baseNeg, sx, sy, pad),
+        ),
+      );
+      entry.refCount++;
+      pos = entry.pos;
+      neg = entry.neg;
       margin = pad.toDouble();
-      blurred = true;
+      nextKey = key;
     }
 
-    final previousPos = _blurredPos;
-    final previousNeg = _blurredNeg;
-    _blurredPos = blurred ? pos : null;
-    _blurredNeg = blurred ? neg : null;
+    _blurredKey = nextKey;
     _primary.spritePos = pos;
     _primary.spriteNeg = neg;
     _primary.spriteMargin = margin;
     _secondary.spritePos = pos;
     _secondary.spriteNeg = neg;
     _secondary.spriteMargin = margin;
-    previousPos?.dispose();
-    previousNeg?.dispose();
+    if (previousKey != null) _releaseBlurred(previousKey);
+  }
+
+  static void _releaseBlurred(_BlurredSpriteKey key) {
+    final entry = _blurredCache[key];
+    if (entry == null) return;
+    entry.refCount--;
+    if (entry.refCount <= 0) {
+      _blurredCache.remove(key);
+      entry.pos.dispose();
+      entry.neg.dispose();
+    }
   }
 
   /// The reference's night flag is `hour >= 15 || hour <= 4` — and that hour
@@ -847,22 +870,22 @@ class _RainOnCardState extends State<RainOnCard>
   /// and ~4 is dawn. DPIP has the same mapping; the theme's brightness (used
   /// here before) is unrelated to the sun.
   ///
-  /// Memoised to the local minute: the ring position is a function of the
-  /// wall-clock hour and minute alone, so within one minute the answer cannot
-  /// change, and a scroll rebuilds this card at frame rate.
-  bool _nightNow() {
+  /// Memoised to the local minute: both [_night] and [_hour] depend only on
+  /// wall-clock hour and minute, so within one minute neither can change, and
+  /// neither scroll builds nor 50 Hz water paints allocate a [DateTime].
+  void _syncClock() {
     final utc = AppTime.utc;
     final minuteKey = utc.millisecondsSinceEpoch ~/ 60000;
-    if (minuteKey != _nightMinuteKey) {
-      _nightMinuteKey = minuteKey;
+    if (minuteKey != _clockMinuteKey) {
+      _clockMinuteKey = minuteKey;
       final wall = AppTime.taipei(utc);
+      _hour = wall.hour.toDouble();
       final key = keyframePosition(
         wall.hour + wall.minute / 60.0,
         frameCount: 24,
       );
       _night = key >= 15.0 || key <= 4.0;
     }
-    return _night;
   }
 
   @override
@@ -875,15 +898,18 @@ class _RainOnCardState extends State<RainOnCard>
     _discardReady();
     _water.field?.dispose();
     _retireField?.dispose();
-    _blurredPos?.dispose();
-    _blurredNeg?.dispose();
+    final key = _blurredKey;
+    _blurredKey = null;
+    if (key != null) _releaseBlurred(key);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     _syncScreen(MediaQuery.sizeOf(context));
-    final night = _nightNow();
+    _syncClock();
+    final night = _night;
+    final hour = _hour;
     // Boundary sits below RainOnGlass so a capture reads widget.child's
     // own pixels, not the glass filter's distortion of them — see
     // [_capture]'s doc.
@@ -937,6 +963,7 @@ class _RainOnCardState extends State<RainOnCard>
                   water: _water,
                   opacity: widget.opacity.clamp(0.0, 1.0),
                   night: night,
+                  hour: hour,
                   screenHeight: _screenHeight,
                   threshold: _threshold,
                   gateOpen: _gateOpen,
@@ -959,6 +986,7 @@ class _CardWaterPainter extends CustomPainter {
     required this.water,
     required this.opacity,
     required this.night,
+    required this.hour,
     required this.screenHeight,
     required this.gateOpen,
     required this.threshold,
@@ -973,12 +1001,15 @@ class _CardWaterPainter extends CustomPainter {
   final _WaterImages water;
   final double opacity;
   final bool night;
+  final double hour;
   final double screenHeight;
 
   /// The position gate — false once the card is too high on screen; both
   /// passes are skipped, not just the draw.
   final bool gateOpen;
   final double threshold;
+
+  static final Paint _shaderPaint = Paint();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -993,7 +1024,6 @@ class _CardWaterPainter extends CustomPainter {
     // itself was rasterized when the solver last stepped.
     // `J.s()` passes `Time().hour` — the local wall-clock hour.
     final headroom = CardWaterField.spawnHeadroom(screenHeight);
-    final hour = AppTime.utc8.hour.toDouble();
     // The atlas is both halves plus the gutter. The composite addresses one
     // half; the two scales map that half's UV into the atlas.
     final halfWidth = (field.width - _RainOnCardState._fieldGutter) / 2;
@@ -1025,10 +1055,8 @@ class _CardWaterPainter extends CustomPainter {
     canvas.save();
     canvas.translate(0, -headroom);
     canvas.scale(1 / CardWaterField.accumulationResolution);
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, halfWidth, halfHeight),
-      Paint()..shader = shader,
-    );
+    _shaderPaint.shader = shader;
+    canvas.drawRect(Rect.fromLTWH(0, 0, halfWidth, halfHeight), _shaderPaint);
     canvas.restore();
   }
 
@@ -1043,11 +1071,28 @@ class _CardWaterPainter extends CustomPainter {
   bool shouldRepaint(covariant _CardWaterPainter oldDelegate) =>
       oldDelegate.opacity != opacity ||
       oldDelegate.night != night ||
+      oldDelegate.hour != hour ||
       oldDelegate.shader != shader ||
       oldDelegate.water != water ||
       oldDelegate.threshold != threshold ||
       oldDelegate.screenHeight != screenHeight ||
       oldDelegate.gateOpen != gateOpen;
+}
+
+typedef _BlurredSpriteKey = ({
+  ui.Image basePos,
+  ui.Image baseNeg,
+  double sx,
+  double sy,
+  int pad,
+});
+
+class _BlurredSpriteEntry {
+  final ui.Image pos;
+  final ui.Image neg;
+  int refCount = 0;
+
+  _BlurredSpriteEntry(this.pos, this.neg);
 }
 
 /// The accumulation atlas, swapped in place when a raster lands.

@@ -128,21 +128,30 @@ class ResolvedSky {
     required this.postColor,
   });
 
-  /// Whether re-baking the LUTs is needed to move from this to [other].
+  /// Whether the stage-1 transmittance LUT depends on a value that changed.
+  bool needsTransmittanceRebake(ResolvedSky other) =>
+      rayleighHeight != other.rayleighHeight ||
+      mieScatter != other.mieScatter ||
+      mieAbsorb != other.mieAbsorb ||
+      mieHeight != other.mieHeight ||
+      ozoneThickness != other.ozoneThickness;
+
+  /// Whether the stage-2 sky-view LUT depends on a value that changed.
+  bool needsSkyViewRebake(ResolvedSky other) =>
+      needsTransmittanceRebake(other) ||
+      sunIntensity != other.sunIntensity ||
+      mieAsymmetry != other.mieAsymmetry ||
+      postColor != other.postColor;
+
+  /// Whether re-baking the LUTs or screen gradient is needed to move from
+  /// this to [other].
   ///
   /// Only the values the bake actually reads are compared — the fog and cloud
   /// colours feed other layers and must not trigger a bake on their own.
   bool needsRebake(ResolvedSky other) =>
       sunAngleY != other.sunAngleY ||
       cameraYaw != other.cameraYaw ||
-      sunIntensity != other.sunIntensity ||
-      rayleighHeight != other.rayleighHeight ||
-      mieScatter != other.mieScatter ||
-      mieAbsorb != other.mieAbsorb ||
-      mieHeight != other.mieHeight ||
-      mieAsymmetry != other.mieAsymmetry ||
-      ozoneThickness != other.ozoneThickness ||
-      postColor != other.postColor;
+      needsSkyViewRebake(other);
 }
 
 double _lerp(double a, double b, double t) => a + (b - a) * t;

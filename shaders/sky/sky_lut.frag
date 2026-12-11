@@ -76,51 +76,15 @@ out vec4 fragColor;
 /// The reference's `MarchStepCount`. Constant so the loop unrolls on every backend.
 const int kStepCount = 30;
 
-/// Scattering and extinction coefficients at altitude [h].
-void sigmaAt(float h, out vec3 scatter, out vec3 extinction) {
-  vec3 rayleigh = uRayleighScatter * exp(-h / uRayleighHeight);
-  float mieDensity = exp(-h / uMieHeight);
-  float mieScatter = uMieScatter * mieDensity;
-  float mieExtinct = (uMieScatter + uMieAbsorb) * mieDensity;
-  float ozone =
-      max(0.0, 1.0 - 0.5 * abs(h - uOzoneCentre) / uOzoneThickness);
-
-  scatter = rayleigh + vec3(mieScatter);
-  extinction = rayleigh + vec3(mieExtinct) + uOzoneAbsorb * ozone;
-}
-
-/// Per-channel phase function, weighted by each component's contribution.
-vec3 phaseAt(float h, float cosTheta) {
-  vec3 rayleigh = uRayleighScatter * exp(-h / uRayleighHeight);
-  float mie = uMieScatter * exp(-h / uMieHeight);
-
-  float cos2 = cosTheta * cosTheta;
-  float pRayleigh = 3.0 / (16.0 * PI) * (1.0 + cos2);
-
-  float g = uMieAsymmetry;
-  float g2 = g * g;
-  float m = max(1.0 + g2 - 2.0 * g * cosTheta, 1e-4);
-  float pMie =
-      3.0 / (8.0 * PI) * (1.0 - g2) * (1.0 + cos2) / ((2.0 + g2) * m * sqrt(m));
-
-  vec3 total = rayleigh + vec3(mie);
-  vec3 weighted = pRayleigh * rayleigh + pMie * vec3(mie);
-  return vec3(
-      total.x > 0.0 ? weighted.x / total.x : 0.0,
-      total.y > 0.0 ? weighted.y / total.y : 0.0,
-      total.z > 0.0 ? weighted.z / total.z : 0.0);
-}
-
 /// Bilinear transmittance fetch.
 ///
 /// Flutter binds fragment-shader samplers as NEAREST with no way to request
 /// linear, and the engine's own LUTs are LINEAR — so the interpolation has to
 /// be done by hand or the sunset reddening quantises into bands.
-vec3 sunTransmittance(float h, float cosZenith) {
-  float u = clamp(h / (uAtmosphereRadius - uPlanetRadius), 0.0, 1.0);
+vec3 sunTransmittance(float h, float cosZenith, float invAtmThick, vec2 texel) {
+  float u = clamp(h * invAtmThick, 0.0, 1.0);
   float v = clamp(0.5 + 0.5 * cosZenith, 0.0, 1.0);
 
-  vec2 texel = 1.0 / uTransSize;
   vec2 st = vec2(u, v) * uTransSize - 0.5;
   vec2 base = floor(st);
   vec2 f = st - base;
@@ -143,17 +107,10 @@ vec3 tonemap(vec3 x) {
 /// nudged to a neighbouring level with probability equal to its fraction.
 vec3 dither8Bit(vec2 seed, vec3 color) {
   float rand =
-      fract(sin(dot(seed, vec2(12.9898, 78.233) * vec2(2.0))) * 43758.5453);
-  vec3 scaled = vec3(255.0) * clamp(pow(color, vec3(1.0 / 2.2)), 0.0, 1.0);
-  vec3 frac = scaled - floor(scaled);
-  return mix(floor(scaled), ceil(scaled), step(vec3(rand), frac)) / 255.0;
-}
-
-/// Whether a ray from [o] along [d] meets the sphere of radius [r].
-bool hitsSphere(vec3 o, vec3 d, float r) {
-  float b = dot(o, d);
-  float c = dot(o, o) - r * r;
-  return (b * b - c >= 0.0) && (c <= 0.0 || b <= 0.0);
+      fract(sin(dot(seed, vec2(25.9796, 156.466))) * 43758.5453);
+  vec3 scaled = 255.0 * clamp(pow(color, vec3(1.0 / 2.2)), 0.0, 1.0);
+  vec3 fl = floor(scaled);
+  return mix(fl, ceil(scaled), step(vec3(rand), scaled - fl)) * (1.0 / 255.0);
 }
 
 /// Nearest forward intersection distance with a circle of radius [r].
@@ -171,21 +128,35 @@ void main() {
 
   // --- view elevation (v axis) -------------------------------------------
   float m = uv.y * 1.1015625 - 0.1015625;
-  float theta = sign(m) * (PI / 2.0) * m * m;
+  float theta = (PI * 0.5) * m * abs(m);
   float sinT = sin(theta);
   float cosT = cos(theta);
-  vec3 dir = vec3(-cosT, sinT, 0.0);
+  vec2 dir2 = vec2(-cosT, sinT);
 
   // --- sun position along its arc (u axis) --------------------------------
   // The reference's `calSunDir` negates elevation, and every use is of `-sunDir`; the
   // direction *toward* the sun is therefore (-cos e, sin e, 0).
-  float e = radians(mix(0.0, 180.0, uv.x));
-  vec3 toSun = vec3(-cos(e), sin(e), 0.0);
+  float e = PI * uv.x;
+  vec2 toSun2 = vec2(-cos(e), sin(e));
 
-  float cosPhase = dot(dir, toSun);
+  // Phase functions depend only on the constant scattering angle along the ray,
+  // and `scatter * (weighted / total)` collapses identically to
+  // `pRayleigh * rayleigh + vec3(pMie * mieScatter)` — eliminating redundant
+  // exp(), sqrt(), and per-channel divisions inside the 30-step march.
+  float cosPhase = dot(dir2, toSun2);
+  float cos2 = cosPhase * cosPhase;
+  float pRayleigh = (3.0 / (16.0 * PI)) * (1.0 + cos2);
+  float g = uMieAsymmetry;
+  float g2 = g * g;
+  float pm = max(1.0 + g2 - 2.0 * g * cosPhase, 1e-4);
+  float pMie = (3.0 / (8.0 * PI)) * (1.0 - g2) * (1.0 + cos2) /
+               ((2.0 + g2) * pm * sqrt(pm));
+  vec3 rayleighPhase = pRayleigh * uRayleighScatter;
+  float miePhase = pMie * uMieScatter;
 
   // --- ray extent ---------------------------------------------------------
-  vec2 planetOri = vec2(0.0, uEyeAltitude + uPlanetRadius);
+  float eyeR = uEyeAltitude + uPlanetRadius;
+  vec2 planetOri = vec2(0.0, eyeR);
   vec2 planetDir = vec2(cosT, sinT);
   float endT = 0.0;
   if (!circleHit(planetOri, planetDir, uPlanetRadius, endT)) {
@@ -193,36 +164,52 @@ void main() {
   }
 
   // --- march --------------------------------------------------------------
+  float negInvRH = -1.0 / uRayleighHeight;
+  float negInvMH = -1.0 / uMieHeight;
+  float mieExtCoeff = uMieScatter + uMieAbsorb;
+  float invOzone = 0.5 / uOzoneThickness;
+  float invAtmThick = 1.0 / (uAtmosphereRadius - uPlanetRadius);
+  vec2 transTexel = 1.0 / uTransSize;
+  float planetR2 = uPlanetRadius * uPlanetRadius;
+
   vec3 inScatter = vec3(0.0);
   vec3 sumSigmaT = vec3(0.0);
-  float dt = endT / float(kStepCount);
+  float dt = endT * (1.0 / float(kStepCount));
+  vec2 step2 = dir2 * dt;
+  vec2 pos2 = vec2(0.0, eyeR) + 0.5 * step2;
 
   for (int i = 0; i < kStepCount; i++) {
-    float thisT = dt * float(i);
-    float midT = thisT + 0.5 * dt;
+    float r2 = dot(pos2, pos2);
+    float invR = inversesqrt(r2);
+    float h = r2 * invR - uPlanetRadius;
 
-    vec3 posR = vec3(0.0, uEyeAltitude + uPlanetRadius, 0.0) + dir * midT;
-    float h = length(posR) - uPlanetRadius;
+    float rDens = exp(h * negInvRH);
+    float mDens = exp(h * negInvMH);
+    float ozone = max(0.0, 1.0 - abs(h - uOzoneCentre) * invOzone);
 
-    vec3 scatter, extinction;
-    sigmaAt(h, scatter, extinction);
-
+    vec3 extinction = uRayleighScatter * rDens + vec3(mieExtCoeff * mDens) +
+                      uOzoneAbsorb * ozone;
     vec3 deltaSigmaT = extinction * dt;
     // Transmittance from the eye to the middle of this step.
     vec3 eyeTrans = exp(-sumSigmaT - 0.5 * deltaSigmaT);
 
-    if (!hitsSphere(posR, toSun, uPlanetRadius)) {
-      float cosZenith = dot(toSun, normalize(posR));
-      vec3 sunTrans = sunTransmittance(h, cosZenith);
-      inScatter += dt * eyeTrans * scatter * phaseAt(h, cosPhase) * sunTrans;
+    float b = dot(pos2, toSun2);
+    float c = r2 - planetR2;
+    bool shadowed = (b * b - c >= 0.0) && (c <= 0.0 || b <= 0.0);
+    if (!shadowed) {
+      float cosZenith = b * invR;
+      vec3 sunTrans = sunTransmittance(h, cosZenith, invAtmThick, transTexel);
+      vec3 phaseScatter = rayleighPhase * rDens + vec3(miePhase * mDens);
+      inScatter += eyeTrans * phaseScatter * sunTrans;
     }
 
     sumSigmaT += deltaSigmaT;
+    pos2 += step2;
   }
 
   // The LUT is 8-bit, so it stores display-ready values: the reference tonemaps,
   // gamma-encodes and dithers here rather than at display time.
-  vec3 color = inScatter * uSunRadiance;
+  vec3 color = inScatter * (dt * uSunRadiance);
   color = dither8Bit(vec2(0.5, uv.y), tonemap(color));
 
   fragColor = vec4(color, 1.0);

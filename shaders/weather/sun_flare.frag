@@ -99,9 +99,15 @@ vec3 hash31(float n) {
 /// The reference's `getCircle`: one lens ghost along the sun axis.
 vec3 ghost(int index, vec2 uv, vec2 sunPos, float size, float dist,
            float blur, float alpha) {
+  vec2 delta = uv + sunPos * dist;
+  float r2 = dot(delta, delta);
+  // Since size <= 1.33, size * 1.4 <= 1.862 < 2.0, so r2 >= 0.01 guarantees
+  // pow(sqrt(r2), size * 1.4) >= 0.01 and c == 0.
+  if (r2 >= 0.01) return vec3(0.0);
   blur = mix(0.45, 1.0, blur);
-  float c = max(0.01 - pow(length(uv + sunPos * dist), size * 1.4), 0.0) * 50.0;
-  float c1 = (c > 0.1) ? (0.1 - (c - 0.1) / 5.0) : (c / 1.4) * blur * 2.0;
+  float p = r2 > 0.0 ? pow(r2, size * 0.7) : 0.0;
+  float c = max(0.01 - p, 0.0) * 50.0;
+  float c1 = (c > 0.1) ? (0.1 - (c - 0.1) * 0.2) : c * blur * (2.0 / 1.4);
   float c2 = mix(c1, c, (blur > 0.5) ? ((blur - 0.5) * 2.0) : 0.0);
   float a = alpha * mix(1.0, 0.4, clamp((size - 1.0) * 3.0, 0.0, 1.0)) *
             ((blur >= 0.82) ? 0.5 : 1.0);
@@ -109,15 +115,13 @@ vec3 ghost(int index, vec2 uv, vec2 sunPos, float size, float dist,
 }
 
 /// The reference's `ring`: the chromatic halo, offset per channel.
-vec3 ring(vec2 uv, vec2 pos, float dist) {
-  vec2 uvd = uv * length(uv);
-  float rl = length(uvd + (dist - 0.05) * pos);
-  float gl = length(uvd + dist * pos);
-  float bl = length(uvd + (dist + 0.05) * pos);
-  float r = max(2.0 / (1.0 + 32.0 * rl * rl), 0.0) * 0.25;
-  float g = max(2.0 / (1.0 + 32.0 * gl * gl), 0.0) * 0.23;
-  float b = max(2.0 / (1.0 + 32.0 * bl * bl), 0.0) * 0.21;
-  return vec3(r, g, b);
+vec3 ring(vec2 uvd, vec2 pos, float dist) {
+  vec2 dvR = uvd + (dist - 0.05) * pos;
+  vec2 dvG = uvd + dist * pos;
+  vec2 dvB = uvd + (dist + 0.05) * pos;
+  return vec3(0.50 / (1.0 + 32.0 * dot(dvR, dvR)),
+              0.46 / (1.0 + 32.0 * dot(dvG, dvG)),
+              0.42 / (1.0 + 32.0 * dot(dvB, dvB)));
 }
 
 /// The reference's `circleTex` is a radial lookup — distance from the centre into a
@@ -157,12 +161,12 @@ void main() {
   // --- static rays --------------------------------------------------------
   // Sampled in a frame centred on the sun, a third of the way out, so the
   // pattern radiates from it.
-  vec2 st2 = clamp(diff / 3.0 + 0.5, 0.0, 1.0);
+  vec2 st2 = clamp(diff * (1.0 / 3.0) + 0.5, 0.0, 1.0);
   vec3 staticRays = texture(iRaysTex, st2).rgb;
 
   // Forward-facing weight: brightest looking straight into the sun.
   float facing = dot(normalize(sunPos + 1e-5), normalize(sunPos - uv + 1e-5));
-  facing = clamp(perFromVal(facing, -1.0, 1.0), 0.0, 1.0);
+  facing = clamp(facing * 0.5 + 0.5, 0.0, 1.0);
   float fan = min(max(0.3, facing * facing * facing), 0.8);
   float distFall = max(1.0 - dist, 0.0);
   fan = max(distFall * distFall * distFall, fan);
@@ -173,13 +177,14 @@ void main() {
   if (rayAlpha > 0.01) {
     float theta = atan(diff.y, diff.x);
     // Three systems, each breathing at its own rate.
-    float a0 = (sin(iTime * 2.0) + 1.0) * 0.5;
-    float a1 = (sin(iTime * 2.0 + PI * 1.3333) + 1.0) * 0.5;
-    float a2 = (sin(iTime * 2.0 + PI * 2.6667) + 1.0) * 0.5;
-    float rays = rayAt(theta) * a0 + rayAt(theta + PI / 5.0) * a1 +
-                 rayAt(theta + PI / 2.0) * a2;
+    float t2 = iTime * 2.0;
+    float a0 = (sin(t2) + 1.0) * 0.5;
+    float a1 = (sin(t2 + PI * 1.3333) + 1.0) * 0.5;
+    float a2 = (sin(t2 + PI * 2.6667) + 1.0) * 0.5;
+    float rays = rayAt(theta) * a0 + rayAt(theta + PI * 0.2) * a1 +
+                 rayAt(theta + PI * 0.5) * a2;
     // `uLineAlpha / 320` with uLineAlpha = 20.5.
-    color += iRayColor * kLineGain * rays * 1.2 * (1.0 - st2.x) * rayAlpha;
+    color += iRayColor * (kLineGain * 1.2 * rays * (1.0 - st2.x) * rayAlpha);
   }
 
   // --- lens ghosts and ring (the reference's `u22Open` block) -----------------------
@@ -191,41 +196,44 @@ void main() {
     float breath = sin(iTime * 0.3333 + 5.0) * 0.05;
     float count = floor(mix(4.0, 8.0, hash31(17.0 + iSeed).x));
     for (int i = 0; i < 8; i++) {
-      if (float(i) >= count) break;
-      vec3 rnd = hash31(float(i) + iSeed * 13.0);
+      float fi = float(i);
+      if (fi >= count) break;
+      vec3 rnd = hash31(fi + iSeed * 13.0);
       float size = (rnd.x * 0.33 + kCircleSize) + breath;
       float d = (iGhostOffset + rnd.y * 0.35 +
-                 float(i) / 30.0 + float(i) * float(i) * 0.01) + breath;
+                 fi * (1.0 / 30.0) + fi * fi * 0.01) + breath;
       color += ghost(i, uv, sunPos, size, d, rnd.z, ghostAlpha);
     }
     // The reference's `lensflare`: two chromatic rings either side of the sun.
     vec2 uvs = uv * 4.0;
+    vec2 uvd = uvs * length(uvs);
     vec2 ps = sunPos * 1.5;
-    color += (ring(uvs, ps, -1.0) * 0.5 * 4.0 + ring(uvs, ps, 1.0) * 0.5 * 4.0) *
-             0.6 * vec3(1.4, 1.2, 1.0);
+    color += (ring(uvd, ps, -1.0) + ring(uvd, ps, 1.0)) *
+             vec3(1.68, 1.44, 1.20);
   }
 
   float annulusAlpha = clamp(iAnnulusAlpha, 0.0, 1.0);
   if (annulusAlpha > 0.01) {
     vec2 st = uv * 3.0 - sunPos * 2.5;
-    color += texture(iAnnulus, circleUv(st * 0.5 + 0.5)).rgb * annulusAlpha * 4.0;
+    color += texture(iAnnulus, circleUv(st * 0.5 + 0.5)).rgb * (annulusAlpha * 4.0);
   }
 
   // --- the disc ------------------------------------------------------------
   // The piece that was missing. A radial colour ramp, not a flat circle.
   vec2 st3 = clamp(diff + 0.5, 0.0, 1.0);
-  color += texture(iSunTex, circleUv(st3)).rgb * kDiscGain * 1.02 *
-           clamp(iDiscAlpha, 0.0, 1.0);
+  float discR = length(st3 * 2.0 - 1.0);
+  color += texture(iSunTex, vec2(discR, 0.5)).rgb *
+           (kDiscGain * 1.02 * clamp(iDiscAlpha, 0.0, 1.0));
 
   // --- glow ----------------------------------------------------------------
-  float x = length(st3 * 2.0 - 1.0) * 2.8;
+  float x = discR * 2.8;
   color += vec3(0.8509803922, 0.6039215686, 0.3490196078) *
-           (0.5 * exp(-x * x)) * clamp(iGlowAlpha, 0.0, 1.0);
+           (0.5 * exp(-x * x) * clamp(iGlowAlpha, 0.0, 1.0));
 
   // --- falloff -------------------------------------------------------------
-  color *= exp(1.0 - dist) / kDecay;
+  color *= exp(1.0 - dist) * (1.0 / kDecay);
   // Gate below the horizon, as the reference does.
-  color = clamp(color, 0.0, 1.0) * smoothstep(-0.5, 0.1, uv.y + 0.5) * opacity;
+  color = clamp(color, 0.0, 1.0) * (smoothstep(-1.0, -0.4, uv.y) * opacity);
 
   float a = clamp(max(color.r, max(color.g, color.b)), 0.0, 1.0);
   if (a < 0.003) {
