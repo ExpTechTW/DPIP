@@ -140,14 +140,25 @@ class SeismicSampler {
     double z,
   ) {
     var outputNanos = _nextOutputNanos;
+    if (outputNanos > rightNanos) return;
+    final span = rightNanos - leftNanos;
+    final invSpan = 1.0 / span;
+    final px = _previousX;
+    final py = _previousY;
+    final pz = _previousZ;
+    final dx = x - px;
+    final dy = y - py;
+    final dz = z - pz;
     while (outputNanos <= rightNanos) {
-      final span = rightNanos - leftNanos;
       final into = outputNanos - leftNanos;
-      _consume(
-        _interpolate(_previousX, x, into, span),
-        _interpolate(_previousY, y, into, span),
-        _interpolate(_previousZ, z, into, span),
-      );
+      if (into <= 0) {
+        _consume(px, py, pz);
+      } else if (into >= span) {
+        _consume(x, y, z);
+      } else {
+        final t = into * invSpan;
+        _consume(px + dx * t, py + dy * t, pz + dz * t);
+      }
       outputNanos += _outputPeriodNanos;
     }
     _nextOutputNanos = outputNanos;
@@ -201,15 +212,6 @@ class SeismicSampler {
     _z.clearSecond();
     _secondCount = 0;
   }
-}
-
-/// Value of the grid point [into] nanoseconds into a raw span of [span].
-///
-/// A point that lands on either raw sample copies that sample.
-double _interpolate(double left, double right, int into, int span) {
-  if (into <= 0) return left;
-  if (into >= span) return right;
-  return left + (right - left) * (into / span);
 }
 
 /// Per-axis offset and the two windows that write it.
