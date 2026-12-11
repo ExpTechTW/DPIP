@@ -78,6 +78,8 @@ import UserNotifications
     BackgroundExecutionPlugin.register(
       with: registry.registrar(forPlugin: "BackgroundExecutionPlugin")!)
     WidgetSnapshotPlugin.register(with: registry.registrar(forPlugin: "WidgetSnapshotPlugin")!)
+    SatelliteWidgetLaunchLink.register(
+      with: registry.registrar(forPlugin: "SatelliteWidgetLaunchLink")!)
     NativeLogPlugin.register(with: registry.registrar(forPlugin: "NativeLogPlugin")!)
     PingLaunch.register(with: registry.registrar(forPlugin: "PingLaunch")!)
     NotificationSettingsLinkPlugin.register(

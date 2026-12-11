@@ -1,11 +1,13 @@
+import 'package:dpip/app/router/route_params.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:dpip/shared/navigation/widget_location_link.dart';
 
-/// Retains the latest Widget tap through onboarding and the one-time update
-/// highlights interstitial. Stripping the parameter before building Home lets
-/// go_router deliver a subsequent identical URL.
+/// Retains the latest supported widget tap through onboarding and the one-time
+/// release highlights. Stripping the location parameter before building Home
+/// lets go_router deliver a subsequent identical URL.
 final class WidgetLocationRoutes {
   final requests = WidgetLocationRequests();
+  Uri? _pendingSatellite;
 
   String? redirect({
     required bool onboardingComplete,
@@ -21,30 +23,51 @@ final class WidgetLocationRoutes {
     final atLocationMode =
         uri.path == AppRoutes.locationModePath ||
         uri.path.startsWith('${AppRoutes.locationModePath}/');
+    final interstitial = !onboardingComplete
+        ? AppRoutes.onboardingPath
+        : !releaseHighlightsSeen
+        ? AppRoutes.releaseHighlightsIntroPath
+        : null;
     if (atHome &&
         uri.queryParametersAll.containsKey(WidgetLocationLink.queryKey)) {
-      requests.request(WidgetLocationLink.parse(uri));
-      if (!onboardingComplete) return AppRoutes.onboardingPath;
-      if (!releaseHighlightsSeen) return AppRoutes.releaseHighlightsIntroPath;
-      return AppRoutes.homePath;
+      final location = WidgetLocationLink.parse(uri);
+      if (location != null) _pendingSatellite = null;
+      requests.request(location);
+      return interstitial ?? AppRoutes.homePath;
     }
-    if (!onboardingComplete && !atOnboarding && !atLocationMode) {
-      return AppRoutes.onboardingPath;
+    if (interstitial != null &&
+        uri.path == AppRoutes.mapPath &&
+        _opensSatellite(uri)) {
+      // Defer the route until the map can open. A location widget tap can
+      // replace it while either interstitial is visible.
+      _pendingSatellite = uri;
+      requests.takePending();
+      return interstitial;
     }
-    if (onboardingComplete && atOnboarding) {
-      return releaseHighlightsSeen
-          ? AppRoutes.homePath
-          : AppRoutes.releaseHighlightsIntroPath;
+    if (!onboardingComplete) {
+      return atOnboarding || atLocationMode ? null : AppRoutes.onboardingPath;
     }
-    // Insert the one-time release highlights before entering Home, while
-    // never blocking a direct emergency/notification destination (e.g. /map).
-    if (onboardingComplete && !releaseHighlightsSeen && atHome) {
-      return AppRoutes.releaseHighlightsIntroPath;
+    if (!releaseHighlightsSeen) {
+      // A plain map destination from an emergency notification bypasses the
+      // highlights and leaves any widget route pending.
+      return atHome || atOnboarding
+          ? AppRoutes.releaseHighlightsIntroPath
+          : null;
     }
-    if (onboardingComplete && releaseHighlightsSeen && atHighlightsIntro) {
-      return AppRoutes.homePath;
+    final satellite = _pendingSatellite;
+    _pendingSatellite = null;
+    if (satellite != null && (atHome || atOnboarding || atHighlightsIntro)) {
+      return satellite.toString();
     }
-    return null;
+    return atOnboarding || atHighlightsIntro ? AppRoutes.homePath : null;
+  }
+
+  bool _opensSatellite(Uri uri) {
+    try {
+      return isSatelliteMapLayer(uri.queryParametersAll['layer']);
+    } on FormatException {
+      return false;
+    }
   }
 
   WidgetLocationLink? takePending() => requests.takePending();
