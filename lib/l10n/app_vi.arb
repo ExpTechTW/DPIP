@@ -1137,6 +1137,7 @@
   "dataSourceTremNet": "探索智慧科技有限公司 — TREM-Net",
   "dataSourceCwa": "交通部中央氣象署 (CWA)",
   "dataSourceJma": "気象庁 (JMA)",
+  "dataSourceHimawari": "Dữ liệu: JMA Himawari-9 qua NOAA Open Data, ExpTech Studio (exptech.dev)",
   "dataSourceNcdr": "國家災害防救科技中心 (NCDR)",
   "dataSourceEcmwf": "European Centre for Medium-Range Weather Forecasts (ECMWF)",
   "dataSourceNoaaGfs": "National Oceanic and Atmospheric Administration / National Centers for Environmental Prediction — Global Forecast System (NOAA/NCEP GFS)",

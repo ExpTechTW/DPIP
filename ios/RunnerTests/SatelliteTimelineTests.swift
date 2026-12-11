@@ -269,6 +269,9 @@ final class SatelliteTimelineTests: XCTestCase {
             XCTAssertEqual(copy.accessibilityValue(for: entry, frame: frame),
                            [copy.time(frame.observation.observedAt, spoken: true), copy.stale, credit]
                             .joined(separator: ". "))
+            let fresh = SatelliteEntry(date: entry.date, frame: frame, freshness: .fresh)
+            XCTAssertEqual(copy.accessibilityValue(for: fresh, frame: frame),
+                           [copy.time(frame.observation.observedAt, spoken: true), credit].joined(separator: ". "))
             XCTAssertEqual(copy.accessibilityValue(for: entry, frame: nil), copy.unavailable)
 #if DEBUG
             let preview = SatelliteFixture.fresh.entry()
@@ -277,7 +280,7 @@ final class SatelliteTimelineTests: XCTestCase {
         }
     }
 
-    func testAccentedFooterSuppressesBrightCloudsAndKeepsTheRestOfTheImage() throws {
+    func testAccentedFooterGentlyFadesCloudsAndKeepsTheRestOfTheImage() throws {
         let renderer = MapRaster(bundle: Bundle(for: Self.self))
         let side = SatelliteTileGrid.size
         let colorSpace = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
@@ -299,10 +302,12 @@ final class SatelliteTimelineTests: XCTestCase {
             let baseline = try SatelliteFixtures.rgba(raw)
             let pixels = try SatelliteFixtures.rgba(protected)
             let column = protected.width * 4 / 5
-            let top = (protected.width * 8 + column) * 4 + 3
+            let aboveFooter = protected.height - 65 * 2
+            let top = (protected.width * (aboveFooter - 1) + column) * 4 + 3
             let bottom = (protected.width * (protected.height - 8) + column) * 4 + 3
             XCTAssertEqual(baseline[bottom], 255)
-            XCTAssertLessThan(pixels[bottom], 40, "\(size)")
+            XCTAssertGreaterThanOrEqual(pixels[bottom], 166, "\(size)")
+            XCTAssertLessThan(pixels[bottom], 181, "\(size)")
             XCTAssertEqual(pixels[top], 255, "\(size)")
             XCTAssertTrue(protected === renderer.render(size: size, scale: 2, isDark: false,
                                                          mode: .accented, entry: entry, footerHeight: 65))

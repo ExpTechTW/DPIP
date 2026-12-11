@@ -2399,6 +2399,10 @@ class AppLocalizationsYue extends AppLocalizations {
   String get dataSourceJma => '気象庁 (JMA)';
 
   @override
+  String get dataSourceHimawari =>
+      '資料來源：日本氣象廳 Himawari-9（經 NOAA Open Data）、ExpTech Studio（exptech.dev）';
+
+  @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';
 
   @override
