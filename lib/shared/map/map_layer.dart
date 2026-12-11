@@ -51,12 +51,19 @@ int nowFrameIndex(List<MapFrame> frames, {DateTime? now}) {
   // calibrated one, not the device wall clock — a device clock that drifted
   // (or a timezone the device changed) would pick the wrong "now" frame.
   final at = now ?? AppTime.utc;
-  // Frames are chronological, so scan from the newest backwards.
-  for (var i = frames.length - 1; i >= 0; i--) {
-    if (!frames[i].time.isAfter(at)) return i;
+  // Frames are chronological; binary search for the last frame not after [at].
+  if (frames.first.time.isAfter(at)) return 0;
+  var lo = 0;
+  var hi = frames.length - 1;
+  while (lo < hi) {
+    final mid = (lo + hi + 1) >> 1;
+    if (frames[mid].time.isAfter(at)) {
+      hi = mid - 1;
+    } else {
+      lo = mid;
+    }
   }
-  // Everything is in the future — the forecast opens on its first step.
-  return 0;
+  return lo;
 }
 
 /// A pluggable overlay on the shared map — radar today, rain / lightning /

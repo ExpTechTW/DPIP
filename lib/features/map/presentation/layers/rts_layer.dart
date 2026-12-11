@@ -384,7 +384,7 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
       _eewListening = true;
     }
     _syncEewTicker();
-    _setupBlink();
+    _syncBlinkTimer();
     _travelTimeTable.then((table) {
       _travelTime = table;
       unawaited(_pushEew());
@@ -478,9 +478,19 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
   int get _eewTickMaxSkips =>
       const Duration(seconds: 1).inMicroseconds ~/ _eewTick.inMicroseconds;
 
+  bool _rankingNonEmpty = false;
+
   void _onFeed() {
     _alerts.track(_feed.state);
-    _rankingTick.value++;
+    _syncBlinkTimer();
+    if (_surfaceVisible) {
+      final hasRanking =
+          _alerts.alerting || _alerts.ranking(_townDirectory.byCode).isNotEmpty;
+      if (hasRanking || _rankingNonEmpty) {
+        _rankingNonEmpty = hasRanking;
+        _rankingTick.value++;
+      }
+    }
     unawaited(_pushUpdate());
   }
 
@@ -496,6 +506,7 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
 
   void _onEew() {
     _syncEewTicker();
+    _syncBlinkTimer();
     // An alert arriving or leaving changes which stations are drawn, not just
     // the wavefront — the dots go again, and the update ends with the EEW.
     if (_eewActive != _dotsDrawnForEew) {
@@ -524,7 +535,14 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
       _appliedStatus = null;
       if (_added) {
         _syncEewTicker();
-        _setupBlink();
+        _syncBlinkTimer();
+        final hasRanking =
+            _alerts.alerting ||
+            _alerts.ranking(_townDirectory.byCode).isNotEmpty;
+        if (hasRanking || _rankingNonEmpty) {
+          _rankingNonEmpty = hasRanking;
+          _rankingTick.value++;
+        }
         unawaited(_pushUpdate());
       }
     } else {
@@ -587,7 +605,10 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
     final listed =
         _eew.state.status == RealtimeStatus.live &&
         (_eew.state.data?.isNotEmpty ?? false);
-    await _updateAreaFill(controller, listed ? _eew.state.data! : const []);
+    final listedAlerts = listed ? _eew.state.data! : const <Eew>[];
+    if (_areaFillKeyFor(listedAlerts) != _fillEewKey) {
+      await _updateAreaFill(controller, listedAlerts);
+    }
     final live = _eewActive;
     // Nothing to draw and nothing drawn — the overwhelmingly common case.
     if (!live && _eewSourceEmpty) return;
@@ -605,9 +626,7 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
     try {
       await controller.setGeoJsonSource(
         _ids.eewSource,
-        live
-            ? eewWaveGeoJson(alerts, _travelTime, now)
-            : monitorEmptyCollection,
+        live ? _eewGeoJsonFromRings(alerts, rings) : monitorEmptyCollection,
       );
       _eewSourceEmpty = !live;
       if (live) {
@@ -622,6 +641,47 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
       // The flag is left alone: the write never landed, so whatever was on the
       // map before still is.
     }
+  }
+
+  /// Builds the EEW wavefront GeoJSON directly from already-evaluated [rings],
+  /// avoiding a second `table.waveRadius` pass per alert on every 60 Hz upload.
+  static Map<String, dynamic> _eewGeoJsonFromRings(
+    List<Eew> alerts,
+    List<WavefrontRing> rings,
+  ) {
+    final features = <Map<String, dynamic>>[];
+    var ringIdx = 0;
+    for (final eew in alerts) {
+      if (eew.isCancelled) continue;
+      final info = eew.info;
+      final ring = rings[ringIdx++];
+      if (ring.pMetres > 0) {
+        addCircleFeatures(
+          features,
+          info.latlng,
+          ring.pMetres,
+          lineProperties: const {'type': 'p-line'},
+        );
+      }
+      if (ring.sMetres > 0) {
+        addCircleFeatures(
+          features,
+          info.latlng,
+          ring.sMetres,
+          fillProperties: const {'type': 's-fill'},
+          lineProperties: const {'type': 's-line'},
+        );
+      }
+      features.add({
+        'type': 'Feature',
+        'geometry': {
+          'type': 'Point',
+          'coordinates': [info.longitude, info.latitude],
+        },
+        'properties': {'type': 'x'},
+      });
+    }
+    return {'type': 'FeatureCollection', 'features': features};
   }
 
   /// P and S radii at [now], in metres. The same instant [eewWaveGeoJson]
@@ -816,14 +876,38 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
     return false;
   }
 
-  /// Legacy-style blink: while a large event's detection boxes are on the
-  /// map they (and the EEW epicentre cross) toggle visibility on a 1 s
-  /// cadence so they stand out from the calm station dots — ported from the
-  /// legacy monitor's `_setupBlinkTimer`. Only geometry/visibility gating
-  /// lives in [_pushBox]/[_pushEew]; this only flips the two layers on/off.
-  void _setupBlink() {
-    _blinkTimer?.cancel();
-    _blinkTimer = Timer.periodic(const Duration(seconds: 1), (_) async {
+  /// Legacy-style blink: runs on a 1 s cadence *only* while detection boxes or
+  /// an active EEW epicentre cross are on a visible map, instead of waking
+  /// every second while calm. When both clear, restores resting visibility once
+  /// and cancels the timer.
+  void _syncBlinkTimer() {
+    final needsBlink =
+        _added && _surfaceVisible && (_alerts.alerting || _eewActive);
+    if (!needsBlink) {
+      _blinkTimer?.cancel();
+      _blinkTimer = null;
+      final controller = _controller;
+      if (controller != null && _added) {
+        if (_boxVisible && !_alerts.alerting) {
+          _boxVisible = false;
+          unawaited(
+            controller
+                .setLayerVisibility(_ids.boxLine, false)
+                .catchError((Object _) {}),
+          );
+        }
+        if (!_epicenterVisible && !_eewActive) {
+          _epicenterVisible = true;
+          unawaited(
+            controller
+                .setLayerVisibility(_ids.eewEpicenter, true)
+                .catchError((Object _) {}),
+          );
+        }
+      }
+      return;
+    }
+    _blinkTimer ??= Timer.periodic(const Duration(seconds: 1), (_) async {
       final controller = _controller;
       if (controller == null || !_added) return;
       try {
@@ -846,10 +930,25 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
           _epicenterVisible = true;
           await controller.setLayerVisibility(_ids.eewEpicenter, true);
         }
+
+        if (!hasBox && !_eewActive) {
+          _blinkTimer?.cancel();
+          _blinkTimer = null;
+        }
       } catch (_) {
         // Layers gone mid style-reload — the next blink retries.
       }
     });
+  }
+
+  String? _areaFillKeyFor(List<Eew> alerts) {
+    final shown = alerts.isEmpty
+        ? null
+        : alerts[eewIndex.value % alerts.length];
+    final selected = shown == null || shown.isCancelled ? null : shown;
+    return selected == null
+        ? null
+        : '${selected.id}:${selected.serial}:${_mlIntensity?.ready ?? false}';
   }
 
   /// Tints the whole island by estimated shaking while [alerts] is non-empty

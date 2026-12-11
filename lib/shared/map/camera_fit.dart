@@ -28,8 +28,12 @@ const double _minSpan = 0.02;
 LatLngBounds? safeFitBounds(LatLngBounds bounds) {
   final sw = bounds.southwest;
   final ne = bounds.northeast;
-  final corners = [sw.latitude, sw.longitude, ne.latitude, ne.longitude];
-  if (corners.any((v) => !v.isFinite)) return null;
+  if (!sw.latitude.isFinite ||
+      !sw.longitude.isFinite ||
+      !ne.latitude.isFinite ||
+      !ne.longitude.isFinite) {
+    return null;
+  }
 
   final (minLat, maxLat) = _widened(sw.latitude, ne.latitude);
   final (minLng, maxLng) = _widened(sw.longitude, ne.longitude);
@@ -90,13 +94,9 @@ LatLngBounds? safeFitBounds(LatLngBounds bounds) {
   // The largest zoom whose world still fits the box in the area. MapLibre Native
   // uses 512px tiles, so the world is 512·2^z px — using 256 would over-zoom by
   // exactly one level (the box would render ~2× too large and crop).
-  final zoom = math
-      .min(
-        _log2(availWidth / (512 * spanX)),
-        _log2(availHeight / (512 * spanY)),
-      )
-      .clamp(minZoom, maxZoom)
-      .toDouble();
+  // Since log2 is strictly increasing, min(log2(a), log2(b)) == log2(min(a, b)).
+  final minRatio = math.min(availWidth / spanX, availHeight / spanY);
+  final zoom = _log2(minRatio / 512).clamp(minZoom, maxZoom).toDouble();
   if (!zoom.isFinite) return null;
 
   final worldPx = 512 * math.pow(2, zoom).toDouble();
@@ -123,8 +123,8 @@ double _mercatorY(double lat) {
 double _mercatorLng(double x) => x * 360 - 180;
 
 double _mercatorLat(double y) {
-  final n = math.pi * (1 - 2 * y);
-  return math.atan((math.exp(n) - math.exp(-n)) / 2) * 180 / math.pi;
+  final en = math.exp(math.pi * (1 - 2 * y));
+  return math.atan((en - 1.0 / en) * 0.5) * 180 / math.pi;
 }
 
 double _log2(double x) => math.log(x) / math.ln2;

@@ -282,20 +282,31 @@ class _MapTimelineState extends State<MapTimeline> {
   /// pure repeat work, since a frame's label never changes.
   List<String> _times = const [];
   List<String> _dates = const [];
+  List<String> _rangeLabels = const [];
 
   void _cacheLabels() {
     final format = widget.timeFormat ?? _time;
+    final period = widget.framePeriod;
     // A frame's [DateTime] may be minted in UTC (server timestamps, moon
     // instants) or in local time — either way it expresses the same instant,
     // and the ruler must read in the caller's local time, not in the UTC
     // representation a `isUtc: true` value would print verbatim. toLocal is
     // the identity for a local DateTime and the conversion for a UTC one.
-    _times = [
-      for (final frame in widget.frames) format.format(frame.time.toLocal()),
-    ];
-    _dates = [
-      for (final frame in widget.frames) _date.format(frame.time.toLocal()),
-    ];
+    final times = <String>[];
+    final dates = <String>[];
+    final rangeLabels = period == null ? const <String>[] : <String>[];
+    for (final frame in widget.frames) {
+      final local = frame.time.toLocal();
+      final start = format.format(local);
+      times.add(start);
+      dates.add(_date.format(local));
+      if (period != null) {
+        rangeLabels.add('$start – ${_time.format(local.add(period))}');
+      }
+    }
+    _times = times;
+    _dates = dates;
+    _rangeLabels = rangeLabels;
   }
 
   /// The big time label: the selected instant, or — when the layer's frames
@@ -303,13 +314,8 @@ class _MapTimelineState extends State<MapTimeline> {
   /// as "21:00–22:00" rather than a point measurement.
   String get _bigLabel => _labelFor(_liveIndex);
 
-  String _labelFor(int index) {
-    final start = _times[index];
-    final period = widget.framePeriod;
-    if (period == null) return start;
-    final end = _time.format(widget.frames[index].time.toLocal().add(period));
-    return '$start – $end';
-  }
+  String _labelFor(int index) =>
+      _rangeLabels.isEmpty ? _times[index] : _rangeLabels[index];
 
   /// What a screen reader announces for frame [index]: its era, the same time
   /// label the header shows, and its date — "Past 07:10, 2026/07/13".
@@ -401,7 +407,11 @@ class _MapTimelineState extends State<MapTimeline> {
     // Re-centre on an external change (a new layer's frames, or a jump-to-now)
     // but not on the echo of our own onSelected, which already matches.
     final framesChanged = !identical(oldWidget.frames, widget.frames);
-    if (framesChanged) _cacheLabels();
+    if (framesChanged ||
+        oldWidget.framePeriod != widget.framePeriod ||
+        oldWidget.timeFormat != widget.timeFormat) {
+      _cacheLabels();
+    }
     if (framesChanged || (widget.selectedIndex != _liveIndex && !_snapping)) {
       _live.value = widget.selectedIndex.clamp(0, widget.frames.length - 1);
       WidgetsBinding.instance.addPostFrameCallback((_) {

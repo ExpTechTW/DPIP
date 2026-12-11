@@ -65,6 +65,7 @@ class WindArrowOverlay {
   bool _imagesReady = false;
   ColorVision? _imagesVision;
   String? _shownFrameId;
+  bool _emptyOnMap = true;
 
   /// Available snapshot times (Unix seconds, ascending).
   Future<Result<List<int>>> history() => _repository.history();
@@ -225,9 +226,12 @@ class WindArrowOverlay {
       if (scrubbing) return;
       snapshot = await _fetchIntoCache(frameId);
       if (snapshot == null) {
-        try {
-          await controller.setGeoJsonSource(_sourceId, _empty);
-        } catch (_) {}
+        if (!_emptyOnMap) {
+          try {
+            await controller.setGeoJsonSource(_sourceId, _empty);
+            _emptyOnMap = true;
+          } catch (_) {}
+        }
         _shownFrameId = frameId;
         return;
       }
@@ -236,6 +240,7 @@ class WindArrowOverlay {
     try {
       await controller.setGeoJsonSource(_sourceId, _geoJson(snapshot));
       _shownFrameId = frameId;
+      _emptyOnMap = false;
     } catch (error, stackTrace) {
       Log.handle(error, stackTrace, 'wind arrows show $frameId');
     }
@@ -260,8 +265,10 @@ class WindArrowOverlay {
     await _ensureImages(controller);
     await _ensureSource(controller);
     _shownFrameId = null;
+    if (_emptyOnMap) return;
     try {
       await controller.setGeoJsonSource(_sourceId, _empty);
+      _emptyOnMap = true;
     } catch (error, stackTrace) {
       Log.handle(error, stackTrace, 'wind arrows clear features');
     }
@@ -271,12 +278,14 @@ class WindArrowOverlay {
     await _removeFromMap(controller);
     _mounted = false;
     _shownFrameId = null;
+    _emptyOnMap = true;
   }
 
   void onStyleReset() {
     _mounted = false;
     _imagesReady = false;
     _shownFrameId = null;
+    _emptyOnMap = true;
   }
 
   Future<WeatherSnapshot?> _fetchIntoCache(String frameId) async {
@@ -290,12 +299,19 @@ class WindArrowOverlay {
         _cache[frameId] = snapshot;
         // Bound memory — keep ~40 frames: drop the oldest (ids are Unix
         // seconds), never the frame that is on screen.
-        if (_cache.length > 40) {
-          final ids = _cache.keys.toList(growable: false)
-            ..sort((a, b) => int.parse(a).compareTo(int.parse(b)));
-          for (final id in ids.take(_cache.length - 40)) {
-            if (id != _shownFrameId) _cache.remove(id);
+        while (_cache.length > 40) {
+          String? oldestId;
+          var oldestSec = 0x7FFFFFFFFFFFFFFF;
+          for (final id in _cache.keys) {
+            if (id == _shownFrameId) continue;
+            final s = int.parse(id);
+            if (s < oldestSec) {
+              oldestSec = s;
+              oldestId = id;
+            }
           }
+          if (oldestId == null) break;
+          _cache.remove(oldestId);
         }
         return snapshot;
       },
@@ -404,16 +420,28 @@ class WindArrowOverlay {
       (size - outline.width) / 2,
       (size - outline.height) / 2,
     );
-    return [
-      for (final (_, fill) in windBuckets)
-        await _bakeOne(
-          outline,
-          _painter(glyph, icon, fill),
-          center: center,
-          size: size,
-          halo: halo,
-        ),
-    ];
+    try {
+      final result = <Uint8List>[];
+      for (final (_, fill) in windBuckets) {
+        final fillPainter = _painter(glyph, icon, fill);
+        try {
+          result.add(
+            await _bakeOne(
+              outline,
+              fillPainter,
+              center: center,
+              size: size,
+              halo: halo,
+            ),
+          );
+        } finally {
+          fillPainter.dispose();
+        }
+      }
+      return result;
+    } finally {
+      outline.dispose();
+    }
   }
 
   static TextPainter _painter(String glyph, IconData icon, Color color) =>

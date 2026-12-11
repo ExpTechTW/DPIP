@@ -180,19 +180,23 @@ class _TyphoonForecastCalloutOverlayState
     unawaited(_reproject(gen));
   }
 
+  void _clearIfPlaced() {
+    if (mounted && _placed.isNotEmpty) setState(() => _placed = const []);
+  }
+
   Future<void> _reproject(int gen) async {
     final controller = widget.layer.mapController;
     if (controller == null || !mounted) {
-      if (mounted) setState(() => _placed = const []);
+      _clearIfPlaced();
       return;
     }
     if (_blocked || gen != _gen) {
-      if (mounted && gen == _gen) setState(() => _placed = const []);
+      if (gen == _gen) _clearIfPlaced();
       return;
     }
     final zoom = controller.cameraPosition?.zoom ?? 0;
     if (zoom < kTyphoonCalloutMinZoom) {
-      if (mounted && gen == _gen) setState(() => _placed = const []);
+      if (gen == _gen) _clearIfPlaced();
       return;
     }
     // Every active cyclone's forecast — not just the focused one — each
@@ -205,7 +209,7 @@ class _TyphoonForecastCalloutOverlayState
           ([...t.forecast]..sort((a, b) => a.tau.compareTo(b.tau))),
     ];
     if (tracks.isEmpty) {
-      if (mounted && gen == _gen) setState(() => _placed = const []);
+      if (gen == _gen) _clearIfPlaced();
       return;
     }
     final stride = forecastCalloutStride(zoom);
@@ -217,12 +221,12 @@ class _TyphoonForecastCalloutOverlayState
           for (final f in ordered) LatLng(f.latitude, f.longitude),
       ]);
     } catch (_) {
-      if (mounted && gen == _gen) setState(() => _placed = const []);
+      if (gen == _gen) _clearIfPlaced();
       return;
     }
     // Re-check after the await — a pan may have started while we projected.
     if (!mounted || gen != _gen || _blocked) {
-      if (mounted && gen == _gen) setState(() => _placed = const []);
+      if (gen == _gen) _clearIfPlaced();
       return;
     }
 

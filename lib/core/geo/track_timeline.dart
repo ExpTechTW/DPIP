@@ -229,6 +229,8 @@ class TrackTimelineBuilder {
   final Duration gap;
   final int maxEntries;
 
+  late final double _stayRadiusDeg = stayRadiusKm / kKmPerDegree;
+  late final double _stayRadiusDegSq = _stayRadiusDeg * _stayRadiusDeg;
   late final int _gapSeconds = gap.inSeconds;
   late final int _minStaySeconds = minStayDuration.inSeconds;
 
@@ -261,13 +263,14 @@ class TrackTimelineBuilder {
       return;
     }
 
-    final distFromAnchor = _distanceKm(
+    if (_withinRadius(
       cluster.anchorLat,
       cluster.anchorLng,
       lat,
       lng,
-    );
-    if (distFromAnchor <= stayRadiusKm) {
+      _stayRadiusDeg,
+      _stayRadiusDegSq,
+    )) {
       cluster.extend(seconds, lat, lng);
       return;
     }
@@ -415,8 +418,14 @@ class TrackTimelineBuilder {
     // Merge adjacent stays within the same radius when no trip separated them.
     if (_entries.isNotEmpty && _entries.last is TrackStayEntry) {
       final prev = (_entries.last as TrackStayEntry).stay;
-      if (_distanceKm(prev.latitude, prev.longitude, lat, lng) <=
-          stayRadiusKm) {
+      if (_withinRadius(
+        prev.latitude,
+        prev.longitude,
+        lat,
+        lng,
+        _stayRadiusDeg,
+        _stayRadiusDegSq,
+      )) {
         final prevStart = prev.startTime.millisecondsSinceEpoch ~/ 1000;
         final prevEnd = prev.endTime.millisecondsSinceEpoch ~/ 1000;
         final mergedStart = math.min(prevStart, start);
@@ -515,6 +524,21 @@ class TrackTimelineBuilder {
     return List.unmodifiable(result);
   }
 
+  static bool _withinRadius(
+    double lat1,
+    double lng1,
+    double lat2,
+    double lng2,
+    double radiusDeg,
+    double radiusDegSq,
+  ) {
+    final dLat = lat2 - lat1;
+    if (dLat.abs() > radiusDeg) return false;
+    final cosLat = math.cos(degToRad((lat1 + lat2) * 0.5));
+    final dLng = (lng2 - lng1) * cosLat;
+    return dLat * dLat + dLng * dLng <= radiusDegSq;
+  }
+
   static double _distanceKm(
     double lat1,
     double lng1,
@@ -607,15 +631,14 @@ class _TripAcc {
       points.add((lat, lng));
     } else if (points.length == 512) {
       // Compact in place by taking every second point, keeping endpoints.
-      final compacted = <(double, double)>[];
+      final last = points.last;
+      var write = 0;
       for (var i = 0; i < points.length; i += 2) {
-        compacted.add(points[i]);
+        points[write++] = points[i];
       }
-      if (compacted.last != points.last) compacted.add(points.last);
-      points
-        ..clear()
-        ..addAll(compacted)
-        ..add((lat, lng));
+      if (points[write - 1] != last) points[write++] = last;
+      points.length = write;
+      points.add((lat, lng));
     }
   }
 }

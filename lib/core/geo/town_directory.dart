@@ -31,15 +31,16 @@ class TownDirectory {
   });
 
   /// Loads and decodes the bundled directory in a background isolate
-  /// (`gzip` → JSON); the towns are then built on the UI isolate.
+  /// (`gzip` → JSON → [TownDirectory]) so neither JSON decoding nor object
+  /// construction stalls startup frames on the UI isolate.
   static Future<TownDirectory> load() async {
     final bytes = await rootBundle.load('assets/location.json.Z');
-    final json = await Isolate.run(
-      () =>
-          jsonDecode(utf8.decode(gzip.decode(bytes.buffer.asUint8List())))
-              as Map<String, dynamic>,
+    final raw = bytes.buffer.asUint8List();
+    return Isolate.run(
+      () => TownDirectory.fromJson(
+        jsonDecode(utf8.decode(gzip.decode(raw))) as Map<String, dynamic>,
+      ),
     );
-    return TownDirectory.fromJson(json);
   }
 
   /// Every township.
@@ -90,10 +91,12 @@ class TownDirectory {
         best = town;
       }
     }
-    return math.sqrt(bestSq) * kKmPerDegree <= _maxDistanceKm ? best : null;
+    return bestSq <= _maxDistanceDegSq ? best : null;
   }
 
   /// How far from a township centroid a point may be and still be reported as
   /// that township.
   static const double _maxDistanceKm = 100;
+  static const double _maxDistanceDeg = _maxDistanceKm / kKmPerDegree;
+  static const double _maxDistanceDegSq = _maxDistanceDeg * _maxDistanceDeg;
 }

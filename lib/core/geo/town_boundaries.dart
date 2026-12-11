@@ -115,7 +115,9 @@ class TownBoundaries {
     final townCount = readVarint();
     for (var t = 0; t < townCount; t++) {
       final codeLen = readVarint();
-      final code = ascii.decode(bytes.sublist(pos, pos + codeLen));
+      final code = ascii.decode(
+        Uint8List.sublistView(bytes, pos, pos + codeLen),
+      );
       pos += codeLen;
       var minLng = double.infinity, minLat = double.infinity;
       var maxLng = -double.infinity, maxLat = -double.infinity;
@@ -252,20 +254,40 @@ class _TownShape {
     var best = double.infinity;
     for (final polygon in polygons) {
       for (final ring in polygon) {
-        // Rings are closed (last vertex repeats the first), so every edge is
-        // covered by walking consecutive pairs.
-        for (var i = 3; i < ring.length; i += 2) {
-          final ax = ring[i - 3] * cosLat, ay = ring[i - 2];
-          final bx = ring[i - 1] * cosLat, by = ring[i];
+        if (ring.length < 4) continue;
+        // Carry previous vertex forward so each vertex is loaded & multiplied
+        // by cosLat once instead of twice.
+        var ax = ring[0] * cosLat;
+        var ay = ring[1];
+        for (var i = 2; i < ring.length; i += 2) {
+          final bx = ring[i] * cosLat;
+          final by = ring[i + 1];
           final vx = bx - ax, vy = by - ay;
           final wx = px - ax, wy = y - ay;
           final lengthSq = vx * vx + vy * vy;
-          final t = lengthSq == 0
-              ? 0.0
-              : ((wx * vx + wy * vy) / lengthSq).clamp(0.0, 1.0);
-          final dx = wx - t * vx, dy = wy - t * vy;
+          final double dx;
+          final double dy;
+          if (lengthSq == 0) {
+            dx = wx;
+            dy = wy;
+          } else {
+            final dot = wx * vx + wy * vy;
+            if (dot <= 0) {
+              dx = wx;
+              dy = wy;
+            } else if (dot >= lengthSq) {
+              dx = px - bx;
+              dy = y - by;
+            } else {
+              final t = dot / lengthSq;
+              dx = wx - t * vx;
+              dy = wy - t * vy;
+            }
+          }
           final distanceSq = dx * dx + dy * dy;
           if (distanceSq < best) best = distanceSq;
+          ax = bx;
+          ay = by;
         }
       }
     }
@@ -274,17 +296,22 @@ class _TownShape {
 
   /// Ray-casting: whether ([x], [y]) is inside the flat `[lng,lat,…]` [ring].
   static bool _inRing(Float64List ring, double x, double y) {
-    var inside = false;
     final n = ring.length;
-    var j = n - 2; // previous vertex (its lng index)
+    if (n < 6) return false;
+    var inside = false;
+    var xj = ring[n - 2];
+    var yj = ring[n - 1];
+    var yjAbove = yj > y;
     for (var i = 0; i < n; i += 2) {
-      final xi = ring[i], yi = ring[i + 1];
-      final xj = ring[j], yj = ring[j + 1];
-      if (((yi > y) != (yj > y)) &&
-          (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) {
+      final xi = ring[i];
+      final yi = ring[i + 1];
+      final yiAbove = yi > y;
+      if (yiAbove != yjAbove && x < (xj - xi) * (y - yi) / (yj - yi) + xi) {
         inside = !inside;
       }
-      j = i;
+      xj = xi;
+      yj = yi;
+      yjAbove = yiAbove;
     }
     return inside;
   }
