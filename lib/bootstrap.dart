@@ -5,7 +5,8 @@ import 'package:flutter/foundation.dart' show kDebugMode, kReleaseMode;
 
 import 'package:dpip/app/app.dart';
 import 'package:dpip/app/push/push_entry.dart';
-import 'package:dpip/app/router/app_router.dart' show onboardingRefresh;
+import 'package:dpip/app/router/app_router.dart'
+    show onboardingRefresh, routeInitialSatelliteWidgetLink;
 import 'package:dpip/app/router/route_gates.dart' show routeGateRefresh;
 import 'package:dpip/core/di/core_providers.dart';
 import 'package:dpip/core/di/shared_deps.dart';
@@ -624,6 +625,7 @@ Future<void> bootstrap() async {
   StartupMarks.mark('towns_wait', townMs);
   StartupMarks.mark('version_wait', versionMs);
   StartupMarks.mark('ready', Log.sinceStartMs);
+  if (Platform.isIOS) await routeInitialSatelliteWidgetLink();
   runApp(
     DpipApp(
       deps: deps,

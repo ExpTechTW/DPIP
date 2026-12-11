@@ -41,6 +41,7 @@ import 'package:dpip/core/realtime/server_clock.dart';
 import 'package:dpip/core/realtime/server_time_source.dart';
 import 'package:dpip/core/realtime/ticker.dart';
 import 'package:dpip/core/settings/color_vision_controller.dart';
+import 'package:dpip/core/settings/default_map_layer.dart';
 import 'package:dpip/core/settings/default_map_layer_controller.dart';
 import 'package:dpip/core/settings/display_settings.dart';
 import 'package:dpip/core/settings/experimental_settings.dart';
@@ -64,16 +65,20 @@ import 'package:dpip/core/meshtastic/mesh_node_store.dart';
 import 'package:dpip/core/meshtastic/mesh_unread.dart';
 import 'package:dpip/features/changelog/changelog_providers.dart';
 import 'package:dpip/features/data/presentation/pages/data_page.dart';
+import 'package:dpip/features/disaster_map/disaster_map_providers.dart';
 import 'package:dpip/features/changelog/domain/changelog_repository.dart';
 import 'package:dpip/features/changelog/domain/release_note.dart';
 import 'package:dpip/features/earthquake/domain/eew.dart';
 import 'package:dpip/features/earthquake/domain/seismic_travel_time.dart';
+import 'package:dpip/features/earthquake/earthquake_providers.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
 import 'package:dpip/features/events/events_providers.dart';
 import 'package:dpip/features/home/home_providers.dart';
 import 'package:dpip/features/home/presentation/pages/home_page.dart';
 import 'package:dpip/features/map/map_providers.dart';
+import 'package:dpip/features/map/presentation/layers/satellite_layer.dart';
+import 'package:dpip/features/map/presentation/pages/map_page.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
 import 'package:dpip/features/weather/domain/meteor_weather_repository.dart';
 import 'package:dpip/features/weather/domain/rain_hour_trend_repository.dart';
@@ -82,10 +87,16 @@ import 'package:dpip/features/weather/domain/weather_forecast.dart';
 import 'package:dpip/features/weather/domain/weather_realtime.dart';
 import 'package:dpip/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:dpip/features/seismometer/presentation/seismometer_page.dart';
+import 'package:dpip/features/tsunami/tsunami_providers.dart';
+import 'package:dpip/features/typhoon/typhoon_providers.dart';
 import 'package:dpip/features/weather/domain/radar_repository.dart';
+import 'package:dpip/features/weather/domain/satellite_channel.dart';
+import 'package:dpip/features/weather/domain/satellite_repository.dart';
 import 'package:dpip/features/weather/weather_providers.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
+import 'package:dpip/shared/map/map_layer.dart';
+import 'package:dpip/shared/map/map_layer_switcher.dart';
 import 'package:dpip/shared/map/raster_frame_source.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -274,6 +285,199 @@ void main() {
     await tester.pump();
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
+  });
+
+  const satelliteLink = 'dpip:///map?layer=satellite';
+
+  testWidgets('satellite widget link selects B13 on the first style load', (
+    tester,
+  ) async {
+    final app = await _launchMapRouter(
+      tester,
+      AppRoutes.homePath,
+      earlyPlatformLink: satelliteLink,
+    );
+    expect(appRouter.state.uri.toString(), AppRoutes.mapPath);
+    expect(find.byType(MapPage), findsOneWidget);
+    final layer = _activeMapLayer(tester) as SatelliteMapLayer;
+    expect(layer.channel, SatelliteChannel.irClean);
+    expect(app.satellite.frameLoads, 1);
+    expect(app.radar.frameLoads, 0);
+    expect(app.deps.defaultMapLayer.layer, DefaultMapLayer.radar);
+    await _closeApp(tester);
+  });
+
+  testWidgets('cold satellite link waits for first-launch onboarding', (
+    tester,
+  ) async {
+    final app = await _launchMapRouter(
+      tester,
+      AppRoutes.homePath,
+      earlyPlatformLink: satelliteLink,
+      onboardingComplete: false,
+    );
+    expect(find.byType(OnboardingPage), findsOneWidget);
+    expect(app.satellite.frameLoads, 0);
+
+    await app.deps.onboarding.complete();
+    appRouter.goNamed(AppRoutes.home);
+    await _settle(tester);
+
+    expect(find.byType(MapPage), findsOneWidget);
+    expect(
+      (_activeMapLayer(tester) as SatelliteMapLayer).channel,
+      SatelliteChannel.irClean,
+    );
+    expect(app.satellite.frameLoads, 1);
+    expect(app.deps.defaultMapLayer.layer, DefaultMapLayer.radar);
+    appRouter.goNamed(AppRoutes.home);
+    await _settle(tester);
+    expect(find.byType(HomePage).hitTestable(), findsOneWidget);
+    await _closeApp(tester);
+  });
+
+  testWidgets('the latest eligible widget tap wins during onboarding', (
+    tester,
+  ) async {
+    final app = await _launchMapRouter(
+      tester,
+      AppRoutes.homePath,
+      onboardingComplete: false,
+    );
+    const locationLink = 'dpip:///home?widgetLocation=current-location';
+    await _openLink(tester, satelliteLink);
+    await _openLink(tester, locationLink);
+    await _openLink(tester, satelliteLink);
+    expect(find.byType(OnboardingPage), findsOneWidget);
+
+    await app.deps.onboarding.complete();
+    onboardingRefresh.fire();
+    await _settle(tester);
+    expect(find.byType(MapPage), findsOneWidget);
+    expect(app.satellite.frameLoads, 1);
+    expect(app.deps.regionStore.selectedIndex, 0);
+    appRouter.goNamed(AppRoutes.home);
+    await _settle(tester);
+    expect(app.deps.regionStore.selectedIndex, 0);
+    await _closeApp(tester);
+  });
+
+  testWidgets('a location widget can replace a deferred satellite link', (
+    tester,
+  ) async {
+    final app = await _launchMapRouter(
+      tester,
+      satelliteLink,
+      onboardingComplete: false,
+    );
+    await _openLink(tester, 'dpip:///home?widgetLocation=current-location');
+    await app.deps.onboarding.complete();
+    appRouter.goNamed(AppRoutes.home);
+    await _settle(tester);
+
+    expect(find.byType(HomePage).hitTestable(), findsOneWidget);
+    expect(app.deps.regionStore.selectedIndex, 1);
+    expect(app.satellite.frameLoads, 0);
+    await _closeApp(tester);
+  });
+
+  testWidgets('satellite widget links reuse the warm map and can be repeated', (
+    tester,
+  ) async {
+    final app = await _launchMapRouter(tester, AppRoutes.homePath);
+    expect(find.byType(HomePage), findsOneWidget);
+    await _openLink(tester, satelliteLink);
+    final map = tester.state(find.byType(MapPage));
+    final mapView = find.descendant(
+      of: find.byType(MapPage),
+      matching: find.byType(MapLibreMap),
+    );
+    final nativeMap = tester.state(mapView);
+    final satellite = _activeMapLayer(tester) as SatelliteMapLayer;
+    expect(satellite.channel, SatelliteChannel.irClean);
+    expect(app.satellite.frameLoads, 1);
+
+    await _openLink(tester, satelliteLink);
+    expect(tester.state(find.byType(MapPage)), same(map));
+    expect(tester.state(mapView), same(nativeMap));
+    expect(_activeMapLayer(tester), same(satellite));
+    expect(app.satellite.frameLoads, 1);
+
+    final switcher = tester.widget<MapLayerSwitcher>(
+      find.byType(MapLayerSwitcher),
+    );
+    final otherChannel = switcher.layers
+        .whereType<SatelliteMapLayer>()
+        .firstWhere((layer) => layer.channel == SatelliteChannel.visibleRed);
+    switcher.onSelected(otherChannel);
+    await _settle(tester);
+    expect(_activeMapLayer(tester), same(otherChannel));
+
+    await _openLink(tester, satelliteLink);
+    expect(tester.state(find.byType(MapPage)), same(map));
+    expect(tester.state(mapView), same(nativeMap));
+    expect(_activeMapLayer(tester), same(satellite));
+    expect(app.satellite.frameLoads, 2);
+
+    // Returning via the bottom bar still uses the user's chosen default.
+    await tester.tap(_navTab('Home'));
+    await _settle(tester);
+    await _openLink(tester, satelliteLink);
+    expect(tester.state(find.byType(MapPage)), same(map));
+    expect(_activeMapLayer(tester), same(satellite));
+    await tester.tap(_navTab('Radar'));
+    await _settle(tester);
+    expect(_activeMapLayer(tester).id, 'radar');
+    await _closeApp(tester);
+  });
+
+  testWidgets('plain and invalid map links keep the normal map selection', (
+    tester,
+  ) async {
+    final app = await _launchMapRouter(tester, AppRoutes.mapPath);
+    final map = tester.state(find.byType(MapPage));
+    expect(_activeMapLayer(tester).id, 'radar');
+    await _openLink(tester, 'dpip:///map');
+    expect(_activeMapLayer(tester).id, 'radar');
+    for (final query in [
+      'layer',
+      'layer=',
+      'layer=radar',
+      'layer=Satellite',
+      'layer=satellite-3',
+      'layer=satellite%',
+      'layer=satellite&layer=satellite',
+      'layer=satellite&layer=radar',
+    ]) {
+      await _openLink(tester, 'dpip:///map?$query');
+      expect(tester.state(find.byType(MapPage)), same(map));
+      expect(_activeMapLayer(tester).id, 'radar', reason: query);
+      expect(appRouter.state.uri.toString(), AppRoutes.mapPath, reason: query);
+    }
+    expect(app.satellite.frameLoads, 0);
+
+    await _openLink(tester, 'dpip:///map?layer=%FF');
+    expect(find.byType(HomePage), findsOneWidget);
+
+    await _openLink(tester, satelliteLink);
+    final satellite = _activeMapLayer(tester);
+    await _openLink(tester, 'dpip:///map');
+    expect(_activeMapLayer(tester), same(satellite));
+    await _openLink(tester, 'dpip:///map?layer=other&source=widget#view');
+    expect(appRouter.state.uri.toString(), '/map?source=widget#view');
+    expect(_activeMapLayer(tester), same(satellite));
+    await _closeApp(tester);
+  });
+
+  testWidgets('satellite link respects the saved hidden-layer preference', (
+    tester,
+  ) async {
+    final app = await _launchMapRouter(tester, satelliteLink, hideB13: true);
+    expect(find.byType(MapPage), findsOneWidget);
+    expect(_activeMapLayer(tester).id, 'radar');
+    expect(app.satellite.frameLoads, 0);
+    expect(app.deps.mapLayerVisibility.hiddenIds, {'satellite'});
+    await _closeApp(tester);
   });
 
   for (final complete in [true, false]) {
@@ -543,6 +747,60 @@ Future<({SharedDeps deps, _Accelerometer sensor})> _launchSeismometer(
   return (deps: deps, sensor: sensor);
 }
 
+Future<({SharedDeps deps, _Radar radar, _Satellite satellite})>
+_launchMapRouter(
+  WidgetTester tester,
+  String initialLocation, {
+  String? earlyPlatformLink,
+  bool hideB13 = false,
+  bool onboardingComplete = true,
+}) async {
+  tester.view.physicalSize = const Size(800, 1000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final previous = MapLibrePlatform.createInstance;
+  MapLibrePlatform.createInstance = _MapPlatform.new;
+  addTearDown(() => MapLibrePlatform.createInstance = previous);
+  final deps = _deps(complete: onboardingComplete);
+  addTearDown(deps.realtimeService.dispose);
+  deps.defaultMapLayer.setLayer(DefaultMapLayer.radar);
+  if (hideB13) {
+    await deps.mapLayerVisibility.setHidden('satellite', hidden: true);
+  }
+  final radar = _Radar();
+  final satellite = _Satellite();
+  final otherChannels = _Satellite();
+  appRouter.go(initialLocation);
+  if (earlyPlatformLink != null) {
+    const channel = MethodChannel('com.exptech.dpip/satellite_widget_launch');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'take');
+      return earlyPlatformLink;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await routeInitialSatelliteWidgetLink();
+  }
+  await tester.pumpWidget(
+    _widgetRouterApp(
+      deps,
+      _WidgetWeather(),
+      mapRadar: radar,
+      satelliteChannels: {
+        for (final channel in SatelliteChannel.values)
+          channel: channel == SatelliteChannel.irClean
+              ? satellite
+              : otherChannels,
+      },
+    ),
+  );
+  await _settle(tester);
+  return (deps: deps, radar: radar, satellite: satellite);
+}
+
+MapLayer _activeMapLayer(WidgetTester tester) =>
+    tester.widget<MapLayerSwitcher>(find.byType(MapLayerSwitcher)).active;
+
 /// [link] as the platform delivers a deep link.
 Future<void> _openLink(WidgetTester tester, String link) async {
   await appRouter.routeInformationProvider.didPushRouteInformation(
@@ -605,38 +863,51 @@ final class _Accelerometer {
   bool get running => listens > cancels;
 }
 
-Widget _widgetRouterApp(SharedDeps deps, _WidgetWeather weather) =>
-    MultiProvider(
-      providers: [
-        ...coreProviders(deps),
-        ...changelogProviders(deps),
-        Provider<ChangelogRepository>.value(value: _Notes()),
-        ...eventsProviders(deps),
-        Provider<EventRepository>.value(value: _Events()),
-        ...weatherProviders(deps),
-        Provider<RadarRepository>.value(value: _Radar()),
-        ...homeProviders(),
-        ...mapProviders(),
-        ChangeNotifierProvider<HomeWeatherController>(
-          create: (_) => HomeWeatherController(
-            weather,
-            _WidgetRain(),
-            deps.regionStore,
-            deps.townDirectory,
-          ),
-        ),
-        _eew(),
-        Provider<Future<SeismicTravelTimeTable>>.value(
-          value: Future.value(const SeismicTravelTimeTable({})),
-        ),
-      ],
-      child: MaterialApp.router(
-        locale: const Locale('en'),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        routerConfig: appRouter,
+Widget _widgetRouterApp(
+  SharedDeps deps,
+  _WidgetWeather weather, {
+  _Radar? mapRadar,
+  Map<SatelliteChannel, SatelliteRepository>? satelliteChannels,
+}) => MultiProvider(
+  providers: [
+    ...coreProviders(deps),
+    ...changelogProviders(deps),
+    Provider<ChangelogRepository>.value(value: _Notes()),
+    ...eventsProviders(deps),
+    Provider<EventRepository>.value(value: _Events()),
+    ...weatherProviders(deps),
+    Provider<RadarRepository>.value(value: mapRadar ?? _Radar()),
+    if (satelliteChannels != null) ...[
+      ...earthquakeProviders(deps),
+      ...disasterMapProviders(deps),
+      ...typhoonProviders(deps),
+      ...tsunamiProviders(deps),
+      Provider<Map<SatelliteChannel, SatelliteRepository>>.value(
+        value: satelliteChannels,
       ),
-    );
+    ],
+    ...homeProviders(),
+    ...mapProviders(),
+    ChangeNotifierProvider<HomeWeatherController>(
+      create: (_) => HomeWeatherController(
+        weather,
+        _WidgetRain(),
+        deps.regionStore,
+        deps.townDirectory,
+      ),
+    ),
+    _eew(),
+    Provider<Future<SeismicTravelTimeTable>>.value(
+      value: Future.value(const SeismicTravelTimeTable({})),
+    ),
+  ],
+  child: MaterialApp.router(
+    locale: const Locale('en'),
+    localizationsDelegates: appLocalizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    routerConfig: appRouter,
+  ),
+);
 
 class _WidgetWeather implements MeteorWeatherRepository {
   final codes = <String>[];
@@ -890,8 +1161,13 @@ class _Notes implements ChangelogRepository {
 }
 
 class _Radar implements RadarRepository {
+  int frameLoads = 0;
+
   @override
-  Future<Result<List<String>>> frames() async => const Ok([]);
+  Future<Result<List<String>>> frames() async {
+    frameLoads++;
+    return const Ok([]);
+  }
 
   @override
   int get sourceMaxZoom => 8;
@@ -936,9 +1212,15 @@ class _Radar implements RadarRepository {
   Future<void> releaseTiles() async {}
 }
 
+class _Satellite extends _Radar implements SatelliteRepository {
+  @override
+  void setStyle(String? style) {}
+}
+
 class _MapPlatform extends MapLibrePlatform {
   final layers = <String>{};
   final sources = <String>{};
+  bool _created = false;
 
   @override
   Future<void> initPlatform(int id) async {
@@ -951,7 +1233,10 @@ class _MapPlatform extends MapLibrePlatform {
     OnPlatformViewCreatedCallback onPlatformViewCreated,
     Set<Factory<OneSequenceGestureRecognizer>>? gestureRecognizers,
   ) {
-    onPlatformViewCreated(1);
+    if (!_created) {
+      _created = true;
+      onPlatformViewCreated(1);
+    }
     return const SizedBox.shrink();
   }
 

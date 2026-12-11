@@ -4,6 +4,7 @@ import 'package:dpip/features/ai_chat/presentation/pages/ai_chat_page.dart';
 import 'package:dpip/features/ai_chat/presentation/pages/ai_settings_page.dart';
 import 'package:dpip/app/router/route_params.dart';
 import 'package:dpip/app/router/widget_location_routes.dart';
+import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/geo/town.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/settings/onboarding_store.dart';
@@ -57,6 +58,7 @@ import 'package:dpip/features/weather/domain/weather_ranking.dart';
 import 'package:dpip/features/weather/presentation/pages/weather_ranking_page.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -72,6 +74,20 @@ final WidgetLocationRoutes _widgetLocationRoutes = WidgetLocationRoutes();
 
 final class OnboardingRefreshSignal extends ChangeNotifier {
   void fire() => notifyListeners();
+}
+
+/// Takes the satellite widget URL captured by iOS before the app's first
+/// frame. Warm links continue to use Flutter's normal route delivery.
+Future<void> routeInitialSatelliteWidgetLink() async {
+  const channel = MethodChannel('com.exptech.dpip/satellite_widget_launch');
+  try {
+    final location = await channel.invokeMethod<String>('take');
+    if (location != null) appRouter.go(location);
+  } on MissingPluginException {
+    // The channel is available only on the app's iOS engine.
+  } on PlatformException catch (error) {
+    Log.warning('Satellite widget launch link unavailable: $error');
+  }
 }
 
 /// The application's route table.
@@ -124,7 +140,12 @@ final GoRouter appRouter = GoRouter(
           AppRoutes.events,
           (_, _) => const EventsPage(),
         ),
-        _branch(AppRoutes.mapPath, AppRoutes.map, (_, _) => const MapPage()),
+        _branch(
+          AppRoutes.mapPath,
+          AppRoutes.map,
+          (_, _) => const MapPage(),
+          redirect: mapLayerRedirect,
+        ),
         StatefulShellBranch(
           routes: [
             GoRoute(
@@ -505,12 +526,14 @@ Widget _homeEventRow(
 StatefulShellBranch _branch(
   String path,
   String name,
-  GoRouterWidgetBuilder builder,
-) => StatefulShellBranch(
+  GoRouterWidgetBuilder builder, {
+  GoRouterRedirect? redirect,
+}) => StatefulShellBranch(
   routes: [
     GoRoute(
       path: path,
       name: name,
+      redirect: redirect,
       pageBuilder: (context, state) => MaterialPage<void>(
         key: state.pageKey,
         child: builder(context, state),
