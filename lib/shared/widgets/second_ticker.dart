@@ -56,13 +56,21 @@ mixin SecondTicker<T extends StatefulWidget> on State<T> {
     return Duration(microseconds: _microsPerSecond - intoSecond);
   }
 
-  /// Re-aims the pending tick after whatever [secondTickerDelay] reads has
-  /// changed — safe to call from `build`: it moves a timer, nothing more.
+  /// Whether another tick can still change what this host shows at [now].
+  /// Returning `false` stops the timer until [realignSecondTicker] or
+  /// [syncSecondTicker] runs (e.g., once an S-wave countdown has arrived or
+  /// the alert is cancelled).
+  @protected
+  bool secondTickerShouldContinue(DateTime now) => true;
+
+  /// Re-aims the pending tick after whatever [secondTickerDelay] or
+  /// [secondTickerShouldContinue] reads has changed — safe to call from
+  /// `build`: it moves (or starts/stops) a timer, nothing more.
   @protected
   void realignSecondTicker() {
-    if (_secondTimer == null) return;
-    _secondTimer!.cancel();
-    _armSecondTimer();
+    _secondTimer?.cancel();
+    _secondTimer = null;
+    if (_wantSecondTicks) _armSecondTimer();
   }
 
   /// Re-evaluates the gates and starts/stops the timer accordingly.
@@ -85,7 +93,9 @@ mixin SecondTicker<T extends StatefulWidget> on State<T> {
   /// boundary however late a timer fires, and a clock resync is followed
   /// within one tick.
   void _armSecondTimer() {
-    var delay = secondTickerDelay(secondTickerNow());
+    final now = secondTickerNow();
+    if (!secondTickerShouldContinue(now)) return;
+    var delay = secondTickerDelay(now);
     // A boundary a hair away would otherwise fire back to back while the
     // clock catches up with the timer.
     if (delay < _minDelay) delay = _minDelay;

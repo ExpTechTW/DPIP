@@ -64,6 +64,10 @@ mixin AreaPageSyncMixin<W extends StatefulWidget> on State<W> {
   /// while off-screen (e.g. on another tab) — keeps Home and Events in step.
   /// Call from build; it's a no-op mid-animation or when already aligned.
   void syncAreaPageOffscreen(int selectedIndex) {
+    if (_animating) return;
+    if (areaPageController.hasClients && areaPage.round() == selectedIndex) {
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _animating || !areaPageController.hasClients) return;
       if (areaPage.round() != selectedIndex) {

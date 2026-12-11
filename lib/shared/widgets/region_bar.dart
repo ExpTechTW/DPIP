@@ -197,32 +197,34 @@ class _RegionBadge extends StatelessWidget {
     final badgeBase = colors.primaryContainer;
     final restText = inkOverWeather(colors, blend, skyIsLight: skyIsLight);
     final centreText = colors.onPrimaryContainer;
+    final textColor = Color.lerp(restText, centreText, fill)!;
 
+    // Multiply [opacity] directly into the badge fill and text alpha instead of
+    // wrapping in an `Opacity` widget, avoiding a permanent offscreen
+    // `saveLayer` on every flanking badge (when `opacity < 1`, `fill == 0`, so
+    // the badge has no background fill and only the text draws).
     return GestureDetector(
       // Tapping a badge selects it — the other switch mode besides swiping.
       behavior: HitTestBehavior.opaque,
       onTap: () => context.read<RegionStore>().select(index),
-      child: Opacity(
-        opacity: opacity,
-        child: Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: 6,
-            ),
-            decoration: BoxDecoration(
-              color: badgeBase.withValues(alpha: badgeBase.a * fill),
-              borderRadius: AppRadius.large,
-            ),
-            child: Text(
-              label,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.fade,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: Color.lerp(restText, centreText, fill),
-              ),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: 6,
+          ),
+          decoration: BoxDecoration(
+            color: badgeBase.withValues(alpha: badgeBase.a * fill * opacity),
+            borderRadius: AppRadius.large,
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.fade,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: textColor.withValues(alpha: textColor.a * opacity),
             ),
           ),
         ),

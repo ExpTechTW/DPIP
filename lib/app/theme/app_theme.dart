@@ -12,6 +12,10 @@ abstract final class AppTheme {
   /// Dark theme.
   static ThemeData get dark => _base(Brightness.dark);
 
+  static final Map<(Brightness, ContrastStep), ColorScheme> _schemes = {};
+  static final Map<(Brightness, TextWeightStep, ContrastStep), ThemeData>
+  _themes = {};
+
   /// The theme for [brightness] under the user's display settings.
   ///
   /// Text *size* is not here: it travels as a `TextScaler` on `MediaQuery`,
@@ -21,27 +25,28 @@ abstract final class AppTheme {
     Brightness brightness, {
     TextWeightStep weight = TextWeightStep.normal,
     ContrastStep contrast = ContrastStep.standard,
-  }) {
+  }) => _themes.putIfAbsent((brightness, weight, contrast), () {
     final data = ThemeData(
       useMaterial3: true,
       colorScheme: scheme(brightness, contrast: contrast),
     );
     if (weight == TextWeightStep.normal) return data;
     return data.copyWith(textTheme: applyTextWeight(data.textTheme, weight));
-  }
+  });
 
   /// The color scheme for a [brightness] — exposed so a theme picker can paint a
   /// true-to-theme preview without instantiating a whole [ThemeData].
   static ColorScheme scheme(
     Brightness brightness, {
     ContrastStep contrast = ContrastStep.standard,
-  }) => ColorScheme.fromSeed(
-    seedColor: _seed,
-    brightness: brightness,
-    contrastLevel: contrast.level,
+  }) => _schemes.putIfAbsent(
+    (brightness, contrast),
+    () => ColorScheme.fromSeed(
+      seedColor: _seed,
+      brightness: brightness,
+      contrastLevel: contrast.level,
+    ),
   );
 
-  static ThemeData _base(Brightness brightness) {
-    return ThemeData(useMaterial3: true, colorScheme: scheme(brightness));
-  }
+  static ThemeData _base(Brightness brightness) => of(brightness);
 }

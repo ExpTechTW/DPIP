@@ -69,21 +69,39 @@ abstract final class ColorVisionFilter {
   /// The same exemption for a hex string.
   static String rasterExemptHex(String hex) => hex;
 
+  static const int _maxCacheEntries = 512;
+  static final List<Map<Color, Color>> _colorCaches = List.generate(
+    ColorVision.values.length,
+    (_) => <Color, Color>{},
+    growable: false,
+  );
+  static final List<Map<String, String>> _hexCaches = List.generate(
+    ColorVision.values.length,
+    (_) => <String, String>{},
+    growable: false,
+  );
+
   /// [color] recoloured for [vision].
   static Color transform(Color color, ColorVision vision) {
     if (vision == ColorVision.none) return color;
+    final cache = _colorCaches[vision.index];
+    final cached = cache[color];
+    if (cached != null) return cached;
     final (r, g, b) = _daltonise(
       _toLinear(color.r),
       _toLinear(color.g),
       _toLinear(color.b),
       vision,
     );
-    return Color.from(
+    final result = Color.from(
       alpha: color.a,
       red: _toSrgb(r),
       green: _toSrgb(g),
       blue: _toSrgb(b),
     );
+    if (cache.length >= _maxCacheEntries) cache.clear();
+    cache[color] = result;
+    return result;
   }
 
   /// [hex] recoloured for [vision], preserving its exact input shape.
@@ -94,29 +112,40 @@ abstract final class ColorVisionFilter {
   /// mangled, because a broken paint value takes a whole layer off the map.
   static String transformHex(String hex, ColorVision vision) {
     if (vision == ColorVision.none) return hex;
+    final cache = _hexCaches[vision.index];
+    final cached = cache[hex];
+    if (cached != null) return cached;
     final rgba = _parseRgba(hex);
     if (rgba == null) return hex;
     final (r, g, b, a, wasFunctional) = rgba;
     final (tr, tg, tb) = _daltonise(
-      _toLinear(r / 255),
-      _toLinear(g / 255),
-      _toLinear(b / 255),
+      _toLinear(r * _inv255),
+      _toLinear(g * _inv255),
+      _toLinear(b * _inv255),
       vision,
     );
     final rr = (_toSrgb(tr) * 255).round().clamp(0, 255);
     final gg = (_toSrgb(tg) * 255).round().clamp(0, 255);
     final bb = (_toSrgb(tb) * 255).round().clamp(0, 255);
+    final String result;
     if (wasFunctional) {
       final alpha = a == 1.0 ? '1' : a.toStringAsFixed(3);
-      return 'rgba($rr, $gg, $bb, $alpha)';
+      result = 'rgba($rr, $gg, $bb, $alpha)';
+    } else {
+      final hexBody =
+          '#${rr.toRadixString(16).padLeft(2, '0')}'
+          '${gg.toRadixString(16).padLeft(2, '0')}'
+          '${bb.toRadixString(16).padLeft(2, '0')}';
+      if (a == 1.0) {
+        result = hexBody;
+      } else {
+        final aa = (a * 255).round().clamp(0, 255);
+        result = '$hexBody${aa.toRadixString(16).padLeft(2, '0')}';
+      }
     }
-    final hexBody =
-        '#${rr.toRadixString(16).padLeft(2, '0')}'
-        '${gg.toRadixString(16).padLeft(2, '0')}'
-        '${bb.toRadixString(16).padLeft(2, '0')}';
-    if (a == 1.0) return hexBody;
-    final aa = (a * 255).round().clamp(0, 255);
-    return '$hexBody${aa.toRadixString(16).padLeft(2, '0')}';
+    if (cache.length >= _maxCacheEntries) cache.clear();
+    cache[hex] = result;
+    return result;
   }
 
   // ---------------------------------------------------------------- internals
@@ -171,12 +200,18 @@ abstract final class ColorVisionFilter {
     );
   }
 
-  static double _toLinear(double c) =>
-      c <= 0.04045 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+  static const double _inv255 = 1.0 / 255.0;
+  static const double _inv12p92 = 1.0 / 12.92;
+  static const double _inv1p055 = 1.0 / 1.055;
+  static const double _invGamma = 1.0 / 2.4;
+
+  static double _toLinear(double c) => c <= 0.04045
+      ? c * _inv12p92
+      : math.pow((c + 0.055) * _inv1p055, 2.4).toDouble();
 
   static double _toSrgb(double c) => c <= 0.0031308
       ? c * 12.92
-      : 1.055 * math.pow(c, 1 / 2.4).toDouble() - 0.055;
+      : 1.055 * math.pow(c, _invGamma).toDouble() - 0.055;
 
   /// `rgba(r, g, b, a)` / `rgb(r, g, b)`. Compiled once: [transformHex] runs
   /// per paint value each time a map layer's style is built, and an inline

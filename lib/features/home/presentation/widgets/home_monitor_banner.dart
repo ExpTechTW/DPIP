@@ -97,7 +97,7 @@ class HomeMonitorBanner extends StatelessWidget {
     // township — this banner resolves no GPS fix of its own. An alert still in
     // progress outranks a cancelled one, so the banner turns neutral and says
     // 已取消 only when nothing else is left to warn about.
-    final code = context.watch<RegionStore>().selectedCode;
+    final code = context.select<RegionStore, String?>((s) => s.selectedCode);
     final town = code == null
         ? null
         : context.read<TownDirectory>().byCode(code);

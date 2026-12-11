@@ -1,4 +1,4 @@
-import 'dart:ui' show ImageFilter, lerpDouble;
+import 'dart:ui' show lerpDouble;
 
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/features/home/presentation/home_chrome.dart';
@@ -8,7 +8,7 @@ import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/home/presentation/widgets/home_content.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/weather_sky_background.dart';
 import 'package:dpip/shared/widgets/frosted_surface.dart'
-    show mapChromeBlursBackdrop;
+    show cachedBlurFilter, mapChromeBlursBackdrop;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -260,34 +260,16 @@ class _ScrolledGateState extends State<_ScrolledGate> {
   );
 }
 
-/// A [BackdropFilter] that reuses its [ImageFilter] instance while [sigma]
-/// stays on the same quantised step.
-///
-/// [ImageFilter] has no value equality, so a fresh `blur(...)` per drag tick
-/// marks the whole-screen blur layer dirty and recomposites it every frame
-/// even though the sigma only changes on a few level crossings (the sheet
-/// quantises it to 6 steps). Reusing the instance keeps the layer cached
-/// between steps — the same pattern [_ScrollBlurredWeather] uses.
-class _CachedBlur extends StatefulWidget {
+/// A [BackdropFilter] backed by the process-wide [cachedBlurFilter] table so
+/// identical quantised sigmas reuse the same [ImageFilter] instance.
+class _CachedBlur extends StatelessWidget {
   const _CachedBlur({required this.sigma, required this.child});
 
   final double sigma;
   final Widget child;
 
   @override
-  State<_CachedBlur> createState() => _CachedBlurState();
-}
-
-class _CachedBlurState extends State<_CachedBlur> {
-  ImageFilter? _filter;
-  double _sigma = -1;
-
-  @override
   Widget build(BuildContext context) {
-    if (widget.sigma != _sigma) {
-      _sigma = widget.sigma;
-      _filter = ImageFilter.blur(sigmaX: _sigma, sigmaY: _sigma);
-    }
     // A sigma of 0 is not a cheap blur, it is a full-cost one that returns the
     // pixels it was given: the layer is still pushed, the backdrop still read
     // back and resampled. The sheet quantises to 6 steps, so the top step of
@@ -308,9 +290,9 @@ class _CachedBlurState extends State<_CachedBlur> {
     // [mapChromeBlursBackdrop]. The tint alone is what those phones showed
     // through the frost anyway; the tree keeps its shape either way.
     return BackdropFilter(
-      filter: _filter!,
-      enabled: _sigma > 0 && mapChromeBlursBackdrop,
-      child: widget.child,
+      filter: cachedBlurFilter(sigma),
+      enabled: sigma > 0 && mapChromeBlursBackdrop,
+      child: child,
     );
   }
 }
@@ -372,40 +354,52 @@ class _ScrollBlurredWeatherState extends State<_ScrollBlurredWeather> {
   /// turning the whole backdrop into a black hole at the top of the gesture.
   static const double _maxDim = 0.45;
 
-  /// The filter instance last handed to the [ImageFiltered] — [ImageFilter]
-  /// has no value equality, so a fresh `blur(...)` every scroll tick would
-  /// make the full-screen blur layer recomposite on **every** tick even though
-  /// the sigma quantises to the same value. Reusing the instance keeps the
-  /// layer cached for the whole 4-step scroll ramp.
-  ImageFilter? _filter;
+  /// Edge-filtered quantised ramp step (`0, 0.25, 0.5, 0.75, 1.0`). Listening
+  /// directly to [ScrollController] in a `ListenableBuilder` rebuilt this leaf
+  /// on every scroll pixel even when the quantised step did not move.
+  late final ValueNotifier<double> _step = ValueNotifier(_readStep());
 
-  /// Sigma the cached [_filter] was built for — the ladder is quantised, so
-  /// this only differs on the handful of step crossings.
-  double _filterSigma = -1;
+  double _readStep() {
+    final offset = widget.scrollController.hasClients
+        ? widget.scrollController.offset
+        : 0.0;
+    final t = (offset / _rampExtent).clamp(0.0, 1.0);
+    return (t * 4).round() / 4;
+  }
+
+  void _onScroll() => _step.value = _readStep();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(_ScrollBlurredWeather oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.scrollController, widget.scrollController)) {
+      oldWidget.scrollController.removeListener(_onScroll);
+      widget.scrollController.addListener(_onScroll);
+      _onScroll();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.scrollController.removeListener(_onScroll);
+    _step.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: widget.scrollController,
+    return ValueListenableBuilder<double>(
+      valueListenable: _step,
       child: widget.child,
-      builder: (context, child) {
-        final offset = widget.scrollController.hasClients
-            ? widget.scrollController.offset
-            : 0.0;
-        final t = (offset / _rampExtent).clamp(0.0, 1.0);
-        // Quantised so the full-screen blur re-renders only on a few level
-        // changes through the gesture, not on every scroll tick — with the
-        // sky frozen behind it (see HomeSheet's build), the blur layer is
-        // cached between steps and reused as long as the list keeps moving.
-        // The dim rides the same ladder; a 4-step ramp reads as the same
-        // smooth fade.
-        final step = (t * 4).round() / 4;
+      builder: (context, step, child) {
         final sigma = _maxSigma * step;
         final dim = _maxDim * step;
-        if (sigma != _filterSigma) {
-          _filterSigma = sigma;
-          _filter = ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
-        }
         // The tree's SHAPE never changes — a blur that toggles via `enabled`
         // and an always-present transparent dim. Returning the bare child at
         // rest (as an early version did) re-parents the sky's element the
@@ -418,7 +412,7 @@ class _ScrollBlurredWeatherState extends State<_ScrollBlurredWeather> {
           fit: StackFit.expand,
           children: [
             ImageFiltered(
-              imageFilter: _filter!,
+              imageFilter: cachedBlurFilter(sigma),
               // No-op at rest, so no offscreen layer is composited — the sheet
               // spends most of its time here, and ImageFiltered.enabled skips
               // the filter without touching the tree shape.

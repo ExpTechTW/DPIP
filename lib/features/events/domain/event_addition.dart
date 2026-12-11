@@ -71,11 +71,13 @@ String? additionVisibilityText(Object? v) {
   return text;
 }
 
+final RegExp _trailingZeros = RegExp(r'0+$');
+
 /// [v] with at most [digits] decimals and no trailing zeros: `50.5`, `21`.
 String eventDecimal(double v, int digits) {
   var s = v.toStringAsFixed(digits);
   if (s.contains('.')) {
-    s = s.replaceFirst(RegExp(r'0+$'), '');
+    s = s.replaceFirst(_trailingZeros, '');
     if (s.endsWith('.')) s = s.substring(0, s.length - 1);
   }
   return s == '-0' ? '0' : s;

@@ -32,7 +32,14 @@ class SheetSurface extends StatelessWidget {
                 ),
               ],
       ),
-      child: ClipRRect(borderRadius: radius, child: child),
+      child: ClipRRect(
+        borderRadius: radius,
+        // Keep the same render-object tree shape across [flushTop] flips so
+        // stateful sheet bodies never re-parent, while skipping the clip layer
+        // completely once the corners are square.
+        clipBehavior: flushTop ? Clip.none : Clip.antiAlias,
+        child: child,
+      ),
     );
   }
 }

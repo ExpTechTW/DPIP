@@ -73,19 +73,19 @@ class HomeEewSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controller = context.watch<RealtimeNotifier<List<Eew>>>();
-    final state = controller.state;
-    final alerts = state.data;
+    final (:status, :alerts) = context
+        .select<
+          RealtimeNotifier<List<Eew>>,
+          ({RealtimeStatus status, List<Eew>? alerts})
+        >((c) => (status: c.state.status, alerts: c.state.data));
     // A feed that has aged past live never shows its alerts — the stale case
     // must not masquerade as a current alert — but it does not go quiet
     // either: calm renders nothing, so a silent dead feed would read as calm.
-    if (EewFeedDownNotice.isDown(state.status)) {
-      return EewFeedDownNotice(status: state.status);
+    if (EewFeedDownNotice.isDown(status)) {
+      return EewFeedDownNotice(status: status);
     }
     // No alert — render nothing.
-    if (state.status != RealtimeStatus.live ||
-        alerts == null ||
-        alerts.isEmpty) {
+    if (status != RealtimeStatus.live || alerts == null || alerts.isEmpty) {
       return const SizedBox.shrink();
     }
     return _EewSectionBody(alerts: alerts);
@@ -150,6 +150,10 @@ class _EewAlertCardState extends State<_EewAlertCard> with SecondTicker {
   /// The countdown the last build showed — what the ticks are aligned to.
   SWaveCountdown? _countdown;
 
+  @override
+  bool secondTickerShouldContinue(DateTime now) =>
+      _countdown != null && !_countdown!.arrivedAt(now);
+
   /// Redraw exactly when the seconds shown change — on whole seconds before
   /// the arrival, not of the clock — so "arrived" lands on the instant.
   @override
@@ -179,7 +183,7 @@ class _EewAlertCardState extends State<_EewAlertCard> with SecondTicker {
     // selected township's centroid — same resolution the home weather uses.
     // 全國 (or 所在地 without a GPS fix) has no point to estimate for, so the
     // local tiles drop rather than invent one.
-    final code = context.watch<RegionStore>().selectedCode;
+    final code = context.select<RegionStore, String?>((s) => s.selectedCode);
     final town = code == null
         ? null
         : context.read<TownDirectory>().byCode(code);

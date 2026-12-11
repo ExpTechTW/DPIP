@@ -44,6 +44,20 @@ const double kMapFrostFlatAlphaBoost = 0.08;
 bool get mapChromeBlursBackdrop =>
     defaultTargetPlatform != TargetPlatform.android;
 
+/// Process-wide cache of [ImageFilter.blur] instances keyed by sigma.
+///
+/// [ImageFilter] has no value equality, so constructing a fresh `blur(...)` on
+/// each build marks the blur layer dirty and recomposites it even when the
+/// sigma has not changed. Every caller uses either a constant sigma or a small
+/// quantised ladder (4–6 steps), so this map stays tiny for the life of the
+/// app.
+ImageFilter cachedBlurFilter(double sigma) => _blurFilters.putIfAbsent(
+  sigma,
+  () => ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+);
+
+final Map<double, ImageFilter> _blurFilters = {};
+
 /// A clipped, blurred panel with a translucent [ColorScheme.surface] tint.
 class FrostedSurface extends StatelessWidget {
   const FrostedSurface({
@@ -62,20 +76,6 @@ class FrostedSurface extends StatelessWidget {
 
   /// Soft lift shadow (timeline / legend cards); off for nested chrome.
   final bool shadow;
-
-  /// One [ImageFilter] per sigma, shared by every panel.
-  ///
-  /// [ImageFilter] has no value equality, so a fresh `blur(...)` on each build
-  /// marks the backdrop layer changed and recomposites it even when nothing
-  /// under the panel moved — the same trap the home sheet's cached blur
-  /// documents. Sigma is a constant at nearly every call site, so this map
-  /// holds one or two entries for the life of the app.
-  static final Map<double, ImageFilter> _filters = {};
-
-  static ImageFilter _filterFor(double sigma) => _filters.putIfAbsent(
-    sigma,
-    () => ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -104,7 +104,10 @@ class FrostedSurface extends StatelessWidget {
           children: [
             Positioned.fill(
               child: blur
-                  ? BackdropFilter(filter: _filterFor(blurSigma), child: tint)
+                  ? BackdropFilter(
+                      filter: cachedBlurFilter(blurSigma),
+                      child: tint,
+                    )
                   : tint,
             ),
             child,

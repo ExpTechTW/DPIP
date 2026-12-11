@@ -79,6 +79,9 @@ class HomeActiveEventsSection extends StatelessWidget {
     );
     final controller = context.watch<HomeActiveEventsController>();
     final events = controller.events;
+    final rowBuilder = events.isEmpty
+        ? null
+        : context.watch<HomeEventRowBuilder>();
 
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -128,7 +131,7 @@ class HomeActiveEventsSection extends StatelessWidget {
           )
         else
           for (final card in events)
-            context.watch<HomeEventRowBuilder>()(
+            rowBuilder!(
               context,
               card,
               regionCode: controller.regionCode,

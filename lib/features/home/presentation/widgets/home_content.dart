@@ -263,7 +263,7 @@ class HomeContent extends StatelessWidget {
             AppSpacing.lg + bottomSafeArea,
           ),
           children: [
-            Opacity(opacity: handleOpacity, child: const HomeSheetHandle()),
+            HomeSheetHandle(opacity: handleOpacity),
             // The grab handle above stays put; only the per-area panel slides.
             _AreaSlide(
               index: areaIndex,
@@ -279,9 +279,12 @@ class HomeContent extends StatelessWidget {
                 // and on any repeated offset, nothing in this panel can
                 // change, so the raw controller's per-pixel notifications
                 // (60–120 Hz through every drag and fling settle) used to
-                // rebuild the whole panel for identical output. Keep this the
-                // max of the ramp extents if a longer ramp is ever added.
-                saturation: _forecastExpandExtent,
+                // rebuild the whole panel for identical output. While the sheet
+                // is collapsed and unrevealed (`!expanded && reveal == 0`), no
+                // ramp depends on scroll offset at all, so saturation is 0 and
+                // scroll ticks never rebuild the panel. Keep this the max of
+                // the ramp extents if a longer ramp is ever added.
+                saturation: expanded || reveal > 0 ? _forecastExpandExtent : 0,
                 builder: (context, reading) {
                   final offset = reading.offset;
                   // The cards read as a pane of the sky only while the sky is
@@ -625,12 +628,14 @@ class _AreaSlideState extends State<_AreaSlide>
 
 /// The grab handle shown at the top of the home sheet.
 class HomeSheetHandle extends StatelessWidget {
-  const HomeSheetHandle({super.key});
+  const HomeSheetHandle({super.key, this.opacity = 1});
+
+  final double opacity;
 
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.onSurfaceVariant
-        .withValues(alpha: 0.4);
+        .withValues(alpha: 0.4 * opacity.clamp(0.0, 1.0));
     return Center(
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: AppSpacing.md),
@@ -689,6 +694,9 @@ class _SaturatingOffsetBuilderState extends State<_SaturatingOffsetBuilder> {
   /// frame — 0 means "cannot scroll", and answering that before the list has
   /// ever been measured would pop the forecast card open on the first frame.
   _ScrollReading _read() {
+    if (widget.saturation <= 0) {
+      return (offset: 0.0, reach: 0.0);
+    }
     if (!widget.controller.hasClients) {
       return (offset: 0.0, reach: widget.saturation);
     }
@@ -719,6 +727,8 @@ class _SaturatingOffsetBuilderState extends State<_SaturatingOffsetBuilder> {
     if (!identical(oldWidget.controller, widget.controller)) {
       oldWidget.controller.removeListener(_onScroll);
       widget.controller.addListener(_onScroll);
+      _onScroll();
+    } else if (oldWidget.saturation != widget.saturation) {
       _onScroll();
     }
   }

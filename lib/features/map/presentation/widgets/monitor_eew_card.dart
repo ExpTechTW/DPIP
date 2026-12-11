@@ -99,6 +99,10 @@ class _MonitorEewCardState extends State<MonitorEewCard> with SecondTicker {
   /// The countdown the last build showed — what the ticks are aligned to.
   SWaveCountdown? _countdown;
 
+  @override
+  bool secondTickerShouldContinue(DateTime now) =>
+      _countdown != null && !_countdown!.arrivedAt(now);
+
   /// Redraw exactly when the seconds shown change — on whole seconds before
   /// the arrival, not of the clock — so "arrived" lands on the instant.
   @override
@@ -151,7 +155,7 @@ class _MonitorEewCardState extends State<MonitorEewCard> with SecondTicker {
     // selected township's centroid — same resolution the home weather uses.
     // 全國 (or 所在地 without a GPS fix) has no point to estimate for, so the
     // local tiles drop rather than invent one.
-    final code = context.watch<RegionStore>().selectedCode;
+    final code = context.select<RegionStore, String?>((s) => s.selectedCode);
     final town = code == null
         ? null
         : context.read<TownDirectory>().byCode(code);
