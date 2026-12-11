@@ -2,13 +2,13 @@
 // no parent, which trips `'!child.attached'` in `_replaceChildren`.
 //
 // Nothing in DPIP is under test here — this is the framework, reproduced at the
-// smallest shape that reaches the bug. Up to Flutter 3.50 the SDK carried a
+// smallest shape that reaches the bug. Earlier Flutter 3.50 builds carried a
 // repo-owned patch for it (`tool/patches/0001-semantics-attach-stale-children
 // .patch`, guarding `SemanticsNode.attach`), and this test is what proved the
-// patch was in. Flutter 3.51 carries the upstream fix instead — flutter#190431,
-// which rebuilds a semantics fragment when its sibling conflict changes — so
-// the patch is gone and this test passes on a stock SDK. Keep it: it is the
-// thing that says the upstream fix is really in.
+// patch was in. Flutter 3.50.3+ carries the upstream fix instead —
+// flutter#190431, which rebuilds a semantics fragment when its sibling conflict
+// changes — so the patch is gone and this test passes on a stock SDK. Keep it:
+// it is the thing that says the upstream fix is really in.
 //
 // Shape credit: the reduction in the upstream issue. Each of the three oddities
 // below is load-bearing; drop any one and the assert does not fire.
