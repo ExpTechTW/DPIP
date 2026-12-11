@@ -47,30 +47,29 @@ SolarPosition solarPosition(
       _deg;
 
   final obliquity = (23.439 - 0.0000004 * n) * _deg;
-
+  final sinEcl = math.sin(eclipticLongitude);
   final rightAscension = math.atan2(
-    math.cos(obliquity) * math.sin(eclipticLongitude),
+    math.cos(obliquity) * sinEcl,
     math.cos(eclipticLongitude),
   );
-  final declination = math.asin(
-    math.sin(obliquity) * math.sin(eclipticLongitude),
-  );
+  final sinDecl = math.sin(obliquity) * sinEcl;
+  final cosDecl = math.sqrt(math.max(0.0, 1.0 - sinDecl * sinDecl));
 
   final gmstHours = (18.697374558 + 24.06570982441908 * n) % 24.0;
   final hourAngle = (gmstHours * 15.0 + longitude) * _deg - rightAscension;
 
   final lat = latitude * _deg;
-  final sinElevation =
-      math.sin(lat) * math.sin(declination) +
-      math.cos(lat) * math.cos(declination) * math.cos(hourAngle);
+  final sinLat = math.sin(lat);
+  final cosLat = math.cos(lat);
+  final cosH = math.cos(hourAngle);
+  final sinElevation = sinLat * sinDecl + cosLat * cosDecl * cosH;
 
   return (
     elevation: math.asin(sinElevation.clamp(-1.0, 1.0)),
     azimuth:
         math.atan2(
-          -math.sin(hourAngle),
-          math.tan(declination) * math.cos(lat) -
-              math.sin(lat) * math.cos(hourAngle),
+          -math.sin(hourAngle) * cosDecl,
+          sinDecl * cosLat - sinLat * cosDecl * cosH,
         ) %
         (2 * math.pi),
   );
@@ -147,16 +146,15 @@ _sunTimesMemo;
           0.020 * math.sin(2 * meanAnomaly)) *
       _deg;
   final obliquity = (23.439 - 0.0000004 * n) * _deg;
-  final declination = math.asin(
-    math.sin(obliquity) * math.sin(eclipticLongitude),
-  );
+  final sinEcl = math.sin(eclipticLongitude);
+  final sinDecl = math.sin(obliquity) * sinEcl;
+  final cosDecl = math.sqrt(math.max(0.0, 1.0 - sinDecl * sinDecl));
 
   final lat = latitude * _deg;
-  const altitude = -0.833 * _deg;
+  const sinAltitude = -0.014538080503179725; // sin(-0.833 * pi / 180)
 
   final cosHourAngle =
-      (math.sin(altitude) - math.sin(lat) * math.sin(declination)) /
-      (math.cos(lat) * math.cos(declination));
+      (sinAltitude - math.sin(lat) * sinDecl) / (math.cos(lat) * cosDecl);
 
   // Polar day or night — no crossing exists.
   if (cosHourAngle <= -1) return (sunrise: 0.0, sunset: 24.0);
@@ -166,7 +164,7 @@ _sunTimesMemo;
 
   // Equation of time, from the difference between mean and apparent sun.
   final rightAscension = math.atan2(
-    math.cos(obliquity) * math.sin(eclipticLongitude),
+    math.cos(obliquity) * sinEcl,
     math.cos(eclipticLongitude),
   );
   var eot = (meanLongitude * _deg - rightAscension) / _deg / 15.0;

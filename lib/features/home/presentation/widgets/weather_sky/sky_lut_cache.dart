@@ -92,20 +92,38 @@ class SkyLutCache {
   int _readbackGeneration = 0;
   int get readbackGeneration => _readbackGeneration;
 
-  /// Re-bakes if [sky] differs from what is cached. Returns whether it did.
+  /// Re-bakes only the stages whose inputs differ from what is cached.
+  /// Returns whether anything was updated.
   bool update(ResolvedSky sky) {
     final previous = _baked;
     if (previous != null && !previous.needsRebake(sky)) return false;
 
-    // The medium changes with almost every keyframe, so both stages re-bake
-    // together; splitting them would save little and risk them disagreeing.
-    _transmittance?.dispose();
-    _transmittance = _bakeTransmittance(sky);
+    final needTransmittance =
+        previous == null ||
+        _transmittance == null ||
+        previous.needsTransmittanceRebake(sky);
+    final needSkyView =
+        needTransmittance ||
+        _skyView == null ||
+        previous.needsSkyViewRebake(sky);
 
-    _skyView?.dispose();
-    _skyView = _bakeSkyView(sky, _transmittance!);
+    if (needTransmittance) {
+      _transmittance?.dispose();
+      _transmittance = _bakeTransmittance(sky);
+    }
+
     _baked = sky;
-    _publishReadback(_skyView!, sky);
+    if (needSkyView) {
+      _skyView?.dispose();
+      _skyView = _bakeSkyView(sky, _transmittance!);
+      _publishReadback(_skyView!, sky);
+    } else if (_skyViewBytes != null) {
+      // Only sunAngleY or cameraYaw changed; the 2D sky-view LUT and its CPU
+      // readback bytes are unchanged, so only the 1D column and gradient need
+      // rebuilding.
+      _bakeSkyColumn(sky);
+      _bakeSkyGradient(sky);
+    }
     return true;
   }
 
@@ -159,25 +177,25 @@ class SkyLutCache {
     final xa = x0.clamp(0, width - 1);
     final xb = (x0 + 1).clamp(0, width - 1);
 
+    final paint = Paint();
     final image = _rasterize(1, height, (canvas) {
       for (var r = 0; r < height; r++) {
         final o = r * width * 4;
         final ca = o + xa * 4;
         final cb = o + xb * 4;
-        canvas.drawRect(
-          Rect.fromLTWH(0, r.toDouble(), 1, 1),
-          Paint()
-            ..color = Color.fromARGB(
-              255,
-              (bytes[ca] + (bytes[cb] - bytes[ca]) * fx).round().clamp(0, 255),
-              (bytes[ca + 1] + (bytes[cb + 1] - bytes[ca + 1]) * fx)
-                  .round()
-                  .clamp(0, 255),
-              (bytes[ca + 2] + (bytes[cb + 2] - bytes[ca + 2]) * fx)
-                  .round()
-                  .clamp(0, 255),
-            ),
+        paint.color = Color.fromARGB(
+          255,
+          (bytes[ca] + (bytes[cb] - bytes[ca]) * fx).round().clamp(0, 255),
+          (bytes[ca + 1] + (bytes[cb + 1] - bytes[ca + 1]) * fx).round().clamp(
+            0,
+            255,
+          ),
+          (bytes[ca + 2] + (bytes[cb + 2] - bytes[ca + 2]) * fx).round().clamp(
+            0,
+            255,
+          ),
         );
+        canvas.drawRect(Rect.fromLTWH(0, r.toDouble(), 1, 1), paint);
       }
     });
     _skyColumn?.dispose();
@@ -199,27 +217,69 @@ class SkyLutCache {
     if (bytes == null) return;
     const width = 4;
     const rows = 1024;
+    const lutWidth = SkyConstants.skyLutWidth;
+    const lutHeight = SkyConstants.skyLutHeight;
+    const invHalfPi = 2.0 / math.pi;
+    const inv141 = 1.0 / 141.0;
+
     final fr = buildFrustum(sky.cameraYaw);
     final ax = fr.top[0];
     final ay = fr.top[1];
-    final bx = fr.bottom[0];
-    final by = fr.bottom[1];
-    final u = sky.sunAngleY.clamp(0.0, 1.0);
+    final dx = fr.bottom[0] - ax;
+    final dy = fr.bottom[1] - ay;
 
+    // Horizontal interpolation is constant across all 1024 rows; pre-blend the
+    // 141-row column at u once in double precision instead of 4-tap lerping per
+    // row (eliminates 6k+ Color allocations per bake).
+    final sx = sky.sunAngleY.clamp(0.0, 1.0) * lutWidth - 0.5;
+    final x0 = sx.floor();
+    final fx = sx - x0;
+    final xa = x0.clamp(0, lutWidth - 1);
+    final xb = (x0 + 1).clamp(0, lutWidth - 1);
+    final colR = Float64List(lutHeight);
+    final colG = Float64List(lutHeight);
+    final colB = Float64List(lutHeight);
+    for (var row = 0; row < lutHeight; row++) {
+      final base = row * lutWidth * 4;
+      final ca = base + xa * 4;
+      final cb = base + xb * 4;
+      colR[row] = bytes[ca] + (bytes[cb] - bytes[ca]) * fx;
+      colG[row] = bytes[ca + 1] + (bytes[cb + 1] - bytes[ca + 1]) * fx;
+      colB[row] = bytes[ca + 2] + (bytes[cb + 2] - bytes[ca + 2]) * fx;
+    }
+
+    final paint = Paint();
     final image = _rasterize(width, rows, (canvas) {
       for (var r = 0; r < rows; r++) {
         final t = (r + 0.5) / rows;
-        final x = ax + (bx - ax) * t;
-        final y = ay + (by - ay) * t;
+        final x = ax + dx * t;
+        final y = ay + dy * t;
         final len = math.sqrt(x * x + y * y);
         final theta = math.asin((y / len).clamp(-1.0, 1.0));
-        final v =
-            0.5 + 0.5 * theta.sign * math.sqrt(theta.abs() / (math.pi / 2.0));
-        final lutV = ((v * 256.0 - 115.0) / 141.0).clamp(0.0, 1.0);
-        final color = skyAt(u, lutV) ?? const Color(0xFF3F6DAE);
+        final v = 0.5 + 0.5 * theta.sign * math.sqrt(theta.abs() * invHalfPi);
+        final lutV = ((v * 256.0 - 115.0) * inv141).clamp(0.0, 1.0);
+
+        final sy = lutV * lutHeight - 0.5;
+        final y0 = sy.floor();
+        final fy = sy - y0;
+        final ya = y0.clamp(0, lutHeight - 1);
+        final yb = (y0 + 1).clamp(0, lutHeight - 1);
+        final red = (colR[ya] + (colR[yb] - colR[ya]) * fy).round().clamp(
+          0,
+          255,
+        );
+        final green = (colG[ya] + (colG[yb] - colG[ya]) * fy).round().clamp(
+          0,
+          255,
+        );
+        final blue = (colB[ya] + (colB[yb] - colB[ya]) * fy).round().clamp(
+          0,
+          255,
+        );
+        paint.color = Color.fromARGB(255, red, green, blue);
         canvas.drawRect(
           Rect.fromLTWH(0, r.toDouble(), width.toDouble(), 1),
-          Paint()..color = color,
+          paint,
         );
       }
     });

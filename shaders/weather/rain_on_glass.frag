@@ -82,9 +82,9 @@ float Saw(float b, float t) {
 
 /// Per-cell noise for the running layer, hoisted out of the layer itself so the
 /// gradient probe below re-uses it instead of re-hashing.
-vec4 GenDropLayerN(vec2 uv, float t) {
+vec4 GenDropLayerN(vec2 uv, float t, float invRunSize) {
   t *= uRunningDropSpeed;
-  uv /= uRunningDropSize;
+  uv *= invRunSize;
   uv.y += t * 0.55;
 
   vec2 id = floor(uv * kGrid);
@@ -95,134 +95,123 @@ vec4 GenDropLayerN(vec2 uv, float t) {
   return vec4(n, colShift);
 }
 
-float DropLayer2(vec2 uv, vec3 n, float t, float colShift) {
-  t *= uRunningDropSpeed;
+float DropLayer2(vec2 uv, float x, float dropY, float yShift, float invRunSize) {
   float oldY = uv.y;
+  uv *= invRunSize;
+  uv.y += yShift;
 
-  uv /= uRunningDropSize;
-  uv.y += t * 0.55;
-  uv.y += colShift;
-
-  vec2 a = vec2(6.0, 1.0);
   vec2 st = fract(uv * kGrid) - vec2(0.5, 0.0);
-  float x = n.x - 0.5;
-  float y = oldY * 20.0;
-  x *= 0.7;
-  float ti = fract(t + n.z);
-  y = (Saw(0.9, ti) - 0.5) * 0.9 + 0.5;
-  vec2 p = vec2(x, y);
-  float d = length((st - p) * a.yx);
+  vec2 dVec = (st - vec2(x, dropY)) * vec2(1.0, 6.0);
+  float d2 = dot(dVec, dVec);
+  float mainDrop = d2 < 0.16 ? smoothstep(0.4, 0.0, sqrt(d2)) : 0.0;
 
-  float mainDrop = smoothstep(0.4, 0.0, d);
-
-  float rr = smoothstep(1.0, y, st.y);
-  float r = sqrt(rr);
-  float cd = abs(st.x - x);
-
-  // The trail is commented out in the shipped shader; only its front edge is
-  // still used, as a mask on the shed droplets.
-  float trailFront = smoothstep(-0.02, 0.02, st.y - y);
-  y = oldY;
-
-  y = fract(y * 10.0) + (st.y - 0.5);
-  float dd = length(st - vec2(x, y));
-  float droplets = smoothstep(0.3, 0.0, dd);
-  return mainDrop + droplets * r * trailFront;
+  float shed = 0.0;
+  float dy = st.y - dropY;
+  if (dy > -0.02) {
+    float dropRowY = fract(oldY * 10.0) + (st.y - 0.5);
+    vec2 ddVec = st - vec2(x, dropRowY);
+    float dd2 = dot(ddVec, ddVec);
+    if (dd2 < 0.09) {
+      float r = sqrt(smoothstep(1.0, dropY, st.y));
+      float trailFront = smoothstep(-0.02, 0.02, dy);
+      shed = smoothstep(0.3, 0.0, sqrt(dd2)) * r * trailFront;
+    }
+  }
+  return mainDrop + shed;
 }
 
-vec3 GenStaticLayerN(vec2 uv) {
-  uv *= 40.0 / uStaticDropSize;
-  vec2 id = floor(uv);
+vec3 GenStaticLayerN(vec2 uv, float invStaticSize) {
+  vec2 id = floor(uv * invStaticSize);
   return N13(id.x * 107.45 + id.y * 3543.654);
 }
 
-float StaticDrops(vec2 uv, vec3 n, float t) {
-  t *= uStaticDropSpeed;
-  uv *= 40.0 / uStaticDropSize;
-  uv = fract(uv) - 0.5;
-
-  vec2 p = (n.xy - 0.5) * 0.7;
-  float d = length(uv - p);
-  float fade = Saw(0.025, fract(t + n.z));
-  return smoothstep(0.3, 0.0, d) * fract(n.z * 10.0) * fade;
+float StaticDrops(vec2 uv, vec2 p, float invStaticSize, float staticScale) {
+  uv = fract(uv * invStaticSize) - 0.5;
+  vec2 dp = uv - p;
+  float d2 = dot(dp, dp);
+  if (d2 >= 0.09) return 0.0;
+  return smoothstep(0.3, 0.0, sqrt(d2)) * staticScale;
 }
 
-float Drops(vec2 uv, vec3 dropN, vec3 staticN, float t, float rs, float ra,
-            float colShift) {
-  float s = StaticDrops(uv, staticN, t * 1.2) * rs * uStaticDropAmount;
-  float m1 = DropLayer2(uv, dropN, t * 1.85, colShift) * ra * uRunningDropAmount;
+float Drops(vec2 uv, vec2 staticP, float invStaticSize, float staticScale,
+            float runX, float runY, float runYShift, float invRunSize,
+            float runScale) {
+  float s = StaticDrops(uv, staticP, invStaticSize, staticScale);
+  float m1 = DropLayer2(uv, runX, runY, runYShift, invRunSize) * runScale;
   return smoothstep(0.3, 1.0, s + m1);
 }
 
 void main() {
   vec2 xy = FlutterFragCoord().xy;
-  // The coverage bake is a 256² image of the fixed 1080 frame. Map its pixels
-  // onto that frame before the field is built; the refract pass keeps the
-  // real fragment coordinate and only samples the bake.
+
   if (uMode > 0.5) {
+    // The coverage bake is a 256² image of the fixed 1080 frame. Map its pixels
+    // onto that frame before the field is built; the refract pass keeps the
+    // real fragment coordinate and only samples the bake.
     xy = xy / uSize * uResolution;
-  }
-  // The OpenGL ES backend hands image filters a y-flipped texture, so the
-  // sampler needs the mirrored row. The **field** must not be mirrored with
-  // it: flipping `xy` before the field is built reverses `uv.y`, and the
-  // running beads — whose lattice scrolls with `uv.y += t * 0.55` — then slide
-  // *up* the glass. Worse, the mirror is about `uSize.y / 2` while the field
-  // is scaled by the fixed 1080 frame, so it also translates the lattice by
-  // `uSize.y - 1080`. Keep the two coordinates separate.
-  vec2 texXY = xy;
-#if defined(IMPELLER_TARGET_OPENGLES) && !defined(IMPELLER_OPENGLES_UNFLIPPED_DEPRECATED)
-  // 3.47 changed the GLES backend to store render-to-texture top-down, like
-  // Metal and Vulkan (docs.flutter.dev → opengles-render-to-texture-top-down).
-  // On those releases this flip would mirror the backdrop, so it is gated off
-  // by the macro that marks the new orientation; older releases without the
-  // macro still need it.
-  texXY.y = uSize.y - xy.y;
-#endif
 
-  // All in the fixed 1080-frame, exactly as shipped.
-  vec2 UV = xy / uResolution;
-  vec2 uv = (xy - 0.5 * uResolution) / uResolution.y;
-  uv.y = 1.0 - uv.y;
+    // All in the fixed 1080-frame, exactly as shipped.
+    vec2 UV = xy / uResolution;
+    vec2 uv = (xy - 0.5 * uResolution) / uResolution.y;
+    uv.y = 1.0 - uv.y;
 
-  float alpha = smoothstep(0.0, 2.0, uTime);
-  // Wraps every five seconds — see the note at the top.
-  float t = mod(uTime * 0.46, 5.0);
+    // Wraps every five seconds — see the note at the top.
+    float t = mod(uTime * 0.46, 5.0);
+    float rainAmount = sin(UV.x * UV.y) * 0.3 + 0.7;
+    float staticDrops = smoothstep(-0.5, 1.0, rainAmount) * 2.0;
 
-  float rainAmount = sin(UV.x * UV.y) * 0.3 + 0.7;
-  float staticDrops = smoothstep(-0.5, 1.0, rainAmount) * 2.0;
+    float invStaticSize = 40.0 / uStaticDropSize;
+    float invRunSize = 1.0 / uRunningDropSize;
+    vec4 dropN = GenDropLayerN(uv, t, invRunSize);
+    vec3 staticN = GenStaticLayerN(uv, invStaticSize);
 
-  float c;
-  float cx;
-  if (uMode > 0.5) {
-    vec4 dropN = GenDropLayerN(uv, t);
-    vec3 staticN = GenStaticLayerN(uv);
-    c = Drops(uv, dropN.xyz, staticN, t, staticDrops, rainAmount, dropN.w);
-    vec2 e = vec2(0.0005, 0.0);
-    cx = Drops(uv + e, dropN.xyz, staticN, t, staticDrops, rainAmount, dropN.w);
+    // Cell-invariant terms shared between the centre probe `c` and the right
+    // gradient probe `cx`.
+    vec2 staticP = (staticN.xy - 0.5) * 0.7;
+    float staticScale =
+        Saw(0.025, fract(t * 1.2 * uStaticDropSpeed + staticN.z)) *
+        fract(staticN.z * 10.0) * staticDrops * uStaticDropAmount;
+    float runT = t * 1.85 * uRunningDropSpeed;
+    float runX = (dropN.x - 0.5) * 0.7;
+    float runY = (Saw(0.9, fract(runT + dropN.z)) - 0.5) * 0.9 + 0.5;
+    float runYShift = runT * 0.55 + dropN.w;
+    float runScale = rainAmount * uRunningDropAmount;
+
+    float c = Drops(uv, staticP, invStaticSize, staticScale, runX, runY,
+                    runYShift, invRunSize, runScale);
+    // The refract pass only reads `cx` when `c > 0.001` (below that, R
+    // quantises to 0 in the 8-bit bake), so skip the second probe on dry space.
+    float cx = c > 0.001
+                   ? Drops(uv + vec2(0.0005, 0.0), staticP, invStaticSize,
+                           staticScale, runX, runY, runYShift, invRunSize,
+                           runScale)
+                   : 0.0;
     fragColor = vec4(c, cx, 0.0, 1.0);
-    return;
-  }
-  vec2 fieldUv = clamp(xy / uResolution, vec2(0.0), vec2(1.0));
-  vec2 baked = texture(uField, fieldUv).rg;
-  c = baked.x;
-  cx = baked.y;
+  } else {
+    // The OpenGL ES backend hands image filters a y-flipped texture, so the
+    // sampler needs the mirrored row. The **field** must not be mirrored with
+    // it: keep the two coordinates separate.
+    vec2 texXY = xy;
+#if defined(IMPELLER_TARGET_OPENGLES) && !defined(IMPELLER_OPENGLES_UNFLIPPED_DEPRECATED)
+    texXY.y = uSize.y - xy.y;
+#endif
+    vec2 fieldUv = clamp(xy / uResolution, vec2(0.0), vec2(1.0));
+    vec2 baked = texture(uField, fieldUv).rg;
+    float c = baked.x;
+    float cx = baked.y;
 
-  if (c > 0.001) {
-    vec2 n = vec2(c - cx, cx - c);
-    // `uTex.eval(texUV * uResolution)`: the displacement is `n` in the
-    // 1080-frame, i.e. `n * uResolution` device pixels. It is not small — the
-    // finite difference of a 0..1 mask reaches hundreds of pixels at a bead's
-    // rim, which is what makes this a lens rather than a nudge.
-    vec2 refracted = texXY + n * uResolution;
-
-    vec4 uiColor = texture(uTex, texXY / uSize);
-    // Sampled straight, with no clamp and no decal. Punching the out-of-bounds
-    // lookup through to transparent was tried and looks worse here: this card
-    // is small enough that a bead's displacement leaves its bounds often, so
-    // the beads read as holes.
-    vec4 rainDropColor = texture(uTex, refracted / uSize);
-    fragColor = mix(uiColor, rainDropColor, uAlpha * alpha);
-    return;
+    vec2 invSize = 1.0 / uSize;
+    vec4 uiColor = texture(uTex, texXY * invSize);
+    if (c > 0.001) {
+      vec2 n = vec2(c - cx, cx - c);
+      // `uTex.eval(texUV * uResolution)`: the displacement is `n` in the
+      // 1080-frame, i.e. `n * uResolution` device pixels.
+      vec2 refracted = texXY + n * uResolution;
+      vec4 rainDropColor = texture(uTex, refracted * invSize);
+      float alpha = smoothstep(0.0, 2.0, uTime);
+      fragColor = mix(uiColor, rainDropColor, uAlpha * alpha);
+    } else {
+      fragColor = uiColor;
+    }
   }
-  fragColor = texture(uTex, texXY / uSize);
 }

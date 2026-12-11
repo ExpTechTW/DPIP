@@ -66,6 +66,12 @@ float cpfv(float v, float lo, float hi) {
 }
 
 void main() {
+  float visAlpha = iOpacity * clamp(iAlpha, 0.0, 1.0);
+  if (visAlpha < 0.003) {
+    fragColor = vec4(0.0);
+    return;
+  }
+
   vec2 uv = FlutterFragCoord().xy / iResolution;
   // The engine's vUv has y up.
   uv.y = 1.0 - uv.y;
@@ -74,8 +80,8 @@ void main() {
   vec2 st = (uv - 0.5) * 2.0;
   st.x *= aspect;
   // The reference's own framing tweaks for tall and wide screens.
-  if (aspect > 0.8) st /= 1.4;
-  if (aspect > 1.5) st.x += aspect / 2.0;
+  if (aspect > 0.8) st *= (1.0 / 1.4);
+  if (aspect > 1.5) st.x += aspect * 0.5;
 
   float fov = iFov * TWO_PI;
   float rx0 = st.y * fov;
@@ -84,17 +90,15 @@ void main() {
   // Fade the far left and right, where the projection stretches badly.
   float edgeFade = cpfv(abs(ry0), PI / 3.0, PI / 2.5);
 
-  // Screen ray: Y first, then X, both negated (see the note above).
-  vec3 dir = vec3(0.0, 0.0, -1.0);
-  float c1 = cos(-ry0), s1 = sin(-ry0);
-  dir = vec3(dir.x * c1 + dir.z * s1, dir.y, -dir.x * s1 + dir.z * c1);
-  float c0 = cos(-rx0), s0 = sin(-rx0);
-  dir = vec3(dir.x, dir.y * c0 - dir.z * s0, dir.y * s0 + dir.z * c0);
+  // Screen ray: rotate (0, 0, -1) by -ry0 about Y, then -rx0 about X.
+  float cy0 = cos(ry0), sy0 = sin(ry0);
+  float cx0 = cos(rx0), sx0 = sin(rx0);
+  vec3 dir = vec3(sy0, -cy0 * sx0, -cy0 * cx0);
 
   // Galactic orientation. `iRotation.x` is an angle despite being named alpha.
   float rx = iRotation.x * TWO_PI;
   float ry = iRotation.y * TWO_PI;
-  float rz = iRotation.z * TWO_PI + iStaticTime / 150.0;
+  float rz = iRotation.z * TWO_PI + iStaticTime * (1.0 / 150.0);
 
   // `rotate = rotateZ * rotateY * rotateX` applied as `rotate * v`: X, then Y,
   // then Z — again all negated.
@@ -105,12 +109,9 @@ void main() {
   float cz = cos(-rz), sz = sin(-rz);
   dir = vec3(dir.x * cz - dir.y * sz, dir.x * sz + dir.y * cz, dir.z);
 
-  // Equirectangular lookup; 0.1591 = 1/2π and 0.3183 = 1/π.
-  vec2 tx = vec2(atan(dir.z, dir.x), asin(clamp(dir.y, -1.0, 1.0)));
-  tx *= vec2(0.1591, 0.3183);
-  tx += 0.5;
-  // The starmap is stored flipped on both axes.
-  tx = 1.0 - tx;
+  // Equirectangular lookup; 0.1591 = 1/2π and 0.3183 = 1/π, flipped on both axes.
+  vec2 tx = vec2(0.5) - vec2(atan(dir.z, dir.x), asin(clamp(dir.y, -1.0, 1.0))) *
+                        vec2(0.1591, 0.3183);
 
   vec4 color = texture(iStarMap, tx);
   // The photograph is nearly monochrome; the reference pushes saturation hard so the
@@ -121,12 +122,12 @@ void main() {
   // Fade out toward the horizon and the very top of the frame.
   // `1/exp(k)` is `exp(-k)`, which skips the reciprocal.
   float fb = clamp(1.0 - exp(-4.0 * uv.y * uv.y), 0.0, 1.0);
-  float ft = clamp(mix(1.0, 0.0, (uv.y - 0.7) / 0.3), 0.0, 1.0);
+  float ft = clamp((1.0 - uv.y) * (1.0 / 0.3), 0.0, 1.0);
   color.a *= ft * fb;
 
   color = mix(color, vec4(0.0), edgeFade);
 
-  float a = clamp(color.a * iOpacity * clamp(iAlpha, 0.0, 1.0), 0.0, 1.0);
+  float a = clamp(color.a * visAlpha, 0.0, 1.0);
   if (a < 0.003) {
     fragColor = vec4(0.0);
     return;

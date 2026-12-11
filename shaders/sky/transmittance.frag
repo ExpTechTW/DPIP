@@ -62,21 +62,10 @@ out vec4 fragColor;
 /// uniform-bounded loops).
 const int kStepCount = 20;
 
-/// Total extinction (out-scattering + absorption) at altitude [h].
-vec3 sigmaExtinction(float h) {
-  vec3 rayleigh = uRayleighScatter * exp(-h / uRayleighHeight);
-  float mie = (uMieScatter + uMieAbsorb) * exp(-h / uMieHeight);
-  // Tent profile: full strength at the centre, linearly to zero at the edges.
-  float ozoneFalloff =
-      max(0.0, 1.0 - 0.5 * abs(h - uOzoneCentre) / uOzoneThickness);
-  return rayleigh + vec3(mie) + uOzoneAbsorb * ozoneFalloff;
-}
-
-/// Distance from [o] along [d] to the sphere of radius [r], or -1 if it is
-/// missed / behind. Both are 2D because the problem is radially symmetric.
-float raySphere(vec2 o, vec2 d, float r) {
-  float b = dot(o, d);
-  float c = dot(o, o) - r * r;
+/// Distance from [origin] along [dir] to a sphere of radius [r], given
+/// precomputed `b = dot(origin, dir)` and `o2 = dot(origin, origin)`.
+float raySphere(float b, float o2, float r) {
+  float c = o2 - r * r;
   float disc = b * b - c;
   if (disc < 0.0) return -1.0;
   float sq = sqrt(disc);
@@ -90,27 +79,42 @@ void main() {
   vec2 uv = FlutterFragCoord().xy / uResolution;
 
   float thickness = uAtmosphereRadius - uPlanetRadius;
-  float altitude = uv.x * thickness;
+  float r0 = uPlanetRadius + uv.x * thickness;
   // v encodes cos(zenith): 0 → straight down, 1 → straight up.
   float cosZenith = clamp(uv.y * 2.0 - 1.0, -1.0, 1.0);
   float sinZenith = sqrt(max(0.0, 1.0 - cosZenith * cosZenith));
 
-  vec2 origin = vec2(0.0, uPlanetRadius + altitude);
+  vec2 origin = vec2(0.0, r0);
   vec2 dir = vec2(sinZenith, cosZenith);
 
+  // origin = (0, r0), so dot(origin, dir) = r0 * cosZenith and dot(o, o) = r0^2.
+  float b = r0 * cosZenith;
+  float o2 = r0 * r0;
+
   // A ray that hits the ground is fully blocked; otherwise it exits the top.
-  float ground = raySphere(origin, dir, uPlanetRadius);
+  float ground = raySphere(b, o2, uPlanetRadius);
   float distance = ground > 0.0
       ? ground
-      : max(raySphere(origin, dir, uAtmosphereRadius), 0.0);
+      : max(raySphere(b, o2, uAtmosphereRadius), 0.0);
+
+  float negInvRH = -1.0 / uRayleighHeight;
+  float negInvMH = -1.0 / uMieHeight;
+  float mieExt = uMieScatter + uMieAbsorb;
+  float invOzone = 0.5 / uOzoneThickness;
 
   vec3 opticalDepth = vec3(0.0);
-  float dt = distance / float(kStepCount);
+  float dt = distance * (1.0 / float(kStepCount));
+  vec2 stepV = dir * dt;
+  vec2 p = origin + 0.5 * stepV;
   for (int i = 0; i < kStepCount; i++) {
     // Midpoint rule — a full step's worth of extinction at the step centre.
-    vec2 p = origin + dir * (dt * (float(i) + 0.5));
-    opticalDepth += sigmaExtinction(length(p) - uPlanetRadius) * dt;
+    float h = length(p) - uPlanetRadius;
+    float ozoneFalloff = max(0.0, 1.0 - abs(h - uOzoneCentre) * invOzone);
+    opticalDepth += uRayleighScatter * exp(h * negInvRH) +
+                    vec3(mieExt * exp(h * negInvMH)) +
+                    uOzoneAbsorb * ozoneFalloff;
+    p += stepV;
   }
 
-  fragColor = vec4(exp(-opticalDepth), 1.0);
+  fragColor = vec4(exp(-opticalDepth * dt), 1.0);
 }

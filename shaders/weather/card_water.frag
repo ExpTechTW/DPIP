@@ -69,14 +69,12 @@ const vec3 kSunColor = vec3(0.59, 0.55, 0.61);
 const float kSurfaceAlpha = 0.6;
 
 void main() {
-  vec2 uv = FlutterFragCoord().xy / iResolution;
-
   // Bilinear fetch — the sampler binds NEAREST. Both halves are columns of
-  // iField (SkSL rejects samplers as function parameters, so the eight taps
-  // sit here). A column past the edge of a half is clamped back inside it;
+  // iField (SkSL rejects samplers as function parameters, so the taps sit
+  // here). A column past the edge of a half is clamped back inside it;
   // the gutter and the other half must not enter the sum.
   vec2 texel = 1.0 / iResolution;
-  vec2 st = uv * iResolution - 0.5;
+  vec2 st = FlutterFragCoord().xy - 0.5;
   vec2 f = fract(st);
   vec2 base = (floor(st) + 0.5) * texel;
   float hx = 0.5 * texel.x;
@@ -84,11 +82,9 @@ void main() {
   float x1 = clamp(base.x + texel.x, hx, 1.0 - hx) * iFieldScale;
   float y0 = base.y;
   float y1 = base.y + texel.y;
-  vec3 pos = mix(
-    mix(texture(iField, vec2(x0, y0)), texture(iField, vec2(x1, y0)), f.x),
-    mix(texture(iField, vec2(x0, y1)), texture(iField, vec2(x1, y1)), f.x),
-    f.y
-  ).rgb;
+
+  // Sample coverage (`neg.b`) first so ~95% of empty card pixels skip the 4
+  // positive-half taps and all lighting math.
   vec3 neg = mix(
     mix(
       texture(iField, vec2(x0 + iFieldNegOffset, y0)),
@@ -103,40 +99,41 @@ void main() {
     f.y
   ).rgb;
 
-  // `if (texColor.a < 0.01) return;` then the metaball cut — the threshold is
-  // far above the early-out, so one test covers both.
-  if (neg.b <= iThreshold) {
-    fragColor = vec4(0.0);
-    return;
+  vec4 outColor = vec4(0.0);
+  if (neg.b > iThreshold) {
+    vec3 pos = mix(
+      mix(texture(iField, vec2(x0, y0)), texture(iField, vec2(x1, y0)), f.x),
+      mix(texture(iField, vec2(x0, y1)), texture(iField, vec2(x1, y1)), f.x),
+      f.y
+    ).rgb;
+
+    // Σn — only the direction is needed, so the accumulation scale cancels.
+    vec3 sum = vec3(pos.rg - neg.rg, pos.b);
+    float len2 = dot(sum, sum);
+    if (len2 >= 1e-8) {
+      vec3 normal = sum * inversesqrt(len2);
+
+      // The day/night light sweep, verbatim.
+      float timePer =
+          smoothstep(0.0, 12.0, iHour) - smoothstep(12.0, 23.0, iHour);
+      vec3 lightDir =
+          normalize(mix(vec3(-0.2, 0.4, 0.2), vec3(0.0, 1.0, 0.2), timePer));
+      if (iHour >= 12.0) lightDir.x *= -1.0;
+
+      vec3 halfDir = normalize(vec3(0.0, 0.0, 1.0) + lightDir);
+
+      // x^10 in 4 multiplies (depth 3 instead of 5).
+      float s = max(dot(normal, halfDir), 0.0);
+      float s2 = s * s;
+      float s4 = s2 * s2;
+      float specular = s4 * s4 * s2;
+      // `texture(uBgLightTex, vUv).rgb * 1.3` — the sky at the panel's height.
+      vec3 color = iAmbient * 1.3 + kSunColor * (specular * iSpecular);
+
+      // `oFragColor.a = (texColor.a > uAlphaThreshold) ? alpha : 0.0; a *= uAlpha`
+      float a = kSurfaceAlpha * clamp(iAlpha, 0.0, 1.0);
+      outColor = vec4(clamp(color, 0.0, 1.0) * a, a); // premultiplied
+    }
   }
-
-  // Σn — only the direction is needed, so the accumulation scale cancels.
-  vec3 sum = vec3(pos.rg - neg.rg, pos.b);
-  float len = length(sum);
-  if (len < 1e-4) {
-    fragColor = vec4(0.0);
-    return;
-  }
-  vec3 normal = sum / len;
-
-  // The day/night light sweep, verbatim.
-  float timePer = smoothstep(0.0, 12.0, iHour) - smoothstep(12.0, 23.0, iHour);
-  vec3 lightDir =
-      normalize(mix(vec3(-0.2, 0.4, 0.2), vec3(0.0, 1.0, 0.2), timePer));
-  if (iHour >= 12.0) lightDir.x *= -1.0;
-
-  vec3 viewDir = vec3(0.0, 0.0, 1.0);
-  vec3 halfDir = normalize(viewDir + lightDir);
-
-  // x^10, written out — a constant-exponent `pow` would compile to log/exp;
-  // five multiplies are cheaper and bit-identical.
-  float s = max(dot(normal, halfDir), 0.0);
-  float s2 = s * s;
-  float specular = s2 * s2 * s2 * s2 * s2;
-  // `texture(uBgLightTex, vUv).rgb * 1.3` — the sky at the panel's height.
-  vec3 color = iAmbient * 1.3 + specular * kSunColor * iSpecular;
-
-  // `oFragColor.a = (texColor.a > uAlphaThreshold) ? alpha : 0.0; a *= uAlpha`
-  float a = kSurfaceAlpha * clamp(iAlpha, 0.0, 1.0);
-  fragColor = vec4(clamp(color, 0.0, 1.0) * a, a); // premultiplied
+  fragColor = outColor;
 }

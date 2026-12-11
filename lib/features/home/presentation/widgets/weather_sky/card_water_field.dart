@@ -284,6 +284,7 @@ class CardWaterField {
     if (_live == 0) return;
     final invDt = 1.0 / dt;
     final diameter = 2 * _particleRadius * unit;
+    final invDiameter = 1.0 / diameter;
     final slop = _b2LinearSlop * unit;
 
     // Scratch reused across iterations: this runs five times per 20 ms tick,
@@ -309,9 +310,10 @@ class CardWaterField {
 
     // SolveForce — consumes what SolveCollision stored.
     if (_hasForce) {
+      final dtInvMass = dt * _particleInvMass;
       for (var i = 0; i < _live; i++) {
-        _p.vx[i] += dt * _particleInvMass * _p.fx[i];
-        _p.vy[i] += dt * _particleInvMass * _p.fy[i];
+        _p.vx[i] += dtInvMass * _p.fx[i];
+        _p.vy[i] += dtInvMass * _p.fy[i];
         _p.fx[i] = 0;
         _p.fy[i] = 0;
       }
@@ -319,9 +321,9 @@ class CardWaterField {
     }
 
     // SolveGravity.
-    final gravity = preset.gravity * gravityScale * unit;
+    final gravityDt = preset.gravity * gravityScale * unit * dt;
     for (var i = 0; i < _live; i++) {
-      _p.vy[i] += gravity * dt;
+      _p.vy[i] += gravityDt;
     }
 
     // Contacts. Screen y grows downward, so "above the edge" is y < edge[i]
@@ -329,11 +331,11 @@ class CardWaterField {
     for (var i = 0; i < _live; i++) {
       final d = edge[i] - _p.y[i];
       if (d < diameter) {
-        bodyW[i] = 1.0 - d / diameter; // > 1 once the centre is inside
+        bodyW[i] = 1.0 - d * invDiameter; // > 1 once the centre is inside
         weight[i] += bodyW[i];
       }
     }
-    _buildPairs(diameter, weight);
+    _buildPairs(diameter, invDiameter, weight);
     final pairCount = _pairCount;
 
     // SolvePressure.
@@ -419,6 +421,7 @@ class CardWaterField {
     // SolveCollision. `b2PolygonShape::RayCast` returns false from inside, so
     // this only catches a particle crossing *into* the box this sub-step; an
     // already-embedded one is pushed back out by the pressure term alone.
+    final invDtMass = invDt * _particleMass;
     for (var i = 0; i < _live; i++) {
       if (_p.y[i] >= edge[i] || _p.vy[i] <= 0) continue;
       final travel = _p.vy[i] * dt;
@@ -430,8 +433,8 @@ class CardWaterField {
       final oldVy = _p.vy[i];
       _p.vx[i] = invDt * (newX - _p.x[i]);
       _p.vy[i] = invDt * (newY - _p.y[i]);
-      _p.fx[i] += invDt * _particleMass * (oldVx - _p.vx[i]);
-      _p.fy[i] += invDt * _particleMass * (oldVy - _p.vy[i]);
+      _p.fx[i] += invDtMass * (oldVx - _p.vx[i]);
+      _p.fy[i] += invDtMass * (oldVy - _p.vy[i]);
       _hasForce = true;
     }
 
@@ -496,7 +499,7 @@ class CardWaterField {
   /// solver accumulates into velocities pair by pair and floating-point
   /// addition does not commute, so that ordering is part of the result, not an
   /// implementation detail.
-  void _buildPairs(double diameter, Float32List weight) {
+  void _buildPairs(double diameter, double invDiameter, Float32List weight) {
     _pairCount = 0;
     if (_live < 2) return;
     final d2Max = diameter * diameter;
@@ -505,8 +508,8 @@ class CardWaterField {
     final cellX = _cellXScratch;
     final cellY = _cellYScratch;
     for (var i = 0; i < _live; i++) {
-      cellX[i] = (_p.x[i] / diameter).floor();
-      cellY[i] = (_p.y[i] / diameter).floor();
+      cellX[i] = (_p.x[i] * invDiameter).floor();
+      cellY[i] = (_p.y[i] * invDiameter).floor();
     }
     _clearGrid();
     for (var i = _live - 1; i >= 0; i--) {
@@ -518,18 +521,21 @@ class CardWaterField {
     for (var i = 0; i < _live; i++) {
       final cx = cellX[i];
       final cy = cellY[i];
+      final xi = _p.x[i];
+      final yi = _p.y[i];
       for (var ox = -1; ox <= 1; ox++) {
         for (var oy = -1; oy <= 1; oy++) {
           final slot = _findSlot(_key(cx + ox, cy + oy));
           if (slot < 0) continue;
           for (var j = _cellHead[slot]; j >= 0; j = _nextInCell[j]) {
             if (j <= i) continue;
-            final dx = _p.x[j] - _p.x[i];
-            final dy = _p.y[j] - _p.y[i];
+            final dx = _p.x[j] - xi;
+            final dy = _p.y[j] - yi;
             final d2 = dx * dx + dy * dy;
             if (d2 >= d2Max || d2 < 1e-12) continue;
             final d = math.sqrt(d2);
-            final w = 1.0 - d / diameter;
+            final invD = 1.0 / d;
+            final w = 1.0 - d * invDiameter;
             weight[i] += w;
             weight[j] += w;
             final k = _pairCount;
@@ -537,8 +543,8 @@ class CardWaterField {
             _pairA[k] = i;
             _pairB[k] = j;
             _pairW[k] = w;
-            _pairNx[k] = dx / d;
-            _pairNy[k] = dy / d;
+            _pairNx[k] = dx * invD;
+            _pairNy[k] = dy * invD;
             _pairCount = k + 1;
           }
         }
@@ -775,12 +781,14 @@ class CardWaterField {
     }
 
     final transforms = _transforms;
+    final halfW = w * scale * 0.5;
+    final halfH = h * scale * 0.5;
     for (var i = 0; i < _live; i++) {
       final o = i * 4;
       transforms[o] = scale;
       transforms[o + 1] = 0;
-      transforms[o + 2] = _p.x[i] - w * scale / 2;
-      transforms[o + 3] = _p.y[i] - h * scale / 2;
+      transforms[o + 2] = _p.x[i] - halfW;
+      transforms[o + 3] = _p.y[i] - halfH;
     }
 
     // `drawRawAtlas` copies the arrays into the display list as it records,

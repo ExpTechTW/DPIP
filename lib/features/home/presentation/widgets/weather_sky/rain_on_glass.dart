@@ -88,6 +88,8 @@ Future<ui.Image> bakeRainOnGlassFieldAsync({
   return future;
 }
 
+final Paint _glassFieldPaint = Paint();
+
 ui.Picture _recordGlassField({
   required ui.FragmentShader shader,
   required ui.Image dummy,
@@ -119,9 +121,10 @@ ui.Picture _recordGlassField({
   shader
     ..setImageSampler(0, dummy)
     ..setImageSampler(1, dummy);
+  _glassFieldPaint.shader = shader;
   final recorder = ui.PictureRecorder();
   ui.Canvas(recorder)
-      .drawRect(Rect.fromLTWH(0, 0, edge, edge), Paint()..shader = shader);
+      .drawRect(Rect.fromLTWH(0, 0, edge, edge), _glassFieldPaint);
   return recorder.endRecording();
 }
 

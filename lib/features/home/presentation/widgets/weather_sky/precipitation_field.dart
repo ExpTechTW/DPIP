@@ -131,86 +131,104 @@ class PrecipitationField {
     // computed once and reads identically at every index.
     final baseFall = fallSpeed * size.height * dt;
     final heightRatio = size.height / cell.height;
+    final cellH = cell.height;
     final ax = cell.width * 0.5;
-    final ay = cell.height * 0.5;
+    final ay = cellH * 0.5;
     // `tint` never varies per particle — only alpha does — so pack its RGB
     // once and OR in the 8-bit alpha instead of building a `Color` per drop.
     final rgb = tint.toARGB32() & 0x00FFFFFF;
     // The horizontal wind deflection (`fall * wind * 0.6`) folds into a
     // single invariant multiplier instead of re-multiplying per drop.
     final windX = wind * 0.6;
+    final baseOpacity = 0.4 * opacity;
+    final cosScale = cosT * heightRatio;
+    final sinScale = sinT * heightRatio;
+
+    final px = _p.x;
+    final py = _p.y;
+    final pDepth = _p.depth;
+    final pSize = _p.size;
+    final pLife = _p.life;
+    final pInvLife = _p.invLife;
+    final pAge = _p.age;
+    final pSpin = _p.spin;
+    final pPhase = _p.phase;
+    final atlasLeft = _p.atlasLeft;
+    final atlasRight = _p.atlasRight;
+    final transforms = _p.transforms;
+    final rects = _p.rects;
+    final colors = _p.colors;
 
     var n = 0;
     for (var i = 0; i < live; i++) {
-      _p.age[i] += dt;
+      var age = pAge[i] + dt;
+      pAge[i] = age;
 
-      final depth = _p.depth[i];
+      final depth = pDepth[i];
       // The reference's `particle_rain.comp`, verbatim: linear, depth-scaled.
       final speedScale = 0.12 + 0.88 * depth;
       final fall = baseFall * speedScale;
-      _p.y[i] += fall;
-      _p.x[i] += fall * windX;
+      py[i] += fall;
+      px[i] += fall * windX;
 
       // Age is the *only* respawn trigger, as in the reference: a drop that has fallen
       // off the bottom stays dead for the rest of its 3 s life. Recycling it on
       // exit — as an earlier version did — keeps the fastest drops permanently
       // on screen and makes the whole field read as far too quick, because the
       // near drops cross in well under a second.
-      if (_p.age[i] >= _p.life[i]) {
+      if (age >= pLife[i]) {
         _spawn(i, size, sizeMin, sizeMax, life);
+        age = 0;
       }
 
       // `alpha = mix(1, 0, progress²)` from `updateRunState`. age/life is always
       // ≥ 0, so the lower clamp bound never fires — the branch below is exactly
       // `clamp(0, 1)` but stays `double` (no `num`-typed return to box).
-      final ratio = _p.age[i] / _p.life[i];
+      final ratio = age * pInvLife[i];
       final progress = ratio < 1.0 ? ratio : 1.0;
       final lifeAlpha = 1.0 - progress * progress;
       // `alphaScale = mix(0.3, 2, depth)` from `particle_rain_frag_shader`.
-      final depthAlpha = 0.3 + 1.7 * depth;
+      final depthAlpha = 0.3 + 1.7 * pDepth[i];
       // Same lower-bound argument: every factor is ≥ 0.
-      final rawAlpha = lifeAlpha * depthAlpha * 0.4 * opacity;
+      final rawAlpha = lifeAlpha * depthAlpha * baseOpacity;
       final a = rawAlpha < 1.0 ? rawAlpha : 1.0;
       if (a < 0.004) continue;
 
-      // Uniform scale: the sprite's cell height maps to the drop's length.
-      final scale = _p.size[i] * heightRatio;
-
       final o = n * 4;
+      final double c;
+      final double s;
       if (tumble) {
-        final spin = _p.spin[i] * (_p.age[i] + _p.phase[i]);
-        final c = math.cos(spin) * scale;
-        final s = math.sin(spin) * scale;
-        _p.transforms[o] = c;
-        _p.transforms[o + 1] = s;
+        final scale = pSize[i] * heightRatio;
+        final spin = pSpin[i] * (age + pPhase[i]);
+        c = math.cos(spin) * scale;
+        s = math.sin(spin) * scale;
       } else {
-        // cosT/sinT are the same for every drop; only scale changes.
-        final c = cosT * scale;
-        final s = sinT * scale;
-        _p.transforms[o] = c;
-        _p.transforms[o + 1] = s;
+        // cosT/sinT and heightRatio are the same for every drop; only size changes.
+        final sz = pSize[i];
+        c = cosScale * sz;
+        s = sinScale * sz;
       }
+      transforms[o] = c;
+      transforms[o + 1] = s;
       // Anchor at the cell centre so rotation pivots on the drop.
-      _p.transforms[o + 2] =
-          _p.x[i] - (_p.transforms[o] * ax - _p.transforms[o + 1] * ay);
-      _p.transforms[o + 3] =
-          _p.y[i] - (_p.transforms[o + 1] * ax + _p.transforms[o] * ay);
+      transforms[o + 2] = px[i] - (c * ax - s * ay);
+      transforms[o + 3] = py[i] - (s * ax + c * ay);
 
       // The atlas cell this drop samples, chosen at spawn (see [_spawn]). The
       // four floats still have to be written here rather than once per
       // particle: the alpha cull above (`continue`) compacts the draw list,
       // so output slot `n` is not particle `i`, and a rect written at spawn
       // to slot `i` would be read back for the wrong drop.
-      _p.rects[o] = _p.atlasLeft[i];
-      _p.rects[o + 1] = 0;
-      _p.rects[o + 2] = _p.atlasRight[i];
-      _p.rects[o + 3] = cell.height;
+      rects[o] = atlasLeft[i];
+      rects[o + 1] = 0;
+      rects[o + 2] = atlasRight[i];
+      rects[o + 3] = cellH;
 
       // Pack the drop's colour in place of `tint.withValues(alpha: a)`: the
       // packed ARGB32 is identical (`withValues` sets alpha verbatim and
       // `toARGB32` rounds it the same way) without allocating a `Color` per
       // particle every frame.
-      _p.colors[n] = rgb | ((a * 255.0).round() << 24);
+      colors[n] = rgb | ((a * 255.0).round() << 24);
       n++;
     }
 
@@ -226,7 +244,8 @@ class PrecipitationField {
     // The reference's `easeInCubic(0, 1, r)` is `r⁴` despite the name — most particles
     // land near zero, so the field is mostly distant with a few close drops.
     final r = _random.nextDouble();
-    final depth = r * r * r * r;
+    final r2 = r * r;
+    final depth = r2 * r2;
 
     _p.depth[i] = depth;
     _p.size[i] = sizeMin + (sizeMax - sizeMin) * depth;
@@ -244,6 +263,7 @@ class PrecipitationField {
     _p.atlasRight[i] = (v + 1) * cell.width;
     // The reference sets `setLife(3.0f, 3.0f)` — a constant, not a range.
     _p.life[i] = life;
+    _p.invLife[i] = 1.0 / life;
     _p.age[i] = 0;
     // `particle_rain_line_emitter.comp` spawns uniformly along a line exactly
     // one screen wide, just above the top edge — no gust clustering. The
@@ -270,6 +290,7 @@ class _Particle {
   final Float64List depth;
   final Float64List size;
   final Float64List life;
+  final Float64List invLife;
   final Float64List age;
   final Float64List spin;
   final Float64List phase;
@@ -288,6 +309,7 @@ class _Particle {
       depth = Float64List(n),
       size = Float64List(n),
       life = Float64List(n),
+      invLife = Float64List(n),
       age = Float64List(n),
       spin = Float64List(n),
       phase = Float64List(n),
