@@ -49,14 +49,58 @@ final class JmaIntensityCalculator {
   final Float64List _h1 = Float64List(maxSamples);
   final Float64List _h2 = Float64List(maxSamples);
   final Float64List _v = Float64List(maxSamples);
-  // 0 Hz through the 25 Hz Nyquist bin, so the mirror of bin _nPadHalf exists.
+  // 0 Hz through the 25 Hz Nyquist bin, pre-scaled by 1/_nPad so the inverse
+  // FFT needs no post-scaling pass.
   final Float64List _filters = Float64List(_nPadHalf + 1);
   final Float64List _fftReal = Float64List(_nPad);
   final Float64List _fftImag = Float64List(_nPad);
   final Float64List _vectorSum = Float64List(maxSamples);
+  final Float64List _topHeap = Float64List(_topN);
 
   int _bufferSize = 0;
   int _writeIndex = 0;
+
+  /// Precomputed (i, j) swap pairs (i < j) for the 4096-point bit reversal.
+  static final Int32List _bitRevPairs = _buildBitRevPairs();
+
+  /// Precomputed per-stage twiddle cosines and sines for the 4096-point FFT
+  /// (length `_nPad - 1 = 4095`, laid out contiguously by stage).
+  static final Float64List _twiddleCos = _buildTwiddles(cos: true);
+  static final Float64List _twiddleSin = _buildTwiddles(cos: false);
+
+  static Int32List _buildBitRevPairs() {
+    final pairs = <int>[];
+    var j = 0;
+    for (var i = 0; i < _nPad - 1; i++) {
+      if (i < j) {
+        pairs.add(i);
+        pairs.add(j);
+      }
+      var k = _nPad >> 1;
+      while (k <= j) {
+        j -= k;
+        k >>= 1;
+      }
+      j += k;
+    }
+    return Int32List.fromList(pairs);
+  }
+
+  static Float64List _buildTwiddles({required bool cos}) {
+    final table = Float64List(_nPad - 1);
+    var base = 0;
+    for (var s = 1; s <= _fftStages; s++) {
+      final m = 1 << s;
+      final half = m >> 1;
+      final step = -2.0 * math.pi / m;
+      for (var j = 0; j < half; j++) {
+        final angle = step * j;
+        table[base + j] = cos ? math.cos(angle) : math.sin(angle);
+      }
+      base += half;
+    }
+    return table;
+  }
 
   JmaIntensityCalculator() {
     assert(
@@ -97,12 +141,36 @@ final class JmaIntensityCalculator {
     final currentN = _bufferSize;
     if (currentN < maxSamples) return null;
 
-    _vectorSum.fillRange(0, currentN, 0.0);
-    _accumulate(_h1, currentN);
-    _accumulate(_h2, currentN);
-    _accumulate(_v, currentN);
+    // Pack the two real horizontal axes into one complex signal h1 + i·h2.
+    // Because the JMA filter F[k] = F[N - k] is purely real and even-symmetric,
+    // linearity gives IFFT(F · FFT(h1 + i·h2)) = filtered(h1) + i·filtered(h2),
+    // cutting the 6 FFTs per evaluation down to 4 with identical arithmetic.
+    final firstPart = maxSamples - _writeIndex;
+    _fftReal.setRange(0, firstPart, _h1, _writeIndex);
+    _fftReal.setRange(firstPart, maxSamples, _h1);
+    _fftReal.fillRange(maxSamples, _nPad, 0.0);
+    _fftImag.setRange(0, firstPart, _h2, _writeIndex);
+    _fftImag.setRange(firstPart, maxSamples, _h2);
+    _fftImag.fillRange(maxSamples, _nPad, 0.0);
+    _filterInPlace();
+    for (var i = 0; i < currentN; i++) {
+      final re = _fftReal[i];
+      final im = _fftImag[i];
+      _vectorSum[i] = re * re + im * im;
+    }
 
-    final a = math.sqrt(_kthLargest(_vectorSum, currentN, _topN));
+    // Vertical axis.
+    _fftReal.setRange(0, firstPart, _v, _writeIndex);
+    _fftReal.setRange(firstPart, maxSamples, _v);
+    _fftReal.fillRange(maxSamples, _nPad, 0.0);
+    _fftImag.fillRange(0, _nPad, 0.0);
+    _filterInPlace();
+    for (var i = 0; i < currentN; i++) {
+      final re = _fftReal[i];
+      _vectorSum[i] += re * re;
+    }
+
+    final a = math.sqrt(_kthLargest(_vectorSum, currentN, _topHeap));
     final raw = 2.0 * (math.log(a) / math.ln10) + 0.94;
     final intensity = jmaPublishedIntensity(raw);
     return JmaIntensityResult(
@@ -112,41 +180,38 @@ final class JmaIntensityCalculator {
     );
   }
 
-  void _accumulate(Float64List axis, int currentN) {
-    final firstPart = maxSamples - _writeIndex;
-    _fftReal.setRange(0, firstPart, axis, _writeIndex);
-    _fftReal.setRange(firstPart, maxSamples, axis);
-    _fftReal.fillRange(maxSamples, _nPad, 0.0);
-    _fftImag.fillRange(0, _nPad, 0.0);
-
+  /// Applies the symmetric real JMA frequency filter (with 1/_nPad baked in)
+  /// to `_fftReal + i·_fftImag` and runs the conjugate-FFT inverse.
+  ///
+  /// The imaginary output carries a negated sign (`-filtered_im`), which
+  /// disappears when squared into `_vectorSum`.
+  void _filterInPlace() {
     _fft();
-    for (var i = 0; i < _nPadHalf; i++) {
-      final gain = _filters[i];
-      _fftReal[i] *= gain;
-      _fftImag[i] *= gain;
+    final re = _fftReal;
+    final im = _fftImag;
+    final filters = _filters;
+    re[0] = 0.0;
+    im[0] = 0.0;
+    for (var i = 1; i < _nPadHalf; i++) {
+      final gain = filters[i];
+      re[i] *= gain;
+      im[i] = -im[i] * gain;
+      final mirror = _nPad - i;
+      re[mirror] *= gain;
+      im[mirror] = -im[mirror] * gain;
     }
-    // Upper-half bin i is the mirror of bin _nPad - i and takes the same
-    // coefficient, so the inverse transform is real. The firmware read
-    // _nPad - i - 1 until ES-Net 832dfd0 (one bin, 0.0122 Hz, low; I came out
-    // 0.0005-0.003 high); this port followed it and now follows the fix.
-    for (var i = _nPadHalf; i < _nPad; i++) {
-      final gain = _filters[_nPad - i];
-      _fftReal[i] *= gain;
-      _fftImag[i] *= gain;
-    }
-    _ifft();
-
-    for (var i = 0; i < currentN; i++) {
-      final value = _fftReal[i];
-      _vectorSum[i] += value * value;
-    }
+    final nyquistGain = filters[_nPadHalf];
+    re[_nPadHalf] *= nyquistGain;
+    im[_nPadHalf] = -im[_nPadHalf] * nyquistGain;
+    _fft();
   }
 
   void _buildFilters() {
     final dt = 1.0 / samplingRate;
+    const invN = 1.0 / _nPad;
     for (var i = 1; i <= _nPadHalf; i++) {
       final freq = i / (_nPad * dt);
-      _filters[i] = _combined(freq);
+      _filters[i] = _combined(freq) * invN;
     }
   }
 
@@ -179,97 +244,84 @@ final class JmaIntensityCalculator {
       f == 0.0 ? 0.0 : _lowCut(f) * _highCut(f) * _period(f);
 
   void _bitReverse() {
-    var j = 0;
-    for (var i = 0; i < _nPad - 1; i++) {
-      if (i < j) {
-        final real = _fftReal[i];
-        _fftReal[i] = _fftReal[j];
-        _fftReal[j] = real;
-        final imag = _fftImag[i];
-        _fftImag[i] = _fftImag[j];
-        _fftImag[j] = imag;
-      }
-      var k = _nPad >> 1;
-      while (k <= j) {
-        j -= k;
-        k >>= 1;
-      }
-      j += k;
+    final re = _fftReal;
+    final im = _fftImag;
+    final pairs = _bitRevPairs;
+    for (var p = 0; p < pairs.length; p += 2) {
+      final i = pairs[p];
+      final j = pairs[p + 1];
+      final real = re[i];
+      re[i] = re[j];
+      re[j] = real;
+      final imag = im[i];
+      im[i] = im[j];
+      im[j] = imag;
     }
   }
 
   void _fft() {
-    if (_nPad <= 1) return;
     _bitReverse();
+    final re = _fftReal;
+    final im = _fftImag;
+    final cosTable = _twiddleCos;
+    final sinTable = _twiddleSin;
+    var twiddleBase = 0;
     for (var s = 1; s <= _fftStages; s++) {
       final m = 1 << s;
       final half = m >> 1;
-      final angle = -2.0 * math.pi / m;
-      final cosA = math.cos(angle);
-      final sinA = math.sin(angle);
       for (var k = 0; k < _nPad; k += m) {
-        var wR = 1.0;
-        var wI = 0.0;
         for (var j = 0; j < half; j++) {
+          final wR = cosTable[twiddleBase + j];
+          final wI = sinTable[twiddleBase + j];
           final t = k + j;
           final u = t + half;
-          final tR = wR * _fftReal[u] - wI * _fftImag[u];
-          final tI = wR * _fftImag[u] + wI * _fftReal[u];
-          _fftReal[u] = _fftReal[t] - tR;
-          _fftImag[u] = _fftImag[t] - tI;
-          _fftReal[t] += tR;
-          _fftImag[t] += tI;
-          final wT = wR;
-          wR = wR * cosA - wI * sinA;
-          wI = wT * sinA + wI * cosA;
+          final uR = re[u];
+          final uI = im[u];
+          final tR = wR * uR - wI * uI;
+          final tI = wR * uI + wI * uR;
+          re[u] = re[t] - tR;
+          im[u] = im[t] - tI;
+          re[t] += tR;
+          im[t] += tI;
         }
       }
+      twiddleBase += half;
     }
   }
 
-  void _ifft() {
-    for (var i = 0; i < _nPad; i++) {
-      _fftImag[i] = -_fftImag[i];
-    }
-    _fft();
-    final scale = _nPad.toDouble();
-    for (var i = 0; i < _nPad; i++) {
-      _fftReal[i] /= scale;
-      _fftImag[i] = -_fftImag[i] / scale;
-    }
-  }
-
-  /// [k]-th largest value in the first [n] entries. [values] is reordered.
-  static double _kthLargest(Float64List values, int n, int k) {
+  /// [heap.length]-th largest value in the first [n] entries of [values],
+  /// found in O(n log k) using a min-heap of size k (= 15) instead of sorting
+  /// all 3,000 samples.
+  static double _kthLargest(Float64List values, int n, Float64List heap) {
+    final k = heap.length;
     assert(n >= k && k >= 1);
-    _sortAscending(values, n);
-    return values[n - k];
+    for (var i = 0; i < k; i++) {
+      heap[i] = values[i];
+    }
+    for (var start = (k >> 1) - 1; start >= 0; start--) {
+      _siftDownMin(heap, start, k);
+    }
+    for (var i = k; i < n; i++) {
+      final v = values[i];
+      if (v > heap[0]) {
+        heap[0] = v;
+        _siftDownMin(heap, 0, k);
+      }
+    }
+    return heap[0];
   }
 
-  static void _siftDown(Float64List values, int start, int end) {
-    var root = start;
+  static void _siftDownMin(Float64List heap, int root, int length) {
+    final v = heap[root];
     while (true) {
       var child = (root << 1) + 1;
-      if (child >= end) return;
-      if (child + 1 < end && values[child] < values[child + 1]) child++;
-      if (values[root] >= values[child]) return;
-      final tmp = values[root];
-      values[root] = values[child];
-      values[child] = tmp;
+      if (child >= length) break;
+      if (child + 1 < length && heap[child + 1] < heap[child]) child++;
+      if (v <= heap[child]) break;
+      heap[root] = heap[child];
       root = child;
     }
-  }
-
-  static void _sortAscending(Float64List values, int n) {
-    for (var start = (n >> 1) - 1; start >= 0; start--) {
-      _siftDown(values, start, n);
-    }
-    for (var end = n - 1; end > 0; end--) {
-      final tmp = values[end];
-      values[end] = values[0];
-      values[0] = tmp;
-      _siftDown(values, 0, end);
-    }
+    heap[root] = v;
   }
 
   static String _classFor(double intensity) {

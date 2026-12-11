@@ -65,6 +65,53 @@ final class SeismicWaveform {
   /// Band-passed sampler v at [i], in gal. Index 0 is the oldest sample.
   double v(int i) => _v[_index(i)];
 
+  /// Largest absolute sample across all three axes, computed directly over the
+  /// contiguous ring slices without per-sample modulo or bounds checks.
+  double peakAbs() {
+    final len = _length;
+    if (len == 0) return 0.0;
+    final start = _origin;
+    final firstEnd = start + len <= capacity ? start + len : capacity;
+    final wrapEnd = len - (firstEnd - start);
+    var peak = 0.0;
+    for (var i = start; i < firstEnd; i++) {
+      final a = _h1[i].abs();
+      final b = _h2[i].abs();
+      final c = _v[i].abs();
+      if (a > peak) peak = a;
+      if (b > peak) peak = b;
+      if (c > peak) peak = c;
+    }
+    for (var i = 0; i < wrapEnd; i++) {
+      final a = _h1[i].abs();
+      final b = _h2[i].abs();
+      final c = _v[i].abs();
+      if (a > peak) peak = a;
+      if (b > peak) peak = b;
+      if (c > peak) peak = c;
+    }
+    return peak;
+  }
+
+  /// Visits all stored samples for [axis] (`0 = h1`, `1 = h2`, `2 = v`) in
+  /// chronological order across the ring's two contiguous backing slices,
+  /// avoiding per-sample modulo and bounds checks during 50 Hz waveform paint.
+  void visitAxisSlices(
+    int axis,
+    void Function(Float64List buffer, int start, int end, int baseIndex) visit,
+  ) {
+    final len = _length;
+    if (len == 0) return;
+    final buffer = axis == 0 ? _h1 : (axis == 1 ? _h2 : _v);
+    final start = _origin;
+    final firstLen = start + len <= capacity ? len : capacity - start;
+    visit(buffer, start, start + firstLen, 0);
+    final remaining = len - firstLen;
+    if (remaining > 0) {
+      visit(buffer, 0, remaining, firstLen);
+    }
+  }
+
   void _push(double h1, double h2, double v) {
     final index = (_origin + _length) % capacity;
     _h1[index] = h1;

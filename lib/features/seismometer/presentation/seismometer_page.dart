@@ -307,10 +307,23 @@ Widget _badge(int? level, double size, ColorScheme colors) {
   );
 }
 
-class _WaveformCard extends StatelessWidget {
+class _WaveformCard extends StatefulWidget {
   const _WaveformCard({required this.controller});
 
   final SeismometerController controller;
+
+  @override
+  State<_WaveformCard> createState() => _WaveformCardState();
+}
+
+class _WaveformCardState extends State<_WaveformCard> {
+  final _WaveformLabelCache _labels = _WaveformLabelCache();
+
+  @override
+  void dispose() {
+    _labels.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -332,8 +345,9 @@ class _WaveformCard extends StatelessWidget {
             child: CustomPaint(
               willChange: true,
               painter: _WaveformPainter(
-                waveform: controller.waveform,
-                repaint: controller.waveformRevision,
+                waveform: widget.controller.waveform,
+                repaint: widget.controller.waveformRevision,
+                labels: _labels,
                 xColor: colors.primary,
                 yColor: colors.tertiary,
                 zColor: colors.secondary,
@@ -350,6 +364,65 @@ class _WaveformCard extends StatelessWidget {
   }
 }
 
+/// Caches the 3 axis labels ('X', 'Y', 'Z') and the current scale tick label so
+/// 50 Hz waveform repaints do not allocate and lay out 6 [TextPainter]s/frame.
+final class _WaveformLabelCache {
+  TextStyle? _style;
+  TextDirection? _direction;
+  List<TextPainter>? _axes;
+  String? _tickText;
+  TextPainter? _tickPainter;
+
+  void _syncStyle(TextStyle style, TextDirection direction) {
+    if (_style == style && _direction == direction) return;
+    _disposeAll();
+    _style = style;
+    _direction = direction;
+    _axes = [
+      for (final name in const ['X', 'Y', 'Z'])
+        TextPainter(
+          text: TextSpan(text: name, style: style),
+          textDirection: direction,
+          maxLines: 1,
+        )..layout(),
+    ];
+  }
+
+  TextPainter axis(int index, TextStyle style, TextDirection direction) {
+    _syncStyle(style, direction);
+    return _axes![index];
+  }
+
+  TextPainter tick(String text, TextStyle style, TextDirection direction) {
+    _syncStyle(style, direction);
+    if (_tickText != text || _tickPainter == null) {
+      _tickPainter?.dispose();
+      _tickText = text;
+      _tickPainter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: direction,
+        maxLines: 1,
+      )..layout();
+    }
+    return _tickPainter!;
+  }
+
+  void _disposeAll() {
+    final axes = _axes;
+    if (axes != null) {
+      for (final p in axes) {
+        p.dispose();
+      }
+      _axes = null;
+    }
+    _tickPainter?.dispose();
+    _tickPainter = null;
+    _tickText = null;
+  }
+
+  void dispose() => _disposeAll();
+}
+
 /// Three bands, X then Y then Z, sharing one symmetric gal scale.
 ///
 /// Newest sample sits on the right. A full buffer spans the width, which
@@ -358,6 +431,7 @@ class _WaveformPainter extends CustomPainter {
   _WaveformPainter({
     required this.waveform,
     required Listenable repaint,
+    required this.labels,
     required this.xColor,
     required this.yColor,
     required this.zColor,
@@ -368,6 +442,7 @@ class _WaveformPainter extends CustomPainter {
        super(repaint: repaint);
 
   final SeismicWaveform waveform;
+  final _WaveformLabelCache labels;
 
   /// [waveform.length] when this painter was created.
   ///
@@ -381,43 +456,49 @@ class _WaveformPainter extends CustomPainter {
   final TextStyle labelStyle;
   final TextDirection textDirection;
 
+  static final Paint _linePaint = Paint()..strokeWidth = 1;
+  static final Paint _tracePaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = _traceStroke
+    ..strokeJoin = StrokeJoin.bevel
+    ..strokeCap = StrokeCap.round;
+  static final Paint _dotPaint = Paint()..style = PaintingStyle.fill;
+
   @override
   void paint(Canvas canvas, Size size) {
     final band = size.height / 3;
-    final line = Paint()
-      ..color = lineColor
-      ..strokeWidth = 1;
+    _linePaint.color = lineColor;
     final length = waveform.length;
-    final scale = length == 0 ? 1.0 : _windowScale(waveform);
-    final tick = _tickLabel(scale);
+    final scale = length == 0 ? 1.0 : seismometerTraceScale(waveform.peakAbs());
+    final tickPainter = length == 0
+        ? null
+        : labels.tick(_tickLabel(scale), labelStyle, textDirection);
+    final halfBandOverScale = (band * 0.5) / scale;
     for (var index = 0; index < 3; index++) {
       final top = band * index;
-      final center = top + band / 2;
-      canvas.drawLine(Offset(0, center), Offset(size.width, center), line);
+      final center = top + band * 0.5;
+      canvas.drawLine(
+        Offset(0, center),
+        Offset(size.width, center),
+        _linePaint,
+      );
       if (length == 0) continue;
       canvas.save();
       canvas.clipRect(Rect.fromLTWH(0, top, size.width, band));
-      _drawTrace(canvas, size, index, center, band, scale, length);
+      _drawTrace(canvas, size, index, center, halfBandOverScale, length);
       canvas.restore();
-      _label(
+      labels
+          .axis(index, labelStyle, textDirection)
+          .paint(canvas, Offset(AppSpacing.xs, top + AppSpacing.xs));
+      tickPainter!.paint(
         canvas,
-        _axisName(index),
-        Offset(AppSpacing.xs, top + AppSpacing.xs),
-      );
-      _label(
-        canvas,
-        tick,
-        Offset(size.width - AppSpacing.xs, top + AppSpacing.xs),
-        alignRight: true,
+        Offset(
+          size.width - AppSpacing.xs - tickPainter.width,
+          top + AppSpacing.xs,
+        ),
       );
     }
   }
-
-  double _sample(int axis, int index) => switch (axis) {
-    0 => waveform.h1(index),
-    1 => waveform.h2(index),
-    _ => waveform.v(index),
-  };
 
   Color _color(int axis) => switch (axis) {
     0 => xColor,
@@ -425,66 +506,48 @@ class _WaveformPainter extends CustomPainter {
     _ => zColor,
   };
 
-  String _axisName(int axis) => switch (axis) {
-    0 => 'X',
-    1 => 'Y',
-    _ => 'Z',
-  };
-
   void _drawTrace(
     Canvas canvas,
     Size size,
     int axis,
     double center,
-    double band,
-    double scale,
+    double yScale,
     int length,
   ) {
-    final span = SeismicWaveform.capacity - 1;
-    final step = size.width / span;
-    final paint = Paint()
-      ..color = _color(axis)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _traceStroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
+    final color = _color(axis);
     if (length == 1) {
-      final y = center - (_sample(axis, 0) / scale) * (band / 2);
-      canvas.drawCircle(
-        Offset(size.width, y),
-        _traceStroke,
-        paint..style = PaintingStyle.fill,
-      );
+      final sample = axis == 0
+          ? waveform.h1(0)
+          : (axis == 1 ? waveform.h2(0) : waveform.v(0));
+      final y = center - sample * yScale;
+      _dotPaint.color = color;
+      canvas.drawCircle(Offset(size.width, y), _traceStroke, _dotPaint);
       return;
     }
+    const span = SeismicWaveform.capacity - 1;
+    final step = size.width / span;
+    final startX = size.width - (length - 1) * step;
     final path = Path();
-    for (var i = 0; i < length; i++) {
-      final x = size.width - (length - 1 - i) * step;
-      final y = center - (_sample(axis, i) / scale) * (band / 2);
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
+    var started = false;
+    waveform.visitAxisSlices(axis, (buffer, start, end, baseIndex) {
+      var x = startX + baseIndex * step;
+      for (var k = start; k < end; k++) {
+        final y = center - buffer[k] * yScale;
+        if (!started) {
+          path.moveTo(x, y);
+          started = true;
+        } else {
+          path.lineTo(x, y);
+        }
+        x += step;
       }
-    }
-    canvas.drawPath(path, paint);
+    });
+    _tracePaint.color = color;
+    canvas.drawPath(path, _tracePaint);
   }
 
-  void _label(
-    Canvas canvas,
-    String text,
-    Offset offset, {
-    bool alignRight = false,
-  }) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: labelStyle),
-      textDirection: textDirection,
-      maxLines: 1,
-    )..layout();
-    final dx = alignRight ? offset.dx - painter.width : offset.dx;
-    painter.paint(canvas, Offset(dx, offset.dy));
-    painter.dispose();
-  }
+  @override
+  bool shouldRebuildSemantics(covariant _WaveformPainter oldDelegate) => false;
 
   @override
   bool shouldRepaint(covariant _WaveformPainter oldDelegate) =>
@@ -495,19 +558,6 @@ class _WaveformPainter extends CustomPainter {
       oldDelegate.lineColor != lineColor ||
       oldDelegate.labelStyle != labelStyle ||
       oldDelegate.textDirection != textDirection;
-}
-
-double _windowScale(SeismicWaveform wave) {
-  var peak = 0.0;
-  for (var i = 0; i < wave.length; i++) {
-    final h1 = wave.h1(i).abs();
-    final h2 = wave.h2(i).abs();
-    final v = wave.v(i).abs();
-    if (h1 > peak) peak = h1;
-    if (h2 > peak) peak = h2;
-    if (v > peak) peak = v;
-  }
-  return seismometerTraceScale(peak);
 }
 
 String _tickLabel(double scale) {
