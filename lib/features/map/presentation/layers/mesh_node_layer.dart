@@ -963,31 +963,69 @@ class _RouteOverlayState extends State<_RouteOverlay>
   late final AnimationController _phase = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
-  )..repeat();
+  );
 
-  /// The segments' path metrics, built once per projection.
+  /// Precomputed polyline edges built once per projection.
   ///
-  /// Only [_phase] changes between frames — the geometry is fixed until the
-  /// camera settles and the overlay is reprojected. Building the paths and
-  /// walking `computeMetrics` on every frame of a 60 Hz march re-derived the
-  /// same curves sixty times a second; the painter now only slides the dash
-  /// offset along metrics it was handed.
-  late List<PathMetric> _metrics = _metricsFor(widget.segments);
+  /// Only [_phase] changes between frames — walking straight edges directly
+  /// into a single [Path] avoids both widget rebuilds (passing [_phase] as
+  /// `CustomPainter.repaint`) and per-dash `PathMetric.extractPath` native
+  /// `Path` allocations at 60 Hz.
+  late List<_PolylineEdges> _polylines = _buildPolylines(widget.segments);
 
-  static List<PathMetric> _metricsFor(List<List<Offset>> segments) => [
-    for (final segment in segments)
-      if (segment.length >= 2)
-        ...(Path()
-              ..moveTo(segment.first.dx, segment.first.dy)
-              ..addPolygon(segment.sublist(1), false))
-            .computeMetrics(),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _syncAnimation();
+  }
+
+  void _syncAnimation() {
+    if (_polylines.isNotEmpty) {
+      if (!_phase.isAnimating) _phase.repeat();
+    } else if (_phase.isAnimating) {
+      _phase.stop();
+    }
+  }
+
+  static List<_PolylineEdges> _buildPolylines(List<List<Offset>> segments) {
+    final result = <_PolylineEdges>[];
+    for (final segment in segments) {
+      if (segment.length < 2) continue;
+      final edges = <_RouteEdge>[];
+      var total = 0.0;
+      for (var i = 0; i + 1 < segment.length; i++) {
+        final a = segment[i];
+        final b = segment[i + 1];
+        final dx = b.dx - a.dx;
+        final dy = b.dy - a.dy;
+        final len = math.sqrt(dx * dx + dy * dy);
+        if (len <= 0) continue;
+        final invLen = 1.0 / len;
+        edges.add((
+          ax: a.dx,
+          ay: a.dy,
+          bx: b.dx,
+          by: b.dy,
+          ux: dx * invLen,
+          uy: dy * invLen,
+          start: total,
+          end: total + len,
+        ));
+        total += len;
+      }
+      if (edges.isNotEmpty) {
+        result.add((edges: edges, totalLength: total));
+      }
+    }
+    return result;
+  }
 
   @override
   void didUpdateWidget(_RouteOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.segments, widget.segments)) {
-      _metrics = _metricsFor(widget.segments);
+      _polylines = _buildPolylines(widget.segments);
+      _syncAnimation();
     }
   }
 
@@ -1000,15 +1038,14 @@ class _RouteOverlayState extends State<_RouteOverlay>
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: _phase,
-        builder: (context, _) => CustomPaint(
+      child: RepaintBoundary(
+        child: CustomPaint(
           size: Size.infinite,
           painter: _RoutePainter(
             segments: widget.segments,
-            metrics: _metrics,
+            polylines: _polylines,
             color: widget.color,
-            phase: _phase.value,
+            phase: _phase,
           ),
         ),
       ),
@@ -1016,59 +1053,96 @@ class _RouteOverlayState extends State<_RouteOverlay>
   }
 }
 
+typedef _RouteEdge = ({
+  double ax,
+  double ay,
+  double bx,
+  double by,
+  double ux,
+  double uy,
+  double start,
+  double end,
+});
+
+typedef _PolylineEdges = ({List<_RouteEdge> edges, double totalLength});
+
 class _RoutePainter extends CustomPainter {
-  const _RoutePainter({
+  _RoutePainter({
     required this.segments,
-    required this.metrics,
+    required this.polylines,
     required this.color,
     required this.phase,
-  });
+  }) : super(repaint: phase);
 
   final List<List<Offset>> segments;
-
-  /// One metric per drawable segment, in [segments] order (see
-  /// `_RouteOverlayState._metricsFor`).
-  final List<PathMetric> metrics;
+  final List<_PolylineEdges> polylines;
   final Color color;
 
-  /// 0..1 — where the dash pattern sits along the path; the controller
-  /// advances it so the dashes appear to march.
-  final double phase;
+  /// 0..1 — where the dash pattern sits along the path; drives repaint directly
+  /// without rebuilding the widget tree.
+  final Animation<double> phase;
 
   static const double _dash = 10;
   static const double _gap = 8;
 
+  static final Paint _strokePaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 3
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+
+  static final Paint _dotPaint = Paint();
+
   @override
   void paint(Canvas canvas, Size size) {
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..color = color;
+    if (polylines.isEmpty) return;
+    _strokePaint.color = color;
     const cycle = _dash + _gap;
-    final offset = phase * cycle;
-    for (final metric in metrics) {
+    final offset = phase.value * cycle;
+    final dashPath = Path();
+
+    for (final poly in polylines) {
+      final edges = poly.edges;
+      final total = poly.totalLength;
+      var edgeIdx = 0;
       var distance = offset;
-      while (distance < metric.length) {
-        final end = math.min(distance + _dash, metric.length);
-        canvas.drawPath(metric.extractPath(distance, end), stroke);
+      while (distance < total) {
+        final end = math.min(distance + _dash, total);
+        while (edgeIdx < edges.length && edges[edgeIdx].end <= distance) {
+          edgeIdx++;
+        }
+        if (edgeIdx >= edges.length) break;
+        var e = edges[edgeIdx];
+        final t0 = distance - e.start;
+        dashPath.moveTo(e.ax + e.ux * t0, e.ay + e.uy * t0);
+        while (e.end < end && edgeIdx + 1 < edges.length) {
+          dashPath.lineTo(e.bx, e.by);
+          edgeIdx++;
+          e = edges[edgeIdx];
+        }
+        final t1 = end - e.start;
+        dashPath.lineTo(e.ax + e.ux * t1, e.ay + e.uy * t1);
         distance += cycle;
       }
     }
+    canvas.drawPath(dashPath, _strokePaint);
+
     // Endpoints as dots, so the path says where it starts and where it ends
     // even when the dashed line between them is broken by a hop without a
     // position.
-    final dot = Paint()..color = color;
+    _dotPaint.color = color;
     for (final segment in segments) {
-      canvas.drawCircle(segment.first, 4.5, dot);
-      canvas.drawCircle(segment.last, 4.5, dot);
+      canvas.drawCircle(segment.first, 4.5, _dotPaint);
+      canvas.drawCircle(segment.last, 4.5, _dotPaint);
     }
   }
 
   @override
+  bool shouldRebuildSemantics(_RoutePainter oldDelegate) => false;
+
+  @override
   bool shouldRepaint(_RoutePainter oldDelegate) =>
-      oldDelegate.metrics != metrics ||
+      !identical(oldDelegate.polylines, polylines) ||
       oldDelegate.color != color ||
-      oldDelegate.phase != phase;
+      !identical(oldDelegate.phase, phase);
 }

@@ -73,6 +73,7 @@ class LightningStrikeOverlay {
   bool _imagesReady = false;
   ColorVision? _imagesVision;
   String? _shownFrameId;
+  bool _emptyOnMap = true;
 
   /// Available snapshot times (Unix seconds, ascending).
   Future<Result<List<int>>> history() => _repository.history();
@@ -80,18 +81,19 @@ class LightningStrikeOverlay {
   /// The strike key, in the order the legend reads it.
   static List<SymbolLegendItem> legendItems(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final ageHex = _ageHex;
     return [
       for (final minutes in const [5, 10, 30, 60]) ...[
         SymbolLegendItem(
           swatch: _LegendMark(
-            color: colorFromHexRgb(_ageHex[minutes]!)!,
+            color: colorFromHexRgb(ageHex[minutes]!)!,
             cross: true,
           ),
           label: l10n.lightningLegendCg(minutes),
         ),
         SymbolLegendItem(
           swatch: _LegendMark(
-            color: colorFromHexRgb(_ageHex[minutes]!)!,
+            color: colorFromHexRgb(ageHex[minutes]!)!,
             cross: false,
           ),
           label: l10n.lightningLegendCc(minutes),
@@ -140,9 +142,12 @@ class LightningStrikeOverlay {
       if (scrubbing) return;
       snapshot = await _fetchIntoCache(frameId);
       if (snapshot == null) {
-        try {
-          await controller.setGeoJsonSource(_sourceId, _empty);
-        } catch (_) {}
+        if (!_emptyOnMap) {
+          try {
+            await controller.setGeoJsonSource(_sourceId, _empty);
+            _emptyOnMap = true;
+          } catch (_) {}
+        }
         _shownFrameId = frameId;
         return;
       }
@@ -151,6 +156,7 @@ class LightningStrikeOverlay {
     try {
       await controller.setGeoJsonSource(_sourceId, _geoJson(snapshot));
       _shownFrameId = frameId;
+      _emptyOnMap = snapshot.strikes.isEmpty;
     } catch (error, stackTrace) {
       Log.handle(error, stackTrace, 'lightning show $frameId');
     }
@@ -175,8 +181,10 @@ class LightningStrikeOverlay {
     await _ensureImages(controller);
     await _ensureSource(controller);
     _shownFrameId = null;
+    if (_emptyOnMap) return;
     try {
       await controller.setGeoJsonSource(_sourceId, _empty);
+      _emptyOnMap = true;
     } catch (error, stackTrace) {
       Log.handle(error, stackTrace, 'lightning clear features');
     }
@@ -186,12 +194,14 @@ class LightningStrikeOverlay {
     await _removeFromMap(controller);
     _mounted = false;
     _shownFrameId = null;
+    _emptyOnMap = true;
   }
 
   void onStyleReset() {
     _mounted = false;
     _imagesReady = false;
     _shownFrameId = null;
+    _emptyOnMap = true;
   }
 
   Future<LightningSnapshot?> _fetchIntoCache(String frameId) async {
@@ -205,12 +215,19 @@ class LightningStrikeOverlay {
         _cache[frameId] = snapshot;
         // Bound memory — keep ~40 frames: drop the oldest (ids are Unix
         // seconds), never the frame that is on screen.
-        if (_cache.length > 40) {
-          final ids = _cache.keys.toList(growable: false)
-            ..sort((a, b) => int.parse(a).compareTo(int.parse(b)));
-          for (final id in ids.take(_cache.length - 40)) {
-            if (id != _shownFrameId) _cache.remove(id);
+        while (_cache.length > 40) {
+          String? oldestId;
+          var oldestSec = 0x7FFFFFFFFFFFFFFF;
+          for (final id in _cache.keys) {
+            if (id == _shownFrameId) continue;
+            final s = int.parse(id);
+            if (s < oldestSec) {
+              oldestSec = s;
+              oldestId = id;
+            }
           }
+          if (oldestId == null) break;
+          _cache.remove(oldestId);
         }
         return snapshot;
       },
@@ -225,13 +242,14 @@ class LightningStrikeOverlay {
     if (_imagesReady && _imagesVision == AppColorVision.current) return;
     _imagesVision = AppColorVision.current;
     try {
+      final ageHex = _ageHex;
       // One pre-coloured PNG per shape × age bucket, black outline baked in —
       // the same trick as the wind arrows. MapLibre tints a plain (non-SDF)
       // image by *replacing* its RGB, which would erase a baked outline, so the
       // colour has to be baked too; the layer picks the image by feature.
       for (final kind in const ['dot', 'cross']) {
         for (final minutes in const [5, 10, 30, 60]) {
-          final fill = colorFromHexRgb(_ageHex[minutes]!)!;
+          final fill = colorFromHexRgb(ageHex[minutes]!)!;
           final bytes = kind == 'dot'
               ? await _renderDot(fill)
               : await _renderCross(fill);
@@ -355,10 +373,11 @@ class LightningStrikeOverlay {
       const Radius.circular(2),
     );
     final black = Paint()..color = const Color(0xFF000000).vision;
+    final fillPaint = Paint()..color = fill;
     canvas.drawRRect(bar(thickness + halo * 2, size * 0.7 + halo * 2), black);
     canvas.drawRRect(bar(size * 0.7 + halo * 2, thickness + halo * 2), black);
-    canvas.drawRRect(bar(thickness, size * 0.7), Paint()..color = fill);
-    canvas.drawRRect(bar(size * 0.7, thickness), Paint()..color = fill);
+    canvas.drawRRect(bar(thickness, size * 0.7), fillPaint);
+    canvas.drawRRect(bar(size * 0.7, thickness), fillPaint);
     return _encodePng(recorder, size.toInt());
   }
 

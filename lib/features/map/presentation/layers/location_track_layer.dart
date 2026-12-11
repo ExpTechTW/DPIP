@@ -410,16 +410,17 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
     final zoom = controller.cameraPosition?.zoom ?? 12.0;
     // Scale hit radius with zoom so tapping a pin feels consistent at both
     // island scale and street scale.
-    final hitKm = 18.0 / math.pow(2, (zoom - 8).clamp(0, 10));
+    final hitDeg = (18.0 / math.pow(2, (zoom - 8).clamp(0, 10))) / kKmPerDegree;
+    final cosLat = math.cos(degToRad(latLng.latitude));
     TrackStay? best;
-    var bestKm = hitKm;
+    var bestSq = hitDeg * hitDeg;
     for (final stay in stays) {
       final dLat = stay.latitude - latLng.latitude;
-      final cosLat = math.cos(degToRad((stay.latitude + latLng.latitude) / 2));
+      if (dLat.abs() >= hitDeg) continue;
       final dLng = (stay.longitude - latLng.longitude) * cosLat;
-      final km = math.sqrt(dLat * dLat + dLng * dLng) * kKmPerDegree;
-      if (km < bestKm) {
-        bestKm = km;
+      final sq = dLat * dLat + dLng * dLng;
+      if (sq < bestSq) {
+        bestSq = sq;
         best = stay;
       }
     }

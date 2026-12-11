@@ -434,17 +434,28 @@ class DisasterMapLayer with MapLayerDefaults implements MapLayer {
         ),
       )
       ..layout();
-    textPainter.paint(
-      canvas,
-      center - Offset(textPainter.width / 2, textPainter.height / 2),
-    );
+    try {
+      textPainter.paint(
+        canvas,
+        center - Offset(textPainter.width / 2, textPainter.height / 2),
+      );
+    } finally {
+      textPainter.dispose();
+    }
 
-    final image = await recorder.endRecording().toImage(
-      size.toInt(),
-      size.toInt(),
-    );
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    return data!.buffer.asUint8List();
+    final picture = recorder.endRecording();
+    final ui.Image image;
+    try {
+      image = await picture.toImage(size.toInt(), size.toInt());
+    } finally {
+      picture.dispose();
+    }
+    try {
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      return data!.buffer.asUint8List();
+    } finally {
+      image.dispose();
+    }
   }
 
   Future<void> _removeSubLayers(MapLibreMapController controller) async {

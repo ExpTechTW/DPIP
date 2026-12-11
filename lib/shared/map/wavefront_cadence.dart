@@ -102,23 +102,17 @@ bool wavefrontUploadDue({
 }) {
   if (zoom == null || zoom.isNaN || zoom.isInfinite) return true;
   if (next.length != onMap.length) return true;
+  final scale = math.pow(2, zoom).toDouble();
+  if (scale == 0) return false;
+  final invScale = kMercatorMetresPerPixelZoom0 / scale;
+  const degToRad = math.pi / 180;
   for (final ring in next) {
     final previous = onMap[ring.id];
     if (previous == null) return true;
-    if (wavefrontMoved(
-      previousMetres: previous.pMetres,
-      nextMetres: ring.pMetres,
-      latitude: ring.latitude,
-      zoom: zoom,
-    )) {
-      return true;
-    }
-    if (wavefrontMoved(
-      previousMetres: previous.sMetres,
-      nextMetres: ring.sMetres,
-      latitude: ring.latitude,
-      zoom: zoom,
-    )) {
+    final metres = invScale * math.cos(ring.latitude * degToRad).abs();
+    final pixel = metres <= 0 ? double.infinity : metres;
+    if ((ring.pMetres - previous.pMetres).abs() + 1e-6 >= pixel ||
+        (ring.sMetres - previous.sMetres).abs() + 1e-6 >= pixel) {
       return true;
     }
   }

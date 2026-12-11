@@ -1017,11 +1017,13 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
       return;
     }
     final gen = ++_generation;
-    setState(() => _error = null);
     if (!_active.usesTimeline) {
       final controller = _controller!;
       final layer = _active;
-      setState(() => _frames = const []);
+      setState(() {
+        _error = null;
+        _frames = const [];
+      });
       _queue(
         () => layer.render(controller),
         label: 'load#$loadId ${layer.id}.render',
@@ -1029,6 +1031,7 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
       _trace(() => 'load#$loadId queued render gen=$gen');
       return;
     }
+    setState(() => _error = null);
     _trace(() => 'load#$loadId frames start gen=$gen');
     final result = await _active.frames();
     _trace(

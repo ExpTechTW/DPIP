@@ -95,35 +95,48 @@ List<(double, double)> _bearings(int steps) => _bearingCache.putIfAbsent(
 
 List<List<double>> _ring(LatLng center, double radiusMetres, int steps) {
   const earthRadius = 6378137.0;
+  const radToDeg = 180.0 / math.pi;
   final delta = radiusMetres / earthRadius;
   final sinD = math.sin(delta);
   final cosD = math.cos(delta);
   final lat1 = degToRad(center.latitude);
-  final lon1 = degToRad(center.longitude);
+  final lon1Deg = center.longitude;
   final sinLat1 = math.sin(lat1);
   final cosLat1 = math.cos(lat1);
-  return [
-    for (final (sinTheta, cosTheta) in _bearings(steps))
-      _vertex(sinLat1, cosLat1, lon1, sinD, cosD, sinTheta, cosTheta),
-  ];
-}
+  final a = sinLat1 * cosD;
+  final b = cosLat1 * sinD;
+  final bearings = _bearings(steps);
 
-/// One vertex of the forward geodesic — centre/delta constants are passed in
-/// so only the per-vertex asin/atan2 remain.
-List<double> _vertex(
-  double sinLat1,
-  double cosLat1,
-  double lon1,
-  double sinD,
-  double cosD,
-  double sinTheta,
-  double cosTheta,
-) {
-  // sin(asin(x)) = x on [-1, 1], which is the whole range a ring vertex
-  // can take, so the latitude sine does not need a second trig call.
-  final sinLat2 = sinLat1 * cosD + cosLat1 * sinD * cosTheta;
-  final lat2 = math.asin(sinLat2);
-  final lon2 =
-      lon1 + math.atan2(sinTheta * sinD * cosLat1, cosD - sinLat1 * sinLat2);
-  return [lon2 * 180.0 / math.pi, lat2 * 180.0 / math.pi];
+  // Even step counts (including kWavefrontSteps = 48) are symmetric across the
+  // central meridian: vertex (steps - i) shares latitude with vertex i and has
+  // negated Δlon, cutting asin + atan2 evaluations nearly in half (49 → 25).
+  if (steps.isEven) {
+    final half = steps >> 1;
+    final out = List<List<double>>.filled(steps + 1, const []);
+    final north = [lon1Deg, math.asin((a + b).clamp(-1.0, 1.0)) * radToDeg];
+    out[0] = north;
+    out[steps] = north;
+    out[half] = [lon1Deg, math.asin((a - b).clamp(-1.0, 1.0)) * radToDeg];
+    for (var i = 1; i < half; i++) {
+      final (sinTheta, cosTheta) = bearings[i];
+      final sinLat2 = a + b * cosTheta;
+      final latDeg = math.asin(sinLat2.clamp(-1.0, 1.0)) * radToDeg;
+      final dLonDeg =
+          math.atan2(sinTheta * b, cosD - sinLat1 * sinLat2) * radToDeg;
+      out[i] = [lon1Deg + dLonDeg, latDeg];
+      out[steps - i] = [lon1Deg - dLonDeg, latDeg];
+    }
+    return out;
+  }
+
+  return [
+    for (final (sinTheta, cosTheta) in bearings)
+      () {
+        final sinLat2 = a + b * cosTheta;
+        final latDeg = math.asin(sinLat2.clamp(-1.0, 1.0)) * radToDeg;
+        final dLonDeg =
+            math.atan2(sinTheta * b, cosD - sinLat1 * sinLat2) * radToDeg;
+        return [lon1Deg + dLonDeg, latDeg];
+      }(),
+  ];
 }
