@@ -98,18 +98,23 @@ class _HomeForecastSectionState extends State<HomeForecastSection> {
     final colors = theme.colorScheme;
     final expansion = widget.expansion.clamp(0.0, 1.0);
     final controller = context.read<HomeWeatherController>();
-    final code = context.select<HomeWeatherController, String?>(
-      (value) => value.areaCode,
-    );
-    final forecast = context.select<HomeWeatherController, WeatherForecast?>(
-      (value) => value.forecast,
-    );
-    final loading = context.select<HomeWeatherController, bool>(
-      (value) => value.loading,
-    );
-    final forecastFailure = context.select<HomeWeatherController, Failure?>(
-      (value) => value.forecastFailure,
-    );
+    final (:code, :forecast, :loading, :forecastFailure) = context
+        .select<
+          HomeWeatherController,
+          ({
+            String? code,
+            WeatherForecast? forecast,
+            bool loading,
+            Failure? forecastFailure,
+          })
+        >(
+          (value) => (
+            code: value.areaCode,
+            forecast: value.forecast,
+            loading: value.loading,
+            forecastFailure: value.forecastFailure,
+          ),
+        );
     final reveal = widget.reveal;
     final skyIsLight = skyIsLightFrom(widget.sky, widget.weatherMode);
     final foreground = glassOnSurface(
@@ -230,23 +235,24 @@ class _HomeForecastSectionState extends State<HomeForecastSection> {
           // the series onto whatever height it is given, so every fraction is
           // a whole curve. The scroll can rest at any fraction, and a clipped
           // chart parked at 0.7 reads as a chart with its bottom sliced off.
-          Opacity(
-            opacity: expansion,
-            child: SizedBox(
-              height: _sparklineHeight * expansion,
-              width: double.infinity,
-              child: CustomPaint(
-                painter: _TempSparklinePainter(
-                  temps: temps,
-                  min: minTemp,
-                  max: maxTemp,
-                  selected: selected,
-                  line: colors.primary,
-                  fill: colors.primary.withValues(alpha: 0.18),
-                  mark: foreground,
-                ),
-                child: const SizedBox.expand(),
+          // Paint opacity directly onto the sparkline's colours instead of
+          // wrapping in an `Opacity` widget, avoiding an offscreen `saveLayer`
+          // on every frame while the sheet expands.
+          SizedBox(
+            height: _sparklineHeight * expansion,
+            width: double.infinity,
+            child: CustomPaint(
+              painter: _TempSparklinePainter(
+                temps: temps,
+                min: minTemp,
+                max: maxTemp,
+                selected: selected,
+                opacity: expansion,
+                line: colors.primary,
+                fill: colors.primary.withValues(alpha: 0.18),
+                mark: foreground,
               ),
+              child: const SizedBox.expand(),
             ),
           ),
           SizedBox(height: AppSpacing.md * expansion),
@@ -419,34 +425,39 @@ class _HourChipStrip extends StatelessWidget {
           spacing: AppSpacing.sm,
           children: [
             for (final (index, p) in points.indexed)
-              Builder(
-                builder: (context) {
-                  final hour = _hourNumber(p.time);
-                  final (icon, accent) = weatherVisual(
-                    p.weather,
-                    p.weatherCode,
-                    colors,
-                    // Per hour, not per row: a clear 02:00 chip must show
-                    // a moon while the 14:00 chip beside it shows a sun.
-                    isNight: hour < sunlight.sunrise || hour >= sunlight.sunset,
-                  );
-                  return _HourChip(
-                    time: l10n.chartHourLabel(hour),
-                    icon: icon,
-                    iconColor: accent ?? secondary,
-                    temp: '${p.temperature.round()}°',
-                    pop: l10n.homeForecastPop(p.pop.toString()),
-                    selected: index == selected,
-                    foreground: foreground,
-                    secondary: secondary,
-                    selectedFill: selectedFill,
-                    onTap: () => onSelect(index),
-                  );
-                },
-              ),
+              _buildChip(l10n, index, p, selectedFill),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildChip(
+    AppLocalizations l10n,
+    int index,
+    WeatherForecastPoint p,
+    Color selectedFill,
+  ) {
+    final hour = _hourNumber(p.time);
+    final (icon, accent) = weatherVisual(
+      p.weather,
+      p.weatherCode,
+      colors,
+      // Per hour, not per row: a clear 02:00 chip must show
+      // a moon while the 14:00 chip beside it shows a sun.
+      isNight: hour < sunlight.sunrise || hour >= sunlight.sunset,
+    );
+    return _HourChip(
+      time: l10n.chartHourLabel(hour),
+      icon: icon,
+      iconColor: accent ?? secondary,
+      temp: '${p.temperature.round()}°',
+      pop: l10n.homeForecastPop(p.pop.toString()),
+      selected: index == selected,
+      foreground: foreground,
+      secondary: secondary,
+      selectedFill: selectedFill,
+      onTap: () => onSelect(index),
     );
   }
 }
@@ -511,41 +522,41 @@ class _HourChip extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: AppRadius.small,
-        child: AnimatedContainer(
-          duration: AppMotion.fast,
-          curve: Curves.easeOutCubic,
+        child: SizedBox(
           width: 64,
-          padding: const EdgeInsets.symmetric(
-            vertical: AppSpacing.sm,
-            horizontal: AppSpacing.xs,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                time,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: selected ? foreground : secondary,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              vertical: AppSpacing.sm,
+              horizontal: AppSpacing.xs,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  time,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: selected ? foreground : secondary,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
                 ),
-              ),
-              Icon(icon, size: 22, color: iconColor),
-              Text(
-                temp,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: foreground,
-                  fontWeight: FontWeight.w700,
-                  height: 1,
+                Icon(icon, size: 22, color: iconColor),
+                Text(
+                  temp,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w700,
+                    height: 1,
+                  ),
                 ),
-              ),
-              Text(
-                pop,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: secondary,
-                  fontWeight: FontWeight.w600,
+                Text(
+                  pop,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: secondary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -644,6 +655,7 @@ class _TempSparklinePainter extends CustomPainter {
     required this.min,
     required this.max,
     required this.selected,
+    required this.opacity,
     required this.line,
     required this.fill,
     required this.mark,
@@ -653,42 +665,55 @@ class _TempSparklinePainter extends CustomPainter {
   final double min;
   final double max;
   final int selected;
+  final double opacity;
   final Color line;
   final Color fill;
   final Color mark;
 
+  static final Paint _fillPaint = Paint();
+  static final Paint _linePaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+  static final Paint _markPaint = Paint();
+
   @override
   void paint(Canvas canvas, Size size) {
-    if (temps.isEmpty) return;
-    final span = (max - min).abs() < 0.01 ? 1.0 : max - min;
+    if (temps.isEmpty || opacity <= 0 || size.height <= 0) return;
+    final invSpan = 1.0 / ((max - min).abs() < 0.01 ? 1.0 : max - min);
     final n = temps.length;
-    Offset at(int i) {
-      final x = n == 1 ? size.width / 2 : size.width * i / (n - 1);
-      final y = size.height * (1 - ((temps[i] - min) / span).clamp(0.0, 1.0));
-      return Offset(x, y);
-    }
+    final xStep = n == 1 ? 0.0 : size.width / (n - 1);
+    final x0 = n == 1 ? size.width * 0.5 : 0.0;
+    double yAt(int i) =>
+        size.height * (1.0 - ((temps[i] - min) * invSpan).clamp(0.0, 1.0));
 
-    final path = Path()..moveTo(at(0).dx, at(0).dy);
+    final y0 = yAt(0);
+    final path = Path()..moveTo(x0, y0);
+    var lastX = x0;
     for (var i = 1; i < n; i++) {
-      path.lineTo(at(i).dx, at(i).dy);
+      lastX = xStep * i;
+      path.lineTo(lastX, yAt(i));
     }
     final fillPath = Path.from(path)
-      ..lineTo(at(n - 1).dx, size.height)
-      ..lineTo(at(0).dx, size.height)
+      ..lineTo(lastX, size.height)
+      ..lineTo(x0, size.height)
       ..close();
-    canvas.drawPath(fillPath, Paint()..color = fill);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = line
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-    final markAt = at(selected.clamp(0, n - 1));
-    canvas.drawCircle(markAt, 4, Paint()..color = mark);
-    canvas.drawCircle(markAt, 2, Paint()..color = line);
+    final effectiveLine = opacity >= 1.0
+        ? line
+        : line.withValues(alpha: line.a * opacity);
+    final effectiveFill = opacity >= 1.0
+        ? fill
+        : fill.withValues(alpha: fill.a * opacity);
+    final effectiveMark = opacity >= 1.0
+        ? mark
+        : mark.withValues(alpha: mark.a * opacity);
+    canvas.drawPath(fillPath, _fillPaint..color = effectiveFill);
+    canvas.drawPath(path, _linePaint..color = effectiveLine);
+    final idx = selected.clamp(0, n - 1);
+    final markAt = Offset(n == 1 ? x0 : xStep * idx, yAt(idx));
+    canvas.drawCircle(markAt, 4, _markPaint..color = effectiveMark);
+    canvas.drawCircle(markAt, 2, _markPaint..color = effectiveLine);
   }
 
   /// The state owns one series per immutable forecast, so identity means the
@@ -697,6 +722,7 @@ class _TempSparklinePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _TempSparklinePainter old) =>
       old.selected != selected ||
+      old.opacity != opacity ||
       old.line != line ||
       old.fill != fill ||
       old.mark != mark ||

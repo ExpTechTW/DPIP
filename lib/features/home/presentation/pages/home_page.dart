@@ -1,10 +1,10 @@
-import 'dart:ui' show ImageFilter;
 import 'dart:async';
 
 import 'package:dpip/app/theme/app_gold.dart';
 import 'package:dpip/app/theme/app_glass.dart';
 import 'package:dpip/core/diagnostics/bench_sky.dart';
 import 'package:dpip/core/settings/experimental_settings.dart';
+import 'package:dpip/core/settings/sky_time_mode.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/settings/home_area.dart';
@@ -28,7 +28,7 @@ import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:dpip/shared/navigation/widget_location_link.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
 import 'package:dpip/shared/widgets/frosted_surface.dart'
-    show mapChromeBlursBackdrop;
+    show cachedBlurFilter, mapChromeBlursBackdrop;
 import 'package:dpip/shared/widgets/region_bar.dart';
 import 'package:dpip/shared/widgets/region_swipe_area.dart';
 import 'package:material_ui/material_ui.dart';
@@ -125,13 +125,6 @@ class _HomePageState extends State<HomePage> {
   /// content and is never dimmed with it.
   static const double _mapDimPeak = 0.35;
 
-  /// The filter instance last handed to the [BackdropFilter] — [ImageFilter]
-  /// has no value equality, so a fresh `blur(...)` per drag tick would
-  /// recomposite the full-screen blur every frame even though the sigma
-  /// quantises to the same step (same pattern as [_CachedBlur] in HomeSheet).
-  ImageFilter? _mapBlur;
-  double _mapBlurSigma = -1;
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -198,10 +191,16 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final experimental = context.watch<ExperimentalSettings>();
+    // Select only the two axes Home reads so toggling unrelated experimental
+    // flags (e.g. Meshtastic) does not rebuild the entire dashboard.
+    final (:forcedWeather, :forcedSkyTime) = context
+        .select<
+          ExperimentalSettings,
+          ({WeatherMode forcedWeather, SkyTimeMode forcedSkyTime})
+        >((s) => (forcedWeather: s.weatherMode, forcedSkyTime: s.skyTimeMode));
     // A frame-bench build can pin both axes without the experimental UI.
     // Anywhere else these are the settings values unchanged.
-    final skyTimeMode = benchSkyTimeOr(experimental.skyTimeMode);
+    final skyTimeMode = benchSkyTimeOr(forcedSkyTime);
     // The station's live reading drives both the look and the continuous
     // channels: the code picks the mode (keyframes/clouds), and the rain/snow
     // intensity + humidity ride along as overrides where the code carries them.
@@ -213,10 +212,7 @@ class _HomePageState extends State<HomePage> {
     final data = context.select<HomeWeatherController, WeatherRealtimeData?>(
       (c) => c.weather?.data,
     );
-    final backdrop = resolveBackdrop(
-      benchWeatherOr(experimental.weatherMode),
-      data,
-    );
+    final backdrop = resolveBackdrop(benchWeatherOr(forcedWeather), data);
     final weatherMode = backdrop.mode;
     final rainIntensity = backdrop.rain;
     final snowIntensity = backdrop.snow;
@@ -281,13 +277,6 @@ class _HomePageState extends State<HomePage> {
                       // full-screen blur recomposites on level crossings only.
                       final sigma = _mapBlurPeak * ((t * 6).round() / 6);
                       final dim = t * _mapDimPeak;
-                      if (sigma != _mapBlurSigma) {
-                        _mapBlurSigma = sigma;
-                        _mapBlur = ImageFilter.blur(
-                          sigmaX: sigma,
-                          sigmaY: sigma,
-                        );
-                      }
                       // [BackdropFilter], not [ImageFiltered]: the filter has
                       // to reach the map painted *beneath* this layer, and the
                       // map backdrop is the Stack child directly below. An
@@ -309,7 +298,7 @@ class _HomePageState extends State<HomePage> {
                       // re-rasterise the whole screen through it (virtual
                       // display) — see [mapChromeBlursBackdrop].
                       return BackdropFilter(
-                        filter: _mapBlur!,
+                        filter: cachedBlurFilter(sigma),
                         enabled: t > 0 && mapChromeBlursBackdrop,
                         child: ColoredBox(
                           color: Colors.black.withValues(alpha: dim),
@@ -363,13 +352,13 @@ class _HomePageState extends State<HomePage> {
                 top: 0,
                 left: 0,
                 right: 0,
-                // The bar sits directly on the raw sky, same as the sheet
-                // header — it needs the actual sky colour, not just the
-                // weather type, or its badge ink goes near-invisible on a
-                // clear night (see `skyIsLightFrom`).
-                child: ValueListenableBuilder<Color?>(
-                  valueListenable: SkyLutCache.panelAmbient,
-                  builder: (context, sky, _) =>
+                // Listen to the precomputed light/dark boolean rather than the
+                // raw colour: the bar only needs light vs dark ink, so this
+                // subtree rebuilds only when day/night brightness actually
+                // flips instead of every minute the sky LUT re-bakes.
+                child: ValueListenableBuilder<bool?>(
+                  valueListenable: SkyLutCache.panelAmbientIsLight,
+                  builder: (context, ambientIsLight, _) =>
                       Selector<
                         HomeSheetExtent,
                         ({double blend, double dismiss})
@@ -402,7 +391,9 @@ class _HomePageState extends State<HomePage> {
                               RegionBar(
                                 blend: dials.blend,
                                 dismiss: dials.dismiss,
-                                skyIsLight: skyIsLightFrom(sky, weatherMode),
+                                skyIsLight:
+                                    ambientIsLight ??
+                                    weatherSkyIsLight(weatherMode),
                                 // The AI assistant's one way in: a page
                                 // pushed over the shell, so the bottom bar
                                 // stays at five destinations.

@@ -126,13 +126,16 @@ class DpipApp extends StatelessWidget {
                     // people who need it largest.
                     builder: (context, child) {
                       final media = MediaQuery.of(context);
+                      final factor = display.textScale.factor;
                       return MediaQuery(
-                        data: media.copyWith(
-                          textScaler: ComposedTextScaler(
-                            media.textScaler,
-                            display.textScale.factor,
-                          ),
-                        ),
+                        data: factor == 1.0
+                            ? media
+                            : media.copyWith(
+                                textScaler: ComposedTextScaler(
+                                  media.textScaler,
+                                  factor,
+                                ),
+                              ),
                         // Dependencies may still use Flutter's original Material widgets.
                         // ignore: deprecated_member_use
                         child: MaterialUiCompatibilityBridge(

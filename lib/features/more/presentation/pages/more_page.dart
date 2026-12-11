@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:dpip/app/theme/app_caution.dart';
 import 'package:dpip/app/theme/app_gold.dart';
 import 'package:dpip/app/theme/app_radius.dart';
@@ -694,8 +692,9 @@ class _SavedRegionsTileState extends State<_SavedRegionsTile> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
-    final store = context.watch<RegionStore>();
-    final saved = store.savedCodes;
+    final saved = context.select<RegionStore, List<String>>(
+      (store) => store.savedCodes,
+    );
     final canAdd = saved.length < RegionStore.maxSaved;
 
     return Column(
@@ -1917,7 +1916,7 @@ class _VersionAvatar extends StatefulWidget {
 }
 
 class _VersionAvatarState extends State<_VersionAvatar> {
-  Uint8List? _bytes;
+  MemoryImage? _image;
 
   @override
   void initState() {
@@ -1931,8 +1930,8 @@ class _VersionAvatarState extends State<_VersionAvatar> {
     );
     if (!mounted) return;
     setState(() {
-      _bytes = switch (bytes) {
-        Ok(:final value) => value,
+      _image = switch (bytes) {
+        Ok(:final value) => MemoryImage(value),
         Err() => null,
       };
     });
@@ -1960,8 +1959,8 @@ class _VersionAvatarState extends State<_VersionAvatar> {
           child: CircleAvatar(
             radius: _ContributorStack._size / 2 - 2,
             backgroundColor: colors.surfaceContainerHighest,
-            foregroundImage: _bytes == null ? null : MemoryImage(_bytes!),
-            child: _bytes == null
+            foregroundImage: _image,
+            child: _image == null
                 ? Text(
                     widget.contributor.login.isEmpty
                         ? '?'

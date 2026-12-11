@@ -123,6 +123,11 @@ class _EewCardContentState extends State<EewCardContent> with SecondTicker {
   @override
   DateTime secondTickerNow() => widget.clock?.call() ?? AppTime.utc;
 
+  @override
+  bool secondTickerShouldContinue(DateTime now) =>
+      widget.clock != null ||
+      (_countdown != null && !_countdown!.arrivedAt(now));
+
   /// Redraw exactly when the seconds shown change — on whole seconds before
   /// the arrival, not of the clock — so "arrived" lands on the instant.
   @override
@@ -157,7 +162,7 @@ class _EewCardContentState extends State<EewCardContent> with SecondTicker {
     // 全國 (or 所在地 without a GPS fix) has no point to estimate for, so the
     // local tiles drop rather than invent one. GPS-first matches legacy, which
     // estimated from `GlobalProviders.location.coordinates`.
-    final code = context.watch<RegionStore>().selectedCode;
+    final code = context.select<RegionStore, String?>((s) => s.selectedCode);
     final town = code == null
         ? null
         : context.read<TownDirectory>().byCode(code);

@@ -29,8 +29,12 @@ class RegionStore extends ChangeNotifier {
   /// Default selection is 所在地 (index 1: after 全國).
   int _selectedIndex = 1;
 
-  /// Saved township codes, in order (unmodifiable).
-  List<String> get savedCodes => List.unmodifiable(_saved);
+  /// Saved township codes, in order (unmodifiable, memoised until [_saved]
+  /// changes so `context.select((s) => s.savedCodes)` skips unrelated
+  /// selection changes).
+  List<String> get savedCodes => _savedCodes ??= List.unmodifiable(_saved);
+
+  List<String>? _savedCodes;
 
   /// The current GPS township code, or null when unavailable.
   String? get currentCode => _currentCode;
@@ -96,6 +100,7 @@ class RegionStore extends ChangeNotifier {
   bool addSaved(String code) {
     if (!canSave(code)) return false;
     _saved = [..._saved, code];
+    _savedCodes = null;
     _areas = null;
     _persist();
     notifyListeners();
@@ -116,6 +121,7 @@ class RegionStore extends ChangeNotifier {
         if (c != code) c,
     ];
     // Before the clamp below: [count] reads [areas].
+    _savedCodes = null;
     _areas = null;
     _persist();
     if (removedIndex < _selectedIndex) _selectedIndex -= 1;
@@ -134,6 +140,7 @@ class RegionStore extends ChangeNotifier {
     final list = [..._saved];
     list[position] = newCode;
     _saved = list;
+    _savedCodes = null;
     _areas = null;
     _persist();
     notifyListeners();
@@ -157,6 +164,7 @@ class RegionStore extends ChangeNotifier {
     final list = [..._saved];
     list.insert(target, list.removeAt(oldIndex));
     _saved = list;
+    _savedCodes = null;
     _areas = null;
     _persist();
     // Saved areas start at index 2 (after 全國, 所在地); keep the same one active.

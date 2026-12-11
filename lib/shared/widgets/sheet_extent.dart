@@ -132,31 +132,89 @@ class ExtentSheetChrome extends StatelessWidget {
           snapSizes: snapSizes,
           builder: (context, scrollController) {
             final body = content(context, scrollController);
-            return ValueListenableBuilder<double>(
-              valueListenable: extent,
+            return _AtTopChrome(
+              extent: extent,
+              colors: colors,
+              brightness: theme.brightness,
               child: body,
-              builder: (context, value, body) {
-                final atTop = sheetExtentIsAtTop(value);
-                final topInset = MediaQuery.paddingOf(context).top;
-                return AnnotatedRegion<SystemUiOverlayStyle>(
-                  value: SystemUiOverlayStyle(
-                    statusBarColor: atTop ? colors.surface : Colors.transparent,
-                    statusBarIconBrightness: theme.brightness == Brightness.dark
-                        ? Brightness.light
-                        : Brightness.dark,
-                    statusBarBrightness: theme.brightness,
-                  ),
-                  child: SheetSurface(
-                    flushTop: atTop,
-                    child: Padding(
-                      padding: EdgeInsets.only(top: atTop ? topInset : 0),
-                      child: body!,
-                    ),
-                  ),
-                );
-              },
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// Edge-filtered `atTop` chrome wrapper for [ExtentSheetChrome]: listens to
+/// [extent] but only rebuilds [AnnotatedRegion] / [SheetSurface] when the sheet
+/// actually crosses the [sheetExtentIsAtTop] threshold, not on every drag pixel.
+class _AtTopChrome extends StatefulWidget {
+  const _AtTopChrome({
+    required this.extent,
+    required this.colors,
+    required this.brightness,
+    required this.child,
+  });
+
+  final ValueListenable<double> extent;
+  final ColorScheme colors;
+  final Brightness brightness;
+  final Widget child;
+
+  @override
+  State<_AtTopChrome> createState() => _AtTopChromeState();
+}
+
+class _AtTopChromeState extends State<_AtTopChrome> {
+  late final ValueNotifier<bool> _atTop = ValueNotifier(
+    sheetExtentIsAtTop(widget.extent.value),
+  );
+
+  void _onExtent() => _atTop.value = sheetExtentIsAtTop(widget.extent.value);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.extent.addListener(_onExtent);
+  }
+
+  @override
+  void didUpdateWidget(_AtTopChrome oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.extent, widget.extent)) {
+      oldWidget.extent.removeListener(_onExtent);
+      widget.extent.addListener(_onExtent);
+      _onExtent();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.extent.removeListener(_onExtent);
+    _atTop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
+    return ValueListenableBuilder<bool>(
+      valueListenable: _atTop,
+      child: widget.child,
+      builder: (context, atTop, body) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle(
+          statusBarColor: atTop ? widget.colors.surface : Colors.transparent,
+          statusBarIconBrightness: widget.brightness == Brightness.dark
+              ? Brightness.light
+              : Brightness.dark,
+          statusBarBrightness: widget.brightness,
+        ),
+        child: SheetSurface(
+          flushTop: atTop,
+          child: Padding(
+            padding: EdgeInsets.only(top: atTop ? topInset : 0),
+            child: body!,
+          ),
         ),
       ),
     );
