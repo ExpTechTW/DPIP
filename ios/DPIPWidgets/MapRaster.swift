@@ -76,14 +76,11 @@ final class MapRaster {
         }
     }
 
-    private static let cloudFade = opacityGradient(from: 0.18)
-    private static let outlineFade = opacityGradient(from: 0.56)
-
-    private static func opacityGradient(from opacity: CGFloat) -> CGGradient? {
-        CGGradient(colorsSpace: CGColorSpaceCreateDeviceGray(),
-                   colors: [CGColor(gray: 1, alpha: opacity), CGColor(gray: 1, alpha: 1)] as CFArray,
-                   locations: nil)
-    }
+    private static let cloudFade = CGGradient(
+        colorsSpace: CGColorSpaceCreateDeviceGray(),
+        colors: [CGColor(gray: 1, alpha: 0.65), CGColor(gray: 1, alpha: 1)] as CFArray,
+        locations: nil
+    )
 
     private let masks: Masks?
     private let renders = NSCache<NSString, CGImage>()
@@ -144,20 +141,22 @@ final class MapRaster {
 
         apply(masks.land, color: palette.land)
         if let frame {
-            context.draw(frame.imagery.image, in: map)
+            if footerPixels > 0, let gradient = Self.cloudFade {
+                // WidgetKit remaps colors in clear and tinted appearances but keeps
+                // opacity. Fade the cloud layer before drawing the geographic outlines.
+                context.beginTransparencyLayer(auxiliaryInfo: nil)
+                context.draw(frame.imagery.image, in: map)
+                context.saveGState()
+                context.setBlendMode(.destinationIn)
+                context.drawLinearGradient(gradient, start: .zero,
+                                           end: CGPoint(x: 0, y: footerPixels),
+                                           options: .drawsAfterEndLocation)
+                context.restoreGState()
+                context.endTransparencyLayer()
+            } else {
+                context.draw(frame.imagery.image, in: map)
+            }
         }
-        func protectFooter(_ gradient: CGGradient?) {
-            guard footerPixels > 0, let gradient else { return }
-            context.saveGState()
-            context.setBlendMode(.destinationIn)
-            context.drawLinearGradient(gradient, start: CGPoint(x: 0, y: footerPixels),
-                                       end: CGPoint(x: 0, y: CGFloat(footerPixels) + 18 * density),
-                                       options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-            context.restoreGState()
-        }
-        // WidgetKit remaps colors in clear and tinted appearances, but keeps
-        // opacity. Give text priority over clouds and keep the outlines visible.
-        protectFooter(Self.cloudFade)
         if isDark && mode == .fullColor {
             // A subdued dark outline protects the light shoreline in dense cloud.
             context.saveGState()
@@ -167,7 +166,6 @@ final class MapRaster {
         }
         apply(masks.county, color: palette.county)
         apply(masks.coast, color: palette.coast)
-        protectFooter(Self.outlineFade)
 
         guard let result = context.makeImage() else { return nil }
         renders.setObject(result, forKey: key, cost: result.bytesPerRow * result.height)

@@ -13,11 +13,10 @@ struct SatelliteView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .subheadline) private var titleSize = 15.0
     @ScaledMetric(relativeTo: .caption) private var timeSize = 12.0
-    @ScaledMetric(relativeTo: .caption2) private var detailSize = 11.0
 
-    private var captionSize: Double { min(detailSize, 14) }
-    private var footerHeight: CGFloat {
-        margins.bottom + (typeSize.isAccessibilitySize ? 98 : 49)
+    private func gradientHeight(_ height: CGFloat) -> CGFloat {
+        if family == .systemMedium { return height * (typeSize.isAccessibilitySize ? 0.40 : 0.24) }
+        return height * (typeSize.isAccessibilitySize ? 0.25 : 0.18)
     }
 
     private var isDark: Bool { colorScheme == .dark }
@@ -42,8 +41,9 @@ struct SatelliteView: View {
 
     var body: some View {
         GeometryReader { proxy in
+            let fadeHeight = gradientHeight(proxy.size.height)
             let raster = MapRaster.shared.render(size: proxy.size, scale: scale, isDark: isDark,
-                                                 mode: rendering, entry: entry, footerHeight: footerHeight)
+                                                 mode: rendering, entry: entry, footerHeight: fadeHeight)
             ZStack(alignment: .bottom) {
                 if let raster {
                     let map = Image(decorative: raster, scale: scale)
@@ -51,13 +51,15 @@ struct SatelliteView: View {
                     mapLayer(map)
                         .accessibilityHidden(true)
                 }
+                if rendering == .fullColor {
+                    LinearGradient(colors: [.clear, scrim.opacity(0.35)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: fadeHeight)
+                        .accessibilityHidden(true)
+                }
                 information(frame: raster == nil ? nil : entry.frame)
-                    .padding(margins)
-                    .background(alignment: .top) {
-                        if rendering == .fullColor {
-                            backdrop.accessibilityHidden(true)
-                        }
-                    }
+                    .padding(.leading, min(margins.leading, 16))
+                    .padding(.trailing, min(margins.trailing, 16))
+                    .padding(.bottom, min(margins.bottom, 8))
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
             .clipped()
@@ -74,42 +76,25 @@ struct SatelliteView: View {
         }
     }
 
-    private var backdrop: some View {
-        scrim.opacity(0.82)
-            .overlay(alignment: .top) {
-                LinearGradient(colors: [.clear, scrim.opacity(0.82)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 18)
-                    .alignmentGuide(.top) { $0[.bottom] }
-            }
-    }
-
     private func information(frame: SatelliteFrame?) -> some View {
-        let status = frame == nil ? Freshness.unavailable : entry.freshness
-        let source = copy.source(for: entry, showsImagery: frame != nil)
-        return VStack(alignment: .leading, spacing: 3) {
+        Group {
             if typeSize.isAccessibilitySize {
-                title
-                if let frame { time(frame) }
-                statusText(status)
+                VStack(spacing: 2) {
+                    title.frame(maxWidth: .infinity, alignment: .leading)
+                    timestamp(frame).frame(maxWidth: .infinity, alignment: .trailing)
+                }
             } else {
                 HStack(alignment: .lastTextBaseline, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        statusText(status)
-                        title
-                    }
-                    .layoutPriority(1)
+                    title
                     Spacer(minLength: 0)
-                    if let frame { time(frame) }
+                    timestamp(frame)
                 }
             }
-            if let source {
-                Text(verbatim: source)
-                    .font(.system(size: captionSize, weight: .medium))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(ink)
+        // The glyph shadow supports contrast over bright or dark cloud without
+        // requiring a deeper scrim across the map.
+        .shadow(color: (isDark || rendering == .accented ? Color.black : .white).opacity(0.9), radius: 1.5)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: displayTitle))
         .accessibilityValue(Text(verbatim: copy.accessibilityValue(for: entry, frame: frame)))
@@ -119,26 +104,14 @@ struct SatelliteView: View {
     private var title: some View {
         Text(verbatim: displayTitle)
             .font(.system(size: min(titleSize, family == .systemMedium ? 23 : 31), weight: .semibold))
-            .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func time(_ frame: SatelliteFrame) -> some View {
-        Text(verbatim: copy.time(frame.observation.observedAt))
-            .font(.system(size: min(timeSize, family == .systemMedium ? 18 : 23), weight: .medium))
+    private func timestamp(_ frame: SatelliteFrame?) -> some View {
+        let font = Font.system(size: min(timeSize, family == .systemMedium ? 18 : 23), weight: .medium)
+        return Text(verbatim: frame.map { copy.time($0.observation.observedAt) } ?? "—")
+            .font(frame != nil && entry.freshness == .stale ? font.italic() : font)
             .monospacedDigit()
-            .fixedSize(horizontal: true, vertical: false)
-    }
-
-    @ViewBuilder
-    private func statusText(_ status: Freshness) -> some View {
-        switch status {
-        case .fresh:
-            EmptyView()
-        case .stale, .unavailable:
-            Text(verbatim: status == .stale ? copy.stale : copy.unavailable)
-                .font(.system(size: min(detailSize, family == .systemMedium ? 16 : 20), weight: .semibold))
-                .fixedSize(horizontal: false, vertical: true)
-        }
+            .fixedSize()
     }
 }
