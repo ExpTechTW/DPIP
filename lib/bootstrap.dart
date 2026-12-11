@@ -107,6 +107,7 @@ import 'package:dpip/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart'
     show LicenseEntry, LicenseEntryWithLineBreaks, LicenseRegistry;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite_async/sqlite_async.dart';
@@ -141,6 +142,16 @@ Stream<LicenseEntry> _weatherIconLicense() async* {
     'limitations under the License.\n'
     '\n'
     'Source: https://github.com/google/material-design-icons',
+  );
+}
+
+/// The source notice also ships next to the extension's geographic masks.
+Stream<LicenseEntry> _satelliteWidgetDataLicense() async* {
+  yield LicenseEntryWithLineBreaks(
+    const ['Satellite widget geographic masks'],
+    await rootBundle.loadString(
+      'ios/DPIPWidgets/SatelliteAssets/Attribution.txt',
+    ),
   );
 }
 
@@ -228,6 +239,7 @@ Future<void> bootstrap() async {
   // which is where a bundled third-party asset has to be declared — Flutter
   // only collects licences for *packages* by itself.
   LicenseRegistry.addLicense(_weatherIconLicense);
+  if (Platform.isIOS) LicenseRegistry.addLicense(_satelliteWidgetDataLicense);
 
   // Kick off every independent resource load in parallel — Firebase, settings,
   // the SQLite cache, the town directory and package info never touch each

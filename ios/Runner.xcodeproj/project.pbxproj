@@ -33,6 +33,9 @@
 		2AFC7FB89F16F49FE367E940 /* ForecastRemoteDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20FCE0616A9771F7E70AF83 /* ForecastRemoteDTO.swift */; };
 		3101D2FBDD6323A333E1D9FB /* CurrentWeatherRemoteDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4066B35C995E2221DFB8BF48 /* CurrentWeatherRemoteDTO.swift */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
+		CA6830000000000000000001 /* SatelliteDataCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6830000000000000000002 /* SatelliteDataCoreTests.swift */; };
+		CA6830000000000000000005 /* SatelliteTimelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6830000000000000000006 /* SatelliteTimelineTests.swift */; };
+		CA6830000000000000000003 /* SatelliteRefreshCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6830000000000000000004 /* SatelliteRefreshCoordinatorTests.swift */; };
 		362A44511C58C756B71871A0 /* SavedCurrentWeatherWidgetRefreshService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F715E0DC85C56822D8A35131 /* SavedCurrentWeatherWidgetRefreshService.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		3E2D8922A319B1999D40876F /* WidgetServerClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AC4DB3A7BD1F5F7B4CB91B2 /* WidgetServerClock.swift */; };
@@ -243,6 +246,9 @@
 		2D70E5CCEA46A49349D6E800 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		30BED390CC724BADAAB3B0E3 /* WidgetLocationCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetLocationCatalog.swift; path = Shared/WidgetLocationCatalog.swift; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
+		CA6830000000000000000002 /* SatelliteDataCoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SatelliteDataCoreTests.swift; sourceTree = "<group>"; };
+		CA6830000000000000000006 /* SatelliteTimelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SatelliteTimelineTests.swift; sourceTree = "<group>"; };
+		CA6830000000000000000004 /* SatelliteRefreshCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SatelliteRefreshCoordinatorTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3401BB0014DA175AB450CB29 /* WidgetHTTPTimeSource.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetHTTPTimeSource.swift; path = DPIPWidgets/WidgetHTTPTimeSource.swift; sourceTree = "<group>"; };
 		3A5F62E139A1C90E0F701C07 /* ForecastWidgetSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ForecastWidgetSnapshot.swift; path = DPIPWidgets/ForecastWidgetSnapshot.swift; sourceTree = "<group>"; };
@@ -471,9 +477,17 @@
 				ForecastWidgetSnapshot.swift,
 				ForecastWidgetSnapshotStore.swift,
 				Localizable.xcstrings,
+				MapRaster.swift,
 				RefreshForecastIntent.swift,
 				SavedCurrentWeatherWidgetRefreshService.swift,
+				SatelliteAssets,
+				SatelliteMosaicComposer.swift,
+				SatelliteObservationStore.swift,
+				SatelliteRefreshCoordinator.swift,
+				SatelliteTimelineProvider.swift,
+				SatelliteTileClient.swift,
 				SavedWidgetLocationResolver.swift,
+				WeatherScene.swift,
 				WeatherWidgetConfiguration.intentdefinition,
 				WidgetCurrentLocationClient.swift,
 				WidgetHTTPTimeSource.swift,
@@ -553,6 +567,7 @@
 			explicitFileTypes = {
 			};
 			explicitFolders = (
+				SatelliteAssets,
 			);
 			path = DPIPWidgets;
 			sourceTree = "<group>";
@@ -659,6 +674,9 @@
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
+				CA6830000000000000000002 /* SatelliteDataCoreTests.swift */,
+				CA6830000000000000000006 /* SatelliteTimelineTests.swift */,
+				CA6830000000000000000004 /* SatelliteRefreshCoordinatorTests.swift */,
 				EEA200000000000000000005 /* EEWPresentationTests.swift */,
 				EEA600000000000000000002 /* EEWContentStateTests.swift */,
 				EEAA00000000000000000002 /* EEWLocalEstimateTests.swift */,
@@ -1239,6 +1257,9 @@
 				4F4000000000000000000002 /* WidgetRefreshTestSupport.swift in Sources */,
 				4F5000000000000000000002 /* CurrentWeatherWidgetTestFixtures.swift in Sources */,
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
+				CA6830000000000000000001 /* SatelliteDataCoreTests.swift in Sources */,
+				CA6830000000000000000005 /* SatelliteTimelineTests.swift in Sources */,
+				CA6830000000000000000003 /* SatelliteRefreshCoordinatorTests.swift in Sources */,
 				EEA200000000000000000004 /* EEWPresentationTests.swift in Sources */,
 				EEA600000000000000000001 /* EEWContentStateTests.swift in Sources */,
 				EEAA00000000000000000001 /* EEWLocalEstimateTests.swift in Sources */,

@@ -166,6 +166,29 @@ final class WidgetServerClockTests: XCTestCase {
         XCTAssertEqual(finalCallCount, 1)
     }
 
+    func testSatelliteClockUsesDeviceFallbackAndProjectsFromCalibratedTime() async {
+        let wall = TestWallClock(milliseconds: 4_125)
+        let monotonic = TestMonotonicClock(milliseconds: 100)
+        let source = ScriptedServerTimeSource(results: [.success(904_125)])
+        let server = makeClock(wallClock: wall, monotonic: monotonic, source: source)
+        let satellite = SatelliteRefreshClock(serverClock: server)
+
+        let fallback = await satellite.timelineTime()
+        XCTAssertEqual(fallback.effective, fallback.device)
+        XCTAssertEqual(fallback.device, Date(timeIntervalSince1970: 4.125))
+        let unsynchronizedCalls = await source.callCount
+        XCTAssertEqual(unsynchronizedCalls, 0)
+
+        let synchronized = await server.synchronize()
+        XCTAssertTrue(synchronized)
+        monotonic.set(milliseconds: 850)
+        let sample = await satellite.timelineTime()
+        XCTAssertEqual(sample.device, fallback.device)
+        XCTAssertEqual(sample.effective.timeIntervalSince(sample.device), 900.75, accuracy: 0.000_001)
+        let calls = await source.callCount
+        XCTAssertEqual(calls, 1)
+    }
+
     func testOuterTimeoutLeavesClockUnsynchronizedWithoutWaiting() async {
         let source = ScriptedServerTimeSource(results: [.success(10_000)])
         let timeoutRunner = ScriptedTimeoutRunner(

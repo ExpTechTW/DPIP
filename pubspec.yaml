@@ -201,6 +201,7 @@ flutter:
     - shaders/weather/rainbow.frag
     - shaders/weather/card_water.frag
   assets:
+    - ios/DPIPWidgets/SatelliteAssets/Attribution.txt
     - assets/fonts/report/
     - assets/DPIP.png
     - assets/box.json.Z

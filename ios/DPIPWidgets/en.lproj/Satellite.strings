@@ -1,0 +1,6 @@
+"satellite.title" = "Satellite";
+"satellite.stale" = "Older imagery";
+"satellite.unavailable" = "Imagery unavailable";
+"satellite.source" = "Data: JMA Himawari-9 via NOAA Open Data, ExpTech Studio (exptech.dev)";
+"satellite.observed" = "Observed %@ at %@ Taiwan time";
+"satellite.preview" = "Synthetic preview";

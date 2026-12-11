@@ -1255,6 +1255,20 @@
         }
       }
     },
+    "widget.satellite" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Satellite Imagery" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "衛星雲画像" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "衛星雲圖" } }
+      }
+    },
+    "widget.satellite_description" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Satellite imagery of Taiwan and surrounding waters." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "台湾と周辺海域の衛星雲画像。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "臺灣及周邊海域的衛星雲圖。" } }
+      }
+    },
     "weather.clear" : {
       "comment" : "Localized current weather condition for clear skies.",
       "extractionState" : "stale",

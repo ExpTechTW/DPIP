@@ -88,6 +88,8 @@ struct WidgetTaskServerClockTimeout: WidgetServerClockTimeoutRunning {
 }
 
 actor WidgetServerClock {
+    static let shared = WidgetServerClock()
+
     private let deviceClock: any WidgetWallTimeSource
     private let monotonicClock: any WidgetMonotonicTimeSource
     private let serverTimeSource: any WidgetServerTimeSource
