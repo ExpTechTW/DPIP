@@ -18,6 +18,7 @@ import 'dart:math' as math;
 
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
+import 'package:dpip/core/astro/astro_time.dart';
 import 'package:dpip/core/astro/deep_sky.dart';
 import 'package:dpip/core/astro/moon_ephemeris.dart';
 import 'package:dpip/core/astro/planet_ephemeris.dart';
@@ -99,21 +100,23 @@ class _SkyChartPageState extends State<SkyChartPage> {
                           child: CircularProgressIndicator(strokeWidth: 3),
                         ),
                       )
-                    : CustomPaint(
-                        painter: _SkyPainter(
-                          catalog: catalog,
-                          observer: Observer(
-                            latitude: town.lat,
-                            longitude: town.lng,
+                    : RepaintBoundary(
+                        child: CustomPaint(
+                          painter: _SkyPainter(
+                            catalog: catalog,
+                            observer: Observer(
+                              latitude: town.lat,
+                              longitude: town.lng,
+                            ),
+                            at: now,
+                            labels: (
+                              north: l10n.skyChartNorth,
+                              east: l10n.skyChartEast,
+                              south: l10n.skyChartSouth,
+                              west: l10n.skyChartWest,
+                            ),
+                            planetLabel: (planet) => planetName(l10n, planet),
                           ),
-                          at: now,
-                          labels: (
-                            north: l10n.skyChartNorth,
-                            east: l10n.skyChartEast,
-                            south: l10n.skyChartSouth,
-                            west: l10n.skyChartWest,
-                          ),
-                          planetLabel: (planet) => planetName(l10n, planet),
                         ),
                       ),
               ),
@@ -158,27 +161,35 @@ class _SkyPainter extends CustomPainter {
   final ({String north, String east, String south, String west}) labels;
   final String Function(Planet) planetLabel;
 
-  /// Stereographic projection of an apparent place onto the disc, or null if
-  /// it is below the horizon.
-  Offset? _project(Horizontal position, Size size) {
-    if (position.altitude <= 0) return null;
-    final radius = size.width / 2;
-    // Zenith at the centre, horizon at the rim.
-    final r = radius * math.tan((math.pi / 2 - position.altitude) / 2);
-    // East to the left, because the chart is held up to the sky.
-    return Offset(
-      radius - r * math.sin(position.azimuth),
-      radius - r * math.cos(position.azimuth),
-    );
-  }
-
-  Offset? _projectEquatorial(Equatorial position, Size size) =>
-      _project(observer.lookAt(position, at), size);
-
   @override
   void paint(Canvas canvas, Size size) {
     final radius = size.width / 2;
     final centre = Offset(radius, radius);
+
+    // Hoist all observer/time invariants once for the ~5,500 projections.
+    // Stereographic projection from the zenith satisfies:
+    //   r = R * tan((π/2 - alt) / 2) = R * cos(alt) / (1 + sin(alt))
+    // Since east = cos(alt)*sin(az) and north = cos(alt)*cos(az), cos(alt)
+    // cancels exactly, giving x = R - R*east/(1+sinAlt), y = R - R*north/(1+sinAlt)
+    // with zero asin/atan2/tan/sin(az)/cos(az) calls.
+    final years = julianCenturies(at) * 100;
+    final lst = greenwichSiderealTime(at) + observer.longitude * degrees;
+    final phi = observer.latitude * degrees;
+    final sinPhi = math.sin(phi);
+    final cosPhi = math.cos(phi);
+
+    Offset? project(double ra, double dec) {
+      final h = lst - ra;
+      final sinDec = math.sin(dec);
+      final cosDec = math.cos(dec);
+      final cosH = math.cos(h);
+      final sinAlt = sinPhi * sinDec + cosPhi * cosDec * cosH;
+      if (sinAlt <= 0) return null;
+      final east = -cosDec * math.sin(h);
+      final north = cosPhi * sinDec - sinPhi * cosDec * cosH;
+      final scale = radius / (1.0 + sinAlt);
+      return Offset(radius - scale * east, radius - scale * north);
+    }
 
     // Constellation figures first, so the stars sit on top of their own lines.
     final linePaint = Paint()
@@ -188,10 +199,8 @@ class _SkyPainter extends CustomPainter {
     for (final figure in catalog.figures) {
       Offset? previous;
       for (final (ra, dec) in figure.points) {
-        final point = _projectEquatorial(
-          StarCatalog.precess(ra, dec, at),
-          size,
-        );
+        final eq = StarCatalog.precessAtYears(ra, dec, years);
+        final point = project(eq.rightAscension, eq.declination);
         if (previous != null && point != null) {
           canvas.drawLine(previous, point, linePaint);
         }
@@ -202,10 +211,12 @@ class _SkyPainter extends CustomPainter {
     // Stars, brightest last so they are never overdrawn.
     final starPaint = Paint()..color = Colors.white;
     for (final star in catalog.stars.reversed) {
-      final point = _projectEquatorial(
-        StarCatalog.precess(star.rightAscension, star.declination, at),
-        size,
+      final eq = StarCatalog.precessAtYears(
+        star.rightAscension,
+        star.declination,
+        years,
       );
+      final point = project(eq.rightAscension, eq.declination);
       if (point == null) continue;
       // Magnitude to radius: each magnitude is 2.5x the flux, and the eye is
       // logarithmic, so a linear map on magnitude reads correctly.
@@ -224,22 +235,25 @@ class _SkyPainter extends CustomPainter {
       ..strokeWidth = 1;
     for (final object in messierCatalogue) {
       if (object.magnitude > 7) continue;
-      final point = _projectEquatorial(object.positionAt(at), size);
+      final eq = object.positionAt(at);
+      final point = project(eq.rightAscension, eq.declination);
       if (point != null) canvas.drawCircle(point, 3, objectPaint);
     }
 
     // The Moon and the planets, labelled — the things a reader will look for.
-    final moon = MoonEphemeris.at(at);
-    final moonPoint = _projectEquatorial(moon.equatorial, size);
+    final moonEq = MoonEphemeris.at(at).equatorial;
+    final moonPoint = project(moonEq.rightAscension, moonEq.declination);
     if (moonPoint != null) {
       canvas.drawCircle(moonPoint, 6, Paint()..color = const Color(0xFFE8E3DA));
     }
+    final planetPaint = Paint()..color = const Color(0xFFFFD98A);
     for (final planet in Planet.values) {
       final body = PlanetEphemeris.at(planet, at);
       if (body.magnitude > 5.5) continue;
-      final point = _projectEquatorial(body.equatorial, size);
+      final eq = body.equatorial;
+      final point = project(eq.rightAscension, eq.declination);
       if (point == null) continue;
-      canvas.drawCircle(point, 3.5, Paint()..color = const Color(0xFFFFD98A));
+      canvas.drawCircle(point, 3.5, planetPaint);
       _text(
         canvas,
         planetLabel(planet),

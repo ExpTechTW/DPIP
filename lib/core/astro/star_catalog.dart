@@ -125,8 +125,13 @@ class StarCatalog {
   }
 
   /// A J2000 position precessed to the equinox of date.
-  static Equatorial precess(double ra, double dec, DateTime utc) {
-    final years = julianCenturies(utc) * 100;
+  static Equatorial precess(double ra, double dec, DateTime utc) =>
+      precessAtYears(ra, dec, julianCenturies(utc) * 100);
+
+  /// Same as [precess] with Julian years from J2000.0 already computed, so a
+  /// star chart calling this 5,000 times for one instant avoids recomputing
+  /// [julianCenturies] per star.
+  static Equatorial precessAtYears(double ra, double dec, double years) {
     final factors = _precessFactors[(ra, dec)] ??= _PrecessFactors(ra, dec);
     return Equatorial(
       rightAscension: turn(

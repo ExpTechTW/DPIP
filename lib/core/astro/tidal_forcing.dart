@@ -28,6 +28,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:dpip/core/astro/astro_time.dart';
 import 'package:dpip/core/astro/moon_ephemeris.dart';
 import 'package:dpip/core/astro/moon_phase.dart';
 import 'package:dpip/core/astro/sky_position.dart';
@@ -74,8 +75,10 @@ class TidalForcing {
 
   /// How much stronger the Moon's pull is than at its mean distance. The cube
   /// law turns perigee into about +23% and apogee into about −18%.
-  double get distanceFactor =>
-      math.pow(_meanLunarDistanceKm / lunarDistanceKm, 3).toDouble();
+  double get distanceFactor {
+    final r = _meanLunarDistanceKm / lunarDistanceKm;
+    return r * r * r;
+  }
 
   /// A spring tide near perigee — the combination that produces the highest
   /// water of the year, and the one that matters alongside a storm surge.
@@ -95,35 +98,43 @@ class TidalForcing {
     required double latitude,
     required double longitude,
   }) {
-    final observer = Observer(latitude: latitude, longitude: longitude);
     final moon = MoonEphemeris.at(utc);
     final sun = SunEphemeris.at(utc);
+    final phi = latitude * degrees;
+    final sinPhi = math.sin(phi);
+    final cosPhi = math.cos(phi);
+    final lst = greenwichSiderealTime(utc) + longitude * degrees;
 
-    // The second-degree tidal potential: (3cos²z − 1)/2, where z is the zenith
-    // distance. It peaks both under the body and directly opposite it, which
-    // is why there are two high tides a day and not one.
-    double potential(Equatorial position, DateTime at) {
-      final cosZenith = math.sin(observer.lookAt(position, at).altitude);
-      return (3 * cosZenith * cosZenith - 1) / 2;
+    // The second-degree tidal potential: (3cos²z − 1)/2, where cos(z) == sin(alt).
+    // Evaluating sin(alt) directly skips asin/atan2/sin(asin).
+    double potential(Equatorial position) {
+      final sinAlt =
+          sinPhi * math.sin(position.declination) +
+          cosPhi *
+              math.cos(position.declination) *
+              math.cos(lst - position.rightAscension);
+      return (3 * sinAlt * sinAlt - 1) * 0.5;
     }
 
+    final lunarRatio = _meanLunarDistanceKm / moon.distanceKm;
     final lunar =
         _lunarAmplitude *
-        math.pow(_meanLunarDistanceKm / moon.distanceKm, 3) *
-        potential(moon.equatorial, utc);
+        (lunarRatio * lunarRatio * lunarRatio) *
+        potential(moon.equatorial);
+    final solarRatio = astronomicalUnitKm / sun.distanceKm;
     final solar =
         _solarAmplitude *
-        math.pow(astronomicalUnitKm / sun.distanceKm, 3) *
-        potential(sun.equatorial, utc);
+        (solarRatio * solarRatio * solarRatio) *
+        potential(sun.equatorial);
 
     // |cos| of the phase angle: 1 at new and full, 0 at the quarters.
     final alignment = math.cos(moon.phaseAngle).abs();
 
     return TidalForcing(
       at: utc,
-      equilibriumMetres: (lunar + solar).toDouble(),
-      lunarMetres: lunar.toDouble(),
-      solarMetres: solar.toDouble(),
+      equilibriumMetres: lunar + solar,
+      lunarMetres: lunar,
+      solarMetres: solar,
       springNeap: alignment,
       lunarDistanceKm: moon.distanceKm,
     );
@@ -195,7 +206,8 @@ class TidalForcing {
     while (syzygy.isBefore(limit) || full.isBefore(limit)) {
       final next = syzygy.isBefore(full) ? syzygy : full;
       final moon = MoonEphemeris.at(next);
-      if (math.pow(_meanLunarDistanceKm / moon.distanceKm, 3) > 1.15) {
+      final r = _meanLunarDistanceKm / moon.distanceKm;
+      if (r * r * r > 1.15) {
         return next;
       }
       if (syzygy.isBefore(full)) {

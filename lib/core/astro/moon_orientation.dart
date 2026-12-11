@@ -52,15 +52,18 @@ class MoonOrientation {
   double get limbTiltFromPole => signedTurn(brightLimbBearing - northBearing);
 
   /// The Moon's orientation at [utc] for the observer at [latitude] /
-  /// [longitude] in degrees, east positive.
+  /// [longitude] in degrees, east positive. Pass [moon] when already evaluated
+  /// for [utc] to avoid running the lunar series again.
   factory MoonOrientation.at(
     DateTime utc, {
     required double latitude,
     required double longitude,
+    MoonEphemeris? moon,
   }) {
     final observer = Observer(latitude: latitude, longitude: longitude);
-    final moon = MoonEphemeris.at(utc);
-    final moonAt = observer.lookAt(moon.equatorial, utc);
+    final ephemeris = moon ?? MoonEphemeris.at(utc);
+    final eq = ephemeris.equatorial;
+    final moonAt = observer.lookAt(eq, utc);
 
     // A point a little way toward the celestial pole from the Moon. The Moon's
     // own axis leans under 1.5° from that, which is inside the libration
@@ -68,9 +71,9 @@ class MoonOrientation {
     const nudge = 0.001;
     final polewards = observer.lookAt(
       Equatorial(
-        rightAscension: moon.equatorial.rightAscension,
-        declination: moon.equatorial.declination + nudge,
-        distanceKm: moon.distanceKm,
+        rightAscension: eq.rightAscension,
+        declination: eq.declination + nudge,
+        distanceKm: ephemeris.distanceKm,
       ),
       utc,
     );

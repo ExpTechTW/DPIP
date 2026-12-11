@@ -196,7 +196,9 @@ class Sgp4 {
     var qoms24 = 1.88027916e-9;
     if (perigee < 156) {
       final sTemp = perigee < 98 ? 20.0 : perigee - 78.0;
-      qoms24 = math.pow((120 - sTemp) / _earthRadiusKm, 4).toDouble();
+      final q = (120 - sTemp) / _earthRadiusKm;
+      final q2 = q * q;
+      qoms24 = q2 * q2;
       s = sTemp / _earthRadiusKm + 1;
     }
 
@@ -205,8 +207,11 @@ class Sgp4 {
     final etaSquared = eta * eta;
     final eeta = e0 * eta;
     final psi = (1 - etaSquared).abs();
-    final coef = qoms24 * math.pow(xi, 4).toDouble();
-    final coef1 = coef / math.pow(psi, 3.5);
+    final xi2 = xi * xi;
+    final xi4 = xi2 * xi2;
+    final coef = qoms24 * xi4;
+    final psi3 = psi * psi * psi;
+    final coef1 = coef / (psi3 * math.sqrt(psi));
 
     final c2 =
         coef1 *
@@ -305,7 +310,6 @@ class Sgp4 {
         (221 * _semiMajorAxis + 31 * s) *
         _c1;
 
-    _xi = xi;
     _eta = eta;
     _qoms24 = qoms24;
     _theta = cosInclination;
@@ -316,8 +320,9 @@ class Sgp4 {
     _sinMeanAnomaly0 = math.sin(elements.meanAnomaly);
     _cosMeanAnomaly0 = math.cos(elements.meanAnomaly);
     _sinInclination = math.sin(elements.inclination);
-    _xiToFourth = math.pow(_xi, 4);
-    _meanAnomalyDragBase = math.pow(1 + _eta * _cosMeanAnomaly0, 3);
+    _xiToFourth = xi4;
+    final dragBase = 1 + _eta * _cosMeanAnomaly0;
+    _meanAnomalyDragBase = dragBase * dragBase * dragBase;
   }
 
   final TleSet elements;
@@ -334,7 +339,6 @@ class Sgp4 {
   late final double _meanAnomalyDot;
   late final double _perigeeDot;
   late final double _nodeDot;
-  late final double _xi;
   late final double _eta;
   late final double _qoms24;
   late final double _theta;
@@ -343,8 +347,8 @@ class Sgp4 {
   late final double _sinMeanAnomaly0;
   late final double _cosMeanAnomaly0;
   late final double _sinInclination;
-  late final num _xiToFourth;
-  late final num _meanAnomalyDragBase;
+  late final double _xiToFourth;
+  late final double _meanAnomalyDragBase;
 
   /// The satellite's TEME state at [utc].
   SatelliteState at(DateTime utc) =>
@@ -361,17 +365,25 @@ class Sgp4 {
     final nodeDf = elements.rightAscensionOfNode + _nodeDot * t;
 
     final deltaPerigee = elements.bstar * _c3 * _cosArgPerigee * t;
-    final deltaMean = e0 > 1e-4
-        ? -2 /
-              3 *
-              _qoms24 *
-              elements.bstar *
-              _xiToFourth /
-              (e0 * _eta) *
-              (math.pow(1 + _eta * math.cos(meanAnomalyDf), 3) -
-                  _meanAnomalyDragBase)
-        : 0.0;
+    final double deltaMean;
+    if (e0 > 1e-4) {
+      final dmBase = 1 + _eta * math.cos(meanAnomalyDf);
+      deltaMean =
+          -2 /
+          3 *
+          _qoms24 *
+          elements.bstar *
+          _xiToFourth /
+          (e0 * _eta) *
+          (dmBase * dmBase * dmBase - _meanAnomalyDragBase);
+    } else {
+      deltaMean = 0.0;
+    }
 
+    final t2 = t * t;
+    final t3 = t2 * t;
+    final t4 = t2 * t2;
+    final t5 = t4 * t;
     final meanAnomaly = meanAnomalyDf + deltaPerigee + deltaMean;
     final perigee = perigeeDf - deltaPerigee - deltaMean;
     final node =
@@ -382,45 +394,33 @@ class Sgp4 {
             _theta /
             (_semiMajorAxis * _semiMajorAxis * _beta0 * _beta0) *
             _c1 *
-            t *
-            t;
+            t2;
 
     final eccentricity =
         e0 -
         elements.bstar * _c4 * t -
         elements.bstar * _c5 * (math.sin(meanAnomaly) - _sinMeanAnomaly0);
-    final a =
-        _semiMajorAxis *
-        math.pow(
-          1 - _c1 * t - _d2 * t * t - _d3 * t * t * t - _d4 * t * t * t * t,
-          2,
-        );
+    final aScale = 1 - _c1 * t - _d2 * t2 - _d3 * t3 - _d4 * t4;
+    final a = _semiMajorAxis * aScale * aScale;
+    final c1Sq = _c1 * _c1;
     final l =
         meanAnomaly +
         perigee +
         node +
         _meanMotion *
-            (1.5 * _c1 * t * t +
-                (_d2 + 2 * _c1 * _c1) * t * t * t +
-                0.25 *
-                    (3 * _d3 + 12 * _c1 * _d2 + 10 * _c1 * _c1 * _c1) *
-                    t *
-                    t *
-                    t *
-                    t +
+            (1.5 * _c1 * t2 +
+                (_d2 + 2 * c1Sq) * t3 +
+                0.25 * (3 * _d3 + 12 * _c1 * _d2 + 10 * c1Sq * _c1) * t4 +
                 0.2 *
                     (3 * _d4 +
                         12 * _c1 * _d3 +
                         6 * _d2 * _d2 +
-                        30 * _c1 * _c1 * _d2 +
-                        15 * _c1 * _c1 * _c1 * _c1) *
-                    t *
-                    t *
-                    t *
-                    t *
-                    t);
+                        30 * c1Sq * _d2 +
+                        15 * c1Sq * c1Sq) *
+                    t5);
     final beta = math.sqrt(1 - eccentricity * eccentricity);
-    final n = _ke / math.pow(a, 1.5);
+    final sqrtA = math.sqrt(a);
+    final n = _ke / (a * sqrtA);
 
     // Long-period periodics.
     final axn = eccentricity * math.cos(perigee);
@@ -457,30 +457,35 @@ class Sgp4 {
     final eSquared = axn * axn + ayn * ayn;
     final pl = a * (1 - eSquared);
     final r = a * (1 - ecosE);
-    final rdot = _ke * math.sqrt(a) / r * esinE;
-    final rfdot = _ke * math.sqrt(pl) / r;
+    final invR = 1 / r;
+    final rdot = _ke * sqrtA * invR * esinE;
+    final rfdot = _ke * math.sqrt(pl) * invR;
     final betaL = math.sqrt(1 - eSquared);
     final temp3 = esinE / (1 + betaL);
-    final cosu = a / r * (cosEw - axn + ayn * temp3);
-    final sinu = a / r * (sinEw - ayn - axn * temp3);
+    final aOverR = a * invR;
+    final cosu = aOverR * (cosEw - axn + ayn * temp3);
+    final sinu = aOverR * (sinEw - ayn - axn * temp3);
     final uAngle = math.atan2(sinu, cosu);
 
     final sin2u = 2 * sinu * cosu;
     final cos2u = 1 - 2 * sinu * sinu;
     final theta2 = _theta * _theta;
+    final invPl = 1 / pl;
+    final invPl2 = invPl * invPl;
 
     // Short-period periodics.
     final rk =
-        r * (1 - 1.5 * _k2 * betaL / (pl * pl) * (3 * theta2 - 1)) +
-        0.5 * _k2 / pl * (1 - theta2) * cos2u;
-    final uk = uAngle - 0.25 * _k2 / (pl * pl) * (7 * theta2 - 1) * sin2u;
-    final nodek = node + 1.5 * _k2 * _theta / (pl * pl) * sin2u;
+        r * (1 - 1.5 * _k2 * betaL * invPl2 * (3 * theta2 - 1)) +
+        0.5 * _k2 * invPl * (1 - theta2) * cos2u;
+    final uk = uAngle - 0.25 * _k2 * invPl2 * (7 * theta2 - 1) * sin2u;
+    final nodek = node + 1.5 * _k2 * _theta * invPl2 * sin2u;
     final inclinationk =
         elements.inclination +
-        1.5 * _k2 * _theta * math.sin(elements.inclination) / (pl * pl) * cos2u;
-    final rdotk = rdot - _k2 * n / pl * (1 - theta2) * sin2u;
+        1.5 * _k2 * _theta * _sinInclination * invPl2 * cos2u;
+    final rdotk = rdot - _k2 * n * invPl * (1 - theta2) * sin2u;
     final rfdotk =
-        rfdot + _k2 * n / pl * ((1 - theta2) * cos2u + 1.5 * (1 - 3 * theta2));
+        rfdot +
+        _k2 * n * invPl * ((1 - theta2) * cos2u + 1.5 * (1 - 3 * theta2));
 
     // Orientation vectors.
     final sinuk = math.sin(uk);
@@ -531,25 +536,26 @@ class Sgp4 {
     final localSidereal = gmst + longitude * degrees;
 
     // The observer, in the same rotating-into-inertial sense. One sine and
-    // one cosine of the latitude, reused below — they were each evaluated
-    // two or three times for the same angle.
+    // one cosine of the latitude and sidereal angle, reused below.
     final phi = latitude * degrees;
     final sinPhi = math.sin(phi);
     final cosPhi = math.cos(phi);
+    final sinTheta = math.sin(localSidereal);
+    final cosTheta = math.cos(localSidereal);
     const flattening = 1 / 298.26; // WGS-72, to match SGP4's Earth.
+    const oneMinusF2 = (1 - flattening) * (1 - flattening);
     final c =
-        1 / math.sqrt(1 + flattening * (flattening - 2) * math.pow(sinPhi, 2));
-    final observerX = _earthRadiusKm * c * cosPhi * math.cos(localSidereal);
-    final observerY = _earthRadiusKm * c * cosPhi * math.sin(localSidereal);
-    final observerZ = _earthRadiusKm * c * math.pow(1 - flattening, 2) * sinPhi;
+        1 / math.sqrt(1 + flattening * (flattening - 2) * sinPhi * sinPhi);
+    final obsR = _earthRadiusKm * c * cosPhi;
+    final observerX = obsR * cosTheta;
+    final observerY = obsR * sinTheta;
+    final observerZ = _earthRadiusKm * c * oneMinusF2 * sinPhi;
 
     final rx = state.position.$1 - observerX;
     final ry = state.position.$2 - observerY;
-    final rz = state.position.$3 - observerZ.toDouble();
+    final rz = state.position.$3 - observerZ;
 
     // Rotate the range vector into the observer's south-east-zenith frame.
-    final sinTheta = math.sin(localSidereal);
-    final cosTheta = math.cos(localSidereal);
     final south = sinPhi * cosTheta * rx + sinPhi * sinTheta * ry - cosPhi * rz;
     final east = -sinTheta * rx + cosTheta * ry;
     final zenith =
@@ -666,13 +672,11 @@ abstract final class SatellitePasses {
     final dot =
         position.$1 * sun.$1 + position.$2 * sun.$2 + position.$3 * sun.$3;
     if (dot > 0) return true;
-    final distance = math.sqrt(
-      position.$1 * position.$1 +
-          position.$2 * position.$2 +
-          position.$3 * position.$3,
-    );
-    final perpendicular = math.sqrt(distance * distance - dot * dot);
-    return perpendicular > _earthRadiusKm;
+    final distSq =
+        position.$1 * position.$1 +
+        position.$2 * position.$2 +
+        position.$3 * position.$3;
+    return distSq - dot * dot > _earthRadiusKm * _earthRadiusKm;
   }
 
   /// A unit vector toward the Sun in the same frame the propagator uses.
@@ -686,10 +690,11 @@ abstract final class SatellitePasses {
                 0.019994643 * math.sin(2 * meanAnomaly)) *
             degrees;
     final obliquity = meanObliquity(t);
+    final sinLon = math.sin(longitude);
     return (
       math.cos(longitude),
-      math.cos(obliquity) * math.sin(longitude),
-      math.sin(obliquity) * math.sin(longitude),
+      math.cos(obliquity) * sinLon,
+      math.sin(obliquity) * sinLon,
     );
   }
 }

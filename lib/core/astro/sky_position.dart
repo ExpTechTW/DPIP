@@ -154,15 +154,16 @@ class Observer {
     final cosDec = math.cos(position.declination);
     final sinPhi = math.sin(_phi);
     final cosPhi = math.cos(_phi);
+    final cosH = math.cos(h);
     return Horizontal(
-      altitude: math.asin(sinPhi * sinDec + cosPhi * cosDec * math.cos(h)),
+      altitude: math.asin(sinPhi * sinDec + cosPhi * cosDec * cosH),
       // Measured from north: the numerator is the east component, and the
       // sign of the denominator is what puts a transiting body due south in
       // the northern hemisphere rather than due north.
       azimuth: turn(
         math.atan2(
           -cosDec * math.sin(h),
-          cosPhi * sinDec - sinPhi * cosDec * math.cos(h),
+          cosPhi * sinDec - sinPhi * cosDec * cosH,
         ),
       ),
     );
@@ -182,7 +183,7 @@ class Observer {
   Equatorial topocentric(Equatorial position, DateTime utc) {
     final distance = position.distanceKm;
     if (distance == null) return position;
-    final parallax = math.asin(_earthRadiusKm / distance);
+    final sinParallax = _earthRadiusKm / distance;
 
     // The observer's distance from the Earth's centre, split into its
     // equatorial and polar components (Meeus 11.1); sea level is assumed.
@@ -192,7 +193,6 @@ class Observer {
     final rhoCos = math.cos(reduced);
 
     final h = hourAngle(position, utc);
-    final sinParallax = math.sin(parallax);
     final denominator =
         math.cos(position.declination) - rhoCos * sinParallax * math.cos(h);
     final deltaRa = math.atan2(
@@ -301,6 +301,19 @@ class RiseSet {
     Duration step = const Duration(minutes: 10),
   }) {
     final n = horizons.length;
+    final phi = observer.latitude * degrees;
+    final sinPhi = math.sin(phi);
+    final cosPhi = math.cos(phi);
+    final lonRad = observer.longitude * degrees;
+
+    double hourAngleAt(Equatorial position, DateTime utc) => signedTurn(
+      greenwichSiderealTime(utc) + lonRad - position.rightAscension,
+    );
+
+    double altitudeFromHourAngle(Equatorial position, double h) => math.asin(
+      sinPhi * math.sin(position.declination) +
+          cosPhi * math.cos(position.declination) * math.cos(h),
+    );
 
     DateTime bisect(
       DateTime low,
@@ -315,8 +328,8 @@ class RiseSet {
           Duration(microseconds: hi.difference(lo).inMicroseconds ~/ 2),
         );
         final position = track(mid);
-        final height =
-            observer.lookAt(position, mid).altitude - horizon(position);
+        final h = hourAngleAt(position, mid);
+        final height = altitudeFromHourAngle(position, h) - horizon(position);
         if (isBelow(height)) {
           lo = mid;
         } else {
@@ -333,11 +346,11 @@ class RiseSet {
     final stepMinutes = step.inMinutes;
     var previousAt = from;
     var position = track(from);
-    var altitude = observer.lookAt(position, from).altitude;
+    var previousHourAngle = hourAngleAt(position, from);
+    var altitude = altitudeFromHourAngle(position, previousHourAngle);
     final previousHeight = [
       for (final horizon in horizons) altitude - horizon(position),
     ];
-    var previousHourAngle = observer.hourAngle(position, from);
     final startsAbove = [
       for (final height in previousHeight) !height.isNegative,
     ];
@@ -345,7 +358,8 @@ class RiseSet {
     for (var m = stepMinutes; m <= window.inMinutes; m += stepMinutes) {
       final at = from.add(Duration(minutes: m));
       position = track(at);
-      altitude = observer.lookAt(position, at).altitude;
+      final currentHourAngle = hourAngleAt(position, at);
+      altitude = altitudeFromHourAngle(position, currentHourAngle);
       for (var k = 0; k < n; k++) {
         final height = altitude - horizons[k](position);
         final previous = previousHeight[k];
@@ -359,7 +373,6 @@ class RiseSet {
       // Upper transit is the hour angle passing through zero. Taken on the
       // signed hour angle, so the wrap from +π to -π (lower transit) is not
       // mistaken for it.
-      final currentHourAngle = observer.hourAngle(position, at);
       if (transit == null &&
           previousHourAngle < 0 &&
           currentHourAngle >= 0 &&
@@ -370,7 +383,7 @@ class RiseSet {
           final mid = lo.add(
             Duration(microseconds: hi.difference(lo).inMicroseconds ~/ 2),
           );
-          if (observer.hourAngle(track(mid), mid) < 0) {
+          if (hourAngleAt(track(mid), mid) < 0) {
             lo = mid;
           } else {
             hi = mid;

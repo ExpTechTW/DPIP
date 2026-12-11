@@ -28,6 +28,7 @@ import 'dart:ui' as ui;
 
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
+import 'package:dpip/core/astro/moon_ephemeris.dart';
 import 'package:dpip/core/astro/moon_orientation.dart';
 import 'package:dpip/core/astro/moon_phase.dart';
 import 'package:dpip/core/astro/moon_rise_set.dart';
@@ -251,8 +252,9 @@ class _MoonPageState extends State<MoonPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final phase = MoonPhase.at(_selected);
-    final libration = MoonPhase.librationAt(_selected);
+    final moon = MoonEphemeris.at(_selected);
+    final phase = MoonPhase.fromEphemeris(moon);
+    final libration = MoonPhase.librationOf(moon);
     final (nextFull, nextNew) = _upcoming;
     final town = observerTown(context);
     final local = _selectedLocal;
@@ -273,6 +275,7 @@ class _MoonPageState extends State<MoonPage> {
             _selected,
             latitude: town.lat,
             longitude: town.lng,
+            moon: moon,
           );
     final aboveHorizon =
         town != null &&
@@ -499,7 +502,9 @@ class _MoonStage extends StatelessWidget {
               ),
             ),
           ),
-          CustomPaint(painter: const _StarfieldPainter()),
+          const RepaintBoundary(
+            child: CustomPaint(painter: _StarfieldPainter()),
+          ),
           // A halo that grows with the lit fraction — the sky around a full
           // moon really is washed out, and a new moon really does sit in the
           // dark. It also stops the disc from looking pasted on.
@@ -646,6 +651,8 @@ class _MoonPainter extends CustomPainter {
   final double northBearing;
   final double brightLimbBearing;
 
+  static final Paint _shaderPaint = Paint();
+
   @override
   void paint(ui.Canvas canvas, ui.Size size) {
     shader.setFloatAt(0, size.width);
@@ -657,8 +664,12 @@ class _MoonPainter extends CustomPainter {
     shader.setFloatAt(6, brightLimbBearing);
     shader.setImageSampler(0, color);
     shader.setImageSampler(1, height);
-    canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
+    _shaderPaint.shader = shader;
+    canvas.drawRect(Offset.zero & size, _shaderPaint);
   }
+
+  @override
+  bool shouldRebuildSemantics(covariant _MoonPainter oldDelegate) => false;
 
   @override
   bool shouldRepaint(covariant _MoonPainter oldDelegate) =>
