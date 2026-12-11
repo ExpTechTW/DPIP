@@ -69,6 +69,11 @@ List<LocalizationsDelegate<dynamic>> get appLocalizationsDelegates => [
     unsupported: [Locale('yue')],
     replacement: kHomeLocale,
   ),
+  // Flutter 3.50.3's gen-l10n emits `material_ui`'s delegates instead of
+  // `flutter_localizations`'s, so include the legacy delegates explicitly for
+  // unmigrated third-party widgets on all non-fallback locales.
+  // ignore: deprecated_member_use
+  ...legacy.GlobalMaterialLocalizations.delegates,
 ];
 
 Future<legacy_material.MaterialLocalizations> _loadLegacyMaterial(
