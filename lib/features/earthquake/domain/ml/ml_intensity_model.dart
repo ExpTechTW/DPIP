@@ -93,21 +93,26 @@ void _mlFeatures(
   required double targetLat,
   required double targetLon,
   _EpicenterTrig? epicenter,
+  double? targetP2,
+  double? targetSinP2,
+  double? targetCosP2,
 }) {
   final p1 = epicenter?.p1 ?? evLat * _d2r;
   final sinP1 = epicenter?.sinP1 ?? math.sin(p1);
   final cosP1 = epicenter?.cosP1 ?? math.cos(p1);
   final depthSquared = epicenter?.depthSquared ?? depth * depth;
-  final p2 = targetLat * _d2r;
+  final p2 = targetP2 ?? targetLat * _d2r;
+  final sinP2 = targetSinP2 ?? math.sin(p2);
+  final cosP2 = targetCosP2 ?? math.cos(p2);
   final dl = (targetLon - evLon) * _d2r;
   final s1 = math.sin((p2 - p1) / 2);
   final s2 = math.sin(dl / 2);
-  final a = s1 * s1 + cosP1 * math.cos(p2) * (s2 * s2);
+  final a = s1 * s1 + cosP1 * cosP2 * (s2 * s2);
   final dist = 2 * _earthKm * math.asin(math.sqrt(a));
   final lnR = math.log(math.max(math.sqrt(dist * dist + depthSquared), 3));
   final az = math.atan2(
-    math.sin(dl) * math.cos(p2),
-    cosP1 * math.sin(p2) - sinP1 * math.cos(p2) * math.cos(dl),
+    math.sin(dl) * cosP2,
+    cosP1 * sinP2 - sinP1 * cosP2 * math.cos(dl),
   );
   rows[at] = magnitude;
   rows[at + 1] = depth;
@@ -154,12 +159,7 @@ class MlIntensityModel {
   /// PGA and PGV for [n] rows of [mlFeatureCount] features each.
   MlPrediction predict(Float32List rows, int n) {
     final columns = List<Float32List?>.filled(_columns, null);
-    // The trees read every feature many times: widened once, not per test.
-    final wide = Float64List(n * mlFeatureCount);
-    for (var j = 0; j < wide.length; j++) {
-      wide[j] = rows[j];
-    }
-    final walk = _Walk(wide, n);
+    final walk = _Walk(rows, n);
     double read(_Arg arg, int i) => arg.constant ?? columns[arg.column]![i];
     for (final step in _steps) {
       final out = Float32List(n);
@@ -193,12 +193,25 @@ class MlIntensityModel {
 class MlPointPredictor {
   MlPointPredictor(this.model, this.latitudes, this.longitudes)
     : assert(latitudes.length == longitudes.length),
-      _rows = Float32List(latitudes.length * mlFeatureCount);
+      _rows = Float32List(latitudes.length * mlFeatureCount),
+      _p2 = Float64List(latitudes.length),
+      _sinP2 = Float64List(latitudes.length),
+      _cosP2 = Float64List(latitudes.length) {
+    for (var i = 0; i < latitudes.length; i++) {
+      final p2 = latitudes[i] * _d2r;
+      _p2[i] = p2;
+      _sinP2[i] = math.sin(p2);
+      _cosP2[i] = math.cos(p2);
+    }
+  }
 
   final MlIntensityModel model;
   final Float64List latitudes;
   final Float64List longitudes;
   final Float32List _rows;
+  final Float64List _p2;
+  final Float64List _sinP2;
+  final Float64List _cosP2;
 
   int get length => latitudes.length;
 
@@ -209,8 +222,11 @@ class MlPointPredictor {
     required double latitude,
     required double longitude,
   }) {
-    for (final value in [magnitude, depth, latitude, longitude]) {
-      if (!value.isFinite) throw ArgumentError('non-finite quake parameter');
+    if (!magnitude.isFinite ||
+        !depth.isFinite ||
+        !latitude.isFinite ||
+        !longitude.isFinite) {
+      throw ArgumentError('non-finite quake parameter');
     }
     final n = length;
     final p1 = latitude * _d2r;
@@ -231,12 +247,17 @@ class MlPointPredictor {
         targetLat: latitudes[i],
         targetLon: longitudes[i],
         epicenter: epicenter,
+        targetP2: _p2[i],
+        targetSinP2: _sinP2[i],
+        targetCosP2: _cosP2[i],
       );
     }
     final prediction = model.predict(_rows, n);
-    return Uint8List.fromList([
-      for (var i = 0; i < n; i++) mlLevel(prediction.pga[i], prediction.pgv[i]),
-    ]);
+    final result = Uint8List(n);
+    for (var i = 0; i < n; i++) {
+      result[i] = mlLevel(prediction.pga[i], prediction.pgv[i]);
+    }
+    return result;
   }
 }
 
@@ -558,27 +579,36 @@ class _Forest {
   }
 }
 
-/// One batch's walk through the forests: the rows, a permutation of their
-/// indices each split partitions in place, and which columns every row shares.
+/// One batch's walk through the forests: column-major f64 feature slices for
+/// contiguous cache reads, a permutation of row indices each split partitions
+/// in place, and which columns every row shares.
 class _Walk {
-  _Walk(this.rows, this.n)
-    : _index = Int32List(n),
+  _Walk(Float32List rows, this.n)
+    : _cols = List<Float64List>.generate(
+        mlFeatureCount,
+        (_) => Float64List(n),
+        growable: false,
+      ),
+      _index = Int32List(n),
       _stack = Int32List(3 * 256) {
     for (var i = 0; i < n; i++) {
       _index[i] = i;
     }
     for (var f = 0; f < mlFeatureCount; f++) {
+      final col = _cols[f];
       final first = n == 0 ? 0.0 : rows[f];
       var same = true;
-      for (var i = 1; i < n && same; i++) {
-        same = rows[i * mlFeatureCount + f] == first;
+      for (var i = 0; i < n; i++) {
+        final v = rows[i * mlFeatureCount + f];
+        col[i] = v;
+        if (same && v != first) same = false;
       }
       _shared[f] = same ? 1 : 0;
       _sharedValue[f] = first;
     }
   }
 
-  final Float64List rows;
+  final List<Float64List> _cols;
   final int n;
   final Int32List _index;
   final Int32List _stack;
@@ -592,7 +622,7 @@ class _Walk {
     final threshold = forest.threshold;
     final child = forest.child;
     final value = forest.value;
-    final rows = this.rows;
+    final cols = _cols;
     final index = _index;
     final stack = _stack;
     final shared = _shared;
@@ -609,6 +639,21 @@ class _Walk {
           var node = stack[sp];
           var start = stack[sp + 1];
           var end = stack[sp + 2];
+          // Single-row fast path: descend straight to the leaf without
+          // partitioning or stack traffic.
+          if (end - start == 1) {
+            final r = index[start];
+            while (true) {
+              final f = feature[node];
+              if (f == _leaf) {
+                out[r] = out[r] + value[node];
+                break;
+              }
+              final c = child[node];
+              node = cols[f][r] <= threshold[node] ? c : c + 1;
+            }
+            continue;
+          }
           while (true) {
             final f = feature[node];
             if (f == _leaf) {
@@ -625,12 +670,13 @@ class _Walk {
               node = sharedValue[f] <= t ? c : c + 1;
               continue;
             }
-            // Rows at or under the threshold to the front: [start, m).
+            // Rows at or under the threshold to the front: [start, i).
+            final col = cols[f];
             var i = start;
             var j = end - 1;
             while (i <= j) {
               final r = index[i];
-              if (rows[r * mlFeatureCount + f] <= t) {
+              if (col[r] <= t) {
                 i++;
               } else {
                 index[i] = index[j];

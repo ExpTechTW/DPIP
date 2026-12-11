@@ -144,16 +144,14 @@ EewLocalEstimate _estimate(
   LatLng user,
   SeismicTravelTimeTable? table,
 ) {
-  final location = EewEstimator.locationInfo(
+  // Compute epicentral distance once and share it between the local intensity
+  // estimate and the S-wave arrival lookup.
+  final epicentral = eew.info.latlng.distanceTo(user) / 1000;
+  final location = EewEstimator.locationInfoAtDistance(
     mag: eew.info.magnitude,
     depth: eew.info.depth,
-    epicenter: eew.info.latlng,
-    user: user,
+    epicentralKm: epicentral,
   );
-  // The S-wave arrival is measured from the origin to the **epicentral**
-  // distance — the same table the map's wave circles use, so "arrived" and the
-  // wave front on the map agree (legacy's `sWaveTimeByDistance`).
-  final epicentral = eew.info.latlng.distanceTo(user) / 1000;
   final sArrivalMs = table == null
       ? EewEstimator.waveTime(eew.info.depth, epicentral).s * 1000
       : table.sWaveTime(eew.info.depth, epicentral);

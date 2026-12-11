@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:dpip/core/models/lat_lng.dart';
-import 'package:dpip/shared/seismic/intensity.dart';
 import 'package:dpip/features/earthquake/domain/wave_time.dart';
 
 /// Earthquake Early Warning (EEW) shaking and wave-timing estimates.
@@ -25,6 +24,11 @@ abstract final class EewEstimator {
   /// `sqrt(3)`, the S-wave slowness ratio. See [waveTime].
   static const double _sqrt3 = 1.7320508075688772;
 
+  /// `2 / ln(10)` and `2 * 1.607 / ln(10)` for direct log-domain PGA intensity.
+  static const double _twoOverLn10 = 2.0 / math.ln10;
+  static const double _pgaDistCoeff = 2.0 * 1.607 / math.ln10;
+  static const double _lnPgaConst = 0.5050087384444258; // ln(1.657)
+
   /// Estimated continuous intensity at [point] for an event of moment
   /// magnitude [magW] at [epicenter] and focal [depth] (km), via the PGV
   /// attenuation model.
@@ -33,39 +37,33 @@ abstract final class EewEstimator {
     LatLng point,
     double depth,
     double magW,
-  ) => _pgvIntensity(
-    epicentralKm: epicenter.distanceTo(point) / 1000,
-    depth: depth,
-    magW: magW,
-    tenPowHalfMag: math.pow(10, 0.5 * magW).toDouble(),
-  );
+  ) {
+    final epicentralKm = epicenter.distanceTo(point) / 1000;
+    final tenPowHalfMag = math.pow(10, 0.5 * magW).toDouble();
+    return _pgvIntensity(
+      hypocentralKm: math.sqrt(depth * depth + epicentralKm * epicentralKm),
+      long: tenPowHalfMag * _tenPowMinus1p85 * 0.5,
+      nearField: 0.0028 * tenPowHalfMag,
+      base:
+          2.68 +
+          1.72 * (0.58 * magW + 0.0038 * depth - 1.29 + _log10Pgv600ToPgv),
+    );
+  }
 
-  /// [areaPgv]'s body, with the two values a caller already holds passed in:
-  /// the epicentral distance (the callers below have just paid for that
-  /// haversine) and `10^(0.5·magW)` (constant across an event's regions).
+  /// [areaPgv]'s body, with all event-invariant terms and the hypocentral
+  /// distance hoisted by the caller.
   ///
   /// The published model computes `pgv600 = 10^e`, scales it by 1.31, and
   /// returns `2.68 + 1.72·log10(pgv)`. Since `log10(1.31·10^e)` is
-  /// `e + log10(1.31)`, the exponentiation and the logarithm cancel exactly:
-  /// one `pow` and one `log` disappear, and the result stops making a round
-  /// trip through a number that can span 10 orders of magnitude.
+  /// `e + log10(1.31)`, the exponentiation and the logarithm cancel exactly.
   static double _pgvIntensity({
-    required double epicentralKm,
-    required double depth,
-    required double magW,
-    required double tenPowHalfMag,
+    required double hypocentralKm,
+    required double long,
+    required double nearField,
+    required double base,
   }) {
-    final long = tenPowHalfMag * _tenPowMinus1p85 / 2;
-    final hypocentralDistance =
-        math.sqrt(depth * depth + epicentralKm * epicentralKm) - long;
-    final x = math.max(hypocentralDistance, 3.0);
-    final log10Pgv600 =
-        0.58 * magW +
-        0.0038 * depth -
-        1.29 -
-        math.log(x + 0.0028 * tenPowHalfMag) / math.ln10 -
-        0.002 * x;
-    return 2.68 + 1.72 * (log10Pgv600 + _log10Pgv600ToPgv);
+    final x = math.max(hypocentralKm - long, 3.0);
+    return base - 1.72 * (math.log(x + nearField) / math.ln10 + 0.002 * x);
   }
 
   /// Hypocentral distance (km) and estimated intensity at the user's location.
@@ -74,17 +72,36 @@ abstract final class EewEstimator {
     required double depth,
     required LatLng epicenter,
     required LatLng user,
+  }) => locationInfoAtDistance(
+    mag: mag,
+    depth: depth,
+    epicentralKm: epicenter.distanceTo(user) / 1000,
+  );
+
+  /// Same as [locationInfo] when [epicentralKm] has already been measured,
+  /// avoiding a duplicate Haversine when the caller also needs epicentral
+  /// distance (e.g. for S-wave travel-time lookup).
+  static ({double dist, double i}) locationInfoAtDistance({
+    required double mag,
+    required double depth,
+    required double epicentralKm,
   }) {
-    final surfaceDistance = epicenter.distanceTo(user) / 1000;
-    final dist = math.sqrt(surfaceDistance * surfaceDistance + depth * depth);
-    final pga = 1.657 * math.exp(1.533 * mag) * math.pow(dist, -1.607);
-    var intensity = Intensity.fromPga(pga);
+    final dist = math.sqrt(epicentralKm * epicentralKm + depth * depth);
+    // 2·log10(1.657·exp(1.533·mag)·dist^-1.607) + 0.7 reduces algebraically to
+    // one log(dist) with zero math.pow calls.
+    var intensity =
+        _twoOverLn10 * (_lnPgaConst + 1.533 * mag) +
+        0.7 -
+        _pgaDistCoeff * math.log(dist);
     if (intensity >= 4.5) {
+      final tenPowHalfMag = math.pow(10, 0.5 * mag).toDouble();
       intensity = _pgvIntensity(
-        epicentralKm: surfaceDistance,
-        depth: depth,
-        magW: mag,
-        tenPowHalfMag: math.pow(10, 0.5 * mag).toDouble(),
+        hypocentralKm: dist,
+        long: tenPowHalfMag * _tenPowMinus1p85 * 0.5,
+        nearField: 0.0028 * tenPowHalfMag,
+        base:
+            2.68 +
+            1.72 * (0.58 * mag + 0.0038 * depth - 1.29 + _log10Pgv600ToPgv),
       );
     }
     return (dist: dist, i: intensity);
@@ -101,27 +118,28 @@ abstract final class EewEstimator {
     required double mag,
     required Map<String, LatLng> regionCentroids,
   }) {
-    // Depth- and magnitude-dependent factors are constant across regions.
-    final pgaFactor = 1.657 * math.exp(1.533 * mag);
+    // Depth- and magnitude-dependent factors are constant across all 368 regions.
+    final pgaBase = _twoOverLn10 * (_lnPgaConst + 1.533 * mag) + 0.7;
     final depthSquared = depth * depth;
     final tenPowHalfMag = math.pow(10, 0.5 * mag).toDouble();
+    final long = tenPowHalfMag * _tenPowMinus1p85 * 0.5;
+    final nearField = 0.0028 * tenPowHalfMag;
+    final pgvBase =
+        2.68 + 1.72 * (0.58 * mag + 0.0038 * depth - 1.29 + _log10Pgv600ToPgv);
 
     final regions = <String, ({double dist, double i})>{};
     var maxIntensity = 0.0;
     regionCentroids.forEach((code, centroid) {
       final surfaceDistance = epicenter.distanceTo(centroid) / 1000;
       final dist = math.sqrt(surfaceDistance * surfaceDistance + depthSquared);
-      final pga = pgaFactor * math.pow(dist, -1.607);
-      var i = Intensity.fromPga(pga);
+      var i = pgaBase - _pgaDistCoeff * math.log(dist);
       if (i >= 4.5) {
-        // The strong-shaking branch reuses this region's haversine rather than
-        // repeating it: over Taiwan's ~368 townships that is 368 avoided
-        // trig evaluations on the frame an alert upgrades.
+        // Reuses hypocentral distance and hoisted event constants.
         i = _pgvIntensity(
-          epicentralKm: surfaceDistance,
-          depth: depth,
-          magW: mag,
-          tenPowHalfMag: tenPowHalfMag,
+          hypocentralKm: dist,
+          long: long,
+          nearField: nearField,
+          base: pgvBase,
         );
       }
       if (i > maxIntensity) maxIntensity = i;

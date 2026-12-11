@@ -760,7 +760,7 @@ class _ReplayMapState extends State<_ReplayMap> {
     _active = active;
     if (active) {
       if (_ready) {
-        _setupBlink();
+        _syncBlinkTimer();
         _syncWavefrontTicker();
       }
     } else {
@@ -813,17 +813,42 @@ class _ReplayMapState extends State<_ReplayMap> {
     });
   }
 
-  /// Toggles the detection boxes and the epicentre cross every second while
-  /// their data is present, and hides them the moment it is gone. Visibility
-  /// lives entirely here — [_updateBox]/[_updateEew] only push geometry.
-  void _setupBlink() {
-    _blinkTimer?.cancel();
-    _blinkTimer = Timer.periodic(const Duration(seconds: 1), (_) async {
+  /// Toggles the detection boxes and the epicentre cross every second *only*
+  /// while their data is present on a visible map, and hides them the moment
+  /// both clear instead of waking every second while calm.
+  void _syncBlinkTimer() {
+    final hasBox = widget.alerts.alerting;
+    final hasEew = widget.eew.alerts.hasUncancelled;
+    if (!_active || !_ready || (!hasBox && !hasEew)) {
+      _blinkTimer?.cancel();
+      _blinkTimer = null;
+      final controller = _controller;
+      if (controller != null && _ready) {
+        if (!hasBox && _boxVisible) {
+          _boxVisible = false;
+          unawaited(
+            controller
+                .setLayerVisibility(_ids.boxLine, false)
+                .catchError((Object _) {}),
+          );
+        }
+        if (!hasEew && _epicenterVisible) {
+          _epicenterVisible = false;
+          unawaited(
+            controller
+                .setLayerVisibility(_ids.eewEpicenter, false)
+                .catchError((Object _) {}),
+          );
+        }
+      }
+      return;
+    }
+    _blinkTimer ??= Timer.periodic(const Duration(seconds: 1), (_) async {
       final controller = _controller;
       if (controller == null || !_ready) return;
       try {
-        final hasBox = widget.alerts.alerting;
-        if (hasBox) {
+        final boxNow = widget.alerts.alerting;
+        if (boxNow) {
           _boxVisible = !_boxVisible;
           await controller.setLayerVisibility(_ids.boxLine, _boxVisible);
         } else if (_boxVisible) {
@@ -831,8 +856,8 @@ class _ReplayMapState extends State<_ReplayMap> {
           await controller.setLayerVisibility(_ids.boxLine, false);
         }
 
-        final hasEew = widget.eew.alerts.hasUncancelled;
-        if (hasEew) {
+        final eewNow = widget.eew.alerts.hasUncancelled;
+        if (eewNow) {
           _epicenterVisible = !_epicenterVisible;
           await controller.setLayerVisibility(
             _ids.eewEpicenter,
@@ -841,6 +866,11 @@ class _ReplayMapState extends State<_ReplayMap> {
         } else if (_epicenterVisible) {
           _epicenterVisible = false;
           await controller.setLayerVisibility(_ids.eewEpicenter, false);
+        }
+
+        if (!boxNow && !eewNow) {
+          _blinkTimer?.cancel();
+          _blinkTimer = null;
         }
       } catch (_) {
         // Layers gone mid style-reload — the next blink retries.
@@ -1000,6 +1030,7 @@ class _ReplayMapState extends State<_ReplayMap> {
 
   void _onEewChange() {
     _syncWavefrontTicker();
+    _syncBlinkTimer();
     if (widget.eew.alerts.hasUncancelled != _dotsDrawnForEew) {
       unawaited(_updateRts());
     }
@@ -1007,6 +1038,7 @@ class _ReplayMapState extends State<_ReplayMap> {
 
   void _onRts() {
     widget.alerts.track(widget.rts.state);
+    _syncBlinkTimer();
     unawaited(_updateRts());
     unawaited(_updateBox());
   }
@@ -1116,7 +1148,7 @@ class _ReplayMapState extends State<_ReplayMap> {
         try {
           await controller.setGeoJsonSource(
             _ids.eewSource,
-            empty ? monitorEmptyCollection : _eewGeoJson(now),
+            empty ? monitorEmptyCollection : _eewGeoJsonFromRings(rings),
           );
           _eewSourceEmpty = empty;
           if (empty) {
@@ -1131,7 +1163,9 @@ class _ReplayMapState extends State<_ReplayMap> {
           // retries; the flag is untouched because the write never landed.
         }
       }
-      await _updateAreaFill(controller);
+      if (_areaFillKey() != _fillEewKey) {
+        await _updateAreaFill(controller);
+      }
     } finally {
       _eewUpdating = false;
     }
@@ -1154,6 +1188,17 @@ class _ReplayMapState extends State<_ReplayMap> {
   /// set) means cycling the card, with the set otherwise unchanged, still
   /// invalidates the cache; the 368-town estimate is cheap but the platform
   /// churn isn't, so a repeat is skipped.
+  String? _areaFillKey() {
+    final alerts = widget.eew.alerts;
+    final shown = alerts.isEmpty
+        ? null
+        : alerts[widget.eewIndex % alerts.length];
+    final selected = shown == null || shown.isCancelled ? null : shown;
+    return selected == null
+        ? null
+        : '${selected.id}:${selected.serial}:${_mlIntensity?.ready ?? false}';
+  }
+
   Future<void> _updateAreaFill(MapLibreMapController controller) async {
     final alerts = widget.eew.alerts;
     final shown = alerts.isEmpty
@@ -1423,37 +1468,32 @@ class _ReplayMapState extends State<_ReplayMap> {
     return rings;
   }
 
-  Map<String, dynamic> _eewGeoJson(DateTime now) {
-    final table = _travelTimeTable;
+  Map<String, dynamic> _eewGeoJsonFromRings(List<WavefrontRing> rings) {
     final features = <Map<String, dynamic>>[];
+    var ringIdx = 0;
     // A cancelled alert draws nothing: its rings would show a wave the agency
     // has just said is not coming.
     for (final eew in widget.eew.alerts.uncancelled) {
       final info = eew.info;
       final center = info.latlng;
-      final elapsed = now.difference(
-        DateTime.fromMillisecondsSinceEpoch(info.time, isUtc: true),
-      );
+      final ring = rings[ringIdx++];
 
-      if (table != null && !elapsed.isNegative) {
-        final radius = table.waveRadius(info.depth, elapsed);
-        if (radius.p > 0) {
-          addCircleFeatures(
-            features,
-            center,
-            radius.p * 1000,
-            lineProperties: const {'type': 'p-line'},
-          );
-        }
-        if (radius.s > 0) {
-          addCircleFeatures(
-            features,
-            center,
-            radius.s * 1000,
-            fillProperties: const {'type': 's-fill'},
-            lineProperties: const {'type': 's-line'},
-          );
-        }
+      if (ring.pMetres > 0) {
+        addCircleFeatures(
+          features,
+          center,
+          ring.pMetres,
+          lineProperties: const {'type': 'p-line'},
+        );
+      }
+      if (ring.sMetres > 0) {
+        addCircleFeatures(
+          features,
+          center,
+          ring.sMetres,
+          fillProperties: const {'type': 's-fill'},
+          lineProperties: const {'type': 's-line'},
+        );
       }
       features.add({
         'type': 'Feature',

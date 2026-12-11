@@ -174,6 +174,9 @@ EewFeedState reduceEewFeed(
   List<Eew> frame,
   DateTime now,
 ) {
+  // Calm-state fast path: empty snapshot with nothing remembered avoids
+  // copying the map and allocating new lists every 1 s poll.
+  if (frame.isEmpty && previous._tracks.isEmpty) return previous;
   final tracks = Map<String, EewTrack>.of(previous._tracks);
   final order = <String>[];
   for (final incoming in frame) {

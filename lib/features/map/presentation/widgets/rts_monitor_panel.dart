@@ -35,7 +35,6 @@ import 'package:dpip/shared/widgets/eew_feed_down_notice.dart';
 import 'package:dpip/shared/widgets/map_color_legend.dart';
 import 'package:dpip/shared/seismic/spoken_intensity.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 /// The RTS layer's overlay, laid over the full map (via the scaffold's
@@ -99,9 +98,23 @@ class _RtsMonitorPanelState extends State<RtsMonitorPanel>
   /// judged on the same arrival the cards count down to.
   SeismicTravelTimeTable? _table;
 
-  void _onData() {
+  final ValueNotifier<int> _statusTick = ValueNotifier(0);
+  final ValueNotifier<int> _eewTick = ValueNotifier(0);
+
+  void _onFeed() {
+    if (_visible && mounted) _statusTick.value++;
+  }
+
+  void _onEew() {
     _syncAnnouncement();
-    if (_visible && mounted) setState(() {});
+    if (_visible && mounted) {
+      _eewTick.value++;
+      _statusTick.value++;
+    }
+  }
+
+  void _onEewIndex() {
+    if (_visible && mounted) _eewTick.value++;
   }
 
   @override
@@ -109,25 +122,25 @@ class _RtsMonitorPanelState extends State<RtsMonitorPanel>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _lifecycleState = WidgetsBinding.instance.lifecycleState;
-    widget.feed.addListener(_onData);
-    widget.eew.addListener(_onData);
-    widget.eewIndex.addListener(_onData);
+    widget.feed.addListener(_onFeed);
+    widget.eew.addListener(_onEew);
+    widget.eewIndex.addListener(_onEewIndex);
   }
 
   @override
   void didUpdateWidget(RtsMonitorPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.feed, widget.feed)) {
-      oldWidget.feed.removeListener(_onData);
-      widget.feed.addListener(_onData);
+      oldWidget.feed.removeListener(_onFeed);
+      widget.feed.addListener(_onFeed);
     }
     if (!identical(oldWidget.eew, widget.eew)) {
-      oldWidget.eew.removeListener(_onData);
-      widget.eew.addListener(_onData);
+      oldWidget.eew.removeListener(_onEew);
+      widget.eew.addListener(_onEew);
     }
     if (!identical(oldWidget.eewIndex, widget.eewIndex)) {
-      oldWidget.eewIndex.removeListener(_onData);
-      widget.eewIndex.addListener(_onData);
+      oldWidget.eewIndex.removeListener(_onEewIndex);
+      widget.eewIndex.addListener(_onEewIndex);
     }
     _syncAnnouncement();
   }
@@ -210,8 +223,11 @@ class _RtsMonitorPanelState extends State<RtsMonitorPanel>
     if (visible == _visible) return;
     _visible = visible;
     _syncAnnouncement();
-    // Coming back: one build to catch up on everything missed while hidden.
-    if (visible && mounted) setState(() {});
+    // Coming back: catch up both subtrees in one frame.
+    if (visible && mounted) {
+      _eewTick.value++;
+      _statusTick.value++;
+    }
   }
 
   /// Sound must use a stricter visibility check than rendering. This widget
@@ -283,9 +299,11 @@ class _RtsMonitorPanelState extends State<RtsMonitorPanel>
 
   @override
   void dispose() {
-    widget.feed.removeListener(_onData);
-    widget.eew.removeListener(_onData);
-    widget.eewIndex.removeListener(_onData);
+    widget.feed.removeListener(_onFeed);
+    widget.eew.removeListener(_onEew);
+    widget.eewIndex.removeListener(_onEewIndex);
+    _statusTick.dispose();
+    _eewTick.dispose();
     _visibleTab?.removeListener(_syncVisibility);
     _speechSettings?.removeListener(_syncAnnouncement);
     WidgetsBinding.instance.removeObserver(this);
@@ -305,13 +323,20 @@ class _RtsMonitorPanelState extends State<RtsMonitorPanel>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _EewAlert(
-                eew: widget.eew,
-                index: widget.eewIndex.value,
-                onCycle: (next) => widget.eewIndex.value = next,
+              ValueListenableBuilder<int>(
+                valueListenable: _eewTick,
+                builder: (context, _, _) => _EewAlert(
+                  eew: widget.eew,
+                  index: widget.eewIndex.value,
+                  onCycle: (next) => widget.eewIndex.value = next,
+                ),
               ),
               const SizedBox(height: AppSpacing.sm),
-              _StatusBar(state: widget.feed.state, eew: widget.eew),
+              ValueListenableBuilder<int>(
+                valueListenable: _statusTick,
+                builder: (context, _, _) =>
+                    _StatusBar(state: widget.feed.state, eew: widget.eew),
+              ),
             ],
           ),
         ),
@@ -379,10 +404,11 @@ class _StatusBar extends StatelessWidget {
   final RealtimeState<Rts> state;
   final RealtimeNotifier<List<Eew>> eew;
 
-  /// The snapshot clock. One instance: this strip rebuilds on every ~1 Hz RTS
-  /// poll, and each build re-parsed the pattern into a fresh formatter. The
-  /// pattern is numeric-only, so no locale symbol data is involved.
-  static final DateFormat _clock = DateFormat('HH:mm:ss');
+  /// Formats `HH:mm:ss` without `DateFormat` parsing overhead at 1 Hz.
+  static String _formatClock(DateTime wall) {
+    String two(int v) => v < 10 ? '0$v' : '$v';
+    return '${two(wall.hour)}:${two(wall.minute)}:${two(wall.second)}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -401,7 +427,7 @@ class _StatusBar extends StatelessWidget {
     // corrected clock — both on the server clock, so the lag is device-skew
     // immune. Latency floored at 0 against sub-sync jitter.
     final dataTime = hasData
-        ? _clock.format(
+        ? _formatClock(
             AppTime.taipei(
               DateTime.fromMillisecondsSinceEpoch(time, isUtc: true),
             ),
