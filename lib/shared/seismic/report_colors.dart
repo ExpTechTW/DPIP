@@ -31,13 +31,21 @@ abstract final class ReportColors {
 
 /// Continuous colour ramp for magnitude, interpolated between named stops.
 abstract final class MagnitudeColors {
-  static List<(double magnitude, Color color)> get _stops => [
-    (2.5, const Color(0xFF00C8C8).vision),
-    (3.5, const Color(0xFF00C800).vision),
-    (4.5, const Color(0xFFFFC800).vision),
-    (6.0, const Color(0xFFFF0000).vision),
-    (7.0, const Color(0xFF9600FF).vision),
-  ];
+  static ColorVision? _cachedVision;
+  static List<(double magnitude, Color color)>? _cachedStops;
+
+  static List<(double magnitude, Color color)> get _stops {
+    final vision = AppColorVision.current;
+    if (_cachedVision == vision && _cachedStops != null) return _cachedStops!;
+    _cachedVision = vision;
+    return _cachedStops = [
+      (2.5, const Color(0xFF00C8C8).vision),
+      (3.5, const Color(0xFF00C800).vision),
+      (4.5, const Color(0xFFFFC800).vision),
+      (6.0, const Color(0xFFFF0000).vision),
+      (7.0, const Color(0xFF9600FF).vision),
+    ];
+  }
 
   /// The colour for [magnitude], linearly interpolated between stops and
   /// clamped to the end colours outside the ramp's range.
@@ -59,14 +67,22 @@ abstract final class MagnitudeColors {
 /// Continuous colour ramp for hypocentral depth (km), interpolated between
 /// named stops — shallow (red) to deep (blue).
 abstract final class DepthColors {
-  static List<(double depthKm, Color color)> get _stops => [
-    (5, const Color(0xFFFF0000).vision),
-    (15, const Color(0xFFFF6400).vision),
-    (30, const Color(0xFFFFC800).vision),
-    (50, const Color(0xFF00C800).vision),
-    (100, const Color(0xFF00C8C8).vision),
-    (150, const Color(0xFF0000C8).vision),
-  ];
+  static ColorVision? _cachedVision;
+  static List<(double depthKm, Color color)>? _cachedStops;
+
+  static List<(double depthKm, Color color)> get _stops {
+    final vision = AppColorVision.current;
+    if (_cachedVision == vision && _cachedStops != null) return _cachedStops!;
+    _cachedVision = vision;
+    return _cachedStops = [
+      (5, const Color(0xFFFF0000).vision),
+      (15, const Color(0xFFFF6400).vision),
+      (30, const Color(0xFFFFC800).vision),
+      (50, const Color(0xFF00C800).vision),
+      (100, const Color(0xFF00C8C8).vision),
+      (150, const Color(0xFF0000C8).vision),
+    ];
+  }
 
   /// The colour for [depthKm], linearly interpolated between stops and
   /// clamped to the end colours outside the ramp's range.
