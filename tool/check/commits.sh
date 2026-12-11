@@ -105,7 +105,16 @@ check_one() { # <subject> <body> <label>
   # who wrote it, because the squash sets the author to whoever pressed merge.
   # Banning the trailer outright therefore destroyed exactly the attribution it
   # was meant to protect.
-  if printf '%s' "$body" |
+  # Dependabot signs every commit it writes (`Signed-off-by: dependabot[bot]
+  # <support@github.com>`) and GitHub offers no setting to turn that off, so the
+  # trailer failed dependency PRs on a rule about tools crediting themselves —
+  # permanently, because the message cannot be edited once Dependabot has pushed
+  # it. Drop exactly that line before judging the rest; a real tool trailer
+  # beside it is still caught.
+  local judged
+  judged="$(printf '%s\n' "$body" |
+    grep -Evi '^Signed-off-by: dependabot\[bot\] <support@github\.com>$' || true)"
+  if printf '%s\n' "$judged" |
     grep -Eqi '^(Co-authored-by|Signed-off-by):.*(claude|copilot|cursor|gpt|codex|gemini|\[bot\]|noreply@anthropic|openai)'; then
     note "no tool in a Co-authored-by / Signed-off-by trailer"
     bad=1

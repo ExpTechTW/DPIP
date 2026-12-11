@@ -73,6 +73,15 @@ void main() {
       _accepts('ci: cache the Swift package resolution\n');
     });
 
+    test("Dependabot's own sign-off", () {
+      // GitHub writes it on every dependency PR and cannot be told not to, so
+      // counting it as a tool crediting itself left those PRs red forever.
+      _accepts(
+        'ci: bump the github-actions group across 1 directory\n\n'
+        'Signed-off-by: dependabot[bot] <support@github.com>\n',
+      );
+    });
+
     test('a squashed summary, whose ` (#123)` nobody chose', () {
       // GitHub appends it; counting it against the limit failed commits on
       // main that had passed this gate while their PR was open.
@@ -166,6 +175,15 @@ void main() {
         'feat(map): x\n\nGenerated with something\n\n'
             'New(zh-Hant): 甲\nNew(en-US): a\n',
         'no tool attribution',
+      );
+    });
+
+    test('a bot other than Dependabot signing the commit', () {
+      // The exemption is for that one trailer, not for `[bot]` generally.
+      _rejects(
+        'ci: cache the Swift package resolution\n\n'
+            'Signed-off-by: claude[bot] <noreply@anthropic.com>\n',
+        'no tool in a Co-authored-by',
       );
     });
 
