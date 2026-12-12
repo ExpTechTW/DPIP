@@ -2467,6 +2467,10 @@ class AppLocalizationsTh extends AppLocalizations {
       'ข้อมูล: JMA Himawari-9 ผ่าน NOAA Open Data, ExpTech Studio (exptech.dev)';
 
   @override
+  String get dataSourceRadar =>
+      'ไทล์การสะท้อนเรดาร์จัดทำโดย ExpTech Studio (exptech.dev) จากข้อมูลกริดการสะท้อนเรดาร์รวม QPESUMS ของสำนักงานอุตุนิยมวิทยากลางไต้หวัน เผยแพร่ภายใต้สัญญาอนุญาตข้อมูลเปิดของรัฐบาล 1.0 (data.gov.tw/license)';
+
+  @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';
 
   @override

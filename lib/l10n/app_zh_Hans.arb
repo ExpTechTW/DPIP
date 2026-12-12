@@ -1138,6 +1138,7 @@
   "dataSourceCwa": "交通部中央氣象署 (CWA)",
   "dataSourceJma": "気象庁 (JMA)",
   "dataSourceHimawari": "数据来源：日本气象厅 Himawari-9（经 NOAA Open Data）、ExpTech Studio（exptech.dev）",
+  "dataSourceRadar": "雷达回波图块由 ExpTech Studio（exptech.dev）处理，原始资料为中央气象署的 QPESUMS 雷达整合回波格点资料，按政府资料开放授权条款第 1 版发布（data.gov.tw/license）。",
   "dataSourceNcdr": "國家災害防救科技中心 (NCDR)",
   "dataSourceEcmwf": "European Centre for Medium-Range Weather Forecasts (ECMWF)",
   "dataSourceNoaaGfs": "National Oceanic and Atmospheric Administration / National Centers for Environmental Prediction — Global Forecast System (NOAA/NCEP GFS)",

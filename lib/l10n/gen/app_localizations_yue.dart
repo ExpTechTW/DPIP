@@ -2403,6 +2403,10 @@ class AppLocalizationsYue extends AppLocalizations {
       '資料來源：日本氣象廳 Himawari-9（經 NOAA Open Data）、ExpTech Studio（exptech.dev）';
 
   @override
+  String get dataSourceRadar =>
+      '雷達回波圖磚由 ExpTech Studio（exptech.dev）轉製，原始資料係中央氣象署嘅 QPESUMS 雷達整合回波格點資料，按政府資料開放授權條款第 1 版發布（data.gov.tw/license）。';
+
+  @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';
 
   @override

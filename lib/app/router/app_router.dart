@@ -76,9 +76,9 @@ final class OnboardingRefreshSignal extends ChangeNotifier {
   void fire() => notifyListeners();
 }
 
-/// Takes the satellite widget URL captured by iOS before the app's first
+/// Takes the imagery widget URL captured by iOS before the app's first
 /// frame. Warm links continue to use Flutter's normal route delivery.
-Future<void> routeInitialSatelliteWidgetLink() async {
+Future<void> routeInitialImageryWidgetLink() async {
   const channel = MethodChannel('com.exptech.dpip/satellite_widget_launch');
   try {
     final location = await channel.invokeMethod<String>('take');
@@ -86,7 +86,7 @@ Future<void> routeInitialSatelliteWidgetLink() async {
   } on MissingPluginException {
     // The channel is available only on the app's iOS engine.
   } on PlatformException catch (error) {
-    Log.warning('Satellite widget launch link unavailable: $error');
+    Log.warning('Imagery widget launch link unavailable: $error');
   }
 }
 

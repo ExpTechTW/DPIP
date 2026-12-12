@@ -6,7 +6,7 @@ import 'package:dpip/shared/navigation/widget_location_link.dart';
 /// location parameter before building Home lets go_router deliver it again.
 final class WidgetLocationRoutes {
   final requests = WidgetLocationRequests();
-  Uri? _pendingSatellite;
+  Uri? _pendingImagery;
 
   String? redirect({required bool onboardingComplete, required Uri uri}) {
     final atHome = uri.path == AppRoutes.homePath;
@@ -14,31 +14,31 @@ final class WidgetLocationRoutes {
     if (atHome &&
         uri.queryParametersAll.containsKey(WidgetLocationLink.queryKey)) {
       final location = WidgetLocationLink.parse(uri);
-      if (location != null) _pendingSatellite = null;
+      if (location != null) _pendingImagery = null;
       requests.request(location);
       return onboardingComplete ? AppRoutes.homePath : AppRoutes.onboardingPath;
     }
     if (!onboardingComplete) {
-      if (uri.path == AppRoutes.mapPath && _opensSatellite(uri)) {
+      if (uri.path == AppRoutes.mapPath && _opensImagery(uri)) {
         // Keep the route, not a camera request, until the map can be opened.
         // A later weather-widget tap can replace it while onboarding is up.
-        _pendingSatellite = uri;
+        _pendingImagery = uri;
         requests.takePending();
       }
       return atOnboarding ? null : AppRoutes.onboardingPath;
     }
-    final satellite = _pendingSatellite;
-    _pendingSatellite = null;
-    if (satellite != null && (atHome || atOnboarding)) {
-      return satellite.toString();
+    final imagery = _pendingImagery;
+    _pendingImagery = null;
+    if (imagery != null && (atHome || atOnboarding)) {
+      return imagery.toString();
     }
     if (atOnboarding) return AppRoutes.homePath;
     return null;
   }
 
-  bool _opensSatellite(Uri uri) {
+  bool _opensImagery(Uri uri) {
     try {
-      return isSatelliteMapLayer(uri.queryParametersAll['layer']);
+      return widgetMapLayer(uri.queryParametersAll['layer']) != null;
     } on FormatException {
       return false;
     }

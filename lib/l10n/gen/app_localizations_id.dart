@@ -2480,6 +2480,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Data: JMA Himawari-9 melalui NOAA Open Data, ExpTech Studio (exptech.dev)';
 
   @override
+  String get dataSourceRadar =>
+      'Ubin reflektivitas radar diolah oleh ExpTech Studio (exptech.dev) dari data kisi reflektivitas radar terpadu QPESUMS milik Badan Meteorologi Pusat Taiwan, yang diterbitkan dengan Lisensi Data Terbuka Pemerintah 1.0 (data.gov.tw/license).';
+
+  @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';
 
   @override

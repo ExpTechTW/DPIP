@@ -2402,6 +2402,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '資料來源：日本氣象廳 Himawari-9（經 NOAA Open Data）、ExpTech Studio（exptech.dev）';
 
   @override
+  String get dataSourceRadar =>
+      '雷達回波圖磚由 ExpTech Studio（exptech.dev）轉製，原始資料為中央氣象署「QPESUMS-雷達整合回波格點資料」，依政府資料開放授權條款第 1 版釋出（data.gov.tw/license）。';
+
+  @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';
 
   @override
@@ -6867,6 +6871,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get dataSourceHimawari =>
       '数据来源：日本气象厅 Himawari-9（经 NOAA Open Data）、ExpTech Studio（exptech.dev）';
+
+  @override
+  String get dataSourceRadar =>
+      '雷达回波图块由 ExpTech Studio（exptech.dev）处理，原始资料为中央气象署的 QPESUMS 雷达整合回波格点资料，按政府资料开放授权条款第 1 版发布（data.gov.tw/license）。';
 
   @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';
@@ -11335,6 +11343,10 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
       '資料來源：日本氣象廳 Himawari-9（經 NOAA Open Data）、ExpTech Studio（exptech.dev）';
 
   @override
+  String get dataSourceRadar =>
+      '雷達回波圖磚由 ExpTech Studio（exptech.dev）轉製，原始資料為中央氣象署「QPESUMS-雷達整合回波格點資料」，依政府資料開放授權條款第 1 版釋出（data.gov.tw/license）。';
+
+  @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';
 
   @override
@@ -15800,6 +15812,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get dataSourceHimawari =>
       '資料來源：日本氣象廳 Himawari-9（經 NOAA Open Data）、ExpTech Studio（exptech.dev）';
+
+  @override
+  String get dataSourceRadar =>
+      '雷達回波圖磚由 ExpTech Studio（exptech.dev）轉製，原始資料為中央氣象署「QPESUMS-雷達整合回波格點資料」，依政府資料開放授權條款第 1 版釋出（data.gov.tw/license）。';
 
   @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';

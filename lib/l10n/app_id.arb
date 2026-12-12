@@ -1138,6 +1138,7 @@
   "dataSourceCwa": "交通部中央氣象署 (CWA)",
   "dataSourceJma": "気象庁 (JMA)",
   "dataSourceHimawari": "Data: JMA Himawari-9 melalui NOAA Open Data, ExpTech Studio (exptech.dev)",
+  "dataSourceRadar": "Ubin reflektivitas radar diolah oleh ExpTech Studio (exptech.dev) dari data kisi reflektivitas radar terpadu QPESUMS milik Badan Meteorologi Pusat Taiwan, yang diterbitkan dengan Lisensi Data Terbuka Pemerintah 1.0 (data.gov.tw/license).",
   "dataSourceNcdr": "國家災害防救科技中心 (NCDR)",
   "dataSourceEcmwf": "European Centre for Medium-Range Weather Forecasts (ECMWF)",
   "dataSourceNoaaGfs": "National Oceanic and Atmospheric Administration / National Centers for Environmental Prediction — Global Forecast System (NOAA/NCEP GFS)",
