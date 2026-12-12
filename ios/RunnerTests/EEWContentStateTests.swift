@@ -13,6 +13,195 @@ final class EEWContentStateTests: XCTestCase {
 
     // MARK: - Contract
 
+    func testEpicenterCandidatesPreserveGeographyAndOrder() throws {
+        let cases: [[String]] = [
+            ["花蓮縣"],
+            ["花蓮縣近海", "花蓮近海"],
+            ["花蓮縣壽豐鄉近海", "花蓮壽豐近海", "花蓮近海"],
+            ["花蓮縣壽豐鄉東南方外海", "花蓮壽豐東南方外海", "花蓮外海"],
+            ["花蓮縣東南方外海", "花蓮東南方外海", "花蓮外海"],
+            ["臺東縣池上鄉", "臺東池上", "臺東縣"],
+            ["台東縣池上鄉", "台東池上", "台東縣"],
+            ["臺東縣成功鎮東方近海", "臺東成功東方近海", "臺東近海"],
+            ["臺東縣蘭嶼鄉近海", "臺東蘭嶼近海"],
+            ["新竹縣五峰鄉", "新竹縣五峰", "新竹縣"],
+            ["新竹市東區", "新竹市"],
+            ["嘉義縣阿里山鄉", "嘉義縣阿里山", "嘉義縣"],
+            ["嘉義市西區", "嘉義市"],
+            ["花蓮縣花蓮市", "花蓮縣"],
+        ]
+        for expected in cases {
+            let name = try XCTUnwrap(expected.first)
+            let payload = try epicenterPayload(name)
+            let candidates = strings.epicenterCandidates(payload)
+            XCTAssertEqual(candidates, expected, name)
+            XCTAssertEqual(Set(candidates).count, candidates.count, name)
+            XCTAssertEqual(strings.epicenter(payload), name)
+        }
+    }
+
+    func testEpicenterCandidatesPreserveUnsupportedFormatsAndSourceStates() throws {
+        let unsupported = [
+            "花蓮縣大安區近海", "池上鄉", "花蓮縣秀林鄉東南方 30 公里外海",
+            "花蓮縣政府南方 64.9 公里（臺灣東部海域）",
+            "花蓮縣壽豐鄉東南方外海（臺灣東部海域）", "南投縣西方外海",
+            "臺灣東部海域", "沖繩海槽", "花蓮縣東部外海",
+            "花莲县寿丰乡东南方向外海", "Offshore southeast of Shoufeng Township, Hualien County",
+            "花蓮県寿豊郷の南東沖", "화롄현 서우펑향 남동쪽 해상",
+        ]
+        for language in ["zh-Hant", "zh-Hans", "en", "ja", "ko"] {
+            let strings = Self.catalogStrings(language)
+            for name in unsupported {
+                XCTAssertEqual(strings.epicenterCandidates(try epicenterPayload(name)), [name], language)
+            }
+            let name = "花蓮縣壽豐鄉近海"
+            XCTAssertEqual(
+                strings.epicenterCandidates(try epicenterPayload(name)),
+                [name, "花蓮壽豐近海", "花蓮近海"], language)
+            XCTAssertEqual(strings.epicenterCandidates(try epicenterPayload("")), ["—"])
+            XCTAssertEqual(strings.epicenterCandidates(try epicenterPayload(name, flags: 4)), ["—"])
+            XCTAssertEqual(
+                strings.epicenterCandidates(try epicenterPayload(name, magnitude: 1)),
+                [strings.lookup("eew.noSource")])
+        }
+    }
+
+    @MainActor
+    func testEpicenterDrawsFirstWholeCandidateAtActualTextWidths() throws {
+        let full = "花蓮縣壽豐鄉東南方外海"
+        let concise = "花蓮壽豐東南方外海"
+        let regional = "花蓮外海"
+        let report = EEWActivityReport(
+            payload: try epicenterPayload(full), estimate: nil, isStale: false, strings: strings)
+        let font = Font.system(size: 15, weight: .semibold)
+        func text(_ name: String) -> some View {
+            Text(verbatim: name).font(font).lineLimit(1).truncationMode(.tail)
+        }
+        func ideal(_ name: String) -> CGFloat {
+            measured(text(name).fixedSize(), width: 1_000).width
+        }
+
+        for (width, expected) in [
+            (ideal(full) + 1, full),
+            ((ideal(full) + ideal(concise)) / 2, concise),
+            ((ideal(concise) + ideal(regional)) / 2, regional),
+            (ideal(regional) - 10, regional),
+            (200, full), (150, concise), (96, regional), (50, regional),
+        ] {
+            let actual = try XCTUnwrap(EEWInk.of(EEWEpicenterView(report: report).font(font), width: width))
+            let expectedInk = try XCTUnwrap(EEWInk.of(text(expected), width: width))
+            XCTAssertTrue(actual.matches(expectedInk), "\(expected) at \(width) pt: \(actual) vs \(expectedInk)")
+            XCTAssertLessThanOrEqual(CGFloat(actual.width) / EEWInk.scale, width + 1)
+        }
+        XCTAssertEqual(report.epicenter, full)
+    }
+
+    @MainActor
+    func testNoSourceStatusStaysReadableInTheNarrowLockScreenColumn() throws {
+        let report = EEWActivityReport(
+            payload: try epicenterPayload("花蓮縣壽豐鄉近海", magnitude: 1),
+            estimate: nil, isStale: false, strings: strings)
+        let width = 320 - 28 - EEWLockScreenView.localColumn - EEWLockScreenView.arrivalColumn
+            - 2 * EEWLockScreenView.tableSpacing
+        let font = Font.system(size: 15, weight: .semibold)
+        let status = Text(verbatim: "無震源參數推定").font(font).lineLimit(1)
+        let actual = try XCTUnwrap(EEWInk.of(EEWEpicenterView(report: report).font(font), width: width))
+        let whole = try XCTUnwrap(EEWInk.of(status.minimumScaleFactor(0.85), width: width))
+        let truncated = try XCTUnwrap(EEWInk.of(status.truncationMode(.tail), width: width))
+
+        XCTAssertFalse(whole.matches(truncated))
+        XCTAssertTrue(actual.matches(whole))
+    }
+
+    @MainActor
+    func testEpicenterKeepsTheSmallFamilyTextBaselineWhenItFits() throws {
+        let name = "花蓮縣"
+        let report = EEWActivityReport(
+            payload: try epicenterPayload(name), estimate: nil, isStale: false, strings: strings)
+        let magnitude = try XCTUnwrap(report.magnitude)
+        func row<Label: View>(_ label: Label) -> some View {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                label.font(.system(size: 12, weight: .semibold))
+                Spacer(minLength: 0)
+                Text(verbatim: magnitude)
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .layoutPriority(1)
+            }
+            .lineLimit(1)
+        }
+        let reference = try XCTUnwrap(EEWInk.of(row(Text(verbatim: name)), width: 136))
+        let actual = try XCTUnwrap(EEWInk.of(row(EEWEpicenterView(report: report)), width: 136))
+        XCTAssertTrue(actual.matches(reference), "\(actual) vs \(reference)")
+    }
+
+    @MainActor
+    func testLongLocalizedEpicentersDrawTheTruncatedSource() throws {
+        let cases = [
+            ("zh-Hant", "位於花蓮縣政府南方六十四點九公里的臺灣東部海域"),
+            ("zh-Hans", "位于花莲县政府南方六十四点九公里的台湾东部海域"),
+            ("en", "64.9 km south of Hualien County Government in eastern Taiwan waters"),
+            ("ja", "花蓮県庁の南方六十四キロメートルにある台湾東部海域"),
+            ("ko", "화롄현청에서 남쪽으로 육십사 킬로미터 떨어진 대만 동부 해역"),
+        ]
+        let width: CGFloat = 96
+        let font = Font.system(size: 12, weight: .semibold)
+        for (language, name) in cases {
+            let report = EEWActivityReport(
+                payload: try epicenterPayload(name), estimate: nil, isStale: false,
+                strings: Self.catalogStrings(language))
+            let locale = Locale(identifier: language)
+            let reference = Text(verbatim: name).font(font).lineLimit(1).truncationMode(.tail)
+                .environment(\.locale, locale)
+            let actual = try XCTUnwrap(EEWInk.of(
+                EEWEpicenterView(report: report).font(font).environment(\.locale, locale), width: width))
+            let truncated = try XCTUnwrap(EEWInk.of(reference, width: width))
+            let whole = try XCTUnwrap(EEWInk.of(reference.fixedSize()))
+            XCTAssertTrue(actual.matches(truncated), language)
+            XCTAssertFalse(actual.matches(whole), language)
+            XCTAssertEqual(report.epicenter, name, language)
+        }
+    }
+
+    private func epicenterPayload(_ name: String, flags: Int = 9, magnitude: Int = 6) throws -> EEWPayload {
+        try XCTUnwrap(EEWPayload(
+            "1|12345|\(flags)|1795888105|23.85|121.62|\(name)|\(magnitude)|15|4|8|2|9", provider: "trem"))
+    }
+
+    #if DEBUG
+        func testActivityPreviewStatesResolveWithoutTheAppGroup() throws {
+            let now = EEWCountdownPreview.now
+            let expected: [EEWPresentation.Arrival] = [
+                .countdown(now.addingTimeInterval(9)), .countdown(now.addingTimeInterval(59)),
+                .countdown(now.addingTimeInterval(60)), .countdown(now.addingTimeInterval(600)),
+                .arrived, .unavailable, .cancelled,
+            ]
+            let states = EEWCountdownPreview.allCases.map(\.state)
+            XCTAssertEqual(Set(states).count, expected.count)
+            let reports = try states.map { try XCTUnwrap(EEWCountdownPreview.report(for: $0)) }
+            XCTAssertEqual(reports.map(\.arrival), expected)
+            XCTAssertEqual(reports.map(\.localIsLive), [true, true, true, true, true, false, false])
+        }
+
+        func testEpicenterPreviewStatesResolveWithoutTheAppGroup() throws {
+            let states = EEWEpicenterPreview.allCases.map(\.state)
+            XCTAssertEqual(Set(states).count, states.count)
+            let reports = try states.map { try XCTUnwrap(EEWEpicenterPreview.report(for: $0)) }
+            let stress = reports[EEWEpicenterPreview.directionalOffshore.rawValue]
+            XCTAssertEqual(stress.kind, .emergency)
+            XCTAssertTrue(stress.localIsLive)
+            XCTAssertEqual(stress.plainReportNumber, "#12347")
+            XCTAssertEqual(stress.arrival, .countdown(EEWEpicenterPreview.now.addingTimeInterval(125)))
+            XCTAssertEqual(stress.epicenterCandidates, ["花蓮縣壽豐鄉東南方外海", "花蓮壽豐東南方外海", "花蓮外海"])
+            XCTAssertTrue(reports[EEWEpicenterPreview.noSource.rawValue].payload.hasNoSource)
+            XCTAssertEqual(reports[EEWEpicenterPreview.cancelled.rawValue].arrival, .cancelled)
+            XCTAssertNil(reports[EEWEpicenterPreview.missing.rawValue].payload.epicenter)
+            let unavailable = reports[EEWEpicenterPreview.unavailable.rawValue]
+            XCTAssertEqual(unavailable.arrival, .unavailable)
+            XCTAssertEqual(unavailable.epicenter, stress.epicenter)
+        }
+    #endif
+
     /// The content state is `{"d": "…"}` and nothing else.
     func testContentStateIsTheStringAlone() throws {
         let state = try JSONDecoder().decode(
@@ -153,7 +342,12 @@ final class EEWContentStateTests: XCTestCase {
             let style = EEWPresentation.style(for: payload)
             XCTAssertEqual(style.background.hex, background, d)
             XCTAssertEqual(style.foreground.hex, foreground, d)
-            XCTAssertEqual(style.tint.hex, tint, d)
+            XCTAssertEqual(style.tint(for: .dark).hex, tint, d)
+            let lightTints: [UInt32: UInt32] = [
+                0x3A0808: 0xFDE8E8, 0x211B04: 0xFFF4D6,
+                0x07162A: 0xE6F0FA, 0x1C1C1E: 0xF2F2F7,
+            ]
+            XCTAssertEqual(style.tint(for: .light).hex, lightTints[tint], d)
             XCTAssertEqual(strings.kind(EEWPresentation.kind(for: payload)), kind, d)
         }
     }
@@ -277,7 +471,7 @@ final class EEWContentStateTests: XCTestCase {
     // MARK: - Text
 
     func testReportNumbersAndPlaceholders() throws {
-        func text(_ d: String) throws -> [String] {
+        func text(_ d: String) throws -> [String?] {
             let payload = try XCTUnwrap(EEWPayload(d, provider: "trem"))
             return [
                 strings.reportNumber(payload), strings.epicenter(payload), strings.magnitude(payload),
@@ -286,13 +480,16 @@ final class EEWContentStateTests: XCTestCase {
         }
         XCTAssertEqual(try text("1|3|0|1795888105|23.95|121.71|花蓮縣近海|5.8|20|4|4||0"),
                        ["#3", "花蓮縣近海", "M5.8", "20 km", "01:48:25"])
-        XCTAssertEqual(try text("1|6|3|1795888105|23.85|121.62|x|7.1|15|4|8|2|0").first, "#6(最終)")
-        XCTAssertEqual(try text("1|2|6|1795888105|||||||||0"), ["#2(取消)", "—", "M—", "— km", "01:48:25"])
-        // No source parameters: the slots stay, the values become placeholders,
-        // and the epicentre name sent alongside is ignored.
+        XCTAssertEqual(try text("1|6|3|1795888105|23.85|121.62|x|7.1|15|4|8|2|0")[0], "#6(最終)")
+        XCTAssertEqual(try text("1|2|6|1795888105|||||||||0"), ["#2(取消)", "—", nil, nil, "01:48:25"])
+        // TREM's placeholder magnitude, depth and epicenter do not describe a source.
         XCTAssertEqual(try text("1|1|8|1795888105|23.99|121.60|花蓮縣|1.0|10|2|||3"),
-                       ["#1", "無震源參數推定", "M—", "— km", "01:48:25"])
-        XCTAssertEqual(try text("1"), ["#—", "—", "M—", "— km", "—"])
+                       ["#1", "無震源參數推定", nil, nil, "01:48:25"])
+        XCTAssertEqual(try text("1"), ["#—", "—", nil, nil, "—"])
+        XCTAssertEqual(try text("1|3|0|1795888105|23.95|121.71|花蓮縣近海||0|4|4||0"),
+                       ["#3", "花蓮縣近海", nil, "0 km", "01:48:25"])
+        XCTAssertEqual(try text("1|3|0|1795888105|23.95|121.71|花蓮縣近海|5.8||4|4||0"),
+                       ["#3", "花蓮縣近海", "M5.8", nil, "01:48:25"])
     }
 
     func testIntensityText() {
@@ -502,6 +699,7 @@ final class EEWContentStateTests: XCTestCase {
             ("trem", "1|6|3|1795888105|23.85|121.62|花蓮縣壽豐鄉近海|7.1|15|4|8|2|0", 7),
             ("trem", "1|2|4|1795888105|||||||||0", nil),
             ("trem", "1|123|11|1795888105|23.85|121.62|\(String(repeating: "花蓮縣壽豐鄉東南方外海", count: 3))|7.1|120|4|9|2|9", 9),
+            ("trem", "1|12345|9|1795888105|23.85|121.62|花蓮縣壽豐鄉東南方外海|7.1|120|4|9|2|9", 9),
             // Two quakes at once: 「1/2」, 「2/2」 after the kind.
             ("trem", "1|3|9|1795888105|22.78|121.38|臺東縣近海|6.2|20|4|5|2|5|1|2", 3),
             ("trem", "1|12|3|1795888105|23.85|121.62|花蓮縣壽豐鄉近海|7.1|15|4|8|2|0|2|2", 7),
@@ -537,6 +735,18 @@ final class EEWContentStateTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testCancellationTitleFitsNarrowLockScreenInEveryLanguage() {
+        let titleWidth: CGFloat = 320 - 2 * 14
+        // The one-line cancellation headline starts at 22 pt and can shrink to 85%.
+        // Compare its whole text to the available width so an ellipsis cannot pass.
+        for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
+            let title = Self.catalogStrings(language).cancelledTitle
+            let whole = Text(verbatim: title).font(.system(size: 22 * 0.85, weight: .bold)).fixedSize()
+            XCTAssertLessThanOrEqual(measured(whole, width: 2_000).width, titleWidth, "\(language): \(title)")
+        }
+    }
+
     /// A TREM card keeps its note line even without a note, so the disclaimer
     /// never moves; a CWA card has neither line.
     @MainActor
@@ -559,7 +769,7 @@ final class EEWContentStateTests: XCTestCase {
             measured(EEWLockScreenView(report: withNote), width: 375).height)
     }
 
-    /// No title row is ever cut, 「1/2」 included. Each row's last fallback
+    /// No active report's title row is ever cut, 「1/2」 included. Each row's last fallback
     /// fits whole, with room to spare — the Lock Screen's at the narrowest
     /// card, the watch's in the Smart Stack, the expanded Island's bottom row
     /// at the narrowest Island — so the fitting never has to truncate. Every
@@ -572,14 +782,16 @@ final class EEWContentStateTests: XCTestCase {
         // fallbacks keep this much spare.
         let spare: CGFloat = 4
         for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
-            for report in try reports(Self.catalogStrings(language), stale: false) {
+            for report in try reports(Self.catalogStrings(language), stale: false) where report.kind != .cancelled {
                 let label = "\(language) \(report.kindLabel) \(report.reportNumber)"
                 // The Lock Screen card is 14 pt in from each side.
-                let lockScreen = ideal(EEWLockScreenTitle(report: report, variant: .precisionDot))
+                let lockFallback: EEWLockScreenTitle.Variant =
+                    report.precision == .low || report.precision == .assumed ? .confidenceText : .precisionDot
+                let lockScreen = ideal(EEWLockScreenTitle(report: report, variant: lockFallback))
                 XCTAssertLessThanOrEqual(lockScreen, 320 - 28 - spare, label)
-                // The watch card is 10 pt in from each side; the report
-                // number, at least without its (最終)/(取消), stays.
-                XCTAssertLessThanOrEqual(ideal(EEWWatchTitle(report: report, variant: .plainNumber)), 142 - spare, label)
+                // The 152 pt watch card is 8 pt in from each side; the report
+                // number, at least without its (最終), stays.
+                XCTAssertLessThanOrEqual(ideal(EEWWatchTitle(report: report, variant: .plainNumber)), 136 - spare, label)
                 // The expanded Island's bottom row, inset from the Island's
                 // margin on both sides by the view itself.
                 let bottom = ideal(EEWIslandExpandedBottom(report: report, variant: .withoutSource))
@@ -595,14 +807,97 @@ final class EEWContentStateTests: XCTestCase {
         XCTAssertTrue(report.kindLabel.hasSuffix(" 1/2"))
     }
 
-    /// The Smart Stack card keeps the phone's order and rules and never runs
-    /// wider than the watch.
     @MainActor
-    func testWatchLayoutFitsTheSmartStack() throws {
+    func testLockScreenFitsEmergencyFinalAndCriticalConfidenceAtReferenceWidth() throws {
+        let width: CGFloat = 320
         for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
-            for report in try reports(Self.catalogStrings(language), stale: false) {
-                let size = measured(EEWWatchView(report: report), width: 162)
-                XCTAssertLessThanOrEqual(size.width, 162.5, "\(language) \(report.payload)")
+            for magnitude in ["1.0", "6.1"] {
+                let payload = try XCTUnwrap(EEWPayload(
+                    "1|1234567890|11|1795888105|23.85|121.62|花蓮縣近海|\(magnitude)|10|2|6|2|5|2|2",
+                    provider: "trem"))
+                let report = EEWActivityReport(
+                    payload: payload, estimate: nil, isStale: false, now: origin, strings: Self.catalogStrings(language))
+                let card = measured(EEWLockScreenView(report: report), width: width)
+                let label = "\(language), magnitude \(magnitude)"
+                XCTAssertLessThanOrEqual(card.width, width + 0.5, label)
+                XCTAssertLessThanOrEqual(card.height, 160, label)
+            }
+        }
+    }
+
+    /// Apple's Live Activities HIG lists 152 × 69.5 pt for the 40 mm Smart
+    /// Stack and three CarPlay sizes. Include the largest Smart Stack too.
+    /// Draw into a larger canvas so the live ring can actually cross the card
+    /// boundary and be detected if the view does not reserve room for it.
+    @MainActor
+    func testSmallFamilyFitsSmartStackAndCarPlay() throws {
+        let surround: CGFloat = 8
+        let scale: CGFloat = 2
+        for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
+            let strings = Self.catalogStrings(language)
+            for report in try reports(strings, stale: false) + reports(strings, stale: true) {
+                for (width, height) in [(152.0, 69.5), (198.0, 81.5), (170, 78), (240, 78), (240, 100)] {
+                    let label = "\(width) pt, \(language), \(report.arrival), live=\(report.localIsLive)"
+                    try autoreleasepool {
+                        let card = EEWWatchView(report: report)
+                            .environment(\.locale, Locale(identifier: language))
+                            .environment(\.colorScheme, .dark)
+                        let size = measured(card, width: width)
+                        XCTAssertLessThanOrEqual(size.width, width + 0.5, label)
+                        XCTAssertLessThanOrEqual(size.height, height, label)
+
+                        let renderer = ImageRenderer(
+                            content: card.frame(width: width, height: height).padding(surround))
+                        renderer.scale = scale
+                        let image = try XCTUnwrap(renderer.cgImage, label)
+                        let outside = try Self.pixelsOutside(
+                            image, scale: scale, inset: surround + 1, radius: 8, tolerance: 0.5)
+                        XCTAssertTrue(outside.isEmpty, "\(label): \(outside.count) px outside the card's margin")
+                    }
+                }
+            }
+        }
+    }
+
+    /// Compare the ink in the actual watch card to complete countdown text.
+    /// At the fractional rollover the timer rounds 599.9 seconds up to 10:00.
+    @MainActor
+    func testWatchKeepsWholeCountdownDigits() throws {
+        guard #available(iOS 18.0, *) else { throw XCTSkip("The seconds countdown needs iOS 18") }
+        let origin = Date(timeIntervalSince1970: 5_000_000_000)
+        let payload = try XCTUnwrap(EEWPayload(
+            "1|123|11|5000000000|22.78|121.38|花蓮縣壽豐鄉東南方外海（臺灣東部海域）|6.2|20|4|5|2|8", provider: "trem"))
+        let width: CGFloat = 152
+        for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
+            let strings = Self.catalogStrings(language)
+            let locale = Locale(identifier: language)
+            for (milliseconds, text, unit) in [
+                (9_000, "9", strings.secondsUnit), (59_000, "59", strings.secondsUnit),
+                (60_000, "1:00", nil), (599_900, "10:00", nil), (600_000, "10:00", nil),
+            ] {
+                let report = EEWActivityReport(
+                    payload: payload, estimate: .init(scale: 4, intensity: 4, sArrivalMs: milliseconds),
+                    isStale: false, now: origin, strings: strings)
+                let card = EEWWatchView(report: report)
+                    .environment(\.locale, locale)
+                    .environment(\.eewCountdownFrozenAt, milliseconds < 60_000 ? origin : nil)
+                    .frame(width: width)
+                let tile = EEWIntensityBlock.Metrics.watch
+                let rowHeight = tile.side + 2 * (tile.ringGap + tile.ringWidth)
+                let cardHeight = measured(card, width: width).height
+                let matches = try [EEWCountdown.Metrics.watch, .watch.scaled(0.85)].contains { metrics in
+                    let expected = try XCTUnwrap(EEWInk.of(
+                        EEWCountdownReference(text: text, unit: unit, metrics: metrics)
+                            .environment(\.locale, locale)))
+                    // Only the trailing value. Leave room for the last glyph's
+                    // bearing while excluding the caption and the magnitude.
+                    let inkWidth = CGFloat(expected.width) / EEWInk.scale
+                    let crop = CGRect(
+                        x: width - 8 - inkWidth - 2.5, y: cardHeight - rowHeight - 1,
+                        width: inkWidth + 3, height: rowHeight)
+                    return try EEWInk.of(card, crop: crop)?.matches(expected) == true
+                }
+                XCTAssertTrue(matches, "\(language): the full countdown \(text) must fit")
             }
         }
     }
@@ -615,7 +910,7 @@ final class EEWContentStateTests: XCTestCase {
     @MainActor
     func testExpandedIslandKeepsClearOfItsCorners() throws {
         let margin = EEWIslandExpandedLayout.margin
-        for language in ["zh-Hant", "en", "ja"] {
+        for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
             for report in try reports(Self.catalogStrings(language), stale: false)
                 + reports(Self.catalogStrings(language), stale: true) {
                 for width in [350.0, 371, 390] {
@@ -635,7 +930,158 @@ final class EEWContentStateTests: XCTestCase {
         }
     }
 
-    /// The countdown is never cut. At 61, 83, 120 and 599 s (m:ss) and 9, 45
+    @MainActor
+    func testCompactArrivalStatesRenderWithinTheRegion() throws {
+        let now = Date(timeIntervalSince1970: 5_000_000_000)
+        let live = try XCTUnwrap(EEWPayload(
+            "1|3|9|5000000000|22.78|121.38|臺東縣近海|6.2|20|4|5|2|8", provider: "trem"))
+        let cancelled = try XCTUnwrap(EEWPayload("1|2|4|5000000000|||||||||0", provider: "trem"))
+        let estimate = EEWLocalShaking.Estimate(scale: 4, intensity: 4, sArrivalMs: 83_000)
+        let scenarios: [(EEWPayload, EEWLocalShaking.Estimate?, Bool, EEWPresentation.Arrival)] = [
+            (live, estimate, false, .countdown(now.addingTimeInterval(83))),
+            (live, estimate, true, .arrived),
+            (live, nil, false, .unavailable),
+            (cancelled, nil, false, .cancelled),
+        ]
+        for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
+            let strings = Self.catalogStrings(language)
+            for (payload, estimate, stale, arrival) in scenarios {
+                let report = EEWActivityReport(
+                    payload: payload, estimate: estimate, isStale: stale, now: now, strings: strings)
+                XCTAssertEqual(report.arrival, arrival)
+                let leading = EEWIslandCompactLeading(report: report)
+                let trailing = EEWIslandCompactTrailing(report: report)
+                for (width, height) in [(52.33, 36.67), (62.33, 36.67), (28, 28)] {
+                    let limited = width == 28
+                    let message = "\(language), \(arrival), \(width) pt"
+                    func renderedInk<V: View>(_ view: V) throws -> EEWInk? {
+                        if arrival == .cancelled {
+                            // Paint every frame before measuring an empty candidate. ImageRenderer can
+                            // otherwise return pixels from the previous draw when this view draws nothing.
+                            return try EEWInk.of(view.background(.black).luminanceToAlpha())
+                        }
+                        return try EEWInk.of(view)
+                    }
+                    func checkedInk<V: View>(_ view: V) throws -> EEWInk? {
+                        let region = view
+                            .frame(width: width, height: height)
+                            .environment(\.locale, Locale(identifier: language))
+                            .environment(\.colorScheme, .dark)
+                            .environment(\.eewCountdownFrozenAt, now)
+                        let full = try renderedInk(region.padding(4))
+                        let clipped = limited
+                            ? try renderedInk(region.clipShape(Circle()).padding(4))
+                            : try renderedInk(region.clipped().padding(4))
+                        XCTAssertEqual(clipped?.pixels, full?.pixels, message)
+                        return full
+                    }
+                    let leadingInk = try checkedInk(leading)
+                    let trailingInk = try checkedInk(trailing)
+                    if arrival == .cancelled {
+                        let symbol = try XCTUnwrap(checkedInk(EEWIslandArrivalSymbol(report: report)), message)
+                        XCTAssertTrue(leadingInk?.matches(symbol) == true, message)
+                        let label = try XCTUnwrap(strings.slot(.cancelled))
+                        if limited && language == "en" {
+                            XCTAssertNil(trailingInk, message)
+                        } else {
+                            let matches = try [13.0, 10.4, 10].contains { size in
+                                let text = Text(verbatim: label).font(.system(size: size, weight: .bold)).fixedSize()
+                                let reference = try XCTUnwrap(renderedInk(text
+                                    .frame(width: width, height: height)
+                                    .environment(\.locale, Locale(identifier: language))
+                                    .environment(\.colorScheme, .dark)
+                                    .padding(4)), message)
+                                return trailingInk?.matches(reference) == true
+                            }
+                            XCTAssertTrue(matches, "\(message): \(String(describing: trailingInk))")
+                        }
+                        if limited {
+                            XCTAssertNil(try checkedInk(trailing.presentation(limitedInWidth: true)), message)
+                        }
+                    } else {
+                        XCTAssertNotNil(leadingInk, message)
+                        XCTAssertNotNil(trailingInk, message)
+                    }
+                }
+            }
+        }
+    }
+
+    @MainActor
+    func testMinimalArrivalStatesFitTheCircle() throws {
+        let now = Date(timeIntervalSince1970: 5_000_000_000)
+        let live = try XCTUnwrap(EEWPayload(
+            "1|123|11|5000000000|22.78|121.38|臺東縣近海|6.2|20|4|5|2|8", provider: "trem"))
+        let cwa = try XCTUnwrap(EEWPayload("1|3|0|5000000000|22.78|121.38|臺東縣近海|6.2|20|4", provider: "cwa"))
+        let cancelled = try XCTUnwrap(EEWPayload("1|2|4|5000000000|||||||||0", provider: "trem"))
+        for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
+            let strings = Self.catalogStrings(language)
+            let locale = Locale(identifier: language)
+            let reports = [9, 59, 60, 600].map { seconds in
+                EEWActivityReport(
+                    payload: live, estimate: .init(scale: 4, intensity: 4, sArrivalMs: seconds * 1000),
+                    isStale: false, now: now, strings: strings)
+            } + [
+                EEWActivityReport(payload: cwa, estimate: .init(scale: 4, intensity: 4, sArrivalMs: 9_000),
+                                  isStale: false, now: now, strings: strings),
+                EEWActivityReport(payload: live, estimate: .init(scale: 4, intensity: 4, sArrivalMs: 9_000),
+                                  isStale: true, now: now, strings: strings),
+                EEWActivityReport(payload: live, estimate: nil, isStale: false, now: now, strings: strings),
+                EEWActivityReport(payload: cwa, estimate: nil, isStale: false, now: now, strings: strings),
+                EEWActivityReport(payload: cancelled, estimate: nil, isStale: false, now: now, strings: strings),
+            ]
+            for report in reports {
+                for (width, height, limited) in [
+                    (28.0, 28.0, true), (28, 28, false), (36.67, 36.67, false), (45, 36.67, false),
+                ] {
+                    let message = "\(language), \(report.arrival), \(width) × \(height) pt, limited=\(limited)"
+                    let region = EEWIslandMinimal(report: report).presentation(limitedInWidth: limited)
+                        .environment(\.colorScheme, .dark)
+                        .environment(\.locale, locale)
+                        .environment(\.eewCountdownFrozenAt, now)
+                        .frame(width: width, height: height)
+                    let full = try XCTUnwrap(EEWInk.of(region.padding(4)), message)
+                    let clipped = try XCTUnwrap(EEWInk.of(region.clipShape(Capsule()).padding(4)), message)
+                    XCTAssertEqual(full.left, clipped.left, message)
+                    XCTAssertEqual(full.top, clipped.top, message)
+                    XCTAssertEqual(full.width, clipped.width, message)
+                    XCTAssertEqual(full.height, clipped.height, message)
+                    XCTAssertTrue(full.mask.map { $0 > 128 } == clipped.mask.map { $0 > 128 }, message)
+                    if report.arrival == .cancelled {
+                        let symbol = try XCTUnwrap(EEWInk.of(
+                            EEWIslandArrivalSymbol(report: report).frame(width: width, height: height).padding(4)))
+                        XCTAssertTrue(full.matches(symbol), message)
+                    }
+                }
+            }
+        }
+    }
+
+    @MainActor
+    func testMinimalUsesTheFullCountdownWhenItFits() throws {
+        let now = Date(timeIntervalSince1970: 5_000_000_000)
+        let strings = Self.catalogStrings("zh-Hant")
+        let payload = try XCTUnwrap(EEWPayload(
+            "1|3|0|5000000000|22.78|121.38|臺東縣近海|6.2|20|4", provider: "cwa"))
+        let report = EEWActivityReport(
+            payload: payload, estimate: .init(scale: 4, intensity: 4, sArrivalMs: 600_000),
+            isStale: false, now: now, strings: strings)
+        let view = EEWIslandMinimal(report: report)
+        let wide = try XCTUnwrap(EEWInk.of(view.presentation(limitedInWidth: false)
+            .environment(\.eewCountdownFrozenAt, now).frame(width: 36.67, height: 36.67)))
+        let showsAllDigits = try [EEWCountdown.Metrics.minimal, .minimal.scaled(0.9)].contains { metrics in
+            let expected = try XCTUnwrap(EEWInk.of(EEWCountdownReference(text: "10:00", unit: nil, metrics: metrics)))
+            return wide.matches(expected)
+        }
+        XCTAssertTrue(showsAllDigits, "\(wide)")
+
+        let narrow = try XCTUnwrap(EEWInk.of(view.presentation(limitedInWidth: true)
+            .environment(\.eewCountdownFrozenAt, now).frame(width: 28, height: 28)))
+        let clock = try XCTUnwrap(EEWInk.of(EEWIslandArrivalSymbol(report: report).frame(width: 28, height: 28)))
+        XCTAssertTrue(narrow.matches(clock))
+    }
+
+    /// The countdown is never cut. At 60, 61, 83, 120, 599 and 600 s (m:ss) and 9, 45
     /// and 59 s (seconds), in three languages, the Lock Screen's arrival
     /// column, the expanded Island's trailing region and the compact trailing
     /// region each draw exactly what plain text of the value draws; a compact
@@ -649,7 +1095,7 @@ final class EEWContentStateTests: XCTestCase {
         let origin = Date(timeIntervalSince1970: 5_000_000_000)
         let payload = try XCTUnwrap(EEWPayload("1|3|9|5000000000|22.78|121.38|臺東縣近海|6.2|20|4|5|2|5", provider: "trem"))
         let margin = EEWIslandExpandedLayout.margin
-        for seconds in [9, 45, 59, 61, 83, 120, 599] {
+        for seconds in [9, 45, 59, 60, 61, 83, 120, 599, 600] {
             for language in ["zh-Hant", "ja", "en"] {
                 let strings = Self.catalogStrings(language)
                 let report = EEWActivityReport(
@@ -669,7 +1115,7 @@ final class EEWContentStateTests: XCTestCase {
                 let label = "\(seconds) s, \(language)"
 
                 // Lock Screen: the arrival column, below its label.
-                let lockScreen = try reference(.lockScreen)
+                let lockScreen = try reference(seconds >= 600 ? .lockScreen.scaled(0.85) : .lockScreen)
                 for width in [320.0, 375, 430] {
                     let column = CGRect(
                         x: width - 14 - EEWLockScreenView.arrivalColumn, y: 49,

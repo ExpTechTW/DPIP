@@ -193,17 +193,18 @@ final class EEWPresentationTests: XCTestCase {
                 let badge = EEWIslandIntensityBadge(intensity: ordinal) { Text(verbatim: label) }
                 let dense = EEWIslandIntensityBadge(intensity: ordinal, dense: true) { Text(verbatim: label) }
                 let badgeSize = measured(badge, width: 200)
+                let standardWidth = (5...8).contains(ordinal) ? max(badgeSize.width, 29) : badgeSize.width
                 let denseSize = measured(dense, width: 200)
                 XCTAssertLessThan(denseSize.width, badgeSize.width)
                 XCTAssertLessThan(denseSize.height, badgeSize.height)
                 let normal = measured(content, width: 200)
                 if limited {
-                    XCTAssertEqual(normal.width, badgeSize.width, accuracy: 0.5)
+                    XCTAssertEqual(normal.width, standardWidth, accuracy: 0.5)
                 } else {
                     // Block and source, then the block alone once the source
                     // no longer fits.
                     XCTAssertGreaterThan(normal.width, badgeSize.width)
-                    XCTAssertEqual(measured(content, width: normal.width - 1).width, badgeSize.width, accuracy: 0.5)
+                    XCTAssertEqual(measured(content, width: normal.width - 1).width, standardWidth, accuracy: 0.5)
                 }
                 let narrow = measured(content, width: denseSize.width + 0.5)
                 XCTAssertEqual(narrow.width, denseSize.width, accuracy: 0.5)
@@ -222,8 +223,8 @@ final class EEWPresentationTests: XCTestCase {
         }
     }
 
-    /// The nsspe ring is drawn outside the block: the same layout size with
-    /// or without it, so nothing moves when a township joins the list.
+    /// The shared ring still overlays the Lock Screen, Expanded and Minimal
+    /// tiles. Compact leading opts into measuring it separately.
     @MainActor
     func testLiveRingDoesNotMoveTheLayout() {
         for metrics in [EEWIntensityBlock.Metrics.lockScreen, .expanded] {
@@ -237,6 +238,106 @@ final class EEWPresentationTests: XCTestCase {
         let badge = EEWIslandIntensityBadge(intensity: 5) { Text(verbatim: "5弱") }
         let liveBadge = EEWIslandIntensityBadge(intensity: 5, live: true) { Text(verbatim: "5弱") }
         XCTAssertEqual(measured(badge, width: 200), measured(liveBadge, width: 200))
+    }
+
+    @MainActor
+    func testCompactBadgeInkFitsPortraitAndRestrictedRegions() throws {
+        for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
+            let strings = EEWContentStateTests.catalogStrings(language)
+            for intensity in [nil] + (0...9).map(Optional.some) {
+                for live in [false, true] {
+                    let label = strings.compactIntensity(intensity)
+                    let candidate = EEWIslandIntensityPresentation(
+                        intensity: intensity, live: live, limitedInWidth: false
+                    ) {
+                        Text(verbatim: label)
+                    } source: {
+                        Text(verbatim: strings.source(.cwa)).font(.system(size: 10, weight: .heavy))
+                    }
+                    .environment(\.locale, Locale(identifier: language))
+                    let message = "\(language), \(label), live=\(live)"
+
+                    // The surround exposes overflow that rendering directly
+                    // into the region's bitmap would conceal.
+                    for width in [52.33, 62.33] {
+                        let portrait = candidate.frame(width: width, height: 36.67, alignment: .leading)
+                        let full = try XCTUnwrap(EEWInk.of(portrait.padding(4)), message)
+                        let clipped = try XCTUnwrap(EEWInk.of(portrait.clipped().padding(4)), message)
+                        XCTAssertEqual(clipped.pixels, full.pixels, "\(width) pt, \(message)")
+                        XCTAssertEqual(CGFloat(full.height) / EEWInk.scale, live ? 28 : 22, accuracy: 0.2, message)
+                    }
+
+                    let restricted = candidate.frame(width: 28, height: 28)
+                    let full = try XCTUnwrap(EEWInk.of(restricted.padding(4)), message)
+                    let masked = try XCTUnwrap(EEWInk.of(restricted.clipShape(Circle()).padding(4)), message)
+                    XCTAssertEqual(masked.pixels, full.pixels, "28 pt circle, \(message)")
+                    if live {
+                        // Along the center row, the full badge has white
+                        // stroke, clear gap, tile, clear gap, white stroke.
+                        // A bare label or symbol cannot satisfy this check.
+                        let row = (masked.height / 2) * masked.width
+                        let center = masked.mask[row..<(row + masked.width)]
+                        let inkRuns = zip(center, center.dropFirst()).count { $0 <= 128 && $1 > 128 }
+                        XCTAssertGreaterThan(center.first ?? 0, 128, message)
+                        XCTAssertGreaterThan(center.last ?? 0, 128, message)
+                        XCTAssertEqual(inkRuns, 2, message)
+                        XCTAssertEqual(CGFloat(masked.height) / EEWInk.scale, 22, accuracy: 0.2, message)
+                    }
+                }
+            }
+        }
+    }
+
+    @MainActor
+    func testCompactLiveBadgeDropsTheSourceBeforeSwitchingToDense() {
+        for language in ["zh-Hant", "en", "ja", "ko", "zh-Hans"] {
+            let strings = EEWContentStateTests.catalogStrings(language)
+            let label = Text(verbatim: strings.compactIntensity(8))
+            for source in [strings.source(.trem), strings.source(.cwa)] {
+                let presentation = EEWIslandIntensityPresentation(intensity: 8, live: true, limitedInWidth: false) {
+                    label
+                } source: {
+                    Text(verbatim: source).font(.system(size: 10, weight: .heavy))
+                }
+                let full = measured(presentation, width: 100)
+                let standard = measured(presentation, width: full.width - 0.5)
+                let dense = measured(presentation, width: standard.width - 0.5)
+                let message = "\(language), \(source)"
+                XCTAssertGreaterThan(full.width, standard.width, message)
+                XCTAssertEqual(full.height, standard.height, accuracy: 0.5, message)
+                XCTAssertEqual(standard.height, 28, accuracy: 0.5, message)
+                XCTAssertEqual(dense.height, 22, accuracy: 0.5, message)
+            }
+        }
+    }
+
+    @MainActor
+    func testUnknownIntensityMarkIsCenteredInEveryBadge() throws {
+        func check<V: View>(_ view: V, name: String) throws {
+            let width: CGFloat = 80
+            let height: CGFloat = 80
+            // The unknown tile is dark gray and its mark is white. Convert
+            // luminance to opacity so the ink reader isolates the mark.
+            let ink = try XCTUnwrap(EEWInk.of(view.frame(width: width, height: height).luminanceToAlpha()))
+            let centerY = CGFloat(ink.top + ink.bottom + 1) / (2 * EEWInk.scale)
+            XCTAssertEqual(centerY, height / 2, accuracy: 0.25, "\(name): center y = \(centerY)")
+        }
+        let strings = EEWContentStateTests.catalogStrings("zh-Hant")
+        for (name, metrics) in [
+            ("Lock Screen", EEWIntensityBlock.Metrics.lockScreen), ("Expanded", .expanded), ("Small Family", .watch),
+        ] {
+            try check(EEWIntensityBlock(ordinal: nil, live: false, metrics: metrics, strings: strings), name: name)
+        }
+        for dense in [false, true] {
+            try check(EEWIslandIntensityBadge(intensity: nil, dense: dense) { Text(verbatim: EEWStrings.placeholder) },
+                      name: dense ? "Minimal and dense Compact" : "Compact")
+        }
+        let mark = EEWUnknownIntensityMark(size: 32).foregroundStyle(.white)
+        let size = measured(mark, width: 80)
+        let ink = try XCTUnwrap(EEWInk.of(mark))
+        XCTAssertEqual(size.width, 32, accuracy: 0.25)
+        XCTAssertEqual(size.height, 4.8, accuracy: 0.25)
+        XCTAssertEqual(CGFloat(ink.width) / EEWInk.scale, 25.6, accuracy: 0.5)
     }
 
     @MainActor
@@ -472,20 +573,20 @@ struct EEWCountdownInkTests {
         let past = Date(timeIntervalSince1970: 1_000_000_000)
         for seconds in [9, 45, 59, 61, 83, 120, 599] {
             for language in ["zh-Hant", "ja", "en"] {
-                let unit = EEWContentStateTests.catalogStrings(language).secondsUnit
+                let strings = EEWContentStateTests.catalogStrings(language)
                 for metrics in [
                     EEWCountdown.Metrics.lockScreen, .expanded, .watch, .compact, .compact.scaled(0.8), .minimal,
                 ] {
                     let after = past.addingTimeInterval(TimeInterval(seconds))
                     for (now, frozen, shown) in [(future, future, seconds), (past, after.addingTimeInterval(30), 0)] {
                         let arrival = now.addingTimeInterval(TimeInterval(seconds))
-                        let countdown = EEWCountdown(arrival: arrival, now: now, metrics: metrics, unit: unit)
+                        let countdown = EEWCountdown(arrival: arrival, now: now, metrics: metrics, strings: strings)
                             .foregroundStyle(.white)
                             .environment(\.eewCountdownFrozenAt, frozen)
                             .environment(\.locale, Locale(identifier: language))
                         let reference = EEWCountdownReference(
                             text: seconds > 59 ? EEWCountdownReference.minutes(shown) : "\(shown)",
-                            unit: seconds > 59 ? nil : unit, metrics: metrics
+                            unit: seconds > 59 ? nil : strings.secondsUnit, metrics: metrics
                         )
                         .environment(\.locale, Locale(identifier: language))
                         let actual = try #require(try EEWInk.of(countdown))
@@ -650,6 +751,8 @@ struct EEWInk: CustomStringConvertible {
         if let width { renderer.proposedSize = ProposedViewSize(width: width, height: nil) }
         guard let image = renderer.cgImage, let bytes = image.dataProvider?.data,
               let data = CFDataGetBytePtr(bytes) else { return nil }
+        // The byte pointer borrows from CFData. Keep it alive through the mask scan.
+        defer { withExtendedLifetime(bytes) {} }
         let channel = [.premultipliedFirst, .first, .noneSkipFirst].contains(image.alphaInfo) ? 0 : 3
         func alpha(_ x: Int, _ y: Int) -> UInt8 { data[y * image.bytesPerRow + x * (image.bitsPerPixel / 8) + channel] }
         let area = crop.map {

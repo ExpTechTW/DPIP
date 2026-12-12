@@ -7,11 +7,29 @@ struct EEWIslandWidthReader<Content: View>: View {
     @ViewBuilder let content: (Bool) -> Content
 
     var body: some View {
-        // CI's iOS 26 SDK has no Dynamic Island width environment key.
-        // Let ViewThatFits measure the host's proposal on every supported SDK.
-        content(false)
+        // Xcode 27 ships the iOS 27 SDK and Swift 6.4. Older SDKs rely on
+        // the host's size proposal through ViewThatFits.
+        #if compiler(>=6.4) && os(iOS)
+            if #available(iOS 27.0, *) {
+                EEWLimitedIslandWidthReader(content: content)
+            } else {
+                content(false)
+            }
+        #else
+            content(false)
+        #endif
     }
 }
+
+#if compiler(>=6.4) && os(iOS)
+    @available(iOS 27.0, *)
+    private struct EEWLimitedIslandWidthReader<Content: View>: View {
+        @Environment(\.isDynamicIslandLimitedInWidth) private var limited
+        let content: (Bool) -> Content
+
+        var body: some View { content(limited) }
+    }
+#endif
 
 @available(iOS 16.1, *)
 struct EEWIslandFittingView<Regular: View, Compact: View, Smallest: View, Fallback: View>: View {
@@ -57,36 +75,49 @@ extension EEWIslandFittingView where Smallest == EmptyView {
     }
 }
 
-/// The compact intensity block. Intrinsic text size determines its width,
-/// including localized weak/strong labels; the fitting container selects the
-/// dense metrics before it removes the block, and neither variant truncates or
-/// scales a classification. A township in the nsspe list gets the same white
-/// ring as on the Lock Screen.
+/// The Island intensity block. Its width includes the full localized label.
+/// Compact leading also reserves space for the white nsspe ring.
 @available(iOS 16.1, *)
 struct EEWIslandIntensityBadge<Label: View>: View {
     let intensity: Int?
     var live = false
     var dense = false
+    var reservesLiveRingSpace = false
     @ViewBuilder let label: () -> Label
 
     var body: some View {
-        label()
-            .font(.system(
-                size: dense ? 11 : 14,
-                weight: .heavy,
-                design: .rounded
-            ))
-            .monospacedDigit()
-            .lineLimit(1)
-            .fixedSize()
-            .padding(.horizontal, dense ? 2 : 4)
-            .frame(minWidth: dense ? 16 : 22, minHeight: dense ? 16 : 22)
-            .foregroundStyle(EEWIntensityColor.foreground(for: intensity).color)
-            .background(
-                EEWIntensityColor.color(for: intensity),
-                in: RoundedRectangle(cornerRadius: dense ? 5 : 7, style: .continuous)
-            )
-            .modifier(EEWLiveRing(live: live, radius: dense ? 5 : 7, gap: 1.5, width: 1.5))
+        let side: CGFloat = dense ? 16 : 22
+        let gap: CGFloat = 1.5
+        let stroke: CGFloat = 1.5
+        let reserveRing = live && reservesLiveRingSpace
+        let denseLive = dense && reserveRing
+        // Keep the whole weak/strong label and ring inside the 28 pt circle.
+        // Reduce the dense tile's inset and round its corners to half its height.
+        let inset: CGFloat = dense ? (denseLive ? 0.5 : 2) : 4
+        let radius: CGFloat = dense ? (denseLive ? side / 2 : 5) : 7
+
+        let size: CGFloat = dense ? 11 : 14
+        Group {
+            if EEWIntensity.determined(intensity) == nil {
+                EEWUnknownIntensityMark(size: size)
+            } else {
+                label()
+                    .font(.system(size: size, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+        }
+        .padding(.horizontal, inset)
+        .frame(minWidth: side, minHeight: side)
+        .foregroundStyle(EEWIntensityColor.foreground(for: intensity).color)
+        .background(
+            EEWIntensityColor.color(for: intensity),
+            in: RoundedRectangle(cornerRadius: radius, style: .continuous)
+        )
+        .modifier(EEWLiveRing(live: live, radius: radius, gap: gap, width: stroke))
+        // The overlay puts the entire stroke outside the tile.
+        .padding(reserveRing ? gap + stroke : 0)
     }
 }
 
@@ -101,24 +132,39 @@ struct EEWIslandIntensityPresentation<Label: View, Source: View>: View {
     @ViewBuilder let label: () -> Label
     @ViewBuilder let source: () -> Source
 
-    private var badge: some View {
-        EEWIslandIntensityBadge(intensity: intensity, live: live, label: label)
+    private var standardBadgeMinimumWidth: CGFloat? {
+        // These variants can fit a 28 pt square but cross the corners of the
+        // restricted circle. Let the dense badge take a 28 pt proposal.
+        switch EEWIntensity.grade(intensity) {
+        case .weak, .strong: return 29
+        default: return live ? 29 : nil
+        }
+    }
+
+    private func badge(dense: Bool = false) -> some View {
+        EEWIslandIntensityBadge(
+            intensity: intensity, live: live, dense: dense, reservesLiveRingSpace: true, label: label
+        )
     }
 
     var body: some View {
         EEWIslandFittingView(limitedInWidth: limitedInWidth) {
             HStack(spacing: 5) {
-                badge
+                badge()
                 source()
             }
         } compact: {
-            badge
+            badge().frame(minWidth: standardBadgeMinimumWidth)
         } smallest: {
-            EEWIslandIntensityBadge(intensity: intensity, live: live, dense: true, label: label)
+            badge(dense: true)
         } fallback: {
             ViewThatFits {
                 // Never let clipped text win, even after removing the badge.
-                label().font(.caption2.bold()).monospacedDigit().fixedSize()
+                if EEWIntensity.determined(intensity) == nil {
+                    EEWUnknownIntensityMark(size: 11)
+                } else {
+                    label().font(.caption2.bold()).monospacedDigit().fixedSize()
+                }
                 Image(systemName: "waveform.path.ecg")
                     .resizable()
                     .scaledToFit()
