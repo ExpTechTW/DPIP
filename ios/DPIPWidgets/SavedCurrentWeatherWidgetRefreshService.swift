@@ -3,7 +3,8 @@ struct SavedCurrentWeatherWidgetRefreshService: Sendable {
         WidgetLocationTarget
     ) -> WidgetResolvedWeatherLocation?
     typealias BeginWrite = @Sendable (
-        CurrentWeatherSnapshotAddress
+        CurrentWeatherSnapshotAddress,
+        WidgetPublicationAuthorization
     ) throws -> CurrentWeatherSnapshotWriteToken
 
     private let resolveLocation: ResolveLocation
@@ -20,8 +21,14 @@ struct SavedCurrentWeatherWidgetRefreshService: Sendable {
             resolveLocation: { target in
                 resolver.resolve(target: target)
             },
-            beginWrite: { address in
-                try writer.beginWrite(for: address)
+            beginWrite: { address, authorization in
+                try writer.beginWrite(for: address, authorization: authorization) { _ in
+                    let latest = WidgetLocationCatalogStore(containerURL: writer.containerURL).load()
+                    let target = WidgetLocationTarget(identifier: address.sourceIdentifier)
+                    let previous = resolver.resolve(target: target)
+                    return previous != nil && previous == SavedWidgetLocationResolver(catalog: latest)
+                        .resolve(target: target)
+                }
             },
             pipeline: CurrentWeatherWidgetRefreshPipeline(
                 weatherClient: weatherClient,
@@ -44,6 +51,14 @@ struct SavedCurrentWeatherWidgetRefreshService: Sendable {
     func refresh(
         target: WidgetLocationTarget
     ) async -> CurrentWeatherWidgetRefreshResult {
+        await WidgetPublicationAuthorization.run(
+            budgetNanoseconds: WidgetPublicationAuthorization.weatherRefreshBudget, unavailable: .failed
+        ) { authorization in
+            await refresh(target: target, authorization: authorization)
+        }
+    }
+
+    private func refresh(target: WidgetLocationTarget, authorization: WidgetPublicationAuthorization) async -> CurrentWeatherWidgetRefreshResult {
         guard let location = resolveLocation(target) else {
             #if DEBUG
             WidgetWeatherRefreshDiagnostics.log(
@@ -64,14 +79,15 @@ struct SavedCurrentWeatherWidgetRefreshService: Sendable {
 
         let writeToken: CurrentWeatherSnapshotWriteToken
         do {
-            writeToken = try beginWrite(location.address)
+            writeToken = try beginWrite(location.address, authorization)
         } catch {
             return .failed
         }
 
         return await pipeline.refresh(
             location: location,
-            writeToken: writeToken
+            writeToken: writeToken,
+            authorization: authorization
         )
     }
 }

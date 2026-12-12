@@ -337,7 +337,7 @@ final class SavedCurrentWeatherWidgetRefreshServiceTests: XCTestCase {
         let resolver = try makeResolver(codes: ["242"])
         let service = SavedCurrentWeatherWidgetRefreshService(
             resolveLocation: resolver.resolve,
-            beginWrite: { address in
+            beginWrite: { address, _ in
                 CurrentWeatherSnapshotWriteToken(
                     address: address,
                     generation: 1
@@ -354,7 +354,7 @@ final class SavedCurrentWeatherWidgetRefreshServiceTests: XCTestCase {
                     await clockGate.wait()
                     return self.makeSnapshotTime()
                 },
-                commitSnapshot: { snapshot, _ in
+                commitSnapshot: { snapshot, _, _ in
                     try writer.write(snapshot)
                     return .written
                 }
@@ -388,7 +388,7 @@ final class SavedCurrentWeatherWidgetRefreshServiceTests: XCTestCase {
         )
         let service = SavedCurrentWeatherWidgetRefreshService(
             resolveLocation: resolver.resolve,
-            beginWrite: { address in
+            beginWrite: { address, _ in
                 XCTAssertEqual(address, expectedToken.address)
                 return expectedToken
             },
@@ -400,7 +400,7 @@ final class SavedCurrentWeatherWidgetRefreshServiceTests: XCTestCase {
                     )
                 },
                 synchronizeClock: makeSnapshotTime,
-                commitSnapshot: { _, token in
+                commitSnapshot: { _, token, _ in
                     XCTAssertEqual(token, expectedToken)
                     return .rejected
                 }
@@ -431,7 +431,7 @@ final class SavedCurrentWeatherWidgetRefreshServiceTests: XCTestCase {
         let resolver = try makeResolver(codes: codes)
         return SavedCurrentWeatherWidgetRefreshService(
             resolveLocation: resolver.resolve,
-            beginWrite: { address in
+            beginWrite: { address, _ in
                 CurrentWeatherSnapshotWriteToken(
                     address: address,
                     generation: 1
@@ -445,7 +445,7 @@ final class SavedCurrentWeatherWidgetRefreshServiceTests: XCTestCase {
                     )
                 },
                 synchronizeClock: synchronizeClock,
-                commitSnapshot: { snapshot, _ in
+                commitSnapshot: { snapshot, _, _ in
                     try writeSnapshot(snapshot)
                     return .written
                 }
@@ -464,7 +464,7 @@ final class SavedCurrentWeatherWidgetRefreshServiceTests: XCTestCase {
         let resolver = try makeResolver(codes: codes)
         return SavedCurrentWeatherWidgetRefreshService(
             resolveLocation: resolver.resolve,
-            beginWrite: { address in
+            beginWrite: { address, _ in
                 CurrentWeatherSnapshotWriteToken(
                     address: address,
                     generation: 1
@@ -481,7 +481,7 @@ final class SavedCurrentWeatherWidgetRefreshServiceTests: XCTestCase {
                     await CurrentWeatherWidgetRefreshPipeline
                         .synchronizedSnapshotTime(clock: clock)
                 },
-                commitSnapshot: { snapshot, _ in
+                commitSnapshot: { snapshot, _, _ in
                     try writeSnapshot(snapshot)
                     return .written
                 }

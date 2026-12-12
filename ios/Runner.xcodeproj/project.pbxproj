@@ -158,6 +158,15 @@
 		EEBC00000000000000000005 /* Shared/EEWPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA700000000000000000003 /* Shared/EEWPayload.swift */; };
 		EEBC00000000000000000006 /* Shared/EEWLocalEstimate.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA800000000000000000003 /* Shared/EEWLocalEstimate.swift */; };
 		EEBC00000000000000000008 /* EEWEpicenterUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEBC00000000000000000007 /* EEWEpicenterUITests.swift */; };
+		8ADF31000000000000000000 /* WeatherPublicationFence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ADF30000000000000000001 /* WeatherPublicationFence.swift */; };
+		8ADF31000000000000000001 /* WeatherPublicationFence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ADF30000000000000000001 /* WeatherPublicationFence.swift */; };
+		8ADF31000000000000000002 /* WeatherPublicationFence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ADF30000000000000000001 /* WeatherPublicationFence.swift */; };
+		8ADF31000000000000000003 /* WeatherPublicationFence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ADF30000000000000000001 /* WeatherPublicationFence.swift */; };
+		8ADF31000000000000000010 /* WidgetPublicationAuthorization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ADF30000000000000000002 /* WidgetPublicationAuthorization.swift */; };
+		8ADF31000000000000000011 /* WidgetPublicationAuthorization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ADF30000000000000000002 /* WidgetPublicationAuthorization.swift */; };
+		8ADF31000000000000000012 /* WidgetPublicationAuthorization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ADF30000000000000000002 /* WidgetPublicationAuthorization.swift */; };
+		8ADF31000000000000000013 /* WidgetPublicationAuthorization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ADF30000000000000000002 /* WidgetPublicationAuthorization.swift */; };
+		8ADF31000000000000000030 /* WidgetLocationCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30BED390CC724BADAAB3B0E3 /* WidgetLocationCatalog.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -379,6 +388,8 @@
 		NSE000000000000000000001 /* NotificationService.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		NSE000000000000000000011 /* NotificationDeliveryBreadcrumbTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationDeliveryBreadcrumbTests.swift; sourceTree = "<group>"; };
 		EEBC00000000000000000007 /* EEWEpicenterUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = EEWEpicenterUITests.swift; path = WidgetFixtureUITests/EEWEpicenterUITests.swift; sourceTree = "<group>"; };
+		8ADF30000000000000000001 /* WeatherPublicationFence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WeatherPublicationFence.swift; path = Shared/WeatherPublicationFence.swift; sourceTree = "<group>"; };
+		8ADF30000000000000000002 /* WidgetPublicationAuthorization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WidgetPublicationAuthorization.swift; path = Shared/WidgetPublicationAuthorization.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -500,6 +511,9 @@
 		E7A100000000000000000003 /* Exceptions for "Shared" folder in "DPIPWidgetIntentsExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				ForecastSnapshotLocation.swift,
+				WidgetPublicationAuthorization.swift,
+				WeatherPublicationFence.swift,
 				CurrentWeatherSnapshotStorage.swift,
 				EEWActivityAttributes.swift,
 				EEWActivityViews.swift,
@@ -855,6 +869,8 @@
 				07B4AE57C7A28415CBCDB754 /* NativeLog.swift */,
 				97667BE92D68FD7CCDA933EF /* CurrentWeatherSnapshotAddress.swift */,
 				C4588C7B7EC56C9C8179E246 /* CurrentWeatherSnapshotStorage.swift */,
+				8ADF30000000000000000002 /* WidgetPublicationAuthorization.swift */,
+				8ADF30000000000000000001 /* WeatherPublicationFence.swift */,
 				DC3914CA5DEB5E11D8220925 /* WeatherWidgetConfiguration.intentdefinition */,
 				CEEE1F3A6F1164DC9CE4161F /* WidgetFixtureApp.swift */,
 				56478B1534F3E42C11422A0C /* Assets.xcassets */,
@@ -1220,6 +1236,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8ADF31000000000000000010 /* WidgetPublicationAuthorization.swift in Sources */,
+				8ADF31000000000000000000 /* WeatherPublicationFence.swift in Sources */,
 				EEA100000000000000000002 /* Shared/EEWActivityAttributes.swift in Sources */,
 				EEA200000000000000000002 /* Shared/EEWPresentation.swift in Sources */,
 				EEA400000000000000000002 /* Shared/EEWIslandLayout.swift in Sources */,
@@ -1240,6 +1258,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8ADF31000000000000000011 /* WidgetPublicationAuthorization.swift in Sources */,
+				8ADF31000000000000000001 /* WeatherPublicationFence.swift in Sources */,
 				270FCEA5305CD2D6003D1E62 /* CurrentWeatherSnapshotAddressTests.swift in Sources */,
 				28A000000000000000000003 /* WidgetSNTPClientTests.swift in Sources */,
 				28A000000000000000000004 /* WidgetServerClockTests.swift in Sources */,
@@ -1281,6 +1301,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8ADF31000000000000000012 /* WidgetPublicationAuthorization.swift in Sources */,
+				8ADF31000000000000000002 /* WeatherPublicationFence.swift in Sources */,
 				0E479A7A0BF081C9094B1BDA /* WidgetHTTPTimeSource.swift in Sources */,
 				E4FB0E5F4F392D880FF81F61 /* WidgetSolarTime.swift in Sources */,
 				BA04AEE1869DC91E22E0C553 /* DPIPWidgetProviderSupport.swift in Sources */,
@@ -1342,6 +1364,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8ADF31000000000000000030 /* WidgetLocationCatalog.swift in Sources */,
+				8ADF31000000000000000013 /* WidgetPublicationAuthorization.swift in Sources */,
+				8ADF31000000000000000003 /* WeatherPublicationFence.swift in Sources */,
 				EEA200000000000000000001 /* Shared/EEWPresentation.swift in Sources */,
 				EEA400000000000000000001 /* Shared/EEWIslandLayout.swift in Sources */,
 				EEA500000000000000000001 /* Shared/EEWActivityViews.swift in Sources */,

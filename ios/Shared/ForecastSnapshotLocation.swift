@@ -21,39 +21,11 @@ enum ForecastSnapshotLocation {
             .appendingPathComponent("hourly-forecast", isDirectory: true)
     }
 
-    /// Removes the whole cache under one delete claim.
-    ///
-    /// `ForecastWidgetSnapshotStore.write` coordinates on the individual file,
-    /// which is a descendant of this directory, so the claim conflicts with a
-    /// refresh already writing — without it a forecast published a moment
-    /// before the clear could recreate the directory and survive it.
+    /// Revokes old forecast requests before removing their cached payloads.
     static func removeAll(in containerURL: URL) throws {
-        let directory = directoryURL(in: containerURL)
-        let coordinator = NSFileCoordinator(filePresenter: nil)
-        var coordinationError: NSError?
-        var result: Result<Void, Error>?
-
-        coordinator.coordinate(
-            writingItemAt: directory,
-            options: .forDeleting,
-            error: &coordinationError
-        ) { coordinatedURL in
-            result = Result {
-                do {
-                    try FileManager.default.removeItem(at: coordinatedURL)
-                } catch let error as CocoaError
-                    where error.code == .fileNoSuchFile
-                {
-                    // Nothing cached yet, or already cleared.
-                }
-            }
-        }
-
-        if let result {
-            return try result.get()
-        }
-        if let coordinationError {
-            throw coordinationError
+        let fence = WeatherPublicationFence(containerURL: containerURL)
+        try fence.withState { state in
+            try fence.invalidate(.init(forecasts: true), state: &state)
         }
     }
 }

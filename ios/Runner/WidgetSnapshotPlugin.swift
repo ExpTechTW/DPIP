@@ -102,6 +102,14 @@ enum WidgetSnapshotFile {
         )
       }
 
+      if kind == .locationCatalog {
+        guard let catalog = WidgetLocationCatalog.decode(data) else {
+          throw WidgetSnapshotError.invalidPayload
+        }
+        try replaceLocationCatalog(data, locations: catalog.locations, in: container)
+        return .written
+      }
+
       let destination = try snapshotURL(
         kind: kind,
         sourceIdentifier: sourceIdentifier,
@@ -140,7 +148,11 @@ enum WidgetSnapshotFile {
       }
       return try CurrentWeatherSnapshotStorage(
         containerURL: container
-      ).beginWrite(for: address)
+      ).beginWrite(for: address) { previouslyInvalidated in
+        guard case .saved(let code) = address else { return true }
+        let catalog = WidgetLocationCatalogStore(containerURL: container).load()
+        return catalog?.locations.contains { $0.regionCode == code } ?? !previouslyInvalidated
+      }
     } catch let error as WidgetSnapshotError {
       throw error
     } catch {
@@ -158,35 +170,35 @@ enum WidgetSnapshotFile {
   /// drawing. Neither per-target layout is named here; each is owned by the
   /// type that writes it, and this only asks that type to empty itself.
   static func clear(_ kind: WidgetSnapshotKind, in container: URL) throws {
-    let directory = container.appendingPathComponent("WidgetSnapshots", isDirectory: true)
     do {
       switch kind {
       case .currentWeather:
         try CurrentWeatherSnapshotStorage(containerURL: container).removeAll()
-        // And the pre-per-target file. WidgetSnapshotStore still reads it as a
-        // migration fallback, so on a device upgraded across that change it is
-        // exactly what would stay on screen after everything else was cleared.
-        try remove(directory.appendingPathComponent(kind.filename))
-
       case .weatherForecast:
         try ForecastSnapshotLocation.removeAll(in: container)
-        // And the pre-per-target file, for the same reason current weather
-        // clears its own: the widget still falls back to it.
-        try remove(directory.appendingPathComponent(kind.filename))
-
       case .locationCatalog:
-        try remove(directory.appendingPathComponent(kind.filename))
+        try replaceLocationCatalog(nil, locations: [], in: container)
       }
     } catch {
       throw WidgetSnapshotError.writeFailed
     }
   }
 
-  private static func remove(_ url: URL) throws {
-    do {
-      try FileManager.default.removeItem(at: url)
-    } catch let error as CocoaError where error.code == .fileNoSuchFile {
-      // Clearing an absent snapshot is intentionally idempotent.
+  private static func replaceLocationCatalog(
+    _ data: Data?, locations: [WidgetLocationCatalogLocation], in container: URL
+  ) throws {
+    let fence = WeatherPublicationFence(containerURL: container)
+    try fence.withState { state in
+      let previous = WidgetLocationCatalogStore(containerURL: container).load()?.locations ?? []
+      let current = Dictionary(uniqueKeysWithValues: locations.map { ($0.regionCode, $0) })
+      let invalidated = previous.compactMap { location in
+        current[location.regionCode] == location ? nil : "region:\(location.regionCode)"
+      }
+      if invalidated.isEmpty {
+        try fence.replaceCatalog(data)
+      } else {
+        try fence.invalidate(.init(targets: invalidated, catalog: .init(data: data)), state: &state)
+      }
     }
   }
 

@@ -21,6 +21,16 @@ struct ForecastWidgetSnapshotStore: Sendable {
         at date: Date,
         calibratedTimeOffsetMilliseconds: Int = 0
     ) -> ForecastWidgetSnapshot? {
+        try? WeatherPublicationFence(containerURL: containerURL).withState { _ in
+            loadUnlocked(for: target, regionCode: regionCode, at: date,
+                         calibratedTimeOffsetMilliseconds: calibratedTimeOffsetMilliseconds)
+        }
+    }
+
+    private func loadUnlocked(
+        for target: WidgetLocationTarget, regionCode: String, at date: Date,
+        calibratedTimeOffsetMilliseconds: Int
+    ) -> ForecastWidgetSnapshot? {
         guard let url = snapshotURL(for: target),
               let attributes = try? FileManager.default.attributesOfItem(
                   atPath: url.path
@@ -45,53 +55,79 @@ struct ForecastWidgetSnapshotStore: Sendable {
         return snapshot
     }
 
+    func beginPublication(for target: WidgetLocationTarget) throws
+        -> ForecastWidgetRefreshService.Publication?
+    {
+        guard let source = target.sourceIdentifier,
+              let address = CurrentWeatherSnapshotAddress(sourceIdentifier: source),
+              isConfigured(target),
+              let (token, bytes) = try CurrentWeatherSnapshotStorage(containerURL: containerURL)
+                .observationForForecast(at: address),
+              let observation = try? JSONDecoder().decode(CurrentWeatherWidgetSnapshot.self, from: bytes),
+              target.matches(snapshot: observation)
+        else { return nil }
+        return .init(observation: observation, commit: { snapshot, authorization in
+            guard snapshot.sourceIdentifier == source,
+                  snapshot.regionCode == observation.regionCode else { return false }
+            return try CurrentWeatherSnapshotStorage(containerURL: containerURL)
+                .publishForecast(for: token) { _ in
+                    guard isConfigured(target) else { return false }
+                    return try replace(snapshot, for: target, authorization: authorization)
+                }
+        })
+    }
+
+    private func isConfigured(_ target: WidgetLocationTarget) -> Bool {
+        switch target {
+        case .currentLocation: return true
+        case .invalid: return false
+        case .saved:
+            let catalog = WidgetLocationCatalogStore(containerURL: containerURL).load()
+            return SavedWidgetLocationResolver(catalog: catalog).resolve(target: target) != nil
+        }
+    }
+
+    #if DEBUG
+    /// Fixture seeding and direct cache-ordering tests.
     @discardableResult
-    func write(_ snapshot: ForecastWidgetSnapshot,
-               for target: WidgetLocationTarget) throws -> Bool {
+    func write(_ snapshot: ForecastWidgetSnapshot, for target: WidgetLocationTarget) throws -> Bool {
+        try WeatherPublicationFence(containerURL: containerURL).withState { _ in
+            try replace(snapshot, for: target, authorization: nil)
+        }
+    }
+    #endif
+
+    private func replace(
+        _ snapshot: ForecastWidgetSnapshot, for target: WidgetLocationTarget,
+        authorization: WidgetPublicationAuthorization?
+    ) throws -> Bool {
         guard snapshot.sourceIdentifier == target.sourceIdentifier,
               let url = snapshotURL(for: target) else { return false }
         let data = try JSONEncoder().encode(snapshot)
         guard data.count <= Self.maximumPayloadSize else { return false }
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
 
-        let coordinator = NSFileCoordinator(filePresenter: nil)
-        var coordinationError: NSError?
-        var result: Result<Bool, Error>?
-        coordinator.coordinate(
-            writingItemAt: url,
-            options: .forReplacing,
-            error: &coordinationError
-        ) { coordinatedURL in
-            result = Result {
-                // A late response for an older API publication cannot replace
-                // a newer same-region forecast in this target's cache.
-                // Receiving the same publication again must not move its
-                // original receipt or resurrect a hard-expired publication.
-                let existingAttributes = try? FileManager.default.attributesOfItem(
-                    atPath: coordinatedURL.path
-                )
-                let existingSize = (existingAttributes?[.size]
-                    as? NSNumber)?.intValue
-                if let existingSize,
-                   existingSize <= Self.maximumPayloadSize,
-                   let existingData = try? Data(contentsOf: coordinatedURL),
-                   let existing = try? JSONDecoder().decode(
-                       ForecastWidgetSnapshot.self,
-                       from: existingData
-                   ), existing.sourceIdentifier == snapshot.sourceIdentifier,
-                   existing.regionCode == snapshot.regionCode,
-                   existing.updateTime >= snapshot.updateTime {
-                    return false
-                }
-                try data.write(to: coordinatedURL, options: .atomic)
-                return true
-            }
+        // The identity comparison and the API publication ordering share the
+        // same App Group claim through the atomic replacement below.
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        if let size = (attributes?[.size] as? NSNumber)?.intValue,
+           size <= Self.maximumPayloadSize,
+           let existingData = try? Data(contentsOf: url),
+           existingData.count <= Self.maximumPayloadSize,
+           let existing = try? JSONDecoder().decode(ForecastWidgetSnapshot.self, from: existingData),
+           existing.sourceIdentifier == snapshot.sourceIdentifier,
+           existing.regionCode == snapshot.regionCode,
+           existing.updateTime >= snapshot.updateTime {
+            return false
         }
-        if let result { return try result.get() }
-        if let coordinationError { throw coordinationError }
-        return false
+
+        func persist() throws -> Bool {
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(), withIntermediateDirectories: true
+            )
+            try data.write(to: url, options: .atomic)
+            return true
+        }
+        if let authorization { return try authorization.publish(persist) ?? false }
+        return try persist()
     }
 }

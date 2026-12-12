@@ -2445,3 +2445,135 @@ final class ForecastRefreshIntentTests: XCTestCase {
         )))
     }
 }
+
+private extension ForecastWidgetRefreshService {
+    init(
+        fetch: @escaping Fetch,
+        loadCurrent: @escaping @Sendable (WidgetLocationTarget) -> CurrentWeatherWidgetSnapshot?,
+        savedIsResolved: @escaping @Sendable (WidgetLocationTarget) -> Bool,
+        write: @escaping @Sendable (ForecastWidgetSnapshot, WidgetLocationTarget) throws -> Bool,
+        now: @escaping Now
+    ) {
+        self.init(fetch: fetch, begin: { target in
+            if case .saved = target, !savedIsResolved(target) { return nil }
+            guard let current = loadCurrent(target) else { return nil }
+            return Publication(observation: current, commit: { snapshot, authorization in
+                if case .saved = target, !savedIsResolved(target) { return false }
+                guard let latest = loadCurrent(target),
+                      target.matches(snapshot: latest), latest.regionCode == snapshot.regionCode
+                else { return false }
+                return try authorization.publish { try write(snapshot, target) } ?? false
+            })
+        }, now: now)
+    }
+}
+
+final class ForecastWeatherPublicationTests: XCTestCase {
+    func testObservationMovesAwayAndBackBeforeForecastCompletes() throws {
+        let directory = temporaryDirectory()
+        let observations = CurrentWeatherWidgetSnapshotWriter(containerURL: directory)
+        let forecasts = ForecastWidgetSnapshotStore(containerURL: directory)
+        let current = WidgetLocationTarget.currentLocation
+
+        try writeObservation(observations, for: current, region: "407")
+        let oldA = try XCTUnwrap(forecasts.beginPublication(for: current))
+        try writeObservation(observations, for: current, region: "110")
+        XCTAssertFalse(try oldA.commit(makeForecast(current, "407"), authorization()))
+        try writeObservation(observations, for: current, region: "407")
+        XCTAssertFalse(try oldA.commit(makeForecast(current, "407"), authorization()))
+        let newA = try XCTUnwrap(forecasts.beginPublication(for: current))
+        XCTAssertTrue(try newA.commit(makeForecast(current, "407"), authorization()))
+    }
+
+    func testForecastClearAndTargetDeletionRevokeOldResponsesWithoutAffectingAnotherTarget() throws {
+        let directory = temporaryDirectory()
+        let observations = CurrentWeatherWidgetSnapshotWriter(containerURL: directory)
+        let forecasts = ForecastWidgetSnapshotStore(containerURL: directory)
+        let current = WidgetLocationTarget.currentLocation
+        let saved = WidgetLocationTarget.saved(regionCode: "407")
+        let catalog = Data(#"{"schemaVersion":1,"locations":[{"regionCode":"407","displayName":"West","administrativeAreaName":"Taichung","latitude":24.18,"longitude":120.64}]}"#.utf8)
+        let catalogURL = directory.appendingPathComponent("WidgetSnapshots/location-catalog.json")
+        try FileManager.default.createDirectory(at: catalogURL.deletingLastPathComponent(),
+                                                withIntermediateDirectories: true)
+        try catalog.write(to: catalogURL)
+        try writeObservation(observations, for: current, region: "407")
+        try writeObservation(observations, for: saved, region: "407")
+        let savedPublication = try XCTUnwrap(forecasts.beginPublication(for: saved))
+        let currentPublication = try XCTUnwrap(forecasts.beginPublication(for: current))
+        let storage = CurrentWeatherSnapshotStorage(containerURL: directory)
+        try storage.remove(for: .saved(regionCode: "407"))
+        XCTAssertFalse(try savedPublication.commit(makeForecast(saved, "407"), authorization()))
+        XCTAssertTrue(try currentPublication.commit(makeForecast(current, "407"), authorization()))
+        try ForecastSnapshotLocation.removeAll(in: directory)
+        XCTAssertFalse(try currentPublication.commit(makeForecast(current, "407"), authorization()))
+    }
+
+    func testNewFixAndPermissionLossFenceForecastBeforeAnotherObservation() throws {
+        let directory = temporaryDirectory()
+        let observations = CurrentWeatherWidgetSnapshotWriter(containerURL: directory)
+        let forecasts = ForecastWidgetSnapshotStore(containerURL: directory)
+        let current = WidgetLocationTarget.currentLocation
+        let storage = CurrentWeatherSnapshotStorage(containerURL: directory)
+        try writeObservation(observations, for: current, region: "407")
+        let original = try XCTUnwrap(forecasts.beginPublication(for: current))
+        let fixB = try storage.beginWrite(for: .currentLocation)
+        try storage.recordCurrentLocation("110", using: fixB, authorization: authorization())
+        XCTAssertNil(try forecasts.beginPublication(for: current))
+        let fixA = try storage.beginWrite(for: .currentLocation)
+        try storage.recordCurrentLocation("407", using: fixA, authorization: authorization())
+        XCTAssertFalse(try original.commit(makeForecast(current, "407"), authorization()))
+        XCTAssertNotNil(try forecasts.beginPublication(for: current))
+        let denied = try storage.beginWrite(for: .currentLocation)
+        try storage.recordCurrentLocation(nil, using: denied, authorization: authorization())
+        XCTAssertNil(try forecasts.beginPublication(for: current))
+        XCTAssertNotNil(try storage.loadObservation(for: .currentLocation))
+    }
+
+    func testForecastAPIOrderIsPreservedUnderPublicationFence() throws {
+        let directory = temporaryDirectory()
+        let observations = CurrentWeatherWidgetSnapshotWriter(containerURL: directory)
+        let forecasts = ForecastWidgetSnapshotStore(containerURL: directory)
+        let target = WidgetLocationTarget.currentLocation
+        try writeObservation(observations, for: target, region: "407")
+        let older = try XCTUnwrap(forecasts.beginPublication(for: target))
+        let newer = try XCTUnwrap(forecasts.beginPublication(for: target))
+        let newValue = makeForecast(target, "407", update: "2026-09-25T07:15:00Z")
+        XCTAssertTrue(try newer.commit(newValue, authorization()))
+        XCTAssertFalse(try older.commit(makeForecast(target, "407"), authorization()))
+        let now = instant("2026-09-25T07:21:00Z")
+        XCTAssertEqual(forecasts.load(for: target, regionCode: "407", at: now)?.updateTime,
+                       newValue.updateTime)
+    }
+
+    private func writeObservation(
+        _ writer: CurrentWeatherWidgetSnapshotWriter, for target: WidgetLocationTarget, region: String
+    ) throws {
+        let address = try XCTUnwrap(CurrentWeatherSnapshotAddress(
+            sourceIdentifier: target.sourceIdentifier ?? ""
+        ))
+        let token = try writer.beginWrite(for: address)
+        XCTAssertEqual(try writer.write(currentSnapshot(target: target, regionCode: region),
+                                        using: token), .written)
+    }
+
+    private func makeForecast(
+        _ target: WidgetLocationTarget, _ region: String,
+        update: String = "2026-09-25T07:10:00Z"
+    ) -> ForecastWidgetSnapshot {
+        ForecastWidgetSnapshot(sourceIdentifier: target.sourceIdentifier!,
+            regionCode: region, updateTime: milliseconds(update),
+            receivedAt: milliseconds("2026-09-25T07:20:00Z"),
+            points: [ForecastWidgetPoint(time: "16:00", temperature: 25,
+                                         weather: "晴", weatherCode: 100, pop: 0)!])!
+    }
+
+    private func authorization() -> WidgetPublicationAuthorization {
+        .init(budgetNanoseconds: 10_000_000_000)
+    }
+
+    private func temporaryDirectory() -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        return url
+    }
+}

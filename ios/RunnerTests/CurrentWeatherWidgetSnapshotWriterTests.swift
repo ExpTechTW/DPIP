@@ -17,6 +17,168 @@ final class CurrentWeatherSnapshotStorageTests: XCTestCase {
         containerURL = nil
     }
 
+    func testClearAndRecreationNeverRestoreAuthorization() throws {
+        for address in [CurrentWeatherSnapshotAddress.currentLocation, .saved(regionCode: "407")] {
+            let old = try storage.beginWrite(for: address)
+            try storage.removeAll()
+            let reopened = CurrentWeatherSnapshotStorage(containerURL: containerURL)
+            let replacement = try reopened.beginWrite(for: address)
+            let bytes = snapshotData(sourceIdentifier: address.sourceIdentifier,
+                                     regionCode: "407", observationTime: 200)
+            XCTAssertThrowsError(try reopened.replace(bytes, using: old))
+            XCTAssertEqual(try reopened.replace(bytes, using: replacement), .written)
+        }
+    }
+
+    func testTargetTombstoneSuppressesLegacyFallbackAndPreservesIndependentCache() throws {
+        let address = CurrentWeatherSnapshotAddress.saved(regionCode: "407")
+        let independent = CurrentWeatherSnapshotAddress.currentLocation
+        let old = try storage.beginWrite(for: address)
+        let other = try storage.beginWrite(for: independent)
+        let legacy = containerURL.appendingPathComponent("WidgetSnapshots/current-weather.json")
+        let bytes = snapshotData(sourceIdentifier: address.sourceIdentifier,
+                                 regionCode: "407", observationTime: 200)
+        try bytes.write(to: legacy, options: .atomic)
+        XCTAssertEqual(try storage.loadObservation(for: address), bytes)
+        try storage.remove(for: address)
+        let reopened = CurrentWeatherSnapshotStorage(containerURL: containerURL)
+        let newest = try reopened.beginWrite(for: address)
+        XCTAssertNil(try reopened.loadObservation(for: address))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: legacy.path))
+        XCTAssertThrowsError(try reopened.replace(bytes, using: old))
+        XCTAssertEqual(try reopened.replace(snapshotData(
+            sourceIdentifier: independent.sourceIdentifier, regionCode: "110",
+            observationTime: 100
+        ), using: other), .written)
+        XCTAssertEqual(try reopened.replace(bytes, using: newest), .written)
+    }
+
+    func testCurrentLocationABARejectsOldObservationEvenWithNewerTimestamp() throws {
+        let address = CurrentWeatherSnapshotAddress.currentLocation
+        func payload(_ region: String, _ timestamp: Int) -> Data {
+            snapshotData(sourceIdentifier: address.sourceIdentifier,
+                         regionCode: region, observationTime: timestamp)
+        }
+        let firstA = try storage.beginWrite(for: address)
+        XCTAssertEqual(try storage.replace(payload("407", 100), using: firstA), .written)
+        let delayedA = try storage.beginWrite(for: address)
+        let b = try storage.beginWrite(for: address)
+        XCTAssertEqual(try storage.replace(payload("110", 200), using: b), .written)
+        let nextA = try storage.beginWrite(for: address)
+        XCTAssertEqual(try storage.replace(payload("407", 100), using: nextA), .written)
+        XCTAssertEqual(try storage.replace(payload("407", 999), using: delayedA), .rejected)
+        XCTAssertEqual(try cachedSnapshot(for: address).observationTime, 100)
+    }
+
+    func testSavedCatalogRemovalFencesDelayedApplicationAndExtensionWrites() throws {
+        let address = CurrentWeatherSnapshotAddress.saved(regionCode: "407")
+        let catalog = Data(#"{"schemaVersion":1,"locations":[{"regionCode":"407","displayName":"West","administrativeAreaName":"Taichung","latitude":24.18,"longitude":120.64}]}"#.utf8)
+        let empty = Data(#"{"schemaVersion":1,"locations":[]}"#.utf8)
+        try WidgetSnapshotFile.replace(catalog, kind: .locationCatalog, in: containerURL)
+        let token = try storage.beginWrite(for: address)
+        let bytes = snapshotData(sourceIdentifier: address.sourceIdentifier,
+                                 regionCode: "407", observationTime: 200)
+        XCTAssertEqual(try storage.replace(bytes, using: token), .written)
+        try WidgetSnapshotFile.replace(empty, kind: .locationCatalog, in: containerURL)
+        XCTAssertNil(try storage.loadObservation(for: address))
+        try WidgetSnapshotFile.replace(catalog, kind: .locationCatalog, in: containerURL)
+        XCTAssertThrowsError(try storage.replace(bytes, using: token))
+    }
+
+    func testExpiredAuthorizationPreservesValidObservationAndNewerRefreshSupersedesOld() throws {
+        let address = CurrentWeatherSnapshotAddress.currentLocation
+        let original = snapshotData(sourceIdentifier: address.sourceIdentifier,
+                                    regionCode: "407", observationTime: 100)
+        let updated = snapshotData(sourceIdentifier: address.sourceIdentifier,
+                                   regionCode: "407", observationTime: 200)
+        let monotonic = TestMonotonicClock(milliseconds: 0)
+        let expired = WidgetPublicationAuthorization(
+            budgetNanoseconds: 5, now: { UInt64(monotonic.elapsedMilliseconds()) }
+        )
+        let first = try storage.beginWrite(for: address, authorization: expired)
+        XCTAssertEqual(try storage.replace(original, using: first, authorization: expired), .written)
+        monotonic.set(milliseconds: 5)
+        XCTAssertThrowsError(try storage.replace(updated, using: first, authorization: expired))
+        XCTAssertEqual(try storage.loadObservation(for: address), original)
+
+        let eligible = WidgetPublicationAuthorization(budgetNanoseconds: 10_000_000_000)
+        let older = try storage.beginWrite(for: address, authorization: eligible)
+        let latest = try storage.beginWrite(for: address, authorization: eligible)
+        XCTAssertThrowsError(try storage.replace(updated, using: older, authorization: eligible))
+        XCTAssertEqual(try storage.replace(updated, using: latest, authorization: eligible), .written)
+    }
+
+    func testDeadlineReturnsBeforeNonCooperativeTransportAndRejectsLateWrite() async throws {
+        let address = CurrentWeatherSnapshotAddress.currentLocation
+        let store = storage
+        let gate = AsyncOperationGate()
+        let started = expectation(description: "transport entered its non-cooperative wait")
+        let attempted = expectation(description: "transport attempted publication after release")
+        let timer = AsyncOperationGate()
+        let monotonic = TestMonotonicClock(milliseconds: 0)
+        let bytes = snapshotData(sourceIdentifier: address.sourceIdentifier,
+                                 regionCode: "407", observationTime: 200)
+        let caller = Task {
+            await WidgetPublicationAuthorization.run(
+                budgetNanoseconds: 200_000_000, unavailable: false,
+                now: { UInt64(monotonic.elapsedMilliseconds()) * 1_000_000 },
+                wait: { _ in await timer.wait() }
+            ) { authorization in
+                let token = try! store.beginWrite(for: address, authorization: authorization)
+                started.fulfill()
+                await gate.wait()
+                let result = try? store.replace(bytes, using: token, authorization: authorization)
+                XCTAssertNil(result)
+                attempted.fulfill()
+                return result == .written
+            }
+        }
+        await fulfillment(of: [started], timeout: 5)
+        // Fire the independently controlled timeout, then await the caller
+        // while the transport is still deliberately blocked.
+        monotonic.set(milliseconds: 200)
+        await timer.open()
+        let refreshed = await caller.value
+        XCTAssertFalse(refreshed)
+        XCTAssertNil(try store.loadObservation(for: address))
+        await gate.open()
+        await fulfillment(of: [attempted], timeout: 5)
+        XCTAssertNil(try store.loadObservation(for: address))
+    }
+
+    func testCancelledCallerRevokesAuthorizationBeforeTransportResumes() async throws {
+        let address = CurrentWeatherSnapshotAddress.currentLocation
+        let store = storage
+        let gate = AsyncOperationGate()
+        let started = expectation(description: "transport started")
+        let attempted = expectation(description: "transport attempted publication")
+        let original = snapshotData(sourceIdentifier: address.sourceIdentifier,
+                                    regionCode: "407", observationTime: 100)
+        let bytes = snapshotData(sourceIdentifier: address.sourceIdentifier,
+                                 regionCode: "407", observationTime: 200)
+        XCTAssertEqual(try store.replace(original, using: store.beginWrite(for: address)), .written)
+        let caller = Task {
+            await WidgetPublicationAuthorization.run(
+                budgetNanoseconds: 10_000_000_000, unavailable: false
+            ) { authorization in
+                let token = try! store.beginWrite(for: address, authorization: authorization)
+                started.fulfill()
+                await gate.wait()
+                let result = try? store.replace(bytes, using: token, authorization: authorization)
+                XCTAssertNil(result)
+                attempted.fulfill()
+                return result == .written
+            }
+        }
+        await fulfillment(of: [started], timeout: 5)
+        caller.cancel()
+        let refreshed = await caller.value
+        XCTAssertFalse(refreshed)
+        await gate.open()
+        await fulfillment(of: [attempted], timeout: 5)
+        XCTAssertEqual(try store.loadObservation(for: address), original)
+    }
+
     func testCurrentLocationResolvesCanonicalURL() {
         let url = storage.snapshotURL(for: .currentLocation)
 

@@ -490,19 +490,8 @@ enum DPIPWidgetProviderRuntime {
             fetch: { regionCode in
                 try await forecastClient.fetch(regionCode: regionCode)
             },
-            loadCurrent: loadSnapshot,
-            savedIsResolved: { target in
-                guard let containerURL else { return false }
-                let catalog = WidgetLocationCatalogStore(
-                    containerURL: containerURL
-                ).load()
-                return SavedWidgetLocationResolver(
-                    catalog: catalog
-                ).resolve(target: target) != nil
-            },
-            write: { snapshot, target in
-                guard let forecastStore else { return false }
-                return try forecastStore.write(snapshot, for: target)
+            begin: { target in
+                try forecastStore?.beginPublication(for: target)
             },
             now: { Date.now }
         )

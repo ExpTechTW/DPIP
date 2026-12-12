@@ -9,6 +9,18 @@ enum CurrentWeatherSnapshotWriteResult: Equatable, Sendable {
 struct CurrentWeatherSnapshotWriteToken: Equatable, Sendable {
     let address: CurrentWeatherSnapshotAddress
     let generation: Int64
+    var observationEpoch: UUID? = nil
+    var targetEpoch: UUID? = nil
+}
+
+struct ForecastObservationIdentity: Equatable, Sendable {
+    let address: CurrentWeatherSnapshotAddress
+    let observationEpoch: UUID
+    let targetEpoch: UUID?
+    let forecastEpoch: UUID
+    let resolutionGeneration: Int64?
+    let locationGeneration: Int64
+    let snapshotSHA256: String
 }
 
 enum CurrentWeatherSnapshotStorageError: Error {
@@ -101,6 +113,7 @@ struct CurrentWeatherSnapshotAtomicPersister:
 
 struct CurrentWeatherSnapshotStorage: Sendable {
     let containerURL: URL
+    private var fence: WeatherPublicationFence { .init(containerURL: containerURL) }
     private let coordinator: any CurrentWeatherSnapshotCoordinating
     private let persister: any CurrentWeatherSnapshotPersisting
 
@@ -128,7 +141,9 @@ struct CurrentWeatherSnapshotStorage: Sendable {
     /// The persisted counter, rather than a wall or monotonic clock, gives
     /// Runner and Widget Extension processes one comparable ordering domain.
     func beginWrite(
-        for address: CurrentWeatherSnapshotAddress
+        for address: CurrentWeatherSnapshotAddress,
+        authorization: WidgetPublicationAuthorization? = nil,
+        validateTarget: (_ previouslyInvalidated: Bool) -> Bool = { _ in true }
     ) throws -> CurrentWeatherSnapshotWriteToken {
         try createDirectories()
         let destination = snapshotURL(for: address)
@@ -136,32 +151,40 @@ struct CurrentWeatherSnapshotStorage: Sendable {
         return try coordinator.coordinate(
             writingItemAt: destination
         ) { coordinatedDestination in
-            let stateURL = orderingStateURL(
-                coordinatedSnapshotURL: coordinatedDestination
-            )
-            let snapshotData = try loadSnapshotData(
-                at: coordinatedDestination
-            )
-            var state = try reconcile(
-                loadedState: try loadOrderingState(at: stateURL),
-                snapshotData: snapshotData,
-                stateURL: stateURL,
-                mayAdoptSnapshotWithoutState: true
-            )
+            try fence.withState { identity in
+                try createDirectories()
+                guard validateTarget(identity.invalidatedTargets[address.sourceIdentifier] != nil) else {
+                    throw CurrentWeatherSnapshotStorageError.invalidWriteToken
+                }
+                let stateURL = orderingStateURL(
+                    coordinatedSnapshotURL: coordinatedDestination
+                )
+                let snapshotData = try loadSnapshotData(
+                    at: coordinatedDestination
+                )
+                var state = try reconcile(
+                    loadedState: try loadOrderingState(at: stateURL),
+                    snapshotData: snapshotData,
+                    stateURL: stateURL,
+                    mayAdoptSnapshotWithoutState: true
+                )
 
-            guard state.lastIssuedGeneration < Int64.max else {
-                throw CurrentWeatherSnapshotStorageError
-                    .generationExhausted
+                guard state.lastIssuedGeneration < Int64.max else {
+                    throw CurrentWeatherSnapshotStorageError
+                        .generationExhausted
+                }
+
+                let generation = state.lastIssuedGeneration + 1
+                state.lastIssuedGeneration = generation
+                return try admit(authorization) {
+                    try persist(state, to: stateURL)
+                    return CurrentWeatherSnapshotWriteToken(
+                        address: address, generation: generation,
+                        observationEpoch: identity.observationEpoch,
+                        targetEpoch: identity.invalidatedTargets[address.sourceIdentifier]
+                    )
+                }
             }
-
-            let generation = state.lastIssuedGeneration + 1
-            state.lastIssuedGeneration = generation
-            try persist(state, to: stateURL)
-
-            return CurrentWeatherSnapshotWriteToken(
-                address: address,
-                generation: generation
-            )
         }
     }
 
@@ -174,142 +197,263 @@ struct CurrentWeatherSnapshotStorage: Sendable {
     /// payload produced by Dart or Swift.
     func replace(
         _ data: Data,
-        using token: CurrentWeatherSnapshotWriteToken
+        using token: CurrentWeatherSnapshotWriteToken,
+        authorization: WidgetPublicationAuthorization? = nil
     ) throws -> CurrentWeatherSnapshotWriteResult {
-        try createDirectories()
         let destination = snapshotURL(for: token.address)
         let candidateOrdering = try decodeSnapshotOrdering(from: data)
+        if let source = candidateOrdering.sourceIdentifier,
+           source != token.address.sourceIdentifier {
+            throw CurrentWeatherSnapshotStorageError.invalidSnapshot
+        }
+        if case .saved(let regionCode) = token.address, candidateOrdering.regionCode != regionCode {
+            throw CurrentWeatherSnapshotStorageError.invalidSnapshot
+        }
 
         return try coordinator.coordinate(
             writingItemAt: destination
         ) { coordinatedDestination in
-            let stateURL = orderingStateURL(
-                coordinatedSnapshotURL: coordinatedDestination
-            )
-            guard let loadedState = try loadOrderingState(at: stateURL) else {
-                throw CurrentWeatherSnapshotStorageError.invalidWriteToken
-            }
-            let snapshotData = try loadSnapshotData(
-                at: coordinatedDestination
-            )
-            var state = try reconcile(
-                loadedState: loadedState,
-                snapshotData: snapshotData,
-                stateURL: stateURL,
-                mayAdoptSnapshotWithoutState: false
-            )
-
-            guard
-                token.generation > state.rejectedThroughGeneration,
-                token.generation <= state.lastIssuedGeneration
-            else {
-                throw CurrentWeatherSnapshotStorageError.invalidWriteToken
-            }
-
-            if let existing = state.committedSnapshot,
-               !shouldReplace(
-                   address: token.address,
-                   existing: existing,
-                   candidate: candidateOrdering,
-                   candidateGeneration: token.generation
-               )
-            {
-                // A newer same-township acquisition still advances the
-                // Current Location identity fence even when its older weather
-                // observation cannot replace the canonical snapshot.
-                if token.address == .currentLocation,
-                   candidateOrdering.regionCode == existing.regionCode,
-                   token.generation > existing.locationGeneration
-                {
-                    state.committedSnapshot = existing.withLocationGeneration(
-                        token.generation
-                    )
-                    try persist(state, to: stateURL)
+            try fence.withState { identity in
+                guard token.observationEpoch == identity.observationEpoch,
+                      token.targetEpoch == identity.invalidatedTargets[token.address.sourceIdentifier]
+                else { throw CurrentWeatherSnapshotStorageError.invalidWriteToken }
+                let stateURL = orderingStateURL(
+                    coordinatedSnapshotURL: coordinatedDestination
+                )
+                guard let loadedState = try loadOrderingState(at: stateURL) else {
+                    throw CurrentWeatherSnapshotStorageError.invalidWriteToken
                 }
-                return .rejected
+                let snapshotData = try loadSnapshotData(
+                    at: coordinatedDestination
+                )
+                var state = try reconcile(
+                    loadedState: loadedState,
+                    snapshotData: snapshotData,
+                    stateURL: stateURL,
+                    mayAdoptSnapshotWithoutState: false
+                )
+
+                guard
+                    token.generation > state.rejectedThroughGeneration,
+                    token.generation <= state.lastIssuedGeneration,
+                    authorization == nil || token.generation == state.lastIssuedGeneration
+                else {
+                    throw CurrentWeatherSnapshotStorageError.invalidWriteToken
+                }
+
+                if token.address == .currentLocation,
+                   token.generation < (identity.currentLocation?.changedAtGeneration ?? 0) {
+                    return .rejected
+                }
+
+                if let existing = state.committedSnapshot,
+                   !shouldReplace(
+                       address: token.address,
+                       existing: existing,
+                       candidate: candidateOrdering,
+                       candidateGeneration: token.generation
+                   )
+                {
+                    // A newer same-township acquisition still advances the
+                    // Current Location identity fence even when its older weather
+                    // observation cannot replace the canonical snapshot.
+                    if token.address == .currentLocation,
+                       candidateOrdering.regionCode == existing.regionCode,
+                       token.generation > existing.locationGeneration
+                    {
+                        state.committedSnapshot = existing.withLocationGeneration(
+                            token.generation
+                        )
+                        try admit(authorization) { try persist(state, to: stateURL) }
+                    }
+                    return .rejected
+                }
+
+                let locationGeneration = locationGeneration(
+                    address: token.address,
+                    existing: state.committedSnapshot,
+                    candidate: candidateOrdering,
+                    candidateGeneration: token.generation
+                )
+                let candidateCommit = StoredSnapshotOrdering(
+                    snapshotGeneration: token.generation,
+                    locationGeneration: locationGeneration,
+                    observationTime: candidateOrdering.observationTime,
+                    regionCode: candidateOrdering.regionCode,
+                    snapshotSHA256: sha256(data),
+                    regionChangedAtGeneration: state.committedSnapshot.map {
+                        $0.regionCode == candidateOrdering.regionCode
+                            ? $0.regionChangedAtGeneration ?? 0
+                            : token.generation
+                    }
+                )
+
+                return try admit(authorization) {
+                    let previousRegion = state.committedSnapshot?.regionCode
+                        ?? legacyObservation(for: token.address, identity: identity)
+                            .flatMap { try? decodeSnapshotOrdering(from: $0).regionCode }
+                    if token.address == .currentLocation, previousRegion != candidateOrdering.regionCode {
+                        try fence.removeForecast(for: token.address)
+                    }
+                    if token.address == .currentLocation, authorization == nil,
+                       (state.committedSnapshot != nil || identity.currentLocation != nil),
+                       previousRegion != candidateOrdering.regionCode
+                           || identity.currentLocation.map({ $0.regionCode != candidateOrdering.regionCode }) == true {
+                        try fence.recordCurrentLocation(candidateOrdering.regionCode,
+                                                        generation: token.generation, state: &identity)
+                    }
+                    state.pendingCommit = candidateCommit
+                    try persist(state, to: stateURL)
+                    try persister.write(data, to: coordinatedDestination)
+                    state.committedSnapshot = candidateCommit
+                    state.pendingCommit = nil
+                    try persist(state, to: stateURL)
+                    return .written
+                }
             }
-
-            let locationGeneration = locationGeneration(
-                address: token.address,
-                existing: state.committedSnapshot,
-                candidate: candidateOrdering,
-                candidateGeneration: token.generation
-            )
-            let candidateCommit = StoredSnapshotOrdering(
-                snapshotGeneration: token.generation,
-                locationGeneration: locationGeneration,
-                observationTime: candidateOrdering.observationTime,
-                regionCode: candidateOrdering.regionCode,
-                snapshotSHA256: sha256(data)
-            )
-
-            state.pendingCommit = candidateCommit
-            try persist(state, to: stateURL)
-            try persister.write(data, to: coordinatedDestination)
-            state.committedSnapshot = candidateCommit
-            state.pendingCommit = nil
-            try persist(state, to: stateURL)
-            return .written
         }
     }
 
-    /// Removes every per-target snapshot together with its ordering sidecar.
-    ///
-    /// Ordering first, snapshots second, and the order is not cosmetic. A
-    /// sidecar that outlives its snapshot claims a committed fingerprint that
-    /// is no longer on disk, and `reconcile` fails closed on that pairing — so
-    /// a half-finished removal in the other order leaves `beginWrite` throwing
-    /// `invalidOrderingState` forever, and the widget could never be published
-    /// again. A snapshot that outlives its sidecar is merely adopted.
-    ///
-    /// Both removals happen inside one delete claim on the snapshot directory,
-    /// and that particular item is the point. Every writer coordinates on a
-    /// snapshot file, which is a descendant, so a claim here conflicts with all
-    /// of them; the ordering sidecars are written inside those same claims and
-    /// are never coordinated on their own, so nothing but this containment
-    /// protects them. Clearing the ordering directory under its own claim would
-    /// have serialised against no one and could delete a sidecar in the middle
-    /// of the three-step commit `replace` performs.
+    func recordCurrentLocation(
+        _ regionCode: String?, using token: CurrentWeatherSnapshotWriteToken,
+        authorization: WidgetPublicationAuthorization
+    ) throws {
+        guard token.address == .currentLocation else {
+            throw CurrentWeatherSnapshotStorageError.invalidWriteToken
+        }
+        try fence.withState { identity in
+            let stateURL = orderingStateURL(coordinatedSnapshotURL: snapshotURL(for: token.address))
+            guard token.observationEpoch == identity.observationEpoch,
+                  token.targetEpoch == identity.invalidatedTargets[token.address.sourceIdentifier],
+                  case .current(let ordering)? = try loadOrderingState(at: stateURL),
+                  token.generation == ordering.lastIssuedGeneration,
+                  token.generation > ordering.rejectedThroughGeneration
+            else { throw CurrentWeatherSnapshotStorageError.invalidWriteToken }
+            try admit(authorization) {
+                try fence.recordCurrentLocation(regionCode, generation: token.generation, state: &identity)
+            }
+        }
+    }
+
     func removeAll() throws {
-        try coordinator.coordinate(
-            deletingItemAt: snapshotDirectoryURL
-        ) { coordinatedSnapshots in
-            try removeDirectory(at: orderingDirectoryURL)
-            try removeDirectory(at: coordinatedSnapshots)
+        try coordinator.coordinate(deletingItemAt: snapshotDirectoryURL) { _ in
+            try fence.withState { state in
+                try fence.invalidate(.init(observations: true, forecasts: true), state: &state)
+            }
         }
     }
 
-    private func removeDirectory(at url: URL) throws {
-        do {
-            try FileManager.default.removeItem(at: url)
-        } catch let error as CocoaError where error.code == .fileNoSuchFile {
-            // Nothing written yet, or already cleared.
+    func remove(for address: CurrentWeatherSnapshotAddress) throws {
+        try fence.withState { state in
+            try fence.invalidate(.init(targets: [address.sourceIdentifier]), state: &state)
         }
     }
 
-    private var snapshotDirectoryURL: URL {
-        containerURL
-            .appendingPathComponent(
-                "WidgetSnapshots",
-                isDirectory: true
-            )
-            .appendingPathComponent(
-                "current-weather",
-                isDirectory: true
-            )
+    func loadObservation(
+        for address: CurrentWeatherSnapshotAddress,
+        isReadable: (Data) -> Bool = { _ in true }
+    ) throws -> Data? {
+        try fence.withState { identity in
+            if let bytes = try? observation(for: address, identity: identity)?.data,
+               isReadable(bytes) {
+                return bytes
+            }
+            return legacyObservation(for: address, identity: identity).flatMap {
+                isReadable($0) ? $0 : nil
+            }
+        }
     }
 
-    private var orderingDirectoryURL: URL {
-        containerURL
-            .appendingPathComponent(
-                "WidgetSnapshots",
-                isDirectory: true
-            )
-            .appendingPathComponent(
-                "current-weather-ordering",
-                isDirectory: true
-            )
+    func observationForForecast(
+        at address: CurrentWeatherSnapshotAddress
+    ) throws -> (ForecastObservationIdentity, Data)? {
+        try fence.withState { identity in
+            guard let observation = try observation(for: address, identity: identity),
+                  try permitsForecast(at: address, observation: observation.data, identity: identity)
+            else {
+                return nil
+            }
+            return (forecastIdentity(for: address, identity: identity, observation: observation),
+                    observation.data)
+        }
     }
+
+    func publishForecast(
+        for token: ForecastObservationIdentity,
+        _ publish: (Data) throws -> Bool
+    ) throws -> Bool {
+        try fence.withState { identity in
+            guard let observation = try observation(for: token.address, identity: identity),
+                  try permitsForecast(at: token.address, observation: observation.data, identity: identity),
+                  token == forecastIdentity(for: token.address, identity: identity, observation: observation)
+            else { return false }
+            return try publish(observation.data)
+        }
+    }
+
+    private func permitsForecast(
+        at address: CurrentWeatherSnapshotAddress, observation: Data,
+        identity: WeatherPublicationFence.State
+    ) throws -> Bool {
+        guard address == .currentLocation, let location = identity.currentLocation else { return true }
+        return try location.regionCode == decodeSnapshotOrdering(from: observation).regionCode
+    }
+
+    private func forecastIdentity(
+        for address: CurrentWeatherSnapshotAddress,
+        identity: WeatherPublicationFence.State,
+        observation: (data: Data, locationGeneration: Int64)
+    ) -> ForecastObservationIdentity {
+        ForecastObservationIdentity(
+            address: address,
+            observationEpoch: identity.observationEpoch,
+            targetEpoch: identity.invalidatedTargets[address.sourceIdentifier],
+            forecastEpoch: identity.forecastEpoch,
+            resolutionGeneration: address == .currentLocation ? identity.currentLocation?.changedAtGeneration : nil,
+            locationGeneration: observation.locationGeneration,
+            snapshotSHA256: sha256(observation.data)
+        )
+    }
+
+    private func observation(
+        for address: CurrentWeatherSnapshotAddress,
+        identity: WeatherPublicationFence.State
+    ) throws -> (data: Data, locationGeneration: Int64)? {
+        let destination = snapshotURL(for: address)
+        let stateURL = orderingStateURL(coordinatedSnapshotURL: destination)
+        let data = try loadSnapshotData(at: destination)
+        let ordering = try reconcile(
+            loadedState: loadOrderingState(at: stateURL),
+            snapshotData: data, stateURL: stateURL, mayAdoptSnapshotWithoutState: true
+        )
+        if let data {
+            return (data, ordering.committedSnapshot?.locationGeneration ?? 0)
+        }
+        return legacyObservation(for: address, identity: identity).map { ($0, 0) }
+    }
+
+    private func legacyObservation(
+        for address: CurrentWeatherSnapshotAddress,
+        identity: WeatherPublicationFence.State
+    ) -> Data? {
+        guard identity.invalidatedTargets[address.sourceIdentifier] == nil else { return nil }
+        return try? Data(contentsOf: fence.directory.appendingPathComponent("current-weather.json"))
+    }
+
+    private func admit<Result>(
+        _ authorization: WidgetPublicationAuthorization?,
+        _ publish: () throws -> Result
+    ) throws -> Result {
+        guard let authorization else { return try publish() }
+        guard let result = try authorization.publish(publish) else {
+            throw CurrentWeatherSnapshotStorageError.invalidWriteToken
+        }
+        return result
+    }
+
+    private var snapshotDirectoryURL: URL { fence.observationDirectory }
+
+    private var orderingDirectoryURL: URL { fence.orderingDirectory }
 
     private func createDirectories() throws {
         try FileManager.default.createDirectory(
@@ -407,6 +551,7 @@ struct CurrentWeatherSnapshotStorage: Sendable {
                 ordering.snapshotGeneration <= state.lastIssuedGeneration,
                 ordering.locationGeneration >= ordering.snapshotGeneration,
                 ordering.locationGeneration <= state.lastIssuedGeneration,
+                (0...ordering.locationGeneration).contains(ordering.regionChangedAtGeneration ?? 0),
                 ordering.snapshotSHA256.count == 64,
                 ordering.snapshotSHA256.allSatisfy({
                     $0.isHexDigit && !$0.isUppercase
@@ -531,7 +676,8 @@ struct CurrentWeatherSnapshotStorage: Sendable {
             locationGeneration: generation,
             observationTime: decoded.observationTime,
             regionCode: decoded.regionCode,
-            snapshotSHA256: sha256(data)
+            snapshotSHA256: sha256(data),
+            regionChangedAtGeneration: nil
         )
     }
 
@@ -565,6 +711,8 @@ struct CurrentWeatherSnapshotStorage: Sendable {
     ) -> Bool {
         switch address {
         case .currentLocation:
+            guard candidateGeneration >= (existing.regionChangedAtGeneration ?? 0)
+            else { return false }
             if candidate.regionCode != existing.regionCode {
                 return candidateGeneration > existing.locationGeneration
             }
@@ -630,6 +778,7 @@ private extension CurrentWeatherSnapshotStorage {
         let observationTime: Int64
         let regionCode: String
         let snapshotSHA256: String
+        let regionChangedAtGeneration: Int64?
 
         func withLocationGeneration(
             _ generation: Int64
@@ -639,7 +788,8 @@ private extension CurrentWeatherSnapshotStorage {
                 locationGeneration: generation,
                 observationTime: observationTime,
                 regionCode: regionCode,
-                snapshotSHA256: snapshotSHA256
+                snapshotSHA256: snapshotSHA256,
+                regionChangedAtGeneration: regionChangedAtGeneration
             )
         }
     }
@@ -648,9 +798,11 @@ private extension CurrentWeatherSnapshotStorage {
         let observationTime: Int64
         let regionCode: String
         let legacyGeneration: Int64?
+        let sourceIdentifier: String?
 
         private enum CodingKeys: String, CodingKey {
             case observationTime
+            case sourceIdentifier
             case regionCode
             case legacyGeneration = "_dpipStorageWriteGeneration"
         }
