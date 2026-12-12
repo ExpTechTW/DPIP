@@ -174,8 +174,7 @@ class WidgetStore private constructor(
                 )
 
                 for (removed in previous - next) {
-                    fence(database, WidgetSnapshotKind.CurrentWeather, "region:$removed")
-                    fence(database, WidgetSnapshotKind.WeatherForecast, "region:$removed")
+                    retireSource(database, "region:$removed")
                 }
                 true
             }
@@ -252,6 +251,39 @@ class WidgetStore private constructor(
 
     // Manual feedback survives process death. A request id fences an old,
     // cancelled worker's result; short expiry prevents orphaned "updating".
+    @Synchronized
+    internal fun submitDemand(address: WidgetAddress, id: String, manual: Boolean, products: Int): WidgetDemand? =
+        attempt("demand.submit", address.sourceIdentifier) {
+            inTransaction { db ->
+                val demand = WidgetDemandQueue.submit(db, address.sourceIdentifier, id, manual, products)
+                if (manual && demand.manual != null) {
+                    val now = System.currentTimeMillis()
+                    if (readRefreshFeedback(address, now)?.state != WidgetRefreshFeedback.Running) {
+                        check(beginRefreshFeedback(address, demand.manual, now))
+                    }
+                }
+                demand
+            }
+        }
+
+    internal fun demand(address: WidgetAddress): WidgetDemand? =
+        WidgetDemandQueue.read(helper.readableDatabase, address.sourceIdentifier)
+
+    @Synchronized
+    internal fun claimDemand(address: WidgetAddress, ticket: String): WidgetDemand? =
+        inTransaction { WidgetDemandQueue.claim(it, address.sourceIdentifier, ticket) }
+
+    @Synchronized
+    internal fun finishDemand(address: WidgetAddress, claim: WidgetDemand): WidgetDemand? =
+        inTransaction { WidgetDemandQueue.finish(it, address.sourceIdentifier, claim) }
+
+    private fun retireSource(database: SQLiteDatabase, source: String) {
+        WidgetDemandQueue.remove(database, source)
+        database.delete(TABLE_REFRESH_FEEDBACK, "source_identifier=?", arrayOf(source))
+        fence(database, WidgetSnapshotKind.CurrentWeather, source)
+        fence(database, WidgetSnapshotKind.WeatherForecast, source)
+    }
+
     @Synchronized
     internal fun beginRefreshFeedback(address: WidgetAddress, requestId: String, now: Long): Boolean =
         attempt("feedback.begin", address.sourceIdentifier) {
@@ -333,8 +365,7 @@ class WidgetStore private constructor(
                     previous.sourceIdentifier != address.sourceIdentifier &&
                     !anyInstanceUses(database, previous)
                 ) {
-                    fence(database, WidgetSnapshotKind.CurrentWeather, previous.sourceIdentifier)
-                    fence(database, WidgetSnapshotKind.WeatherForecast, previous.sourceIdentifier)
+                    retireSource(database, previous.sourceIdentifier)
                 }
                 true
             }
@@ -348,8 +379,7 @@ class WidgetStore private constructor(
                 val removed = readInstance(database, appWidgetId)
                 database.delete(TABLE_INSTANCES, "app_widget_id = ?", arrayOf(appWidgetId.toString()))
                 if (removed != null && !anyInstanceUses(database, removed.address)) {
-                    fence(database, WidgetSnapshotKind.CurrentWeather, removed.address.sourceIdentifier)
-                    fence(database, WidgetSnapshotKind.WeatherForecast, removed.address.sourceIdentifier)
+                    retireSource(database, removed.address.sourceIdentifier)
                 }
                 true
             }
@@ -417,8 +447,7 @@ class WidgetStore private constructor(
                 }
                 for (address in removed) {
                     if (anyInstanceUses(database, address)) continue
-                    fence(database, WidgetSnapshotKind.CurrentWeather, address.sourceIdentifier)
-                    fence(database, WidgetSnapshotKind.WeatherForecast, address.sourceIdentifier)
+                    retireSource(database, address.sourceIdentifier)
                 }
                 WidgetInstanceReadResult.Read(
                     instances.filter { it.appWidgetId in liveAppWidgetIds },
@@ -1407,6 +1436,7 @@ class WidgetStore private constructor(
         // clock metadata. Keep user_version so older readers ignore these tables
         // instead of rebuilding their entire cache on downgrade.
         override fun onOpen(database: SQLiteDatabase) {
+            WidgetDemandQueue.create(database)
             database.execSQL("CREATE TABLE IF NOT EXISTS widget_clock_v1 (" +
                 "id INTEGER PRIMARY KEY, boot INTEGER NOT NULL, server INTEGER NOT NULL, elapsed INTEGER NOT NULL)")
         }

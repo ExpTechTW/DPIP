@@ -111,6 +111,7 @@ class WidgetRegistrationTest {
         // The APPWIDGET_UPDATE broadcast is sent by the system, which reaches a
         // non-exported receiver; the launcher is what starts the configuration
         // Activity, so that one has to be reachable.
+        assertTrue(manifest.substringAfter(".widget.WidgetReconcileReceiver").take(150).contains("android:exported=\"false\""))
         val provider = manifest.substring(manifest.indexOf(".widget.WeatherWidgetProvider"))
         assertTrue(provider.take(200).contains("android:exported=\"false\""))
         val activity = manifest.substring(

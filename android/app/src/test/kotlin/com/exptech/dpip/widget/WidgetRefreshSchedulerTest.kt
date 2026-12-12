@@ -35,6 +35,9 @@ class WidgetRefreshSchedulerTest {
 
     @Before
     fun setUp() {
+        WidgetStore.resetForTest()
+        WidgetStore.open(context).writeInstance(11, saved407, "407", 1)
+        WidgetStore.open(context).writeInstance(12, saved100, "100", 1)
         WorkManagerTestInitHelper.initializeTestWorkManager(
             context,
             WidgetSchedulingOnlyWorkerFactory.configuration(),
@@ -45,6 +48,7 @@ class WidgetRefreshSchedulerTest {
     @After
     fun tearDown() {
         workManager.cancelAllWork()
+        WidgetStore.resetForTest()
     }
 
     private fun infos(uniqueName: String): List<WorkInfo> =
@@ -54,7 +58,7 @@ class WidgetRefreshSchedulerTest {
         infos(uniqueName).map { it.state }
 
     @Test
-    fun `recovery keeps pending manual work and feedback but a new demand still replaces it`() {
+    fun `automatic demand preserves pending manual work and its feedback`() {
         WidgetRefreshScheduler.scheduleOneTime(context, saved407, manual = true)
         val manualId = infos(WidgetRefreshScheduler.sourceWorkName(saved407)).single().id
         repeat(3) { WidgetRefreshScheduler.scheduleRecovery(context, saved407) }
@@ -63,7 +67,7 @@ class WidgetRefreshSchedulerTest {
             saved407, manualId.toString(), WidgetRefreshFeedback.Running, System.currentTimeMillis(),
         ))
         WidgetRefreshScheduler.scheduleOneTime(context, saved407)
-        assertTrue(manualId != infos(WidgetRefreshScheduler.sourceWorkName(saved407)).single().id)
+        assertTrue(manualId == infos(WidgetRefreshScheduler.sourceWorkName(saved407)).single().id)
     }
 
     @Test

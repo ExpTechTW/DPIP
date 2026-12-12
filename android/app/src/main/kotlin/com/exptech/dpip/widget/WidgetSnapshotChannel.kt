@@ -176,6 +176,7 @@ class WidgetSnapshotChannel(private val context: Context) : MethodChannel.Method
                         // work on a screen that does not exist.
                         if (store.hasInstanceFor(address)) {
                             WidgetRefreshScheduler.scheduleOneTime(context, address)
+                            WeatherWidgetRefreshWorker.scheduleNextLocalRerender(context)
                         } else {
                             WidgetLog.info(
                                 context,
@@ -213,6 +214,7 @@ class WidgetSnapshotChannel(private val context: Context) : MethodChannel.Method
                     WidgetWriteResult.Written -> {
                         WidgetUpdater.updateAddress(context, address)
                         store.setForecastDemand(address, demand = false, updatedAt = now)
+                        WeatherWidgetRefreshWorker.scheduleNextLocalRerender(context)
                     }
                     WidgetWriteResult.Superseded -> WidgetLog.info(
                         context,

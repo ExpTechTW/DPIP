@@ -245,7 +245,7 @@
              that restored instances hands back ids this process has not seen. -->
         <receiver
             android:name=".widget.WidgetReconcileReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
