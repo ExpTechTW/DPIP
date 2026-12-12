@@ -1,0 +1,8 @@
+"radar.title" = "雨雲レーダー";
+"radar.stale" = "古いレーダー観測";
+"radar.unavailable" = "レーダー観測データを取得できません";
+"radar.empty" = "観測範囲内にエコーなし";
+"radar.observed" = "%@ %@ の観測（台湾時間）";
+"radar.source" = "レーダーデータ：台湾中央気象署、ExpTech Studio（exptech.dev）";
+"radar.basemap" = "地図：Natural Earth の陸地、国土測絵中心の県市境界";
+"radar.preview" = "レーダーの合成プレビュー";

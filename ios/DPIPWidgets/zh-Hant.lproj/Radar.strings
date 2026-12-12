@@ -1,0 +1,8 @@
+"radar.title" = "雷達回波";
+"radar.stale" = "較早的雷達觀測";
+"radar.unavailable" = "雷達觀測資料暫缺";
+"radar.empty" = "觀測範圍內未見回波";
+"radar.observed" = "觀測時間：%@ %@（臺灣時間）";
+"radar.source" = "雷達資料：中央氣象署、ExpTech Studio（exptech.dev）";
+"radar.basemap" = "底圖：Natural Earth 陸地、國土測繪中心縣市界線";
+"radar.preview" = "雷達合成預覽";

@@ -81,12 +81,19 @@ enum WeatherImageryObservationList {
     }
 }
 
-struct WeatherImageryHTTPBody {
+protocol WeatherImageryHTTPTransport: Sendable {
+    func data(
+        for request: URLRequest, maximumBytes: Int, acceptedMIMETypes: Set<String>,
+        accountBytes: (@Sendable (Int) throws -> Void)?
+    ) async throws -> WeatherImageryHTTPBody
+}
+
+struct WeatherImageryHTTPBody: Sendable {
     let data: Data
     let mimeType: String
 }
 
-struct WeatherImageryURLSessionTransport: Sendable {
+struct WeatherImageryURLSessionTransport: WeatherImageryHTTPTransport {
     private let session: URLSession
 
     init(

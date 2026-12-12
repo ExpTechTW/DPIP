@@ -131,7 +131,7 @@ struct WeatherImageryObservationFiles: Sendable {
         }
     }
 
-    func readRecord(at slot: URL) throws -> Data? {
+    func readRecord(at slot: URL, maximumBytes: Int = Self.maximumRecordBytes) throws -> Data? {
         // Check the opened inode. A concurrent publisher can replace the
         // pathname, but the bytes behind this descriptor stay immutable.
         let descriptor = Darwin.open(slot.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
@@ -144,7 +144,7 @@ struct WeatherImageryObservationFiles: Sendable {
         defer { try? file.close() }
         var info = stat()
         guard fstat(descriptor, &info) == 0 else { throw Self.posixError() }
-        guard info.st_mode & S_IFMT == S_IFREG, info.st_size <= Self.maximumRecordBytes else { return nil }
-        return try file.read(upToCount: Self.maximumRecordBytes + 1)
+        guard info.st_mode & S_IFMT == S_IFREG, info.st_size <= maximumBytes else { return nil }
+        return try file.read(upToCount: maximumBytes + 1)
     }
 }
