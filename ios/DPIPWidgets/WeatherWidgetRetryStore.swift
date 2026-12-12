@@ -63,6 +63,16 @@ final class WeatherWidgetRetryStore: @unchecked Sendable {
         return failed(url, retryAfter: instruction.milliseconds(sample: sample))
     }
 
+    // A Retry-After for one township does not prevent the user moving
+    // elsewhere. Throttle location checks separately across provider launches.
+    private var locationCheck: URL { directory.appendingPathComponent("current-location") }
+
+    func canRecheckLocation() -> Bool { remaining(for: locationCheck) == 0 }
+
+    func noteLocationCheck() {
+        _ = update(for: locationCheck, delay: usualDelay)
+    }
+
     private func update(for url: URL, delay: Int64?, sample: WidgetClockSample? = nil,
                         serverDeadline: Int64? = nil) -> Int64 {
         let key = SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -80,18 +90,20 @@ final class WeatherWidgetRetryStore: @unchecked Sendable {
                     // boot is a lower bound on real time since the receipt.
                     // Restarting on every extension launch could starve it.
                     let rollback = state.entries.values.contains { $0.deadline - $0.delay > now }
-                    if state.boot != boot || rollback {
+                    let reboot = state.boot != nil && boot != nil && state.boot != boot
+                    if reboot || rollback {
                         state = State(boot: boot, entries: state.entries.mapValues {
                             Entry(deadline: now + $0.delay, delay: $0.delay, serverDeadline: $0.serverDeadline,
                                   fallbackDeadline: $0.fallbackDeadline.map { _ in now + 86_400_000 })
                         })
                     }
+                    if state.boot == nil { state.boot = boot }
                     let before = state.entries.count
                     let existing = state.entries[global]
                     let previous = state.entries[key]
                     let result = apply(delay, for: key, to: &state, now: now,
                                        trusted: trusted, serverDeadline: serverDeadline)
-                    if delay != nil || originalBoot != boot || rollback || before != state.entries.count
+                    if delay != nil || originalBoot != state.boot || rollback || before != state.entries.count
                         || existing != state.entries[global] || previous != state.entries[key] {
                         try persist(state)
                     }

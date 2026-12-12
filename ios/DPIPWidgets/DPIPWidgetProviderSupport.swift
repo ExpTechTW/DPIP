@@ -73,6 +73,15 @@ enum WidgetWeatherRefreshDiagnostics {
 }
 #endif
 
+private extension CurrentWeatherWidgetSnapshot {
+    func displayable(using sample: WidgetClockSample) -> Self? {
+        guard observationTime > 0,
+              Double(observationTime) <= sample.effective.timeIntervalSince1970 + ForecastWidgetExpiry.maximumFutureSkew
+        else { return nil }
+        return projected(using: sample)
+    }
+}
+
 struct DPIPWidgetTimelinePlan: Sendable {
     let snapshot: CurrentWeatherWidgetSnapshot?
     let forecast: ForecastWidgetSnapshot?
@@ -133,7 +142,8 @@ struct DPIPWidgetTimelinePlanner: Sendable {
         self.loadForecast = loadForecast
         self.now = now
         refresh = { target, wantsForecast in
-            let report = await coordinator?.refresh(target: target, wantsForecast: wantsForecast)
+            var report = await coordinator?.refresh(target: target, wantsForecast: wantsForecast)
+            report?.readIdentity = coordinator?.identity(for: target)
             return (loadSnapshot(target), report)
         }
     }
@@ -192,10 +202,12 @@ struct DPIPWidgetTimelinePlanner: Sendable {
         } else {
             report = nil
         }
-        let snapshot = observation.map { current in
-            report.map { current.projected(using: $0.clock) } ?? current
+        let snapshot = observation.flatMap { current -> CurrentWeatherWidgetSnapshot? in
+            guard let report else { return current }
+            guard !report.targetRemoved else { return nil }
+            return current.displayable(using: report.clock)
         }
-        return timeline(snapshot: snapshot, candidate: candidate, family: family,
+        return timeline(snapshot: snapshot, candidate: report?.forecastRemoved == true ? nil : candidate, family: family,
                         deviceNow: report?.clock.device ?? readDate, report: report)
     }
 
@@ -285,7 +297,7 @@ struct DPIPWidgetTimelinePlanner: Sendable {
                 }
             }
             switch product.outcome {
-            case .busy, .cancelled, .unavailable, .superseded: return floor
+            case .busy, .cancelled, .unavailable, .superseded, .cacheReused: return floor
             default: return interval
             }
         }
@@ -396,12 +408,20 @@ struct DPIPWidgetProviderDependencies: Sendable {
         for target: WidgetLocationTarget,
         at date: Date,
         family: WidgetFamily,
-        isPreview: Bool
+        isPreview: Bool, sample: WidgetClockSample? = nil
     ) -> DPIPWidgetSnapshotContent {
-        let current = snapshot(for: target)
+        let current = snapshot(for: target).flatMap { value -> CurrentWeatherWidgetSnapshot? in
+            guard let sample else { return value }
+            return value.displayable(using: sample)
+        }
         let forecast = forecastSnapshot(
             for: target, currentSnapshot: current, at: date, family: family
-        )
+        ).flatMap { value -> ForecastWidgetSnapshot? in
+            guard let sample else { return value }
+            guard value.sourceIdentifier == target.sourceIdentifier, value.regionCode == current?.regionCode,
+                  ForecastWidgetExpiry.isUsable(value, at: sample.effective) else { return nil }
+            return value
+        }
         let cached = DPIPWidgetSnapshotContent(snapshot: current, forecast: forecast)
         guard isPreview, target.sourceIdentifier != nil else { return cached }
 
@@ -474,16 +494,8 @@ enum DPIPWidgetProviderRuntime {
             ForecastWidgetSnapshotStore(containerURL: $0)
         }
         let loadForecast: DPIPWidgetTimelinePlanner.LoadForecast = {
-            target, regionCode, date in
-            guard let current = loadSnapshot(target),
-                  current.regionCode == regionCode else { return nil }
-            return forecastStore?.load(
-                for: target,
-                regionCode: regionCode,
-                at: date,
-                calibratedTimeOffsetMilliseconds:
-                    current.calibratedTimeOffsetMilliseconds
-            )
+            target, regionCode, _ in
+            forecastStore?.loadCandidate(for: target, regionCode: regionCode)
         }
         let weatherClient = CurrentWeatherClient()
         let forecastClient = ForecastClient()

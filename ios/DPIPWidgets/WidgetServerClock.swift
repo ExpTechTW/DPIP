@@ -270,7 +270,7 @@ actor WidgetServerClock {
     }
 
     @discardableResult
-    func synchronize() async -> Bool {
+    func synchronize(maximumWait: TimeInterval? = nil) async -> Bool {
         if let synchronizationTask {
             return await synchronizationTask.value
         }
@@ -278,13 +278,21 @@ actor WidgetServerClock {
         let task = Task { () -> Bool in
             defer { synchronizationTask = nil }
             let started = monotonicClock.elapsedMilliseconds()
+            let wall = deviceClock.now()
+            let timeout = min(synchronizationTimeout, maximumWait ?? synchronizationTimeout)
+            guard timeout.isFinite, timeout > 0 else { return false }
             do {
                 let serverTime = try await timeoutRunner
                     .serverTimeUnixMilliseconds(
                         from: serverTimeSource,
-                        timeout: synchronizationTimeout
+                        timeout: timeout
                     )
                 let now = monotonicClock.elapsedMilliseconds()
+                // A timer can resume behind a buffered response after sleep.
+                // Do not timestamp that old response as a fresh calibration.
+                let elapsed = (Double(now) - Double(started)) / 1_000
+                guard elapsed >= 0, elapsed <= timeout,
+                      abs(deviceClock.now().timeIntervalSince(wall) - elapsed) <= 2 else { return false }
                 let candidate = WidgetClockAnchor(
                     serverUnixMilliseconds: serverTime,
                     monotonicMilliseconds: now,

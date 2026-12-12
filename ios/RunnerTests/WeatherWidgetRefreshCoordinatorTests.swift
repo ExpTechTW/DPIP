@@ -279,6 +279,21 @@ final class WeatherWidgetRefreshCoordinatorTests: XCTestCase {
         XCTAssertEqual(recovered, 4)
     }
 
+    func testTemporaryLossOfBootIDDoesNotRenewCooldown() throws {
+        let fixture = try RefreshFixture()
+        let url = try ForecastClient().makeURL(regionCode: "242")
+        let boot = UUID()
+        let first = WeatherWidgetRetryStore(containerURL: fixture.directory, retryInterval: 1_200,
+                                            clock: RefreshFixtureTime(boot: nil))
+        XCTAssertEqual(first.failed(url), 1_200_000)
+        for (index, value) in [boot, nil, boot, nil].enumerated() {
+            let clock = RefreshFixtureTime(boot: value)
+            clock.advance(milliseconds: Int64(index + 1) * 300_000)
+            let retry = WeatherWidgetRetryStore(containerURL: fixture.directory, retryInterval: 1_200, clock: clock)
+            XCTAssertEqual(retry.remaining(for: url), Int64(3 - index) * 300_000)
+        }
+    }
+
     func testMissingBootIdentifierOnlyCreditsProvableMinimumElapsedTime() throws {
         let fixture = try RefreshFixture()
         let url = try ForecastClient().makeURL(regionCode: "242")
@@ -401,6 +416,193 @@ final class WeatherWidgetRefreshCoordinatorTests: XCTestCase {
         XCTAssertEqual(calls.requests, [])
         let counts = await flights.counts
         XCTAssertEqual(counts.active + counts.pending, 0)
+    }
+
+    func testRevocationWhileQueuedRequiresAnIndependentSavedSubscriber() async throws {
+        for share in [false, true] {
+            let fixture = try RefreshFixture()
+            let gate = RefreshTestGate()
+            try fixture.seedObservation(.currentLocation, age: 2_000)
+            let coordinator = fixture.coordinator(transferGate: gate, activeTransfers: 1)
+            let blocker = Task { await coordinator.refresh(target: .saved(regionCode: "433"), wantsForecast: false) }
+            let started = await eventually { fixture.calls.requests == ["observation:24.0"] }
+            XCTAssertTrue(started)
+            let current = Task { await coordinator.refresh(target: .currentLocation, wantsForecast: false) }
+            let queued = await eventually { await coordinator.transferCounts.pending == 1 }
+            XCTAssertTrue(queued)
+            let saved = Task {
+                if share { _ = await coordinator.refresh(target: .saved(regionCode: "242"), wantsForecast: false) }
+            }
+            if share {
+                let joined = await eventually { await coordinator.transferCounts.waiters == 3 }
+                XCTAssertTrue(joined)
+            }
+            fixture.calls.append("revoked")
+            await gate.open()
+            _ = await blocker.value
+            _ = await current.value
+            await saved.value
+            XCTAssertEqual(fixture.calls.requests.contains("observation:25.0"), share)
+            XCTAssertNil(try fixture.forecastPublicationForCurrent())
+            XCTAssertEqual(fixture.observation(.currentLocation)?.observationTime, RefreshFixture.seconds - 2_000)
+            XCTAssertEqual(fixture.observation(.saved(regionCode: "242")) != nil, share)
+        }
+    }
+
+    func testForecastClearDoesNotSupersedeAnInFlightObservation() async throws {
+        let fixture = try RefreshFixture()
+        let gate = RefreshTestGate()
+        let coordinator = fixture.coordinator(transferGate: gate)
+        let target = WidgetLocationTarget.saved(regionCode: "242")
+        let first = Task { await coordinator.refresh(target: target, wantsForecast: false) }
+        let ready = await eventually { fixture.calls.requests.count == 1 }
+        XCTAssertTrue(ready)
+        try ForecastSnapshotLocation.removeAll(in: fixture.directory)
+        let second = Task { await coordinator.refresh(target: target, wantsForecast: false) }
+        let joined = await eventually { await coordinator.transferCounts.waiters == 2 }
+        XCTAssertTrue(joined)
+        await gate.open()
+        _ = await first.value
+        _ = await second.value
+        XCTAssertNotNil(fixture.observation(target))
+        XCTAssertEqual(fixture.calls.requests, ["observation:25.0"])
+    }
+
+    func testClearDuringFinalCacheReadFencesPresentation() async throws {
+        for forecastOnly in [false, true] {
+            let fixture = try RefreshFixture()
+            let target = WidgetLocationTarget.saved(regionCode: "242")
+            try fixture.seedObservation(target, age: 10)
+            try fixture.seedForecast(target, age: 10)
+            let planner = DPIPWidgetTimelinePlanner(staleAfter: 1_800, refreshInterval: 1_200,
+                loadSnapshot: { fixture.observation($0) }, loadForecast: { target, region, _ in
+                    let candidate = fixture.forecast(target, region: region)
+                    do {
+                        if forecastOnly { try ForecastSnapshotLocation.removeAll(in: fixture.directory) }
+                        else { try CurrentWeatherSnapshotStorage(containerURL: fixture.directory).removeAll() }
+                    } catch { XCTFail("Clear failed: \(error)") }
+                    return candidate
+                }, now: { fixture.time.now() }, coordinator: fixture.coordinator())
+            let plan = await planner.plan(for: target, family: .systemMedium)
+            XCTAssertEqual(plan.snapshot != nil, forecastOnly)
+            XCTAssertNil(plan.forecast)
+        }
+    }
+
+    func testCrossTargetSubscriberRetainsForecastWhileWaitingForObservation() async throws {
+        let fixture = try RefreshFixture()
+        let gate = RefreshTestGate()
+        let observation = RefreshTestGate()
+        let saved = WidgetLocationTarget.saved(regionCode: "242")
+        try fixture.seedObservation(saved, age: 30)
+        let coordinator = fixture.coordinator(transferGate: gate, observationGate: observation)
+        let owner = Task { await coordinator.refresh(target: saved, wantsForecast: true) }
+        let ready = await eventually { fixture.calls.requests == ["forecast:242"] }
+        XCTAssertTrue(ready)
+        let current = Task { await coordinator.refresh(target: .currentLocation, wantsForecast: true) }
+        let sharing = await eventually { await coordinator.transferCounts.waiters == 3 }
+        XCTAssertTrue(sharing)
+        await gate.open()
+        _ = await owner.value
+        let late = Task { await coordinator.refresh(target: .currentLocation, wantsForecast: true) }
+        let joined = await eventually { await coordinator.transferCounts.waiters == 2 }
+        XCTAssertTrue(joined)
+        await observation.open()
+        _ = await current.value
+        _ = await late.value
+        XCTAssertEqual(fixture.calls.requests.filter { $0 == "forecast:242" }.count, 1)
+        XCTAssertNotNil(fixture.forecast(.currentLocation, region: "242"))
+    }
+
+    func testNewSubscriberCannotAdoptTransferStartedBeforeClear() async throws {
+        let fixture = try RefreshFixture()
+        let gate = RefreshTestGate()
+        let coordinator = fixture.coordinator(transferGate: gate)
+        let target = WidgetLocationTarget.saved(regionCode: "242")
+        let first = Task { await coordinator.refresh(target: target, wantsForecast: true) }
+        let started = await eventually { fixture.calls.requests.count == 2 }
+        XCTAssertTrue(started)
+        try CurrentWeatherSnapshotStorage(containerURL: fixture.directory).removeAll()
+        let second = Task {
+            let result = await coordinator.refresh(target: target, wantsForecast: true)
+            fixture.calls.append("second completed")
+            return result
+        }
+        let rejected = await eventually { fixture.calls.requests.contains("second completed") }
+        XCTAssertTrue(rejected)
+        await gate.open()
+        _ = await first.value
+        let result = await second.value
+        XCTAssertEqual(result.observation.outcome, .busy)
+        XCTAssertNil(fixture.observation(target))
+        XCTAssertNil(fixture.forecast(target, region: "242"))
+    }
+
+    func testLateSubscriberReusesForecastWhileColdObservationIsPending() async throws {
+        let fixture = try RefreshFixture()
+        let gate = RefreshTestGate()
+        let coordinator = fixture.coordinator(observationGate: gate)
+        let target = WidgetLocationTarget.saved(regionCode: "242")
+        let first = Task { await coordinator.refresh(target: target, wantsForecast: true) }
+        let ready = await eventually {
+            let counts = await coordinator.transferCounts
+            return fixture.calls.requests.count == 2 && counts.active == 1
+        }
+        XCTAssertTrue(ready)
+        let second = Task { await coordinator.refresh(target: target, wantsForecast: true) }
+        let joined = await eventually { await coordinator.transferCounts.waiters == 2 }
+        XCTAssertTrue(joined)
+        await gate.open()
+        _ = await first.value
+        _ = await second.value
+        XCTAssertEqual(fixture.calls.requests.sorted(), ["forecast:242", "observation:25.0"])
+        XCTAssertNotNil(fixture.forecast(target, region: "242"))
+    }
+
+    func testColdObservationHoldAvoidsRepeatedUnpublishableForecasts() async throws {
+        let fixture = try RefreshFixture()
+        let target = WidgetLocationTarget.saved(regionCode: "242")
+        let coordinator = fixture.coordinator(observationError: WeatherWidgetRetryAfter.seconds(3_600))
+        _ = await coordinator.refresh(target: target, wantsForecast: true)
+        let before = fixture.calls.requests
+        for _ in 0..<3 {
+            let result = await coordinator.refresh(target: target, wantsForecast: true)
+            let report = await coordinator.revalidated(result, target: target, observation: nil, forecast: nil)
+            XCTAssertEqual(report.forecast.outcome, .backoff)
+            XCTAssertEqual(report.forecast.nextEligible, fixture.time.now().addingTimeInterval(3_600))
+        }
+        XCTAssertEqual(fixture.calls.requests, before)
+    }
+
+    func testLongHoldAllowsMovingAndReprojectsForNewTownship() async throws {
+        let fixture = try RefreshFixture()
+        try fixture.seedObservation(.currentLocation, age: 2_000)
+        let a = fixture.coordinator(observationError: WeatherWidgetRetryAfter.seconds(86_400))
+        _ = await a.refresh(target: .currentLocation, wantsForecast: false)
+        _ = await a.refresh(target: .currentLocation, wantsForecast: false)
+        XCTAssertEqual(fixture.calls.requests, ["location", "observation:25.0"])
+        fixture.time.advance(milliseconds: 1_200_000)
+        let b = fixture.coordinator(observationError: WeatherWidgetRetryAfter.seconds(3_600), region: "433")
+        let result = await b.refresh(target: .currentLocation, wantsForecast: false)
+        let cached = fixture.observation(.currentLocation)
+        let report = await b.revalidated(result, target: .currentLocation, observation: cached, forecast: nil)
+        XCTAssertEqual(cached?.regionCode, "242")
+        XCTAssertEqual(fixture.calls.requests, ["location", "observation:25.0", "location", "observation:24.0"])
+        XCTAssertEqual(report.observation.nextEligible, fixture.time.now().addingTimeInterval(3_600))
+    }
+
+    func testSlowCalibrationLeavesPublicationTimeForForecastOnly() async throws {
+        let fixture = try RefreshFixture()
+        let gate = RefreshTestGate()
+        let target = WidgetLocationTarget.saved(regionCode: "242")
+        try fixture.seedObservation(target, age: 30)
+        try FileManager.default.removeItem(at: fixture.directory.appendingPathComponent("WidgetSnapshots/server-clock.json"))
+        let coordinator = fixture.coordinator(clockSource: SlowCalibration(gate: gate), budget: 800_000_000)
+        let result = await coordinator.refresh(target: target, wantsForecast: true)
+        await gate.open()
+        XCTAssertEqual(result.forecast.outcome, .updated)
+        XCTAssertEqual(result.clock.source, .device)
+        XCTAssertEqual(fixture.calls.requests, ["forecast:242"])
     }
 
     func testCancelledProviderLeavesSiblingEligible() async throws {
@@ -545,6 +747,7 @@ final class WeatherWidgetRefreshCoordinatorTests: XCTestCase {
         XCTAssertNil(plan.forecast)
         XCTAssertTrue(fixture.calls.requests.isEmpty)
         XCTAssertEqual(plan.snapshot?.calibratedTimeOffsetMilliseconds, 7_199_990)
+        XCTAssertEqual(plan.reloadDate, fixture.time.now().addingTimeInterval(300))
     }
 
     func testProductionPlannerProjectsTimeAndReusesBothCachesAcrossWallJump() async throws {
@@ -642,6 +845,43 @@ final class WeatherWidgetRefreshCoordinatorTests: XCTestCase {
         XCTAssertNil(fixture.forecast(.currentLocation, region: "242"))
     }
 
+    func testTrustedCalibrationRepairsFutureHighWaterMarks() async throws {
+        let fixture = try RefreshFixture()
+        let target = WidgetLocationTarget.saved(regionCode: "242")
+        try fixture.seedObservation(target, age: -121)
+        try fixture.seedForecast(target, age: -121)
+        let result = await fixture.coordinator().refresh(target: target, wantsForecast: true)
+        XCTAssertEqual(result.observation.outcome, .updated)
+        XCTAssertEqual(result.forecast.outcome, .updated)
+        XCTAssertEqual(fixture.observation(target)?.observationTime, RefreshFixture.seconds)
+        XCTAssertEqual(fixture.forecast(target, region: "242")?.updateTime, Int64(RefreshFixture.seconds) * 1_000)
+    }
+
+    func testSnapshotUsesOneOfflineSampleAndRejectsFutureObservations() throws {
+        let fixture = try RefreshFixture()
+        let target = WidgetLocationTarget.saved(regionCode: "242")
+        let planner = DPIPWidgetTimelinePlanner(staleAfter: 1_800, refreshInterval: 1_200,
+            loadSnapshot: { fixture.observation($0) }, loadForecast: { _, _, _ in nil },
+            now: { .distantPast }, coordinator: nil)
+        let dependencies = DPIPWidgetProviderDependencies(loadSnapshot: { fixture.observation($0) },
+            timelinePlanner: planner, loadForecast: { target, region, _ in fixture.forecast(target, region: region) })
+        let now = Int64(RefreshFixture.seconds) * 1_000
+        let sample = WidgetClockSample(effectiveUnixMilliseconds: now, deviceUnixMilliseconds: now - 3_600_000,
+                                       source: .persisted)
+        func read() -> DPIPWidgetSnapshotContent {
+            dependencies.snapshotContent(for: target, at: sample.device, family: .systemMedium,
+                                         isPreview: false, sample: sample)
+        }
+        try fixture.seedObservation(target, age: 120)
+        for age in [7_199, 7_200, 9_000] {
+            try fixture.seedForecast(target, age: age, replace: age != 7_199)
+            XCTAssertEqual(read().forecast != nil, age < 7_200)
+        }
+        try fixture.seedObservation(target, age: -121)
+        XCTAssertNil(read().snapshot)
+        XCTAssertTrue(fixture.calls.requests.isEmpty)
+    }
+
     func testMissingCatalogAndConfirmedRemovalHaveDistinctOutcomes() async throws {
         let fixture = try RefreshFixture()
         let target = WidgetLocationTarget.saved(regionCode: "242")
@@ -654,6 +894,7 @@ final class WeatherWidgetRefreshCoordinatorTests: XCTestCase {
         try fence.replaceCatalog(Data(#"{"schemaVersion":1,"locations":[]}"#.utf8))
         let removed = await fixture.coordinator().refresh(target: target, wantsForecast: true)
         XCTAssertEqual(removed.observation.outcome, .invalidated)
+        XCTAssertNil(fixture.observation(target))
         XCTAssertEqual(fixture.calls.requests, [])
     }
 
@@ -714,6 +955,14 @@ final class WeatherWidgetRefreshCoordinatorTests: XCTestCase {
             await Task.yield()
         }
         return false
+    }
+}
+
+private struct SlowCalibration: WidgetServerTimeSource {
+    let gate: RefreshTestGate
+    func serverTimeUnixMilliseconds() async throws -> Int64 {
+        await gate.wait()
+        throw URLError(.timedOut)
     }
 }
 
@@ -862,15 +1111,23 @@ private final class RefreshFixture: Sendable {
         return try JSONDecoder().decode(ForecastRemoteDTO.self, from: bytes)
     }
 
+    func current(_ region: String) -> WidgetResolvedWeatherLocation? {
+        guard let town = locations[region] else { return nil }
+        return CurrentWeatherWidgetTestFixtures.resolvedLocation(regionCode: region, regionName: town.regionName,
+                                                                 latitude: town.latitude, longitude: town.longitude)
+    }
+
     func coordinator(
         transferGate: RefreshTestGate? = nil, observationGate: RefreshTestGate? = nil,
         deadline: RefreshTestGate? = nil, observationError: (any Error)? = nil, forecastError: (any Error)? = nil,
+        activeTransfers: Int = 4, region: String = "242", clockSource: (any WidgetServerTimeSource)? = nil,
+        budget: UInt64 = WidgetPublicationAuthorization.weatherRefreshBudget,
         responseAge: Int = 0, locationAllowed: Bool = true, locationResult: WidgetCurrentLocationResult? = nil
     ) -> WeatherWidgetRefreshCoordinator {
         WeatherWidgetRefreshCoordinator(
             containerURL: directory, interval: 1_200,
             clock: .init(deviceClock: time, monotonicClock: time,
-                         serverTimeSource: RefreshUnexpectedClockRequest(calls: calls),
+                         serverTimeSource: clockSource ?? RefreshUnexpectedClockRequest(calls: calls),
                          anchorStore: .init(containerURL: directory)),
             dependencies: .init(
                 loadObservation: { self.observation($0) },
@@ -886,8 +1143,8 @@ private final class RefreshFixture: Sendable {
                     self.calls.append("location")
                     return locationResult ?? .acquired(.init(latitude: 25, longitude: 121)!)
                 },
-                resolveTownship: { _ in self.location(.currentLocation) },
-                townForRegion: { region in region == "242" ? self.location(.currentLocation) : nil },
+                resolveTownship: { _ in self.current(region) },
+                townForRegion: { self.current($0) },
                 fetchObservation: { latitude, _ in
                     self.calls.append("observation:\(latitude)")
                     await transferGate?.wait()
@@ -902,6 +1159,7 @@ private final class RefreshFixture: Sendable {
                     return try Self.forecastDTO(age: responseAge)
                 }
             ),
+            activeTransfers: activeTransfers, budget: budget,
             retry: .init(containerURL: directory, retryInterval: 1_200, clock: time),
             monotonic: { UInt64(self.time.elapsedMilliseconds()) * 1_000_000 },
             wait: { interval in

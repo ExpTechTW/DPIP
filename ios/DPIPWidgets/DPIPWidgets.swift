@@ -37,35 +37,38 @@ struct DPIPWidgetProvider: IntentTimelineProvider {
         in context: Context,
         completion: @escaping (DPIPWidgetEntry) -> Void
     ) {
-        let deviceNow = Date.now
-        let target = WidgetLocationTarget(
-            identifier: configuration.location?.identifier
-        )
+        Task {
+            let sample = await WidgetServerClock.shared.sample()
+            let deviceNow = sample.device
+            let target = WidgetLocationTarget(
+                identifier: configuration.location?.identifier
+            )
 
-        let content = dependencies.snapshotContent(
-            for: target,
-            at: deviceNow,
-            family: context.family,
-            isPreview: context.isPreview
-        )
-        let snapshot = content.snapshot
+            let content = dependencies.snapshotContent(
+                for: target,
+                at: deviceNow,
+                family: context.family,
+                isPreview: context.isPreview, sample: sample
+            )
+            let snapshot = content.snapshot
 
-        let state = CurrentWeatherWidgetTimeline.state(
-            snapshot: snapshot,
-            at: deviceNow,
-            staleAfter: staleAfter
-        )
+            let state = CurrentWeatherWidgetTimeline.state(
+                snapshot: snapshot,
+                at: deviceNow,
+                staleAfter: staleAfter
+            )
 
-        let entry = DPIPWidgetEntry(
-            date: state.date,
-            snapshot: snapshot,
-            isStale: state.isStale,
-            isNight: state.isNight,
-            forecast: content.forecast,
-            locationTarget: target
-        )
+            let entry = DPIPWidgetEntry(
+                date: state.date,
+                snapshot: snapshot,
+                isStale: state.isStale,
+                isNight: state.isNight,
+                forecast: content.forecast,
+                locationTarget: target
+            )
 
-        completion(entry)
+            completion(entry)
+        }
     }
 
     func getTimeline(
