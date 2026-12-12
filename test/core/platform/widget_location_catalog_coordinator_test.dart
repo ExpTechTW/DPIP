@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/platform/widget_location_catalog_coordinator.dart';
@@ -27,6 +28,21 @@ void main() {
       'cityLevel': '市',
       'townLevel': '區',
     },
+  });
+
+  test('retry transient catalog contention without another edit', () async {
+    final regions = RegionStore(SettingsStore.inMemory());
+    final writer = _RecordingWidgetSnapshotWriter()..failures = 1;
+    final coordinator = WidgetLocationCatalogCoordinator(
+      regions,
+      townDirectory,
+      writer,
+    );
+    addTearDown(coordinator.dispose);
+    coordinator.start();
+    await coordinator.waitForPendingWrites();
+    expect(writer.writes, hasLength(2));
+    expect(writer.writes.first, writer.writes.last);
   });
 
   test('publishes the saved-location catalog when started', () async {
@@ -369,6 +385,7 @@ void main() {
 }
 
 final class _RecordingWidgetSnapshotWriter implements WidgetSnapshotWriter {
+  int failures = 0;
   final List<({WidgetSnapshotKind kind, String json})> writes = [];
 
   @override
@@ -378,6 +395,12 @@ final class _RecordingWidgetSnapshotWriter implements WidgetSnapshotWriter {
     String? sourceIdentifier,
   }) async {
     writes.add((kind: kind, json: json));
+    if (failures > 0) {
+      failures--;
+      return const Err(
+        WidgetSnapshotFailure(WidgetSnapshotFailureReason.writeFailed, 'busy'),
+      );
+    }
     return const Ok(null);
   }
 

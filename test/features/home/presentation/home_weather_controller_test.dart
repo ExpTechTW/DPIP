@@ -23,6 +23,36 @@ import 'package:dpip/features/weather/domain/weather_trend.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final switchBack in [false, true]) {
+    test(
+      'same township source changes fence in-flight widget publication (return=$switchBack)',
+      () async {
+        final regions = _savedRegions(['660'])
+          ..setCurrentCode('660')
+          ..select(2);
+        addTearDown(regions.dispose);
+        final gate = Completer<Result<WeatherRealtime?>>();
+        final events = <String>[];
+        final controller = HomeWeatherController(
+          _FakeWeatherRepository(onRealtime: (_, _) => gate.future),
+          const _FakeHourTrendRepository(),
+          regions,
+          _directory,
+          onRealtimeLoaded: (code, _) async {
+            events.add(code);
+          },
+        );
+        addTearDown(controller.dispose);
+        regions.select(1);
+        if (switchBack) regions.select(2);
+        gate.complete(Ok(_weather()));
+        await _waitUntilSettled(controller);
+        expect(controller.weatherCode, '660');
+        expect(events, isEmpty);
+      },
+    );
+  }
+
   test('each selected region publishes its own reading', () async {
     final weather = _weather();
     final regions = _savedRegions(['660', '100'])..select(2);

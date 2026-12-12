@@ -17,6 +17,38 @@ import 'package:dpip/features/weather/domain/weather_realtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('only publish valid observation seconds after calibration', () async {
+    final now = DateTime.utc(2026, 9, 16, 4);
+    final seconds = now.millisecondsSinceEpoch ~/ 1000;
+    for (final synced in [true, false]) {
+      final regions = RegionStore(
+        SettingsStore.inMemory({
+          'home.savedRegionCodes': ['660'],
+        }),
+      )..select(2);
+      final writer = _FakeWidgetSnapshotWriter();
+      var ready = synced;
+      final coordinator = CurrentWeatherWidgetCoordinator(
+        regions,
+        _directoryWithXitun(),
+        CurrentWeatherWidgetPublisher(writer),
+        isTimeSynced: () => ready,
+        syncTime: () async {
+          ready = true;
+        },
+        time: () => (calibratedNow: now, calibratedTimeOffset: Duration.zero),
+      );
+      for (final time in [0, seconds + 121, seconds * 1000, seconds + 120]) {
+        ready = synced;
+        await coordinator.publish(
+          regionCode: '660',
+          weather: _weather(time: time),
+        );
+        expect(writer.writeCallCount, time == seconds + 120 ? 1 : 0);
+      }
+    }
+  });
+
   test(
     'default clock adapters sync before publishing calibrated time',
     () async {
@@ -374,7 +406,7 @@ TownDirectory _directoryWithXitun() {
   });
 }
 
-WeatherRealtime _weather({double? windSpeed = 1.5}) {
+WeatherRealtime _weather({double? windSpeed = 1.5, int time = 1789398000}) {
   return WeatherRealtime(
     id: 'C0X160',
     station: const WeatherRealtimeStation(
@@ -384,7 +416,7 @@ WeatherRealtime _weather({double? windSpeed = 1.5}) {
       altitude: 85,
       distance: 1.2,
     ),
-    time: 1789398000,
+    time: time,
     data: WeatherRealtimeData(
       weather: '多雲',
       weatherCode: 200,
