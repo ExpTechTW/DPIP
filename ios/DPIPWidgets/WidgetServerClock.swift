@@ -1,12 +1,30 @@
+import Darwin
 import Foundation
 
 protocol WidgetMonotonicTimeSource: Sendable {
     func elapsedMilliseconds() -> Int64
+    func bootSessionIdentifier() -> UUID?
+}
+
+extension WidgetMonotonicTimeSource {
+    func bootSessionIdentifier() -> UUID? { nil }
 }
 
 struct WidgetSystemMonotonicTimeSource: WidgetMonotonicTimeSource {
     func elapsedMilliseconds() -> Int64 {
-        Int64(ProcessInfo.processInfo.systemUptime * 1_000)
+        Int64(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) / 1_000_000)
+    }
+
+    func bootSessionIdentifier() -> UUID? {
+        // This sysctl may be unavailable in the extension sandbox. A wall
+        // clock boot date cannot substitute for an actual boot identifier.
+        var bytes = [CChar](repeating: 0, count: 37)
+        var size = bytes.count
+        guard sysctlbyname("kern.bootsessionuuid", &bytes, &size, nil, 0) == 0,
+              size == bytes.count, bytes.last == 0 else { return nil }
+        return bytes.withUnsafeBufferPointer {
+            UUID(uuidString: String(cString: $0.baseAddress!))
+        }
     }
 }
 
@@ -87,15 +105,131 @@ struct WidgetTaskServerClockTimeout: WidgetServerClockTimeoutRunning {
     }
 }
 
+struct WidgetClockSample: Sendable {
+    enum Source: Equatable, Sendable {
+        case synchronized
+        case persisted
+        case device
+    }
+
+    let effectiveUnixMilliseconds: Int64
+    let deviceUnixMilliseconds: Int64
+    let source: Source
+
+    var effective: Date {
+        Date(timeIntervalSince1970: Double(effectiveUnixMilliseconds) / 1_000)
+    }
+
+    var device: Date {
+        Date(timeIntervalSince1970: Double(deviceUnixMilliseconds) / 1_000)
+    }
+}
+
+struct WidgetClockAnchor: Codable, Sendable {
+    let schemaVersion = 2
+    let serverUnixMilliseconds: Int64
+    let monotonicMilliseconds: Int64
+    let requestStartedMilliseconds: Int64
+    let bootSessionIdentifier: UUID?
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, serverUnixMilliseconds, monotonicMilliseconds
+        case requestStartedMilliseconds, bootSessionIdentifier
+    }
+
+    init(serverUnixMilliseconds: Int64, monotonicMilliseconds: Int64,
+         requestStartedMilliseconds: Int64, bootSessionIdentifier: UUID?) {
+        self.serverUnixMilliseconds = serverUnixMilliseconds
+        self.monotonicMilliseconds = monotonicMilliseconds
+        self.requestStartedMilliseconds = requestStartedMilliseconds
+        self.bootSessionIdentifier = bootSessionIdentifier
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        guard try values.decode(Int.self, forKey: .schemaVersion) == 2 else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .schemaVersion, in: values, debugDescription: "Unsupported clock anchor"
+            )
+        }
+        serverUnixMilliseconds = try values.decode(Int64.self, forKey: .serverUnixMilliseconds)
+        monotonicMilliseconds = try values.decode(Int64.self, forKey: .monotonicMilliseconds)
+        requestStartedMilliseconds = try values.decode(Int64.self, forKey: .requestStartedMilliseconds)
+        bootSessionIdentifier = try values.decodeIfPresent(UUID.self, forKey: .bootSessionIdentifier)
+    }
+
+    func isValid(at now: Int64) -> Bool {
+        guard requestStartedMilliseconds >= 0,
+              monotonicMilliseconds >= requestStartedMilliseconds,
+              now >= monotonicMilliseconds,
+              (0..<253_402_300_800_000).contains(serverUnixMilliseconds)
+        else { return false }
+        return now - monotonicMilliseconds < 86_400_000
+    }
+
+    func isNewer(than other: Self) -> Bool {
+        (requestStartedMilliseconds, monotonicMilliseconds)
+            > (other.requestStartedMilliseconds, other.monotonicMilliseconds)
+    }
+}
+
+struct WidgetFileClockAnchorStore: Sendable {
+    let containerURL: URL
+
+    private var url: URL {
+        containerURL.appendingPathComponent("WidgetSnapshots", isDirectory: true)
+            .appendingPathComponent("server-clock.json")
+    }
+
+    func load(boot: UUID, at now: Int64) -> WidgetClockAnchor? {
+        load(from: url, boot: boot, at: now)
+    }
+
+    private func load(from file: URL, boot: UUID, at now: Int64) -> WidgetClockAnchor? {
+        guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
+        defer { try? handle.close() }
+        guard let bytes = try? handle.read(upToCount: 1_025), bytes.count <= 1_024,
+              let anchor = try? JSONDecoder().decode(WidgetClockAnchor.self, from: bytes),
+              anchor.bootSessionIdentifier == boot, anchor.isValid(at: now)
+        else { return nil }
+        return anchor
+    }
+
+    func publish(_ anchor: WidgetClockAnchor, using clock: any WidgetMonotonicTimeSource) throws {
+        guard let boot = anchor.bootSessionIdentifier else { return }
+        let data = try JSONEncoder().encode(anchor)
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        // Compare and atomic replace under a single cross-process claim.
+        try CurrentWeatherSnapshotFileCoordinator().coordinate(writingItemAt: url) { file in
+            let now = clock.elapsedMilliseconds()
+            guard anchor.isValid(at: now) else { return }
+            if let existing = load(from: file, boot: boot, at: now),
+               !anchor.isNewer(than: existing) {
+                return
+            }
+            try data.write(to: file, options: .atomic)
+        }
+    }
+}
+
 actor WidgetServerClock {
+    static let shared = WidgetServerClock(
+        anchorStore: DPIPWidgetProviderRuntime.appGroupContainerURL.map {
+            WidgetFileClockAnchorStore(containerURL: $0)
+        }
+    )
+
     private let deviceClock: any WidgetWallTimeSource
     private let monotonicClock: any WidgetMonotonicTimeSource
     private let serverTimeSource: any WidgetServerTimeSource
     private let timeoutRunner: any WidgetServerClockTimeoutRunning
     private let synchronizationTimeout: TimeInterval
 
-    private var anchorServerUnixMilliseconds: Int64?
-    private var anchorMonotonicMilliseconds: Int64?
+    private let anchorStore: WidgetFileClockAnchorStore?
+    private let boot: UUID?
+    private var anchor: WidgetClockAnchor?
     private var synchronizationTask: Task<Bool, Never>?
 
     init(
@@ -118,18 +252,20 @@ actor WidgetServerClock {
         // when UDP/123 is blocked outright — the case the HTTP stage exists
         // for. A first-host success still returns in under 3s, which is what
         // getTimeline sees in the common path.
-        synchronizationTimeout: TimeInterval = 10
+        synchronizationTimeout: TimeInterval = 10,
+        anchorStore: WidgetFileClockAnchorStore? = nil
     ) {
         self.deviceClock = deviceClock
         self.monotonicClock = monotonicClock
         self.serverTimeSource = serverTimeSource
         self.timeoutRunner = timeoutRunner
         self.synchronizationTimeout = synchronizationTimeout
+        self.anchorStore = anchorStore
+        boot = monotonicClock.bootSessionIdentifier()
     }
 
     var hasSynchronized: Bool {
-        anchorServerUnixMilliseconds != nil
-            && anchorMonotonicMilliseconds != nil
+        sample().source != .device
     }
 
     @discardableResult
@@ -139,19 +275,26 @@ actor WidgetServerClock {
         }
 
         let task = Task { () -> Bool in
+            defer { synchronizationTask = nil }
+            let started = monotonicClock.elapsedMilliseconds()
             do {
                 let serverTime = try await timeoutRunner
                     .serverTimeUnixMilliseconds(
                         from: serverTimeSource,
                         timeout: synchronizationTimeout
                     )
-                anchorServerUnixMilliseconds = serverTime
-                anchorMonotonicMilliseconds =
-                    monotonicClock.elapsedMilliseconds()
-                synchronizationTask = nil
+                let now = monotonicClock.elapsedMilliseconds()
+                let candidate = WidgetClockAnchor(
+                    serverUnixMilliseconds: serverTime,
+                    monotonicMilliseconds: now,
+                    requestStartedMilliseconds: started,
+                    bootSessionIdentifier: boot
+                )
+                guard candidate.isValid(at: now) else { return false }
+                try? anchorStore?.publish(candidate, using: monotonicClock)
+                anchor = candidate
                 return true
             } catch {
-                synchronizationTask = nil
                 return false
             }
         }
@@ -160,41 +303,49 @@ actor WidgetServerClock {
     }
 
     func calibratedNowUnixMilliseconds() -> Int64 {
-        guard let anchorServerUnixMilliseconds,
-              let anchorMonotonicMilliseconds
-        else {
-            return deviceUnixMilliseconds()
-        }
+        sample().effectiveUnixMilliseconds
+    }
 
-        return anchorServerUnixMilliseconds
-            + monotonicClock.elapsedMilliseconds()
-            - anchorMonotonicMilliseconds
+    func sample() -> WidgetClockSample {
+        let device = deviceUnixMilliseconds()
+        let now = monotonicClock.elapsedMilliseconds()
+        let local = anchor.flatMap { $0.isValid(at: now) ? $0 : nil }
+        if let boot, let persisted = anchorStore?.load(boot: boot, at: now),
+           local.map({ persisted.isNewer(than: $0) }) ?? true {
+            return WidgetClockSample(
+                effectiveUnixMilliseconds: persisted.serverUnixMilliseconds
+                    + (now - persisted.monotonicMilliseconds),
+                deviceUnixMilliseconds: device, source: .persisted
+            )
+        }
+        if let local {
+            return WidgetClockSample(
+                effectiveUnixMilliseconds: local.serverUnixMilliseconds
+                    + (now - local.monotonicMilliseconds),
+                deviceUnixMilliseconds: device, source: .synchronized
+            )
+        }
+        return WidgetClockSample(
+            effectiveUnixMilliseconds: device, deviceUnixMilliseconds: device, source: .device
+        )
     }
 
     func currentWeatherSnapshotTime() -> CurrentWeatherSnapshotTime {
-        let deviceNow = deviceUnixMilliseconds()
-        guard let anchorServerUnixMilliseconds,
-              let anchorMonotonicMilliseconds
-        else {
-            return CurrentWeatherSnapshotTime(
-                calibratedNowUnixMilliseconds: deviceNow,
-                calibratedTimeOffsetMilliseconds: 0
-            )
-        }
-
-        let calibratedNow = anchorServerUnixMilliseconds
-            + monotonicClock.elapsedMilliseconds()
-            - anchorMonotonicMilliseconds
-        return CurrentWeatherSnapshotTime(
-            calibratedNowUnixMilliseconds: calibratedNow,
-            calibratedTimeOffsetMilliseconds:
-                Int(calibratedNow - deviceNow)
-        )
+        sample().snapshotTime
     }
 
     private func deviceUnixMilliseconds() -> Int64 {
         Int64(
             (deviceClock.now().timeIntervalSince1970 * 1_000).rounded()
+        )
+    }
+}
+
+extension WidgetClockSample {
+    var snapshotTime: CurrentWeatherSnapshotTime {
+        CurrentWeatherSnapshotTime(
+            calibratedNowUnixMilliseconds: effectiveUnixMilliseconds,
+            calibratedTimeOffsetMilliseconds: Int(effectiveUnixMilliseconds - deviceUnixMilliseconds)
         )
     }
 }

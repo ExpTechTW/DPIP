@@ -125,7 +125,8 @@ struct CurrentWeatherWidgetRefreshPipeline: Sendable {
         #else
         _ = await clock.synchronize()
         #endif
-        let hasSynchronized = await clock.hasSynchronized
+        let sample = await clock.sample()
+        let hasSynchronized = sample.source != .device
         #if DEBUG
         if synchronized {
             WidgetWeatherRefreshDiagnostics.log("clock synchronized")
@@ -138,7 +139,7 @@ struct CurrentWeatherWidgetRefreshPipeline: Sendable {
         guard hasSynchronized else {
             return nil
         }
-        return await clock.currentWeatherSnapshotTime()
+        return sample.snapshotTime
     }
 
     #if DEBUG

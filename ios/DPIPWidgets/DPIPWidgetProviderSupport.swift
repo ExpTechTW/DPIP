@@ -448,8 +448,9 @@ struct DPIPWidgetProviderDependencies: Sendable {
 }
 
 enum DPIPWidgetProviderRuntime {
-    private static let appGroupIdentifier =
-        "group.com.exptech.dpip.dpip.widgets"
+    static let appGroupContainerURL = FileManager.default.containerURL(
+        forSecurityApplicationGroupIdentifier: "group.com.exptech.dpip.dpip.widgets"
+    )
     private static let staleAfter = CurrentWeatherWidgetTimeline.defaultStaleAfter
 
     #if DEBUG
@@ -461,9 +462,7 @@ enum DPIPWidgetProviderRuntime {
     // This process-scoped dependency graph retains one clock for every
     // getTimeline call handled by the current extension process.
     static let shared: DPIPWidgetProviderDependencies = {
-        let containerURL = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: appGroupIdentifier
-        )
+        let containerURL = appGroupContainerURL
         let snapshotStore = WidgetSnapshotStore(
             containerURL: containerURL
         )
@@ -509,7 +508,7 @@ enum DPIPWidgetProviderRuntime {
         )
 
         let weatherClient = CurrentWeatherClient()
-        let serverClock = WidgetServerClock()
+        let serverClock = WidgetServerClock.shared
         let writer = containerURL.map {
             CurrentWeatherWidgetSnapshotWriter(containerURL: $0)
         }
