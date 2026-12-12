@@ -18,6 +18,7 @@ final class WidgetLocationCatalogCoordinator {
   final WidgetSnapshotWriter _writer;
 
   List<String>? _lastSavedCodes;
+  Set<String>? _undelivered;
   Future<void> _pendingWrite = Future<void>.value();
   bool _started = false;
 
@@ -53,34 +54,50 @@ final class WidgetLocationCatalogCoordinator {
     final scheduled = List<String>.unmodifiable(savedCodes);
     _lastSavedCodes = scheduled;
 
+    _pendingWrite = _pendingWrite.then((_) async {
+      // Preserve all removals across a burst of failed writes, with one
+      // bounded set instead of retaining a queue of obsolete catalogs.
+      final pending = _undelivered;
+      if (pending != null) {
+        pending.retainAll(scheduled);
+        if (pending.length != scheduled.length &&
+            !await _write(pending.toList())) {
+          if (identical(_lastSavedCodes, scheduled)) _lastSavedCodes = null;
+          return;
+        }
+      }
+      if (await _write(scheduled)) {
+        _undelivered = null;
+      } else {
+        _undelivered = scheduled.toSet();
+        if (identical(_lastSavedCodes, scheduled)) _lastSavedCodes = null;
+      }
+    });
+  }
+
+  Future<bool> _write(List<String> codes) async {
     final catalog = createWidgetLocationCatalog(
-      savedCodes: savedCodes,
+      savedCodes: codes,
       townDirectory: _directory,
     );
-
     final json = jsonEncode(catalog.toJson());
-
-    _pendingWrite = _pendingWrite.then((_) async {
-      // Keep the retry inside the serial queue. An intervening removal
-      // must be delivered before a re-add of the same town.
-      for (var attempt = 0; attempt < 2; attempt++) {
-        final result = await _writer.write(
-          kind: WidgetSnapshotKind.locationCatalog,
-          json: json,
-        );
-        if (result.isOk) return;
-        final failure = result.failureOrNull;
-        if (attempt != 0 ||
-            !_started ||
-            failure is! WidgetSnapshotFailure ||
-            failure.reason != WidgetSnapshotFailureReason.writeFailed) {
-          break;
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-        if (!_started) break;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final result = await _writer.write(
+        kind: WidgetSnapshotKind.locationCatalog,
+        json: json,
+      );
+      if (result.isOk) return true;
+      final failure = result.failureOrNull;
+      if (attempt != 0 ||
+          !_started ||
+          failure is! WidgetSnapshotFailure ||
+          failure.reason != WidgetSnapshotFailureReason.writeFailed) {
+        break;
       }
-      if (identical(_lastSavedCodes, scheduled)) _lastSavedCodes = null;
-    });
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      if (!_started) break;
+    }
+    return false;
   }
 
   bool _sameCodes(List<String>? previous, List<String> current) {
