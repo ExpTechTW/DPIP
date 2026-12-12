@@ -885,6 +885,21 @@ final class CurrentWeatherSnapshotStorageTests: XCTestCase {
         )
     }
 
+    func testConfirmedSameTownshipFixRejectsAnOlderMoveButAcceptsNewerReading() throws {
+        let address = CurrentWeatherSnapshotAddress.currentLocation
+        func payload(_ code: String, _ time: Int) throws -> Data {
+            try snapshotData(sourceIdentifier: "current-location", regionCode: code, observationTime: time)
+        }
+        let first = try storage.beginWrite(for: address)
+        XCTAssertEqual(try storage.replace(payload("407", 100), using: first), .written)
+        let delayed = try storage.beginWrite(for: address)
+        let latest = try storage.beginWrite(for: address)
+        try storage.recordCurrentLocation("407", using: latest, authorization: .init(budgetNanoseconds: 1_000_000_000))
+        XCTAssertEqual(try storage.replace(payload("110", 200), using: delayed), .rejected)
+        XCTAssertEqual(try storage.replace(payload("407", 200), using: delayed), .written)
+        XCTAssertEqual(try cachedSnapshot(for: address).regionCode, "407")
+    }
+
     func testCrashBeforeSnapshotReplacementFencesAllocatedTokens()
         throws
     {
@@ -901,6 +916,10 @@ final class CurrentWeatherSnapshotStorageTests: XCTestCase {
             ),
             .written
         )
+        let forecasts = ForecastSnapshotLocation.directoryURL(in: containerURL)
+        try FileManager.default.createDirectory(at: forecasts, withIntermediateDirectories: true)
+        let forecast = forecasts.appendingPathComponent(address.filename)
+        try Data("407".utf8).write(to: forecast)
         let olderInFlight = try storage.beginWrite(for: address)
         let interrupted = try storage.beginWrite(for: address)
         let failingStorage = CurrentWeatherSnapshotStorage(
@@ -919,6 +938,7 @@ final class CurrentWeatherSnapshotStorageTests: XCTestCase {
             )
         )
         XCTAssertEqual(try cachedSnapshot(for: address).regionCode, "407")
+        XCTAssertEqual(try Data(contentsOf: forecast), Data("407".utf8))
 
         let recovered = try storage.beginWrite(for: address)
         XCTAssertEqual(recovered.generation, 4)
@@ -944,6 +964,40 @@ final class CurrentWeatherSnapshotStorageTests: XCTestCase {
             .written
         )
         XCTAssertEqual(try cachedSnapshot(for: address).regionCode, "110")
+    }
+
+    func testRecoveryFinishesMoveAfterPayloadButBeforeLocationReceipt() throws {
+        let address = CurrentWeatherSnapshotAddress.currentLocation
+        let first = try storage.beginWrite(for: address)
+        try storage.recordCurrentLocation("407", using: first, authorization: .init(budgetNanoseconds: 1_000_000_000))
+        _ = try storage.replace(snapshotData(sourceIdentifier: "current-location", regionCode: "407",
+                                             observationTime: 100), using: first)
+        let move = try storage.beginWrite(for: address)
+        let failing = CurrentWeatherSnapshotStorage(containerURL: containerURL,
+            persister: FailingNthSnapshotPersister(failAt: 2, afterWriting: true))
+        XCTAssertThrowsError(try failing.replace(snapshotData(sourceIdentifier: "current-location", regionCode: "110",
+                                                             observationTime: 90), using: move))
+        XCTAssertNotNil(try storage.observationForForecast(at: address))
+        let identity = try WeatherPublicationFence(containerURL: containerURL).refreshIdentity(for: address)
+        XCTAssertEqual(identity.locationRegion, "110")
+    }
+
+    func testRecoveryRestoresMatchingLocationAfterAnInterveningFailedMove() throws {
+        let address = CurrentWeatherSnapshotAddress.currentLocation
+        let first = try storage.beginWrite(for: address)
+        try storage.recordCurrentLocation("407", using: first, authorization: .init(budgetNanoseconds: 1_000_000_000))
+        _ = try storage.replace(snapshotData(sourceIdentifier: "current-location", regionCode: "407",
+                                             observationTime: 100), using: first)
+        let missed = try storage.beginWrite(for: address)
+        try storage.recordCurrentLocation("110", using: missed, authorization: .init(budgetNanoseconds: 1_000_000_000))
+        let move = try storage.beginWrite(for: address)
+        let failing = CurrentWeatherSnapshotStorage(containerURL: containerURL,
+            persister: FailingNthSnapshotPersister(failAt: 2, afterWriting: true))
+        XCTAssertThrowsError(try failing.replace(snapshotData(sourceIdentifier: "current-location", regionCode: "407",
+                                                             observationTime: 110), using: move))
+        XCTAssertNotNil(try storage.observationForForecast(at: address))
+        let identity = try WeatherPublicationFence(containerURL: containerURL).refreshIdentity(for: address)
+        XCTAssertEqual(identity.locationRegion, "407")
     }
 
     func testCrashAfterSnapshotReplacementRecoversCommittedOrdering()
@@ -1197,7 +1251,10 @@ private final class FailingNthSnapshotPersister:
     private let failAt: Int
     private var writeCount = 0
 
-    init(failAt: Int) {
+    private let afterWriting: Bool
+
+    init(failAt: Int, afterWriting: Bool = false) {
+        self.afterWriting = afterWriting
         self.failAt = failAt
     }
 
@@ -1208,6 +1265,7 @@ private final class FailingNthSnapshotPersister:
         lock.unlock()
 
         if shouldFail {
+            if afterWriting { try data.write(to: url, options: .atomic) }
             throw SnapshotCoordinationTestError.failed
         }
         try data.write(to: url, options: .atomic)

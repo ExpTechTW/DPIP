@@ -2507,7 +2507,7 @@ private extension ForecastWidgetRefreshService {
         self.init(fetch: fetch, begin: { target in
             if case .saved = target, !savedIsResolved(target) { return nil }
             guard let current = loadCurrent(target) else { return nil }
-            return Publication(observation: current, commit: { snapshot, authorization in
+            return Publication(observation: current, publish: { snapshot, authorization, _ in
                 if case .saved = target, !savedIsResolved(target) { return false }
                 guard let latest = loadCurrent(target),
                       target.matches(snapshot: latest), latest.regionCode == snapshot.regionCode
