@@ -828,6 +828,28 @@ final class WeatherWidgetRefreshCoordinatorTests: XCTestCase {
         XCTAssertEqual(fixture.calls.requests.sorted(), ["clock", "forecast:242", "observation:25.0"])
     }
 
+    func testFailedSharedTransferStillRevokesCurrentLocationReceipt() async throws {
+        let fixture = try RefreshFixture()
+        try fixture.seedObservation(.currentLocation, age: 2_000)
+        let gate = RefreshTestGate()
+        let coordinator = fixture.coordinator(transferGate: gate, observationError: URLError(.timedOut))
+        let saved = Task { await coordinator.refresh(target: .saved(regionCode: "242"), wantsForecast: false) }
+        let sent = await eventually { fixture.calls.requests == ["observation:25.0"] }
+        XCTAssertTrue(sent)
+        let current = Task { await coordinator.refresh(target: .currentLocation, wantsForecast: false) }
+        let joined = await eventually { await coordinator.transferCounts.waiters == 2 }
+        XCTAssertTrue(joined)
+        XCTAssertNotNil(try fixture.forecastPublicationForCurrent())
+        fixture.calls.append("revoked")
+        await gate.open()
+        let savedResult = await saved.value
+        _ = await current.value
+        XCTAssertEqual(savedResult.observation.outcome, .failed)
+        XCTAssertNil(try fixture.forecastPublicationForCurrent())
+        XCTAssertEqual(fixture.observation(.currentLocation)?.observationTime, RefreshFixture.seconds - 2_000)
+        XCTAssertEqual(fixture.calls.requests.filter { $0.hasPrefix("observation:") }.count, 1)
+    }
+
     func testPermissionLossDuringTransferPreventsBothPublications() async throws {
         let fixture = try RefreshFixture()
         try fixture.seedObservation(.currentLocation, age: 2_000)
