@@ -87,6 +87,9 @@
 		AE92AD9862B7A721B0924557 /* eew.aiff in Resources */ = {isa = PBXBuildFile; fileRef = 7A6E88CB92902C0CACB07792 /* eew.aiff */; };
 		B1198B1FBCE65A0CB614096C /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 18DE4FC26D55B8310EE42E35 /* Localizable.xcstrings */; };
 		BA04AEE1869DC91E22E0C553 /* DPIPWidgetProviderSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EC3A50ECDCEA7D33C172BDD /* DPIPWidgetProviderSupport.swift */; };
+		E9F000000000000000000072 /* WeatherWidgetRetryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9F000000000000000000062 /* WeatherWidgetRetryStore.swift */; };
+		E9F000000000000000000071 /* WeatherWidgetRefreshCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9F000000000000000000061 /* WeatherWidgetRefreshCoordinator.swift */; };
+		E9F000000000000000000070 /* WeatherWidgetFlights.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9F000000000000000000060 /* WeatherWidgetFlights.swift */; };
 		BB16CD8381FB73B7482A59ED /* CurrentWeatherSnapshotStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4588C7B7EC56C9C8179E246 /* CurrentWeatherSnapshotStorage.swift */; };
 		C714159D45BB00E7C2729F27 /* DPIPWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46025AC67911192DE950586F /* DPIPWidgets.swift */; };
 		C7FB0B1FA234355D3A557362 /* CurrentWeatherSnapshotTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = B97011A79ABAD11471A79244 /* CurrentWeatherSnapshotTime.swift */; };
@@ -110,6 +113,7 @@
 		E7A200000000000000000001 /* SavedCurrentWeatherWidgetRefreshServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A200000000000000000002 /* SavedCurrentWeatherWidgetRefreshServiceTests.swift */; };
 		E94B8E4BB2EB3E4C0E4C7E07 /* WidgetSNTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B15DD1817D3FA1AFD14B4F /* WidgetSNTPClient.swift */; };
 		E9F000000000000000000001 /* ForecastWidgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9F000000000000000000002 /* ForecastWidgetTests.swift */; };
+		E9F000000000000000000051 /* WeatherWidgetRefreshCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9F000000000000000000052 /* WeatherWidgetRefreshCoordinatorTests.swift */; };
 		E9F000000000000000000011 /* WidgetHTTPTimeSourceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9F000000000000000000012 /* WidgetHTTPTimeSourceTests.swift */; };
 		EBD0CEACA5C57FA4948682B7 /* CurrentWeatherWidgetSnapshotWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B840E208BA7F71D7AA787CD /* CurrentWeatherWidgetSnapshotWriter.swift */; };
 		EFC526F4C8EFA7517C766E95 /* ForecastWidgetSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 238235236BC1A9B17B75A67C /* ForecastWidgetSelection.swift */; };
@@ -297,6 +301,9 @@
 		826919D73A498877CF8595C9 /* ForecastWidgetSnapshotStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ForecastWidgetSnapshotStore.swift; path = DPIPWidgets/ForecastWidgetSnapshotStore.swift; sourceTree = "<group>"; };
 		8A4C17303E0719AE3C5AA97C /* ForecastClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ForecastClient.swift; path = DPIPWidgets/ForecastClient.swift; sourceTree = "<group>"; };
 		8EC3A50ECDCEA7D33C172BDD /* DPIPWidgetProviderSupport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DPIPWidgetProviderSupport.swift; path = DPIPWidgets/DPIPWidgetProviderSupport.swift; sourceTree = "<group>"; };
+		E9F000000000000000000062 /* WeatherWidgetRetryStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeatherWidgetRetryStore.swift; path = DPIPWidgets/WeatherWidgetRetryStore.swift; sourceTree = "<group>"; };
+		E9F000000000000000000061 /* WeatherWidgetRefreshCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeatherWidgetRefreshCoordinator.swift; path = DPIPWidgets/WeatherWidgetRefreshCoordinator.swift; sourceTree = "<group>"; };
+		E9F000000000000000000060 /* WeatherWidgetFlights.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeatherWidgetFlights.swift; path = DPIPWidgets/WeatherWidgetFlights.swift; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
 		97667BE92D68FD7CCDA933EF /* CurrentWeatherSnapshotAddress.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CurrentWeatherSnapshotAddress.swift; path = Shared/CurrentWeatherSnapshotAddress.swift; sourceTree = "<group>"; };
@@ -354,6 +361,7 @@
 		E7A100000000000000000002 /* CurrentWeatherWidgetSnapshotWriterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrentWeatherWidgetSnapshotWriterTests.swift; sourceTree = "<group>"; };
 		E7A200000000000000000002 /* SavedCurrentWeatherWidgetRefreshServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedCurrentWeatherWidgetRefreshServiceTests.swift; sourceTree = "<group>"; };
 		E9F000000000000000000002 /* ForecastWidgetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForecastWidgetTests.swift; sourceTree = "<group>"; };
+		E9F000000000000000000052 /* WeatherWidgetRefreshCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherWidgetRefreshCoordinatorTests.swift; sourceTree = "<group>"; };
 		E9F000000000000000000012 /* WidgetHTTPTimeSourceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetHTTPTimeSourceTests.swift; sourceTree = "<group>"; };
 		EEA100000000000000000003 /* Shared/EEWActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/EEWActivityAttributes.swift; sourceTree = "<group>"; };
 		EEA200000000000000000003 /* Shared/EEWPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/EEWPresentation.swift; sourceTree = "<group>"; };
@@ -493,6 +501,9 @@
 				RefreshForecastIntent.swift,
 				SavedCurrentWeatherWidgetRefreshService.swift,
 				SavedWidgetLocationResolver.swift,
+				WeatherWidgetFlights.swift,
+				WeatherWidgetRefreshCoordinator.swift,
+				WeatherWidgetRetryStore.swift,
 				WeatherWidgetConfiguration.intentdefinition,
 				WidgetCurrentLocationClient.swift,
 				WidgetHTTPTimeSource.swift,
@@ -712,6 +723,7 @@
 				E7A200000000000000000002 /* SavedCurrentWeatherWidgetRefreshServiceTests.swift */,
 				F4E200000000000000000002 /* DPIPWidgetProviderTests.swift */,
 				E9F000000000000000000002 /* ForecastWidgetTests.swift */,
+				E9F000000000000000000052 /* WeatherWidgetRefreshCoordinatorTests.swift */,
 				E9F000000000000000000012 /* WidgetHTTPTimeSourceTests.swift */,
 				F4F200000000000000000002 /* WidgetTownshipResolverTests.swift */,
 			);
@@ -835,6 +847,9 @@
 				3401BB0014DA175AB450CB29 /* WidgetHTTPTimeSource.swift */,
 				7AA3B1BCAD98FA010ED515C1 /* WidgetSolarTime.swift */,
 				8EC3A50ECDCEA7D33C172BDD /* DPIPWidgetProviderSupport.swift */,
+				E9F000000000000000000062 /* WeatherWidgetRetryStore.swift */,
+				E9F000000000000000000061 /* WeatherWidgetRefreshCoordinator.swift */,
+				E9F000000000000000000060 /* WeatherWidgetFlights.swift */,
 				C306863AE0BE6FD3B1FE7867 /* CurrentWeatherWidgetSnapshot.swift */,
 				ADD1B81D187E4EB2B0AEDDD8 /* CurrentWeatherWidgetTimeline.swift */,
 				0E3744900574669D023D98FE /* CurrentWeatherWidgetRefreshPipeline.swift */,
@@ -1292,6 +1307,7 @@
 				E7A200000000000000000001 /* SavedCurrentWeatherWidgetRefreshServiceTests.swift in Sources */,
 				F4E200000000000000000001 /* DPIPWidgetProviderTests.swift in Sources */,
 				E9F000000000000000000001 /* ForecastWidgetTests.swift in Sources */,
+				E9F000000000000000000051 /* WeatherWidgetRefreshCoordinatorTests.swift in Sources */,
 				E9F000000000000000000011 /* WidgetHTTPTimeSourceTests.swift in Sources */,
 				F4F200000000000000000001 /* WidgetTownshipResolverTests.swift in Sources */,
 			);
@@ -1306,6 +1322,9 @@
 				0E479A7A0BF081C9094B1BDA /* WidgetHTTPTimeSource.swift in Sources */,
 				E4FB0E5F4F392D880FF81F61 /* WidgetSolarTime.swift in Sources */,
 				BA04AEE1869DC91E22E0C553 /* DPIPWidgetProviderSupport.swift in Sources */,
+				E9F000000000000000000072 /* WeatherWidgetRetryStore.swift in Sources */,
+				E9F000000000000000000071 /* WeatherWidgetRefreshCoordinator.swift in Sources */,
+				E9F000000000000000000070 /* WeatherWidgetFlights.swift in Sources */,
 				531FA46BE496DE525E245337 /* CurrentWeatherWidgetSnapshot.swift in Sources */,
 				A9AFB8B20A5C9E6EA7415DAA /* CurrentWeatherWidgetTimeline.swift in Sources */,
 				AE4BE322799F31BAB2A1C9BA /* CurrentWeatherWidgetRefreshPipeline.swift in Sources */,

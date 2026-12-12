@@ -365,7 +365,14 @@ struct CurrentWeatherWidgetSnapshot: Codable, Sendable {
     let nextDayNightTransitionTime: Int
 
     /// Calibrated/server time minus device time, in milliseconds.
-    let calibratedTimeOffsetMilliseconds: Int
+    private(set) var calibratedTimeOffsetMilliseconds: Int
+
+    // Project a display copy only. Keep the original receipt in storage.
+    func projected(using sample: WidgetClockSample) -> Self {
+        var display = self
+        display.calibratedTimeOffsetMilliseconds = sample.snapshotTime.calibratedTimeOffsetMilliseconds
+        return display
+    }
 
     let temperature: Double?
     let humidity: Int?

@@ -164,6 +164,12 @@ final class WidgetCurrentLocationClient {
         self.now = now
     }
 
+    func isAuthorized() -> Bool {
+        guard servicesEnabled() else { return false }
+        let manager = makeManager()
+        return manager.authorization.permitsLocationRequest && manager.isAuthorizedForWidgetUpdates
+    }
+
     func acquireLocation() async -> WidgetCurrentLocationResult {
         guard servicesEnabled() else {
             #if DEBUG
@@ -198,22 +204,27 @@ final class WidgetCurrentLocationClient {
             return .unavailable
         }
 
-        return await withCheckedContinuation { continuation in
-            let requestID = UUID()
-            let request = WidgetCurrentLocationRequest(
-                manager: manager,
-                timeoutScheduler: timeoutScheduler,
-                timeout: timeout,
-                maximumAge: maximumAge,
-                requestStartTolerance: requestStartTolerance,
-                desiredAccuracy: desiredAccuracy,
-                now: now
-            ) { [weak self] result in
-                self?.activeRequests[requestID] = nil
-                continuation.resume(returning: result)
+        let requestID = UUID()
+        return await withTaskCancellationHandler {
+            guard !Task.isCancelled else { return .failed }
+            return await withCheckedContinuation { continuation in
+                let request = WidgetCurrentLocationRequest(
+                    manager: manager,
+                    timeoutScheduler: timeoutScheduler,
+                    timeout: timeout,
+                    maximumAge: maximumAge,
+                    requestStartTolerance: requestStartTolerance,
+                    desiredAccuracy: desiredAccuracy,
+                    now: now
+                ) { [weak self] result in
+                    self?.activeRequests[requestID] = nil
+                    continuation.resume(returning: result)
+                }
+                activeRequests[requestID] = request
+                request.start()
             }
-            activeRequests[requestID] = request
-            request.start()
+        } onCancel: {
+            Task { @MainActor in self.activeRequests[requestID]?.cancel() }
         }
     }
 }
@@ -323,6 +334,8 @@ private final class WidgetCurrentLocationRequest:
         finish(manager.authorization.permitsLocationRequest && manager.isAuthorizedForWidgetUpdates
                ? .failed : .unavailable)
     }
+
+    func cancel() { finish(.failed) }
 
     private func finish(_ result: WidgetCurrentLocationResult) {
         guard !hasFinished else {

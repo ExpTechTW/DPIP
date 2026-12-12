@@ -143,6 +143,7 @@ struct CurrentWeatherSnapshotStorage: Sendable {
     func beginWrite(
         for address: CurrentWeatherSnapshotAddress,
         authorization: WidgetPublicationAuthorization? = nil,
+        refreshIdentity: WeatherRefreshIdentity? = nil,
         validateTarget: (_ previouslyInvalidated: Bool) -> Bool = { _ in true }
     ) throws -> CurrentWeatherSnapshotWriteToken {
         try createDirectories()
@@ -153,7 +154,9 @@ struct CurrentWeatherSnapshotStorage: Sendable {
         ) { coordinatedDestination in
             try fence.withState { identity in
                 try createDirectories()
-                guard validateTarget(identity.invalidatedTargets[address.sourceIdentifier] != nil) else {
+                guard refreshIdentity.map({
+                    $0.matchesTarget(identity.refreshIdentity(for: address))
+                }) ?? true, validateTarget(identity.invalidatedTargets[address.sourceIdentifier] != nil) else {
                     throw CurrentWeatherSnapshotStorageError.invalidWriteToken
                 }
                 let stateURL = orderingStateURL(
@@ -198,7 +201,8 @@ struct CurrentWeatherSnapshotStorage: Sendable {
     func replace(
         _ data: Data,
         using token: CurrentWeatherSnapshotWriteToken,
-        authorization: WidgetPublicationAuthorization? = nil
+        authorization: WidgetPublicationAuthorization? = nil,
+        validateTarget: () -> Bool = { true }
     ) throws -> CurrentWeatherSnapshotWriteResult {
         let destination = snapshotURL(for: token.address)
         let candidateOrdering = try decodeSnapshotOrdering(from: data)
@@ -215,7 +219,8 @@ struct CurrentWeatherSnapshotStorage: Sendable {
         ) { coordinatedDestination in
             try fence.withState { identity in
                 guard token.observationEpoch == identity.observationEpoch,
-                      token.targetEpoch == identity.invalidatedTargets[token.address.sourceIdentifier]
+                      token.targetEpoch == identity.invalidatedTargets[token.address.sourceIdentifier],
+                      validateTarget()
                 else { throw CurrentWeatherSnapshotStorageError.invalidWriteToken }
                 let stateURL = orderingStateURL(
                     coordinatedSnapshotURL: coordinatedDestination
@@ -365,13 +370,26 @@ struct CurrentWeatherSnapshotStorage: Sendable {
     }
 
     func observationForForecast(
-        at address: CurrentWeatherSnapshotAddress
+        at address: CurrentWeatherSnapshotAddress,
+        refreshIdentity: WeatherRefreshIdentity? = nil,
+        following token: CurrentWeatherSnapshotWriteToken? = nil
     ) throws -> (ForecastObservationIdentity, Data)? {
         try fence.withState { identity in
-            guard let observation = try observation(for: address, identity: identity),
+            let actual = identity.refreshIdentity(for: address)
+            guard refreshIdentity.map({
+                $0.forecastEpoch == actual.forecastEpoch
+                    && $0.matchesTarget(actual, allowingLocationGeneration: token?.generation)
+            }) ?? true,
+                  let observation = try observation(for: address, identity: identity),
                   try permitsForecast(at: address, observation: observation.data, identity: identity)
             else {
                 return nil
+            }
+            if let token {
+                guard token.address == address,
+                      token.observationEpoch == actual.observationEpoch,
+                      token.targetEpoch == actual.targetEpoch,
+                      observation.snapshotGeneration == token.generation else { return nil }
             }
             return (forecastIdentity(for: address, identity: identity, observation: observation),
                     observation.data)
@@ -402,7 +420,7 @@ struct CurrentWeatherSnapshotStorage: Sendable {
     private func forecastIdentity(
         for address: CurrentWeatherSnapshotAddress,
         identity: WeatherPublicationFence.State,
-        observation: (data: Data, locationGeneration: Int64)
+        observation: (data: Data, locationGeneration: Int64, snapshotGeneration: Int64)
     ) -> ForecastObservationIdentity {
         ForecastObservationIdentity(
             address: address,
@@ -418,7 +436,7 @@ struct CurrentWeatherSnapshotStorage: Sendable {
     private func observation(
         for address: CurrentWeatherSnapshotAddress,
         identity: WeatherPublicationFence.State
-    ) throws -> (data: Data, locationGeneration: Int64)? {
+    ) throws -> (data: Data, locationGeneration: Int64, snapshotGeneration: Int64)? {
         let destination = snapshotURL(for: address)
         let stateURL = orderingStateURL(coordinatedSnapshotURL: destination)
         let data = try loadSnapshotData(at: destination)
@@ -427,9 +445,10 @@ struct CurrentWeatherSnapshotStorage: Sendable {
             snapshotData: data, stateURL: stateURL, mayAdoptSnapshotWithoutState: true
         )
         if let data {
-            return (data, ordering.committedSnapshot?.locationGeneration ?? 0)
+            return (data, ordering.committedSnapshot?.locationGeneration ?? 0,
+                    ordering.committedSnapshot?.snapshotGeneration ?? 0)
         }
-        return legacyObservation(for: address, identity: identity).map { ($0, 0) }
+        return legacyObservation(for: address, identity: identity).map { ($0, 0, 0) }
     }
 
     private func legacyObservation(

@@ -63,6 +63,7 @@ struct CurrentWeatherClient: Sendable {
         }
 
         guard httpResponse.statusCode == 200 else {
+            if let retry = WeatherWidgetRetryAfter(httpResponse) { throw retry }
             throw CurrentWeatherClientError.httpStatus(
                 httpResponse.statusCode
             )

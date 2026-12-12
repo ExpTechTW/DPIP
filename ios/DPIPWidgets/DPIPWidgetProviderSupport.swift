@@ -70,19 +70,6 @@ enum WidgetWeatherRefreshDiagnostics {
             + "regionCode=\(snapshot.regionCode) "
             + "observationTime=\(snapshot.observationTime)"
     }
-
-    static func cacheChanged(
-        from previous: CurrentWeatherWidgetSnapshot?,
-        to current: CurrentWeatherWidgetSnapshot?
-    ) -> Bool {
-        guard let previous, let current else {
-            return (previous == nil) != (current == nil)
-        }
-
-        return previous.sourceIdentifier != current.sourceIdentifier
-            || previous.regionCode != current.regionCode
-            || previous.observationTime != current.observationTime
-    }
 }
 #endif
 
@@ -91,6 +78,7 @@ struct DPIPWidgetTimelinePlan: Sendable {
     let forecast: ForecastWidgetSnapshot?
     let states: [CurrentWeatherWidgetTimelineState]
     let reloadDate: Date
+    var refresh: WeatherWidgetRefreshReport? = nil
 
     func forecast(at date: Date) -> ForecastWidgetSnapshot? {
         guard let forecast, let snapshot,
@@ -125,13 +113,34 @@ struct DPIPWidgetTimelinePlanner: Sendable {
 
     private let staleAfter: TimeInterval
     private let refreshInterval: TimeInterval
-    private let loadSnapshot: LoadSnapshot
-    private let refreshSaved: RefreshSaved
-    private let refreshCurrent: RefreshCurrent
     private let loadForecast: LoadForecast
-    private let refreshForecast: RefreshForecast
     private let now: Now
+    private let refresh: @Sendable (WidgetLocationTarget, Bool) async
+        -> (CurrentWeatherWidgetSnapshot?, WeatherWidgetRefreshReport?)
 
+    init(
+        staleAfter: TimeInterval,
+        refreshInterval: TimeInterval,
+        loadSnapshot: @escaping LoadSnapshot,
+        loadForecast: @escaping LoadForecast,
+        now: @escaping Now,
+        coordinator: WeatherWidgetRefreshCoordinator?
+    ) {
+        self.staleAfter = staleAfter
+        self.refreshInterval = refreshInterval
+        self.loadForecast = loadForecast
+        self.now = now
+        refresh = { target, wantsForecast in
+            let report = await coordinator?.refresh(target: target, wantsForecast: wantsForecast)
+            let cached = loadSnapshot(target)
+            guard let report else { return (cached, nil) }
+            return (cached?.projected(using: report.clock), report)
+        }
+    }
+
+    #if DEBUG
+    // Retain the existing injected providers for the pre-coordinator timeline
+    // and storage regression tests. WidgetKit uses the initializer above.
     init(
         staleAfter: TimeInterval,
         refreshInterval: TimeInterval,
@@ -144,78 +153,32 @@ struct DPIPWidgetTimelinePlanner: Sendable {
     ) {
         self.staleAfter = staleAfter
         self.refreshInterval = refreshInterval
-        self.loadSnapshot = loadSnapshot
-        self.refreshSaved = refreshSaved
-        self.refreshCurrent = refreshCurrent
         self.loadForecast = loadForecast
-        self.refreshForecast = refreshForecast
         self.now = now
+        refresh = { target, wantsForecast in
+            // Match the DEBUG baseline's cache lookup before a refresh.
+            if target.sourceIdentifier != nil { _ = loadSnapshot(target) }
+            switch target {
+            case .saved: _ = await refreshSaved(target)
+            case .currentLocation: _ = await refreshCurrent()
+            case .invalid: break
+            }
+
+            var snapshot = loadSnapshot(target)
+            if wantsForecast, let current = snapshot, target.matches(snapshot: current) {
+                await refreshForecast(target, current.regionCode)
+                snapshot = loadSnapshot(target)
+            }
+            return (snapshot, nil)
+        }
     }
+    #endif
 
     func plan(
         for target: WidgetLocationTarget,
         family: WidgetFamily = .systemSmall
     ) async -> DPIPWidgetTimelinePlan {
-        #if DEBUG
-        let snapshotBeforeRefresh: CurrentWeatherWidgetSnapshot?
-        switch target {
-        case .saved, .currentLocation:
-            snapshotBeforeRefresh = loadSnapshot(target)
-            WidgetWeatherRefreshDiagnostics.log(
-                "cacheBefore "
-                    + WidgetWeatherRefreshDiagnostics.snapshotSummary(
-                        snapshotBeforeRefresh
-                    )
-            )
-        case .invalid:
-            snapshotBeforeRefresh = nil
-        }
-        #endif
-
-        switch target {
-        case .saved:
-            #if DEBUG
-            WidgetWeatherRefreshDiagnostics.log(
-                "refresh began target="
-                    + WidgetWeatherRefreshDiagnostics.targetIdentifier(target)
-            )
-            #endif
-
-            #if DEBUG
-            let refreshResult = await refreshSaved(target)
-            WidgetWeatherRefreshDiagnostics.log(
-                "refresh result=\(refreshResult.diagnosticName)"
-            )
-            #else
-            _ = await refreshSaved(target)
-            #endif
-        case .currentLocation:
-            #if DEBUG
-            WidgetWeatherRefreshDiagnostics.log(
-                "refresh began target=current-location"
-            )
-            let refreshResult = await refreshCurrent()
-            WidgetWeatherRefreshDiagnostics.log(
-                "refresh result=\(refreshResult.diagnosticName)"
-            )
-            #else
-            _ = await refreshCurrent()
-            #endif
-        case .invalid:
-            break
-        }
-
-        // Always reload after the refresh attempt. Failed refreshes leave the
-        // same-location cache untouched, so this also provides SWR behavior.
-        var snapshot = loadSnapshot(target)
-        if ForecastWidgetFamilyPolicy.supportsForecast(family),
-           let current = snapshot,
-           target.matches(snapshot: current) {
-            await refreshForecast(target, current.regionCode)
-            // Re-read after the forecast await to reject a late township A
-            // response if Current Location has since moved to township B.
-            snapshot = loadSnapshot(target)
-        }
+        let (snapshot, report) = await refresh(target, ForecastWidgetFamilyPolicy.supportsForecast(family))
         let deviceNow = now()
         var states = CurrentWeatherWidgetTimeline.states(
             snapshot: snapshot,
@@ -227,9 +190,13 @@ struct DPIPWidgetTimelinePlanner: Sendable {
         if ForecastWidgetFamilyPolicy.supportsForecast(family),
            let snapshot,
            target.matches(snapshot: snapshot) {
-            forecast = loadForecast(
-                target, snapshot.regionCode, deviceNow
-            )
+            let candidate = loadForecast(target, snapshot.regionCode, deviceNow)
+            forecast = candidate.flatMap {
+                ForecastWidgetExpiry.isUsable(
+                    $0, at: deviceNow,
+                    calibratedTimeOffsetMilliseconds: snapshot.calibratedTimeOffsetMilliseconds
+                ) ? $0 : nil
+            }
         } else {
             forecast = nil
         }
@@ -268,18 +235,6 @@ struct DPIPWidgetTimelinePlanner: Sendable {
             "cacheAfter "
                 + WidgetWeatherRefreshDiagnostics.snapshotSummary(snapshot)
         )
-        switch target {
-        case .saved, .currentLocation:
-            let cacheChanged = WidgetWeatherRefreshDiagnostics.cacheChanged(
-                from: snapshotBeforeRefresh,
-                to: snapshot
-            )
-            WidgetWeatherRefreshDiagnostics.log(
-                "cacheChanged=\(cacheChanged)"
-            )
-        case .invalid:
-            break
-        }
         let stale = states.first?.isStale ?? false
         WidgetWeatherRefreshDiagnostics.log(
             "timeline entries=\(states.count) stale=\(stale) "
@@ -292,7 +247,8 @@ struct DPIPWidgetTimelinePlanner: Sendable {
             snapshot: snapshot,
             forecast: forecast,
             states: states,
-            reloadDate: reloadDate
+            reloadDate: reloadDate,
+            refresh: report
         )
     }
 }
@@ -485,94 +441,35 @@ enum DPIPWidgetProviderRuntime {
                     current.calibratedTimeOffsetMilliseconds
             )
         }
-        let forecastClient = ForecastClient()
-        let forecastRefresh = ForecastWidgetRefreshService(
-            fetch: { regionCode in
-                try await forecastClient.fetch(regionCode: regionCode)
-            },
-            begin: { target in
-                try forecastStore?.beginPublication(for: target)
-            },
-            now: { Date.now }
-        )
-
         let weatherClient = CurrentWeatherClient()
-        let serverClock = WidgetServerClock.shared
-        let writer = containerURL.map {
-            CurrentWeatherWidgetSnapshotWriter(containerURL: $0)
-        }
-        let refreshSaved: DPIPWidgetTimelinePlanner.RefreshSaved = { target in
-            guard let containerURL, let writer else {
-                #if DEBUG
-                WidgetWeatherRefreshDiagnostics.log(
-                    "catalog unavailable appGroupContainer=false"
-                )
-                #endif
-                return .unavailable
-            }
-
-            #if DEBUG
-            WidgetWeatherRefreshDiagnostics.log("catalog load started")
-            #endif
-            let catalog = WidgetLocationCatalogStore(
-                containerURL: containerURL
-            ).load()
-            #if DEBUG
-            if let catalog {
-                WidgetWeatherRefreshDiagnostics.log(
-                    "catalog load succeeded locations="
-                        + "\(catalog.locations.count)"
-                )
-            } else {
-                WidgetWeatherRefreshDiagnostics.log(
-                    "catalog load failed"
-                )
-            }
-            #endif
-            let service = SavedCurrentWeatherWidgetRefreshService(
-                resolver: SavedWidgetLocationResolver(
-                    catalog: catalog
-                ),
-                weatherClient: weatherClient,
-                clock: serverClock,
-                writer: writer
-            )
-
-            return await service.refresh(target: target)
-        }
-        let refreshCurrent: DPIPWidgetTimelinePlanner.RefreshCurrent = {
-            guard let writer else {
-                #if DEBUG
-                WidgetWeatherRefreshDiagnostics.log(
-                    "current location refresh unavailable "
-                        + "appGroupContainer=false"
-                )
-                #endif
-                return .unavailable
-            }
-            guard let resolver =
-                WidgetTownshipResolverRuntime.shared
-            else {
-                #if DEBUG
-                WidgetWeatherRefreshDiagnostics.log(
-                    "township resolver unavailable"
-                )
-                #endif
-                return .unavailable
-            }
-
-            let service =
-                CurrentLocationCurrentWeatherWidgetRefreshService(
-                    acquireLocation: { @MainActor in
-                        await WidgetCurrentLocationClient()
-                            .acquireLocation()
+        let forecastClient = ForecastClient()
+        let refresh = containerURL.map { container in
+            WeatherWidgetRefreshCoordinator(
+                containerURL: container, interval: refreshInterval, clock: .shared,
+                dependencies: .init(
+                    loadObservation: loadSnapshot,
+                    resolveSaved: { target in
+                        guard let catalog = WidgetLocationCatalogStore(containerURL: container).load()
+                        else { return .unavailable }
+                        guard let location = SavedWidgetLocationResolver(catalog: catalog).resolve(target: target)
+                        else { return .removed }
+                        return .configured(location)
                     },
-                    resolver: resolver,
-                    weatherClient: weatherClient,
-                    clock: serverClock,
-                    writer: writer
+                    locationAuthorized: { WidgetCurrentLocationClient().isAuthorized() },
+                    acquireLocation: { await WidgetCurrentLocationClient(timeout: 6).acquireLocation() },
+                    resolveTownship: { WidgetTownshipResolverRuntime.shared?.resolve($0) },
+                    townForRegion: { region in
+                        guard let town = WidgetTownshipResolverRuntime.shared?.directory.township(regionCode: region)
+                        else { return nil }
+                        return WidgetResolvedWeatherLocation(
+                            address: .currentLocation, regionCode: region, regionName: town.displayName,
+                            latitude: town.latitude, longitude: town.longitude
+                        )
+                    },
+                    fetchObservation: { try await weatherClient.fetch(latitude: $0, longitude: $1) },
+                    fetchForecast: { try await forecastClient.fetch(regionCode: $0) }
                 )
-            return await service.refresh()
+            )
         }
 
         return DPIPWidgetProviderDependencies(
@@ -581,36 +478,13 @@ enum DPIPWidgetProviderRuntime {
                 staleAfter: staleAfter,
                 refreshInterval: refreshInterval,
                 loadSnapshot: loadSnapshot,
-                refreshSaved: refreshSaved,
-                refreshCurrent: refreshCurrent,
-                loadForecast: loadForecast,
-                refreshForecast: { target, regionCode in
-                    await forecastRefresh.refresh(
-                        target: target, regionCode: regionCode
-                    )
+                loadForecast: { target, region, _ in
+                    forecastStore?.loadCandidate(for: target, regionCode: region)
                 },
-                now: { Date.now }
+                now: { Date.now },
+                coordinator: refresh
             ),
             loadForecast: loadForecast
         )
     }()
 }
-
-#if DEBUG
-private extension CurrentWeatherWidgetRefreshResult {
-    var diagnosticName: String {
-        switch self {
-        case .refreshed:
-            return "refreshed"
-        case .superseded:
-            return "superseded"
-        case .noObservation:
-            return "noObservation"
-        case .unavailable:
-            return "unavailable"
-        case .failed:
-            return "failed"
-        }
-    }
-}
-#endif
