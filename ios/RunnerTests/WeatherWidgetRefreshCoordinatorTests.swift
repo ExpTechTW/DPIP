@@ -467,6 +467,86 @@ final class WeatherWidgetRefreshCoordinatorTests: XCTestCase {
                        ["forecast:242", "forecast:433", "observation:24.0", "observation:25.0"])
     }
 
+    func testRecoveryUsesBothProductsAndBoundsInvalidEligibility() {
+        let sample = WidgetClockSample(effectiveUnixMilliseconds: 100_000, deviceUnixMilliseconds: 300_000,
+                                       source: .persisted)
+        var report = WeatherWidgetRefreshReport(clock: sample)
+        let now = sample.device
+        report.observation.nextEligible = now.addingTimeInterval(1_100)
+        report.forecast.nextEligible = now.addingTimeInterval(500)
+        XCTAssertEqual(DPIPWidgetTimelinePlanner.reloadDate(for: report, interval: 1_200), now.addingTimeInterval(500))
+        for outcome: WeatherWidgetProductOutcome in [.busy, .cancelled, .unavailable, .superseded] {
+            report.forecast.outcome = outcome
+            for date: Date? in [nil, now, now.addingTimeInterval(-100), Date(timeIntervalSince1970: .nan)] {
+                report.forecast.nextEligible = date
+                XCTAssertEqual(DPIPWidgetTimelinePlanner.reloadDate(for: report, interval: 1_200),
+                               now.addingTimeInterval(300))
+                XCTAssertEqual(DPIPWidgetTimelinePlanner.reloadDate(for: report, interval: 60),
+                               now.addingTimeInterval(60))
+            }
+        }
+        report.forecast.eligibility = .notRequested
+        XCTAssertEqual(DPIPWidgetTimelinePlanner.reloadDate(for: report, interval: 1_200), now.addingTimeInterval(1_100))
+        report.observation.nextEligible = .distantFuture
+        XCTAssertEqual(DPIPWidgetTimelinePlanner.reloadDate(for: report, interval: 1_200), now.addingTimeInterval(3_600))
+    }
+
+    func testCacheReadWallCorrectionReprojectsRetryAndExpiryWithoutNetwork() async throws {
+        for change: Int64 in [-86_400_000, 86_400_000] {
+            let fixture = try RefreshFixture()
+            let target = WidgetLocationTarget.saved(regionCode: "242")
+            try fixture.seedObservation(target, age: 2_000)
+            try fixture.seedForecast(target, age: 7_199)
+            let store = WeatherWidgetRetryStore(containerURL: fixture.directory, retryInterval: 1_200, clock: fixture.time)
+            store.failed(try ForecastClient().makeURL(regionCode: "242"), retryAfter: 2_400_000)
+            store.failed(try CurrentWeatherClient().makeURL(latitude: 25, longitude: 121), retryAfter: 1_800_000)
+            let planner = DPIPWidgetTimelinePlanner(
+                staleAfter: 1_800, refreshInterval: 1_200, loadSnapshot: { fixture.observation($0) },
+                loadForecast: { target, region, _ in
+                    fixture.time.advance(milliseconds: 1_000, wallChange: change)
+                    return fixture.forecast(target, region: region)
+                },
+                now: { XCTFail("Do not take an unrelated wall sample"); return .distantPast },
+                coordinator: fixture.coordinator()
+            )
+            let plan = await planner.plan(for: target, family: .systemMedium)
+            let now = fixture.time.now()
+            XCTAssertEqual(plan.states.first?.date, now)
+            XCTAssertEqual(plan.refresh?.clock.device, now)
+            XCTAssertEqual(plan.refresh?.observation.nextEligible, now.addingTimeInterval(1_799))
+            XCTAssertEqual(plan.refresh?.forecast.nextEligible, now.addingTimeInterval(2_399))
+            XCTAssertEqual(plan.reloadDate, now.addingTimeInterval(1_799))
+            XCTAssertEqual(plan.snapshot?.observationTime, RefreshFixture.seconds - 2_000)
+            XCTAssertNil(plan.forecast)
+            XCTAssertTrue(fixture.calls.requests.isEmpty)
+        }
+    }
+
+    func testNewCalibrationDuringRefreshInvalidatesPreviouslyFreshForecast() async throws {
+        let fixture = try RefreshFixture()
+        let target = WidgetLocationTarget.saved(regionCode: "242")
+        try fixture.seedObservation(target, age: 10)
+        try fixture.seedForecast(target, age: 20)
+        let planner = DPIPWidgetTimelinePlanner(
+            staleAfter: 1_800, refreshInterval: 1_200, loadSnapshot: { fixture.observation($0) },
+            loadForecast: { target, region, _ in
+                fixture.time.advance(milliseconds: 10)
+                let now = fixture.time.elapsedMilliseconds()
+                let anchor = WidgetClockAnchor(serverUnixMilliseconds: Int64(RefreshFixture.seconds + 7_200) * 1_000,
+                                               monotonicMilliseconds: now, requestStartedMilliseconds: now,
+                                               bootSessionIdentifier: fixture.time.bootSessionIdentifier())
+                do { try WidgetFileClockAnchorStore(containerURL: fixture.directory).publish(anchor, using: fixture.time) }
+                catch { XCTFail("Cannot install replacement anchor: \(error)") }
+                return fixture.forecast(target, region: region)
+            }, now: { fixture.time.now() }, coordinator: fixture.coordinator()
+        )
+        let plan = await planner.plan(for: target, family: .systemLarge)
+        XCTAssertEqual(plan.states.first?.isStale, true)
+        XCTAssertNil(plan.forecast)
+        XCTAssertTrue(fixture.calls.requests.isEmpty)
+        XCTAssertEqual(plan.snapshot?.calibratedTimeOffsetMilliseconds, 7_199_990)
+    }
+
     func testProductionPlannerProjectsTimeAndReusesBothCachesAcrossWallJump() async throws {
         let fixture = try RefreshFixture()
         let target = WidgetLocationTarget.saved(regionCode: "242")
@@ -486,7 +566,7 @@ final class WeatherWidgetRefreshCoordinatorTests: XCTestCase {
         XCTAssertEqual(fixture.observation(target)?.calibratedTimeOffsetMilliseconds, 0)
         XCTAssertEqual(plan.states.first?.isStale, false)
         XCTAssertNotNil(plan.forecast)
-        XCTAssertEqual(plan.reloadDate, fixture.time.now().addingTimeInterval(1_200))
+        XCTAssertEqual(plan.reloadDate, fixture.time.now().addingTimeInterval(1_170))
         XCTAssertEqual(plan.refresh?.observation.nextEligible, fixture.time.now().addingTimeInterval(1_170))
         XCTAssertEqual(plan.refresh?.forecast.nextEligible, fixture.time.now().addingTimeInterval(1_770))
         XCTAssertEqual(fixture.calls.requests, [])

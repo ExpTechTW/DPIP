@@ -1485,14 +1485,64 @@ final class ForecastExpiryRegressionTests: XCTestCase {
     private let target = WidgetLocationTarget.saved(regionCode: "407")
     private let initial = instant("2026-09-25T07:21:00Z")
 
+    func testTaipeiColumnsAcrossYearEndAndDSTWeekends() async throws {
+        // Taipei has no seasonal offset change on these dates. Device-zone
+        // transitions cannot alter the absolute scheduling intervals.
+        for start in ["2026-12-31T15:50:00Z", "2028-02-29T15:50:00Z",
+                      "2026-03-08T15:50:00Z", "2026-11-01T15:50:00Z"] {
+            let server = instant(start)
+            for offset in [-3_600_000, 0, 7_200_000] {
+                let now = server.addingTimeInterval(-Double(offset) / 1_000)
+                let current = currentSnapshot(target: target, offset: offset,
+                                              observationTime: Int(server.timeIntervalSince1970) - 3_600)
+                let cached = forecastSnapshot(updateTime: milliseconds(start), times: ["00:00", "01:00", "03:00"])
+                let planner = DPIPWidgetTimelinePlanner(
+                    staleAfter: 1_800, refreshInterval: 1_200, loadSnapshot: { _ in current },
+                    refreshSaved: { _ in .failed }, refreshCurrent: { .failed },
+                    loadForecast: { _, _, _ in cached }, now: { now }
+                )
+                for family: WidgetFamily in [.systemMedium, .systemLarge] {
+                    let plan = await planner.plan(for: target, family: family)
+                    XCTAssertEqual(plan.states.map { $0.date.timeIntervalSince(now) }, [0, 600, 1_800, 4_200, 7_200])
+                    let columns = plan.states.map {
+                        makeEntry(plan: plan, date: $0.date).upcomingForecastPoints(for: family).map(\.time)
+                    }
+                    XCTAssertEqual(columns, [["00:00", "01:00", "03:00"], ["01:00", "03:00"],
+                                             ["01:00", "03:00"], ["03:00"], []])
+                }
+            }
+        }
+    }
+
+    func testFreshObservationPinsColumnsUntilCoincidentStaleBoundary() async {
+        let now = instant("2026-12-31T15:50:00Z")
+        let current = currentSnapshot(target: target, observationTime: Int(now.timeIntervalSince1970))
+        let cached = forecastSnapshot(updateTime: milliseconds("2026-12-31T15:50:00Z"),
+                                      times: ["00:00", "01:00", "04:00"])
+        let planner = DPIPWidgetTimelinePlanner(
+            staleAfter: 1_800, refreshInterval: 1_200, loadSnapshot: { _ in current },
+            refreshSaved: { _ in .failed }, refreshCurrent: { .failed },
+            loadForecast: { _, _, _ in cached }, now: { now }
+        )
+        let plan = await planner.plan(for: target, family: .systemMedium)
+        XCTAssertEqual(plan.states.map { $0.date.timeIntervalSince(now) }, [0, 1_800, 4_200, 7_200])
+        XCTAssertEqual(plan.states.map(\.isStale), [false, true, true, true])
+        XCTAssertNil(plan.forecast(at: now.addingTimeInterval(7_200)))
+        XCTAssertNotNil(plan.snapshot)
+    }
+
     func testFreshTransitionsKeepNormalReloadAndBothSafetyEntries() async {
         for family: WidgetFamily in [.systemMedium, .systemLarge] {
             let plan = await planner(forecast: cached()).plan(for: target, family: family)
             XCTAssertEqual(plan.reloadDate, instant("2026-09-25T07:41:00Z"))
             XCTAssertEqual(plan.states.map(\.date), [
                 initial, instant("2026-09-25T07:40:00Z"), instant("2026-09-25T07:51:00Z"),
+                instant("2026-09-25T08:00:00Z"), instant("2026-09-25T09:00:00Z"),
                 instant("2026-09-25T09:10:00Z"),
             ])
+            XCTAssertEqual(plan.states.map {
+                makeEntry(plan: plan, date: $0.date).upcomingForecastPoints(for: family).map(\.time)
+            }, [["16:00", "17:00"], ["16:00", "17:00"], ["16:00", "17:00"], ["17:00"], [], []])
             XCTAssertNotNil(plan.forecast(at: initial))
             XCTAssertNotNil(plan.forecast(at: instant("2026-09-25T07:40:00Z")))
             XCTAssertNil(plan.forecast(at: instant("2026-09-25T09:10:00Z")))

@@ -111,6 +111,7 @@ struct DPIPWidgetTimelinePlanner: Sendable {
     ) async -> Void
     typealias Now = @Sendable () -> Date
 
+    private let coordinator: WeatherWidgetRefreshCoordinator?
     private let staleAfter: TimeInterval
     private let refreshInterval: TimeInterval
     private let loadForecast: LoadForecast
@@ -126,15 +127,14 @@ struct DPIPWidgetTimelinePlanner: Sendable {
         now: @escaping Now,
         coordinator: WeatherWidgetRefreshCoordinator?
     ) {
+        self.coordinator = coordinator
         self.staleAfter = staleAfter
         self.refreshInterval = refreshInterval
         self.loadForecast = loadForecast
         self.now = now
         refresh = { target, wantsForecast in
             let report = await coordinator?.refresh(target: target, wantsForecast: wantsForecast)
-            let cached = loadSnapshot(target)
-            guard let report else { return (cached, nil) }
-            return (cached?.projected(using: report.clock), report)
+            return (loadSnapshot(target), report)
         }
     }
 
@@ -151,6 +151,7 @@ struct DPIPWidgetTimelinePlanner: Sendable {
         refreshForecast: @escaping RefreshForecast = { _, _ in },
         now: @escaping Now
     ) {
+        coordinator = nil
         self.staleAfter = staleAfter
         self.refreshInterval = refreshInterval
         self.loadForecast = loadForecast
@@ -178,78 +179,121 @@ struct DPIPWidgetTimelinePlanner: Sendable {
         for target: WidgetLocationTarget,
         family: WidgetFamily = .systemSmall
     ) async -> DPIPWidgetTimelinePlan {
-        let (snapshot, report) = await refresh(target, ForecastWidgetFamilyPolicy.supportsForecast(family))
-        let deviceNow = now()
-        var states = CurrentWeatherWidgetTimeline.states(
-            snapshot: snapshot,
-            deviceNow: deviceNow,
-            staleAfter: staleAfter
-        )
-        var reloadDate = deviceNow.addingTimeInterval(refreshInterval)
-        let forecast: ForecastWidgetSnapshot?
-        if ForecastWidgetFamilyPolicy.supportsForecast(family),
-           let snapshot,
-           target.matches(snapshot: snapshot) {
-            let candidate = loadForecast(target, snapshot.regionCode, deviceNow)
-            forecast = candidate.flatMap {
-                ForecastWidgetExpiry.isUsable(
-                    $0, at: deviceNow,
-                    calibratedTimeOffsetMilliseconds: snapshot.calibratedTimeOffsetMilliseconds
-                ) ? $0 : nil
-            }
+        let demand = ForecastWidgetFamilyPolicy.supportsForecast(family)
+        let (cached, result) = await refresh(target, demand)
+        let observation = cached.flatMap { target.matches(snapshot: $0) ? $0 : nil }
+        // The production loader returns a candidate without interpreting a
+        // serialized offset. Only the post-read sample determines validity.
+        let readDate = result?.clock.device ?? now()
+        let candidate = demand ? observation.flatMap { loadForecast(target, $0.regionCode, readDate) } : nil
+        let report: WeatherWidgetRefreshReport?
+        if let coordinator, let result {
+            report = await coordinator.revalidated(result, target: target, observation: observation, forecast: candidate)
         } else {
-            forecast = nil
+            report = nil
         }
-        if let forecast, let snapshot {
-            let expiry = ForecastWidgetExpiry.date(
-                for: forecast,
-                calibratedTimeOffsetMilliseconds:
-                    snapshot.calibratedTimeOffsetMilliseconds
-            )
-            reloadDate = ForecastWidgetExpiry.requestedReloadDate(
-                now: deviceNow,
-                normalReloadDate: reloadDate,
-                expiry: expiry
-            )
-            // Reload eligibility is not an execution guarantee. Schedule both
-            // publication transitions even beyond the requested network reload.
-            let stale = ForecastWidgetExpiry.staleDate(
-                for: forecast,
-                calibratedTimeOffsetMilliseconds:
-                    snapshot.calibratedTimeOffsetMilliseconds
-            )
-            for boundary in [stale, expiry] where boundary > deviceNow {
-                if !states.contains(where: { $0.date == boundary }) {
-                    states.append(CurrentWeatherWidgetTimeline.state(
-                        snapshot: snapshot,
-                        at: boundary,
-                        staleAfter: staleAfter
-                    ))
+        let snapshot = observation.map { current in
+            report.map { current.projected(using: $0.clock) } ?? current
+        }
+        return timeline(snapshot: snapshot, candidate: candidate, family: family,
+                        deviceNow: report?.clock.device ?? readDate, report: report)
+    }
+
+    /// Pure scheduling. An earlier reload request does not truncate the
+    /// presentation fallback if the system defers or coalesces that request.
+    private func timeline(
+        snapshot: CurrentWeatherWidgetSnapshot?, candidate: ForecastWidgetSnapshot?,
+        family: WidgetFamily, deviceNow: Date, report: WeatherWidgetRefreshReport?
+    ) -> DPIPWidgetTimelinePlan {
+        let horizon = deviceNow.addingTimeInterval(86_400)
+        var states = CurrentWeatherWidgetTimeline.states(
+            snapshot: snapshot, deviceNow: deviceNow, staleAfter: staleAfter
+        ).filter { $0.date <= horizon }
+        var reloadDate = deviceNow.addingTimeInterval(refreshInterval)
+        var forecast: ForecastWidgetSnapshot?
+        if let snapshot, let candidate, candidate.sourceIdentifier == snapshot.sourceIdentifier,
+           candidate.regionCode == snapshot.regionCode, ForecastWidgetExpiry.isUsable(
+                candidate, at: deviceNow, calibratedTimeOffsetMilliseconds: snapshot.calibratedTimeOffsetMilliseconds
+           ) {
+            forecast = candidate
+            let offset = snapshot.calibratedTimeOffsetMilliseconds
+            let expiry = ForecastWidgetExpiry.date(for: candidate, calibratedTimeOffsetMilliseconds: offset)
+            let stale = ForecastWidgetExpiry.staleDate(for: candidate, calibratedTimeOffsetMilliseconds: offset)
+            let calibration = CurrentWeatherWidgetTimeCalibration(snapshot: snapshot)
+            var dates = Set(states.map(\.date))
+            if stale > deviceNow { dates.insert(stale) }
+            dates.insert(expiry)
+
+            // The selector can stay pinned to the observation across an
+            // hour. Compare the actual columns, including at observation
+            // staleness, rather than assuming each hour changes the view.
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(identifier: "Asia/Taipei")!
+            let effective = calibration.calibratedDate(fromDeviceDate: deviceNow)
+            if var hour = calendar.dateInterval(of: .hour, for: effective)?.end {
+                // 120 minutes plus two minutes of tolerated clock skew can
+                // intersect at most three whole-hour boundaries.
+                for _ in 0..<3 {
+                    let date = calibration.deviceDate(forCalibratedDate: hour)
+                    guard date < expiry else { break }
+                    if date > deviceNow, !dates.contains(date) {
+                        func columns(at instant: Date) -> [ForecastWidgetPoint] {
+                            ForecastWidgetFamilyPolicy.visiblePoints(
+                                in: candidate, at: instant, observationTime: snapshot.observationTime, family: family
+                            )
+                        }
+                        if columns(at: hour.addingTimeInterval(-1)) != columns(at: hour) {
+                            dates.insert(date)
+                        }
+                    }
+                    hour = hour.addingTimeInterval(3_600)
                 }
             }
-            states.sort { $0.date < $1.date }
+            states = dates.sorted().map {
+                CurrentWeatherWidgetTimeline.state(snapshot: snapshot, at: $0, staleAfter: staleAfter)
+            }
+            if report == nil {
+                reloadDate = ForecastWidgetExpiry.requestedReloadDate(
+                    now: deviceNow, normalReloadDate: reloadDate, expiry: expiry
+                )
+            }
         }
-
+        if let report {
+            reloadDate = Self.reloadDate(for: report, interval: refreshInterval)
+        }
         #if DEBUG
+        WidgetWeatherRefreshDiagnostics.log("cacheAfter " + WidgetWeatherRefreshDiagnostics.snapshotSummary(snapshot))
         WidgetWeatherRefreshDiagnostics.log(
-            "cacheAfter "
-                + WidgetWeatherRefreshDiagnostics.snapshotSummary(snapshot)
-        )
-        let stale = states.first?.isStale ?? false
-        WidgetWeatherRefreshDiagnostics.log(
-            "timeline entries=\(states.count) stale=\(stale) "
-                + "reloadIntervalSeconds=\(Int(refreshInterval)) "
-                + "reloadDateUnix=\(Int(reloadDate.timeIntervalSince1970))"
+            "timeline entries=\(states.count) stale=\(states.first?.isStale ?? false) "
+                + "reloadDateUnix=\(reloadDate.timeIntervalSince1970)"
         )
         #endif
+        return DPIPWidgetTimelinePlan(snapshot: snapshot, forecast: forecast, states: states,
+                                      reloadDate: reloadDate, refresh: report)
+    }
 
-        return DPIPWidgetTimelinePlan(
-            snapshot: snapshot,
-            forecast: forecast,
-            states: states,
-            reloadDate: reloadDate,
-            refresh: report
-        )
+    static func reloadDate(for report: WeatherWidgetRefreshReport, interval: TimeInterval) -> Date {
+        let now = report.clock.device
+        let floor = min(300, interval)
+        func delay(_ product: WeatherWidgetProductRefresh) -> TimeInterval {
+            if let date = product.nextEligible {
+                let seconds = date.timeIntervalSince(now)
+                if seconds.isFinite, seconds > 0 {
+                    // Recheck long server holds periodically without admitting
+                    // another transfer. The durable receipt remains authoritative.
+                    return max(floor, min(3_600, seconds))
+                }
+            }
+            switch product.outcome {
+            case .busy, .cancelled, .unavailable, .superseded: return floor
+            default: return interval
+            }
+        }
+        var seconds = delay(report.observation)
+        if report.forecast.eligibility != .notRequested {
+            seconds = min(seconds, delay(report.forecast))
+        }
+        return now.addingTimeInterval(seconds)
     }
 }
 
