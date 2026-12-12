@@ -823,4 +823,39 @@ class WeatherWidgetRefreshWorkerTest {
         WeatherWidgetRefreshWorker.requestCrossedBoundaries(context, now - 6_000)
         assertEquals(WidgetDemand.FORECAST, store.demand(address)?.products)
     }
+
+    @Test fun otherSourceCannotReplaceAnOverdueBoundary() {
+        val now = 1_791_454_400_000L
+        installClock(now)
+        seedSnapshot(observationSeconds = now / 1000 - 1790, transitionSeconds = now / 1000 + 3600)
+        WeatherWidgetRefreshWorker.scheduleNextLocalRerender(context)
+        WidgetStore.resetForTest()
+        installClock(now + 15_000)
+        WeatherWidgetRefreshWorker.scheduleNextLocalRerender(context)
+        val work = androidx.work.WorkManager.getInstance(context)
+            .getWorkInfosForUniqueWork(WidgetRefreshScheduler.localRerenderWorkName).get()
+            .single { it.state != androidx.work.WorkInfo.State.CANCELLED }
+        // The synchronous scheduling factory completes an immediate WorkSpec.
+        assertEquals(0L, work.initialDelayMillis)
+        val since = store.redrawWindow()!!.first
+        assertTrue(since < now + 10_000)
+        TestListenableWorkerBuilder<WeatherWidgetRefreshWorker>(context)
+            .setInputData(workDataOf("local_only" to true, "boundary_since" to since))
+            .build().doWork()
+        assertEquals(WidgetDemand.CURRENT, store.demand(WidgetAddress.Saved("407"))?.products)
+    }
+
+    @Test fun secondDeadlineDuringRedrawKeepsTheScannedCutoff() {
+        val now = 1_791_454_400_000L
+        installClock(now)
+        seedSnapshot(observationSeconds = now / 1000 - 1799, transitionSeconds = now / 1000 + 3600)
+        val scanned = WeatherWidgetRefreshWorker.requestCrossedBoundaries(context, now - 1000)!!
+        installClock(now + 2000)
+        WeatherWidgetRefreshWorker.scheduleNextLocalRerender(context, now - 1000, scanned)
+        val plan = store.redrawWindow()!!
+        assertEquals(scanned, plan.first)
+        assertEquals(now + 1000, plan.second)
+        WeatherWidgetRefreshWorker.requestCrossedBoundaries(context, plan.first)
+        assertEquals(WidgetDemand.CURRENT, store.demand(WidgetAddress.Saved("407"))?.products)
+    }
 }

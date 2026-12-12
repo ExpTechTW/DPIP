@@ -1,5 +1,6 @@
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/platform/widget_snapshot_writer.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
 import 'package:dpip/features/home/presentation/home_active_events_controller.dart';
@@ -67,6 +68,10 @@ List<SingleChildWidget> homeProviders() => [
         context.read<RainHourTrendRepository>(),
         regions,
         directory,
+        reservePublication: defaultTargetPlatform == TargetPlatform.android
+            ? AndroidWidgetSnapshotWriter()
+                  .reserveCurrentWeather<WeatherRealtime>
+            : null,
         gpsFix: context.read<LocationService>().currentFix,
         onRealtimeLoaded: createCurrentWeatherWidgetCallback(
           platform: defaultTargetPlatform,

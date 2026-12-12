@@ -38,11 +38,12 @@ class WeatherWidgetRefreshWorker(
             else WidgetRefreshScheduler.request(applicationContext, address, retry)
             return Result.success()
         }
+        var scannedThrough: Long? = null
         if (localOnly) {
             // main's local_only WorkSpecs have no boundary. They must never
             // inherit network permission during an application upgrade.
             val since = inputData.getLong(KEY_BOUNDARY, -1)
-            if (since >= 0) requestCrossedBoundaries(applicationContext, since)
+            if (since >= 0) scannedThrough = requestCrossedBoundaries(applicationContext, since)
         }
         var transientFailure = false
 
@@ -98,7 +99,10 @@ class WeatherWidgetRefreshWorker(
                         WidgetLog.info(applicationContext, "refresh stopped before fetch")
                         continue
                     }
-                    val claim = if (ticket == null) null else store.claimDemand(address, ticket) ?: continue
+                    // A restarted predecessor can be the only surviving wakeup
+                    // if the process died after SQLite handoff but before enqueue.
+                    // Claim the current row, never publish using the old inputs.
+                    val claim = if (ticket == null) null else store.claimDemand(address) ?: continue
                     val manualId = claim?.manual ?: id.toString().takeIf { legacyManual }
                     if (manualId != null && store.writeRefreshFeedback(
                             address, manualId, WidgetRefreshFeedback.Running, System.currentTimeMillis(),
@@ -120,6 +124,9 @@ class WeatherWidgetRefreshWorker(
                     } else {
                         null
                     }
+                    fun stillOwned() = !isStopped && store.hasInstanceFor(address) &&
+                        (claim == null || store.demand(address)?.ticket == claim.ticket)
+                    var handled = 0
                     val result = try {
                         val injected = refresher
                         if (injected != null) {
@@ -129,23 +136,31 @@ class WeatherWidgetRefreshWorker(
                                 address, includeForecast && WidgetUpdater.needsForecast(applicationContext, address),
                                 demandVersion, claim?.products ?: WidgetDemand.BOTH, manualId != null,
                                 isCancelled = { isStopped },
-                                targetValid = {
-                                    store.hasInstanceFor(address) &&
-                                        (claim == null || store.demand(address)?.ticket == claim.ticket)
-                                },
+                                targetValid = ::stillOwned,
                                 eligible = { product ->
                                     val now = RetryTime.now(applicationContext)
-                                    (store.retry(address, product, now)?.remaining(now) ?: 0) == 0L
+                                    val hold = store.retry(address, product, now)
+                                    val remaining = hold?.remaining(now) ?: 0L
+                                    // Repair a process death between recording the hold
+                                    // and enqueueing the delayed wakeup.
+                                    if (hold != null && remaining > 0 && hold.failures <= maximumAttempts && stillOwned()) {
+                                        WidgetRefreshScheduler.retry(applicationContext, address, product, remaining)
+                                    }
+                                    remaining == 0L
                                 },
-                                failed = { product, delay ->
-                                    val hold = store.recordFailure(address, product, RetryTime.now(applicationContext), delay)
-                                    if (hold.failures <= maximumAttempts) {
+                                failed = { product, delay, token ->
+                                    val hold = store.recordFailure(address, product, RetryTime.now(applicationContext),
+                                        delay, token, ::stillOwned)
+                                    handled = handled or product
+                                    if (hold != null && hold.failures <= maximumAttempts && stillOwned()) {
                                         WidgetRefreshScheduler.retry(applicationContext, address, product, hold.delay)
                                     }
                                 },
                             )
                             // HTTP failures already own a product-specific retry.
                             // A manual tap reports the actual observation result.
+                            if (results.forecast == WidgetRefreshResult.Failed &&
+                                handled and WidgetDemand.FORECAST == 0) transientFailure = true
                             results.current
                         }
                     } catch (error: Exception) {
@@ -156,17 +171,20 @@ class WeatherWidgetRefreshWorker(
                         )
                         WidgetRefreshResult.Failed
                     }
-                    if (refresher != null && result == WidgetRefreshResult.Failed) transientFailure = true
-                    if (manualId != null && !isStopped && result != WidgetRefreshResult.Cancelled) {
-                        store.writeRefreshFeedback(
-                            address, manualId,
-                            if (result == WidgetRefreshResult.Refreshed || result == WidgetRefreshResult.Unchanged) WidgetRefreshFeedback.Updated
-                            else WidgetRefreshFeedback.Failed,
-                            System.currentTimeMillis(),
-                        )
+                    if (result == WidgetRefreshResult.Failed && handled and WidgetDemand.CURRENT == 0) {
+                        transientFailure = true
                     }
-                    if (claim != null && !isStopped && (!transientFailure || runAttemptCount >= maximumAttempts)) {
-                        WidgetRefreshScheduler.finish(applicationContext, address, claim)
+                    if (isStopped || result == WidgetRefreshResult.Cancelled) continue
+                    val feedback = when (result) {
+                        WidgetRefreshResult.Refreshed, WidgetRefreshResult.Unchanged -> WidgetRefreshFeedback.Updated
+                        else -> WidgetRefreshFeedback.Failed
+                    }
+                    if (claim != null) {
+                        if (!transientFailure || runAttemptCount >= maximumAttempts) {
+                            WidgetRefreshScheduler.finish(applicationContext, address, claim, feedback)
+                        }
+                    } else if (manualId != null) {
+                        store.writeRefreshFeedback(address, manualId, feedback, System.currentTimeMillis())
                     }
                 }
             }
@@ -181,7 +199,10 @@ class WeatherWidgetRefreshWorker(
         }
         // A cancelled run must not re-arm the schedule: the run that replaced it
         // does that, with its own, newer state.
-        if (!isStopped) scheduleNextLocalRerender(applicationContext)
+        if (!isStopped) {
+            val processed = if (localOnly) inputData.getLong(KEY_BOUNDARY, -1).takeIf { it >= 0 } else null
+            scheduleNextLocalRerender(applicationContext, processed, scannedThrough)
+        }
 
         // A bounded retry: three attempts with WorkManager's exponential backoff,
         // so a network outage is retried a few times and then left to the next
@@ -218,9 +239,9 @@ class WeatherWidgetRefreshWorker(
         /** Feedback is UI-only and can expire even without a trusted server clock.
          * Weather boundaries remain calibrated, and the earliest of both wins.
          */
-        internal fun requestCrossedBoundaries(context: Context, since: Long) {
+        internal fun requestCrossedBoundaries(context: Context, since: Long): Long? {
             val store = WidgetStore.open(context)
-            val now = WidgetClock.calibratedNowMilliseconds() ?: return
+            val now = WidgetClock.calibratedNowMilliseconds() ?: return null
             for (address in store.usedAddresses()) {
                 val snapshot = store.readCurrentWeather(address)?.snapshot ?: continue
                 fun crossed(deadline: Long) = since < deadline && deadline <= now
@@ -232,30 +253,43 @@ class WeatherWidgetRefreshWorker(
                 }
                 if (products != 0) WidgetRefreshScheduler.request(context, address, products)
             }
+            return now
         }
 
         @Synchronized
-        internal fun scheduleNextLocalRerender(context: Context) {
+        internal fun scheduleNextLocalRerender(
+            context: Context, processed: Long? = null, scannedThrough: Long? = null,
+        ) {
             val store = WidgetStore.open(context)
             val sample = WidgetClock.snapshotTime()
             val calibratedNow = sample?.calibratedNowUnixMilliseconds
             val now = if (sample == null) System.currentTimeMillis()
                 else sample.calibratedNowUnixMilliseconds - sample.calibratedTimeOffsetMilliseconds
+            if (processed != null && scannedThrough != null) store.acknowledgeRedraw(processed)
+            val previous = store.redrawWindow()
+            val since = scannedThrough ?: calibratedNow
+            if (previous != null && calibratedNow != null && previous.second <= calibratedNow) {
+                // A different source finished while the due worker was delayed.
+                // Re-arm immediately with the unprocessed interval intact.
+                WidgetRefreshScheduler.scheduleLocalRerender(context, 0, previous.first)
+                return
+            }
             var earliestDeviceBoundary: Long? = null
             for (address in store.usedAddresses()) {
                 val feedback = store.readRefreshFeedback(address, now)
                 if (feedback != null) {
                     earliestDeviceBoundary = minOf(earliestDeviceBoundary ?: Long.MAX_VALUE, feedback.expiresAtMilliseconds)
                 }
-                if (calibratedNow == null) continue
+                if (calibratedNow == null || since == null) continue
                 val snapshot = store.readCurrentWeather(address)?.snapshot ?: continue
-                val change = WidgetDeadlines.nextChange(snapshot, store.readForecast(address), calibratedNow) ?: continue
+                val change = WidgetDeadlines.nextChange(snapshot, store.readForecast(address), since) ?: continue
                 val deviceBoundary = now + (change - calibratedNow)
                 earliestDeviceBoundary = minOf(earliestDeviceBoundary ?: Long.MAX_VALUE, deviceBoundary)
             }
             val delayMilliseconds = (earliestDeviceBoundary ?: return) - now
             WidgetLog.debug(context, "local redraw scheduled in ${delayMilliseconds / 1_000}s")
-            WidgetRefreshScheduler.scheduleLocalRerender(context, delayMilliseconds, calibratedNow)
+            if (calibratedNow != null && since != null) store.planRedraw(since, calibratedNow + delayMilliseconds)
+            WidgetRefreshScheduler.scheduleLocalRerender(context, delayMilliseconds, since)
         }
 
         private const val maximumAttempts = 3

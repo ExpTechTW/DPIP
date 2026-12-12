@@ -10,6 +10,9 @@ internal data class WidgetDemand(
     val manual: String?,
     val running: Boolean = false,
     val pending: Int = 0,
+    // Submission result only. A retired WorkSpec may be replaced once, while
+    // any subsequent trigger must keep the new owner's request.
+    val replacesRetired: Boolean = false,
 ) {
     companion object {
         const val CURRENT = 1
@@ -31,6 +34,9 @@ internal object WidgetDemandQueue {
     }
 
     fun read(db: SQLiteDatabase, source: String): WidgetDemand? =
+        stored(db, source)?.takeUnless { it.products == 0 }
+
+    private fun stored(db: SQLiteDatabase, source: String): WidgetDemand? =
         db.rawQuery("SELECT ticket, products, manual, running, pending FROM widget_demand_v1 WHERE source=?",
             arrayOf(source)).use {
             if (!it.moveToFirst()) null else WidgetDemand(
@@ -44,12 +50,20 @@ internal object WidgetDemandQueue {
                 if (demand.running) 1 else 0, demand.pending))
     }
 
-    fun remove(db: SQLiteDatabase, source: String) {
+    // Zero products marks a revoked generation, without deleting the fact
+    // that WorkManager may still have its offline job. At most one per source.
+    fun retire(db: SQLiteDatabase, source: String) {
+        db.execSQL("UPDATE widget_demand_v1 SET products=0, pending=0, manual=NULL, running=0 WHERE source=?",
+            arrayOf(source))
+    }
+
+    private fun remove(db: SQLiteDatabase, source: String) {
         db.delete("widget_demand_v1", "source=?", arrayOf(source))
     }
 
     fun submit(db: SQLiteDatabase, source: String, id: String, manual: Boolean, products: Int): WidgetDemand {
-        val old = read(db, source)
+        val previous = stored(db, source)
+        val old = previous?.takeUnless { it.products == 0 }
         val request = old?.manual ?: if (!manual) null else if (old?.running == false) old.ticket else id
         val demand = when {
             old == null -> WidgetDemand(id, products, request)
@@ -57,7 +71,7 @@ internal object WidgetDemandQueue {
             else -> old.copy(products = old.products or products, manual = request)
         }
         if (old != demand) save(db, source, demand)
-        return demand
+        return demand.copy(replacesRetired = previous?.products == 0)
     }
 
     fun claim(db: SQLiteDatabase, source: String, ticket: String): WidgetDemand? {

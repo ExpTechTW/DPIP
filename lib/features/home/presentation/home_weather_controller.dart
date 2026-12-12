@@ -39,6 +39,7 @@ class HomeWeatherController extends ChangeNotifier {
     this._hourTrendRepository,
     this._regions,
     this._directory, {
+    this.reservePublication,
     this.gpsFix,
     this.onRealtimeLoaded,
   }) {
@@ -52,6 +53,13 @@ class HomeWeatherController extends ChangeNotifier {
   final TownDirectory _directory;
 
   bool _hasSyncedRegion = false;
+
+  /// Reserves the publication order before a native worker can overtake Home.
+  final Future<RealtimeWeatherLoadedCallback?> Function(
+    String source,
+    RealtimeWeatherLoadedCallback publish,
+  )?
+  reservePublication;
 
   /// Live GPS fix for the debug log; null when unavailable.
   final Future<GpsFix?> Function()? gpsFix;
@@ -176,9 +184,20 @@ class HomeWeatherController extends ChangeNotifier {
     // only annotates the log — awaiting it here would hold the sheet's new
     // readings in limbo for nothing the user can see.
     final gpsFuture = gpsFix?.call();
-    final realtimeFuture = _repository.realtime(lat, lng);
     final forecastFuture = _repository.forecast(code);
     final hourTrendFuture = _hourTrendRepository.hourTrend(code);
+    final reserve = reservePublication;
+    final publish = this.onRealtimeLoaded;
+    final onRealtimeLoaded = reserve == null || publish == null
+        ? publish
+        : await reserve(
+            _regions.selected is CurrentArea
+                ? 'current-location'
+                : 'region:$code',
+            publish,
+          );
+    if (requestGeneration != _requestGeneration) return;
+    final realtimeFuture = _repository.realtime(lat, lng);
     final realtime = await realtimeFuture;
     final forecast = await forecastFuture;
     final hourTrend = await hourTrendFuture;

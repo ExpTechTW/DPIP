@@ -778,7 +778,7 @@ class WidgetRefreshServiceTest {
             },
         )
         val start = System.nanoTime()
-        val first = sut.refreshProducts(currentLocation, true, failed = { p, d -> failures.add(p to d) })
+        val first = sut.refreshProducts(currentLocation, true, failed = { p, d, _ -> failures.add(p to d) })
         assertEquals(WidgetProductResults(WidgetRefreshResult.Refreshed, WidgetRefreshResult.Failed), first)
         assertEquals(listOf(WidgetDemand.FORECAST to 90000L), failures)
         assertEquals(WidgetRefreshResult.Ineligible, sut.refreshProducts(currentLocation, true,
@@ -843,7 +843,7 @@ class WidgetRefreshServiceTest {
         val result = service(fetchWeather = { _, _ ->
             stopped = true
             throw WidgetHttpException("429", 120000)
-        }).refreshProducts(currentLocation, true, isCancelled = { stopped }, failed = { _, d -> delay = d })
+        }).refreshProducts(currentLocation, true, isCancelled = { stopped }, failed = { _, d, _ -> delay = d })
         assertEquals(120000L, delay)
         assertEquals(WidgetRefreshResult.Cancelled, result.current)
         assertNull(store.readCurrentWeather(currentLocation))
@@ -900,5 +900,109 @@ class WidgetRefreshServiceTest {
             release.countDown()
             readers.shutdownNow()
         }
+    }
+
+    @Test fun crossingTownshipReevaluatesEitherSingleProduct() {
+        var target = "407"
+        val service = service(resolve = { LocationResolution.Resolved(resolved(target)) })
+        service.refresh(currentLocation, true)
+        for ((product, code) in listOf(WidgetDemand.FORECAST to "100", WidgetDemand.CURRENT to "407")) {
+            target = code
+            val result = service.refreshProducts(currentLocation, true, products = product)
+            assertEquals(WidgetRefreshResult.Refreshed, result.current)
+            assertEquals(WidgetRefreshResult.Refreshed, result.forecast)
+            assertEquals(code, store.readCurrentWeather(currentLocation)?.snapshot?.regionCode)
+            assertEquals(code, store.readForecast(currentLocation)?.forecast?.regionCode)
+        }
+        val stable = service.refreshProducts(currentLocation, true, products = WidgetDemand.FORECAST)
+        assertEquals(WidgetRefreshResult.NotRequested, stable.current)
+        target = "100"
+        val held = service.refreshProducts(currentLocation, true, products = WidgetDemand.CURRENT,
+            eligible = { it == WidgetDemand.CURRENT })
+        assertEquals(WidgetRefreshResult.Ineligible, held.forecast)
+    }
+
+    @Test fun futureObservationCannotPoisonOrderingAfterCalibration() {
+        val now = 1_791_454_400_000L
+        service(synchronizeClock = { false }, fetchWeather = { _, _ -> observation(now / 1000 + 86400) },
+            calibratedNow = { null }).refresh(currentLocation, false)
+        store = WidgetStore.openUncached(context)
+        WidgetClock.installForTest(now, android.os.SystemClock.elapsedRealtime())
+        try {
+            val outcome = service().refreshProducts(currentLocation, false)
+            assertEquals(WidgetRefreshResult.Refreshed, outcome.current)
+            assertEquals(1_791_454_316L, store.readCurrentWeather(currentLocation)?.snapshot?.observationTime)
+        } finally {
+            WidgetClock.invalidate()
+        }
+    }
+
+    @Test fun movedPointDoesNotReuseOldStationOrHighWaterMark() {
+        val saved = WidgetAddress.Saved("407")
+        fun write(token: WidgetWriteToken, time: Long) = store.commitCurrentWeather(
+            token, currentSnapshot("407", time).copy(sourceIdentifier = saved.sourceIdentifier), 1)
+        assertEquals(WidgetWriteResult.Written, write(store.beginCurrentWeatherWrite(saved)!!, 900))
+        val old = store.beginCurrentWeatherWrite(saved)!!
+        store.writeCatalog(listOf(WidgetCatalogLocation.create("407", "西屯區", "臺中市", 24.17, 120.64)!!), 2)
+        assertNull(store.readCurrentWeather(saved))
+        assertEquals(WidgetWriteResult.Superseded, write(old, 950))
+        assertEquals(WidgetWriteResult.Written, write(store.beginCurrentWeatherWrite(saved)!!, 800))
+    }
+
+    @Test fun newerCachedFixRejectsOppositeHomeTownship() {
+        val service = service()
+        service.refresh(currentLocation, true)
+        for (mask in listOf(WidgetDemand.CURRENT, WidgetDemand.FORECAST)) {
+            val home = store.beginCurrentWeatherWrite(currentLocation)!!
+            service.refreshProducts(currentLocation, true, products = mask)
+            assertEquals(WidgetWriteResult.Superseded, store.commitCurrentWeather(home, currentSnapshot("100"), 2))
+            assertEquals("407", store.readCurrentWeather(currentLocation)?.snapshot?.regionCode)
+        }
+    }
+
+    @Test fun lateFailureOfFencedGenerationDoesNotDelayNewTownship() {
+        val token = store.beginCurrentWeatherWrite(currentLocation)!!
+        store.clearCurrentWeatherSource(currentLocation)
+        val now = RetryTime.now(context)
+        assertNull(store.recordFailure(currentLocation, WidgetDemand.CURRENT, now, 0, token))
+        assertNotNull(store.recordFailure(currentLocation, WidgetDemand.CURRENT, now, 90000, token))
+    }
+
+    @Test fun confirmedBadTimeStaysInvalidEvenAfterLosingClock() {
+        val now = 1_791_454_400_000L
+        service(synchronizeClock = { false }, fetchWeather = { _, _ -> observation(now / 1000 + 600) },
+            calibratedNow = { null }).refresh(currentLocation, false)
+        WidgetClock.installForTest(now, android.os.SystemClock.elapsedRealtime())
+        try {
+            assertNull(store.readCurrentWeather(currentLocation))
+        } finally {
+            WidgetClock.invalidate()
+        }
+        assertNull(WidgetStore.openUncached(context).readCurrentWeather(currentLocation))
+    }
+
+    @Test fun catalogRemovalAndReadditionCannotRebindEarlierStation() {
+        val address = WidgetAddress.Saved("407")
+        store.writeInstance(11, address, "407", 1)
+        val snapshot = currentSnapshot("407").copy(sourceIdentifier = address.sourceIdentifier)
+        store.commitCurrentWeather(store.beginCurrentWeatherWrite(address)!!, snapshot, 1)
+        store.writeCatalog(emptyList(), 2)
+        val affected = mutableSetOf<WidgetAddress>()
+        store.writeCatalog(listOf(WidgetCatalogLocation.create("407", "西屯區", "臺中市", 24.17, 120.64)!!), 3, affected)
+        assertEquals(setOf(address), affected)
+        assertNull(store.readCurrentWeather(address))
+    }
+
+    @Test fun newReceiptAfterTheHourCanOnlyRevalidateWithinPublicationLifetime() {
+        val publication = atTaipei(5, 41)
+        val received = atTaipei(6, 0)
+        store.commitCurrentWeather(store.beginCurrentWeatherWrite(currentLocation)!!,
+            currentSnapshot("407", received / 1000 - 120), 1)
+        seedForecast("407", publication, received)
+        val result = service(snapshotTime = { WidgetSnapshotTime(received, 0) },
+            fetchForecast = { forecastUpdate(publication) })
+            .refreshProducts(currentLocation, true, products = WidgetDemand.FORECAST)
+        assertEquals(WidgetRefreshResult.Unchanged, result.forecast)
+        assertEquals(atTaipei(6, 11), store.readForecast(currentLocation)?.expiresAtMilliseconds)
     }
 }

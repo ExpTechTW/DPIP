@@ -37,6 +37,19 @@ class WidgetSnapshotChannel(private val context: Context) : MethodChannel.Method
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "reserveCurrentWeather" -> {
+                val address = WidgetAddress.fromSourceIdentifier(call.argument<String>("sourceIdentifier"))
+                    ?: return reply(result, error("invalid_payload", "source"))
+                executor.execute {
+                    val generation = runCatching {
+                        WidgetStore.open(context).beginRefreshWrites(address, true)?.let {
+                            listOf(it.currentWeather.generation, checkNotNull(it.forecast).generation)
+                        }
+                    }.getOrNull()
+                    if (generation == null) reply(result, error("write_failed", "reserve"))
+                    else mainHandler.post { result.success(generation) }
+                }
+            }
             "write" -> handleWrite(call, result)
             "clear" -> handleClear(call, result)
             else -> result.notImplemented()
@@ -48,6 +61,11 @@ class WidgetSnapshotChannel(private val context: Context) : MethodChannel.Method
         val json = call.argument<String>("json")
         val sourceIdentifier = call.argument<String>("sourceIdentifier")
 
+        val reservation = call.argument<Any>("generation")
+        val pair = (reservation as? List<*>)?.mapNotNull { (it as? Number)?.toLong() }
+        if (reservation != null && (pair?.size != 2 || pair.any { it <= 0 })) {
+            return reply(result, error("invalid_payload", "generation"))
+        }
         val kind = WidgetSnapshotKind.fromWire(rawKind)
         if (kind == null) {
             reply(result, error("invalid_kind", "kind=$rawKind"))
@@ -59,7 +77,7 @@ class WidgetSnapshotChannel(private val context: Context) : MethodChannel.Method
         }
 
         executor.execute {
-            reply(result, guarded("write kind=${kind.wire}") { write(kind, json, sourceIdentifier) })
+            reply(result, guarded("write kind=${kind.wire}") { write(kind, json, sourceIdentifier, pair) })
         }
     }
 
@@ -151,6 +169,7 @@ class WidgetSnapshotChannel(private val context: Context) : MethodChannel.Method
         kind: WidgetSnapshotKind,
         json: String,
         sourceIdentifier: String?,
+        pair: List<Long>?,
     ): FlutterErrorLike? {
         val store = WidgetStore.open(context)
         val now = System.currentTimeMillis()
@@ -164,9 +183,18 @@ class WidgetSnapshotChannel(private val context: Context) : MethodChannel.Method
                 }
 
                 val address = snapshot.address ?: return error("invalid_payload", "source")
-                val token = store.beginCurrentWeatherWrite(address)
-                    ?: return error("write_failed", "begin currentWeather")
-                when (store.commitCurrentWeather(token, snapshot, now)) {
+                val token = if (pair == null) {
+                    store.beginCurrentWeatherWrite(address) ?: return error("write_failed", "begin currentWeather")
+                } else {
+                    if (sourceIdentifier == null) return error("invalid_payload", "missing reserved source")
+                    WidgetWriteToken(sourceIdentifier, pair.first(), kind)
+                }
+                // A Home location change fences only forecasts that predate
+                // the Home acquisition, preserving a later worker's pair.
+                val paired = pair?.let {
+                    WidgetWriteToken(token.sourceIdentifier, it.last(), WidgetSnapshotKind.WeatherForecast)
+                }
+                when (store.commitCurrentWeather(token, snapshot, now, pairedForecast = paired)) {
                     WidgetWriteResult.Written -> {
                         WidgetUpdater.updateAddress(context, address)
                         // Only a source some instance is actually showing earns a
@@ -228,9 +256,11 @@ class WidgetSnapshotChannel(private val context: Context) : MethodChannel.Method
             WidgetSnapshotKind.LocationCatalog -> {
                 val locations = WidgetSnapshotDecoder.decodeLocationCatalog(json)
                     ?: return error("invalid_payload", "catalog")
-                if (!store.writeCatalog(locations, now)) {
+                val moved = mutableSetOf<WidgetAddress>()
+                if (!store.writeCatalog(locations, now, moved)) {
                     return error("write_failed", "catalog")
                 }
+                moved.forEach { WidgetRefreshScheduler.request(context, it, WidgetDemand.CURRENT) }
                 // A removed town turns its instances into "reconfigure", so the
                 // whole surface is redrawn, not only the ones Dart named.
                 WidgetUpdater.updateAll(context)
