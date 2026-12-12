@@ -10,9 +10,15 @@ final class WeatherWidgetRetryStore: @unchecked Sendable {
     private static let maximumEntries = 1_024
     private static let maximumBytes = 256 * 1_024
 
-    private struct Entry: Codable {
+    private struct Entry: Codable, Equatable {
         let deadline: Int64
         let delay: Int64
+        // Optional v1 fields. The absolute instruction cannot be converted
+        // from an untrusted wall clock. Preserve the independent local floor.
+        var serverDeadline: Int64?
+        var fallbackDeadline: Int64?
+
+        var heldUntil: Int64 { max(deadline, fallbackDeadline ?? 0) }
     }
 
     private struct State: Codable {
@@ -39,8 +45,8 @@ final class WeatherWidgetRetryStore: @unchecked Sendable {
 
     /// Returns remaining milliseconds. A held server instruction always wins
     /// over a shorter local retry. Check again when leaving the permit queue.
-    func remaining(for url: URL) -> Int64 {
-        update(for: url, delay: nil)
+    func remaining(for url: URL, sample: WidgetClockSample? = nil) -> Int64 {
+        update(for: url, delay: nil, sample: sample)
     }
 
     @discardableResult
@@ -48,11 +54,23 @@ final class WeatherWidgetRetryStore: @unchecked Sendable {
         update(for: url, delay: max(usualDelay, min(Self.maximumDelay, retryAfter ?? 0)))
     }
 
-    private func update(for url: URL, delay: Int64?) -> Int64 {
+    func failed(_ url: URL, instruction: WeatherWidgetRetryAfter, sample: WidgetClockSample) -> Int64 {
+        if case .date(let date, nil) = instruction, sample.source == .device {
+            let ms = (date.timeIntervalSince1970 * 1_000).rounded(.up)
+            guard ms.isFinite, ms > 0, ms <= Double(Self.maximumDelay) else { return failed(url) }
+            return update(for: url, delay: usualDelay, serverDeadline: Int64(ms))
+        }
+        return failed(url, retryAfter: instruction.milliseconds(sample: sample))
+    }
+
+    private func update(for url: URL, delay: Int64?, sample: WidgetClockSample? = nil,
+                        serverDeadline: Int64? = nil) -> Int64 {
         let key = SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
         return lock.withLock {
             let now = clock.elapsedMilliseconds()
-            var remaining = apply(delay, for: key, to: &fallback, now: now)
+            let trusted = sample.flatMap { $0.source == .device ? nil : $0.effectiveUnixMilliseconds }
+            var remaining = apply(delay, for: key, to: &fallback, now: now,
+                                  trusted: trusted, serverDeadline: serverDeadline)
             do {
                 let durable = try withFileLock {
                     var state = try load()
@@ -64,14 +82,17 @@ final class WeatherWidgetRetryStore: @unchecked Sendable {
                     let rollback = state.entries.values.contains { $0.deadline - $0.delay > now }
                     if state.boot != boot || rollback {
                         state = State(boot: boot, entries: state.entries.mapValues {
-                            Entry(deadline: now + $0.delay, delay: $0.delay)
+                            Entry(deadline: now + $0.delay, delay: $0.delay, serverDeadline: $0.serverDeadline,
+                                  fallbackDeadline: $0.fallbackDeadline.map { _ in now + 86_400_000 })
                         })
                     }
                     let before = state.entries.count
                     let existing = state.entries[global]
-                    let result = apply(delay, for: key, to: &state, now: now)
+                    let previous = state.entries[key]
+                    let result = apply(delay, for: key, to: &state, now: now,
+                                       trusted: trusted, serverDeadline: serverDeadline)
                     if delay != nil || originalBoot != boot || rollback || before != state.entries.count
-                        || existing?.deadline != state.entries[global]?.deadline {
+                        || existing != state.entries[global] || previous != state.entries[key] {
                         try persist(state)
                     }
                     return result
@@ -88,18 +109,41 @@ final class WeatherWidgetRetryStore: @unchecked Sendable {
         }
     }
 
-    private func apply(_ delay: Int64?, for key: String, to state: inout State, now: Int64) -> Int64 {
-        state.entries = state.entries.filter { $0.value.deadline > now }
+    private func apply(_ delay: Int64?, for key: String, to state: inout State, now: Int64,
+                       trusted: Int64?, serverDeadline: Int64?) -> Int64 {
+        // Only a trusted sample can turn an absolute date into elapsed time.
+        // Resolve once so subsequent wall jumps cannot move the decision.
+        if let trusted {
+            for name in [key, global] {
+                guard var entry = state.entries[name], let date = entry.serverDeadline else { continue }
+                let remaining = max(0, date - trusted)
+                if now + remaining > entry.deadline {
+                    entry = Entry(deadline: now + remaining, delay: remaining)
+                }
+                entry.serverDeadline = nil
+                entry.fallbackDeadline = nil
+                state.entries[name] = entry
+            }
+        }
+        state.entries = state.entries.filter { $0.value.heldUntil > now }
         if let delay {
             // Preserve space for a conservative global cooldown if the bounded
             // per-URL map fills. Never evict an active server instruction.
             let destination = state.entries[key] != nil || state.entries.count < Self.maximumEntries - 1
                 ? key : global
-            if state.entries[destination]?.deadline ?? 0 < now + delay {
-                state.entries[destination] = Entry(deadline: now + delay, delay: delay)
+            let previous = state.entries[destination]
+            var entry = previous ?? Entry(deadline: now + delay, delay: delay)
+            if entry.deadline < now + delay {
+                entry = Entry(deadline: now + delay, delay: delay, serverDeadline: previous?.serverDeadline,
+                              fallbackDeadline: previous?.fallbackDeadline)
             }
+            if let serverDeadline {
+                entry.serverDeadline = max(serverDeadline, entry.serverDeadline ?? 0)
+                entry.fallbackDeadline = now + 86_400_000
+            }
+            state.entries[destination] = entry
         }
-        return max(0, max(state.entries[key]?.deadline ?? 0, state.entries[global]?.deadline ?? 0) - now)
+        return max(0, max(state.entries[key]?.heldUntil ?? 0, state.entries[global]?.heldUntil ?? 0) - now)
     }
 
     private var file: URL { directory.appendingPathComponent("weather-retry.json") }
@@ -140,6 +184,9 @@ final class WeatherWidgetRetryStore: @unchecked Sendable {
                (key == global || (key.count == 64 && key.allSatisfy(\.isHexDigit)))
                    && (1...Self.maximumDelay).contains(value.delay)
                    && (value.delay...Int64.max / 2).contains(value.deadline)
+                   && (value.serverDeadline == nil) == (value.fallbackDeadline == nil)
+                   && (1...Self.maximumDelay).contains(value.serverDeadline ?? 1)
+                   && (1...Int64.max / 2).contains(value.fallbackDeadline ?? 1)
            }) {
             return state
         }
@@ -184,12 +231,11 @@ enum WeatherWidgetRetryAfter: Error {
             return min(cap, max(0, seconds)) * 1_000
         case .date(let date, let serverDate):
             guard let reference = serverDate ?? (sample.source == .device ? nil : sample.effective) else {
-                // Absolute date without a server time reference. Defer a
-                // full day or the apparent delay, whichever is longer.
-                let delay = max(86_400, date.timeIntervalSince(sample.device))
-                return Int64(min(Double(cap), delay) * 1_000)
+                return 86_400_000
             }
-            return Int64(max(0, min(Double(cap), date.timeIntervalSince(reference))) * 1_000)
+            let seconds = date.timeIntervalSince(reference)
+            guard seconds.isFinite else { return 0 }
+            return Int64((max(0, min(Double(cap), seconds)) * 1_000).rounded(.up))
         }
     }
 }

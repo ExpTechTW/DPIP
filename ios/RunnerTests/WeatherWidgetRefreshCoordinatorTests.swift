@@ -2,6 +2,50 @@ import Foundation
 import XCTest
 
 final class WeatherWidgetRefreshCoordinatorTests: XCTestCase {
+    func testFutureObservationDoesNotPoisonOrdering() async throws {
+        for age in [-121, -120] {
+            let fixture = try RefreshFixture()
+            let target = WidgetLocationTarget.saved(regionCode: "242")
+            try fixture.seedObservation(target, age: 1_800)
+            let report = await fixture.coordinator(responseAge: age).refresh(target: target, wantsForecast: false)
+            XCTAssertEqual(report.observation.outcome, age == -121 ? .failed : .updated)
+            XCTAssertEqual(fixture.observation(target)?.observationTime,
+                           RefreshFixture.seconds - (age == -121 ? 1_800 : age))
+        }
+    }
+
+    func testStaleSuccessfulResponsesDoNotTriggerAnotherTransferImmediately() async throws {
+        let fixture = try RefreshFixture()
+        let target = WidgetLocationTarget.saved(regionCode: "242")
+        _ = await fixture.coordinator(responseAge: 2_000).refresh(target: target, wantsForecast: true)
+        let next = await fixture.coordinator().refresh(target: target, wantsForecast: true)
+        XCTAssertEqual(next.observation.outcome, .backoff)
+        XCTAssertEqual(next.forecast.outcome, .backoff)
+        XCTAssertEqual(fixture.calls.requests.count, 2)
+    }
+
+    func testStalledErrorBodyPreservesRetryAfterAndStopsLoading() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StalledWeatherResponse.self]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel() }
+        let request = Task { try await ForecastClient(session: session).fetch(regionCode: "242") }
+        let started = await eventually { StalledWeatherResponse.events.requests.contains("headers") }
+        XCTAssertTrue(started)
+        try await Task.sleep(nanoseconds: 100_000_000)
+        request.cancel()
+        do {
+            _ = try await request.value
+            XCTFail("Expected a server cooldown")
+        } catch WeatherWidgetRetryAfter.seconds(let seconds) {
+            XCTAssertEqual(seconds, 3_600)
+        } catch {
+            XCTFail("Lost Retry-After: \(error)")
+        }
+        let stopped = await eventually { StalledWeatherResponse.events.requests.contains("stop") }
+        XCTAssertTrue(stopped)
+    }
+
     func testWarmAndIndependentProductAdmission() async throws {
         let fixture = try RefreshFixture()
         let target = WidgetLocationTarget.saved(regionCode: "242")
@@ -203,6 +247,74 @@ final class WeatherWidgetRefreshCoordinatorTests: XCTestCase {
         XCTAssertEqual(recovered.remaining(for: url), 1_200_000)
         noBoot.advance(milliseconds: 1_200_000)
         XCTAssertEqual(recovered.remaining(for: url), 0)
+    }
+
+    func testExhaustedCancelledWorkersKeepPermitsUntilTheyDrain() async {
+        let flights = WeatherWidgetFlights<Int, Int>(activeLimit: 4, pendingLimit: 24)
+        let gate = RefreshTestGate()
+        let calls = RefreshCalls()
+        let authorization = WidgetPublicationAuthorization(budgetNanoseconds: 12_000_000_000)
+        let workers = (0..<4).map { index in
+            Task {
+                await flights.value(for: index, authorization: authorization) {
+                    calls.append("active")
+                    await gate.wait()
+                    return index
+                }
+            }
+        }
+        let full = await eventually { calls.requests.count == 4 }
+        XCTAssertTrue(full)
+        for worker in workers { worker.cancel() }
+        for worker in workers { _ = await worker.value }
+        let rejected = await flights.value(for: 4, authorization: authorization) { 4 }
+        XCTAssertNil(rejected)
+        let saturated = await flights.counts
+        XCTAssertEqual(saturated.active, 4)
+        XCTAssertEqual(saturated.pending + saturated.waiters, 0)
+        await gate.open()
+        let drained = await eventually { await flights.counts.active == 0 }
+        XCTAssertTrue(drained)
+        let recovered = await flights.value(for: 4, authorization: authorization) { 4 }
+        XCTAssertEqual(recovered, 4)
+    }
+
+    func testMissingBootIdentifierOnlyCreditsProvableMinimumElapsedTime() throws {
+        let fixture = try RefreshFixture()
+        let url = try ForecastClient().makeURL(regionCode: "242")
+        let old = RefreshFixtureTime(boot: nil)
+        let receipt = WeatherWidgetRetryStore(containerURL: fixture.directory, retryInterval: 1_200, clock: old)
+        XCTAssertEqual(receipt.failed(url), 1_200_000)
+        // A new boot with a greater uptime is indistinguishable from the
+        // original boot. Even after reboot at least 300s have elapsed.
+        let later = RefreshFixtureTime(boot: nil)
+        later.advance(milliseconds: 100_000, wallChange: 8_640_000_000)
+        for _ in 0..<3 {
+            let store = WeatherWidgetRetryStore(containerURL: fixture.directory, retryInterval: 1_200, clock: later)
+            XCTAssertEqual(store.remaining(for: url), 1_100_000)
+        }
+        later.advance(milliseconds: 1_100_000, wallChange: -17_280_000_000)
+        XCTAssertEqual(WeatherWidgetRetryStore(containerURL: fixture.directory, retryInterval: 1_200,
+                                              clock: later).remaining(for: url), 0)
+    }
+
+    func testUnreferencedAbsoluteRetryRechecksCalibrationAndHasFiniteFallback() throws {
+        for corrected in [true, false] {
+            let fixture = try RefreshFixture()
+            let url = try ForecastClient().makeURL(regionCode: "242")
+            let store = WeatherWidgetRetryStore(containerURL: fixture.directory, retryInterval: 1_200, clock: fixture.time)
+            let device = WidgetClockSample(effectiveUnixMilliseconds: 1_000, deviceUnixMilliseconds: 1_000, source: .device)
+            let date = fixture.time.now().addingTimeInterval(3_600)
+            XCTAssertEqual(store.failed(url, instruction: .date(date, serverDate: nil), sample: device), 86_400_000)
+            let restored = WeatherWidgetRetryStore(containerURL: fixture.directory, retryInterval: 1_200, clock: fixture.time)
+            fixture.time.advance(milliseconds: 300_000)
+            let correctedTime = WidgetClockSample(effectiveUnixMilliseconds: Int64(RefreshFixture.seconds + 300) * 1_000,
+                                                  deviceUnixMilliseconds: 1_000, source: .persisted)
+            let remaining = restored.remaining(for: url, sample: corrected ? correctedTime : device)
+            XCTAssertEqual(remaining, corrected ? 3_300_000 : 86_100_000)
+            fixture.time.advance(milliseconds: remaining)
+            XCTAssertEqual(restored.remaining(for: url), 0)
+        }
     }
 
     func testPermitFIFOQueuedCancellationAndNonCooperativeLastWaiter() async {
@@ -718,4 +830,23 @@ private final class RefreshFixture: Sendable {
             }
         )
     }
+}
+
+private final class StalledWeatherResponse: URLProtocol {
+    static let events = RefreshCalls()
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        let response = HTTPURLResponse(url: request.url!, statusCode: 429, httpVersion: nil,
+                                       headerFields: ["Retry-After": "3600"])!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        // URLSession may buffer headers until it sees the first bytes.
+        // Deliver a partial body so the delegate can observe the response.
+        client?.urlProtocol(self, didLoad: Data(repeating: 32, count: 2_048))
+        Self.events.append("headers")
+    }
+
+    override func stopLoading() { Self.events.append("stop") }
 }

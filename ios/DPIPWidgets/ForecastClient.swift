@@ -36,7 +36,7 @@ struct ForecastClient: Sendable {
         var request = URLRequest(url: try makeURL(regionCode: regionCode))
         request.httpMethod = "GET"
         request.timeoutInterval = Self.requestTimeout
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await WeatherWidgetResponse.load(request, in: session, limit: Self.maximumResponseSize)
         guard let response = response as? HTTPURLResponse else {
             throw ForecastClientError.invalidResponse
         }

@@ -42,6 +42,11 @@ actor WeatherWidgetFlights<Key: Hashable & Sendable, Output: Sendable> {
             flights[key]?.waiters[subscriber] = waiter
         } else {
             guard active < activeLimit || pending.count < pendingLimit else { return nil }
+            // A full pool of cancelled, undrained workers has no known
+            // progress. Preserve existing FIFO waiters and fail new work fast.
+            guard active < activeLimit || flights.values.contains(where: {
+                $0.worker != nil && !$0.waiters.isEmpty
+            }) else { return nil }
             id = UUID()
             // The first caller supplies the maximum lifetime; later callers
             // have their own earlier or later publication deadlines.

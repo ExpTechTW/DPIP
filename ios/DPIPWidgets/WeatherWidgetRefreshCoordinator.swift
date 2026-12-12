@@ -224,10 +224,10 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
             let known = matching ? region.flatMap(dependencies.townForRegion) : nil
             let obsBlocked = obsEligibility.needsTransfer && known
                 .flatMap { try? CurrentWeatherClient().makeURL(latitude: $0.latitude, longitude: $0.longitude) }
-                .map { retry.remaining(for: $0) > 0 } == true
+                .map { retry.remaining(for: $0, sample: sample) > 0 } == true
             let fcBlocked = fcEligibility.needsTransfer && region
                 .flatMap { try? ForecastClient().makeURL(regionCode: $0) }
-                .map { retry.remaining(for: $0) > 0 } == true
+                .map { retry.remaining(for: $0, sample: sample) > 0 } == true
             if (!obsEligibility.needsTransfer || obsBlocked) && (!fcEligibility.needsTransfer || fcBlocked),
                let known {
                 location = known
@@ -367,14 +367,13 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
             retry.failed(url)
         }) {
             guard !Task.isCancelled, authorization.remainingNanoseconds > 0 else { return .cancelled }
-            let remaining = retry.remaining(for: url)
+            let remaining = retry.remaining(for: url, sample: await clock.sample())
             guard remaining == 0 else { return .backoff(remaining: remaining) }
             guard !Task.isCancelled, authorization.remainingNanoseconds > 0 else { return .cancelled }
             do {
                 return try await fetch()
             } catch let instruction as WeatherWidgetRetryAfter {
-                let delay = instruction.milliseconds(sample: await clock.sample())
-                return .failed(next: retry.failed(url, retryAfter: delay))
+                return .failed(next: retry.failed(url, instruction: instruction, sample: await clock.sample()))
             } catch {
                 guard !Task.isCancelled else { return .cancelled }
                 return .failed(next: retry.failed(url))
@@ -421,7 +420,7 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
         guard let url = try? CurrentWeatherClient().makeURL(latitude: location.latitude, longitude: location.longitude)
         else { finish(.invalidated); return nil }
         guard authorization.isEligible else { return nil }
-        let remaining = retry.remaining(for: url)
+        let remaining = retry.remaining(for: url, sample: await clock.sample())
         if remaining > 0 {
             finish(.backoff, next: (await clock.sample()).device.addingTimeInterval(Double(remaining) / 1_000))
             return nil
@@ -455,6 +454,13 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
             finish(.invalidated)
             return nil
         }
+        // A seconds/milliseconds mix-up must never become the durable
+        // high-water mark against which all later observations are ordered.
+        guard Double(dto.time) <= received.effective.timeIntervalSince1970 + ForecastWidgetExpiry.maximumFutureSkew else {
+            let delay = retry.failed(url)
+            finish(.failed, next: received.device.addingTimeInterval(Double(delay) / 1_000))
+            return nil
+        }
         let target = WidgetLocationTarget(identifier: location.address.sourceIdentifier)
         let snapshot = CurrentWeatherWidgetSnapshotFactory.make(
             observation: dto, location: location, time: received.snapshotTime
@@ -473,7 +479,10 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
                 outcome = same ? .unchanged : .superseded
             }
             let next = initial(observationEligibility(published, at: received)).nextEligible
-            finish(outcome, next: next ?? received.device)
+            // A successful response may still contain the same due reading.
+            // Another provider callback must not immediately request it again.
+            let eligible = next ?? received.device.addingTimeInterval(Double(retry.failed(url)) / 1_000)
+            finish(outcome, next: eligible)
             // Another subscriber may have published with this very token.
             // The forecast store checks the committed generation under lock.
             return token
@@ -495,7 +504,7 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
             progress.set(.init(eligibility: eligibility, outcome: outcome, nextEligible: next), forecast: true)
         }
         guard let url = try? ForecastClient().makeURL(regionCode: region), authorization.isEligible else { return }
-        let remaining = retry.remaining(for: url)
+        let remaining = retry.remaining(for: url, sample: await clock.sample())
         if remaining > 0 {
             finish(.backoff, next: (await clock.sample()).device.addingTimeInterval(Double(remaining) / 1_000))
             return
@@ -535,8 +544,8 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
             return (try? publication.commit(snapshot, authorization)) == true
         }
 
-        let next = received.device.addingTimeInterval(max(0, ForecastWidgetExpiry.staleDate(for: snapshot)
-            .timeIntervalSince(effective)))
+        let freshFor = ForecastWidgetExpiry.staleDate(for: snapshot).timeIntervalSince(effective)
+        let next = received.device.addingTimeInterval(freshFor > 0 ? freshFor : Double(retry.failed(url)) / 1_000)
         if await commit(publication) {
             finish(.updated, next: next)
             return
