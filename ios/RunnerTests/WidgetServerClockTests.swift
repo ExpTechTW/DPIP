@@ -220,6 +220,127 @@ final class WidgetServerClockTests: XCTestCase {
         XCTAssertEqual(calibratedNow, 10_500)
     }
 
+    func testSameBootRestoresAnchorAcrossClockInstancesAndWallChanges() async throws {
+        let directory = temporaryDirectory()
+        let store = WidgetFileClockAnchorStore(containerURL: directory)
+        let boot = UUID()
+        let monotonic = BootClock(milliseconds: 10, boot: boot)
+        let first = persistentClock(
+            store, monotonic: monotonic, wall: TestWallClock(milliseconds: 20_000),
+            results: [.success(20_000)]
+        )
+        let synchronized = await first.synchronize()
+        XCTAssertTrue(synchronized)
+        let firstSample = await first.sample()
+        XCTAssertEqual(firstSample.source, .synchronized)
+        XCTAssertEqual(firstSample.snapshotTime.calibratedTimeOffsetMilliseconds, 0)
+
+        let wall = TestWallClock(milliseconds: 8_000)
+        // An hour of continuous elapsed time, including time spent asleep.
+        let later = BootClock(milliseconds: 3_600_010, boot: boot)
+        let restored = persistentClock(store, monotonic: later, wall: wall, results: [])
+        let resynchronized = await restored.synchronize()
+        XCTAssertFalse(resynchronized)
+        let beforeJump = await restored.sample()
+        XCTAssertEqual(beforeJump.source, .persisted)
+        XCTAssertEqual(beforeJump.effectiveUnixMilliseconds, 3_620_000)
+        wall.set(milliseconds: 8_000_000)
+        let afterJump = await restored.sample()
+        XCTAssertEqual(afterJump.effectiveUnixMilliseconds, beforeJump.effectiveUnixMilliseconds)
+        XCTAssertEqual(afterJump.deviceUnixMilliseconds, 8_000_000)
+    }
+
+    func testMissingBootIdentityIsProcessLocalAndRebootRejectsDiskAnchor() async throws {
+        let store = WidgetFileClockAnchorStore(containerURL: temporaryDirectory())
+        let boot = UUID()
+        let wall = TestWallClock(milliseconds: 1_000)
+        let known = persistentClock(
+            store, monotonic: BootClock(milliseconds: 1, boot: boot),
+            wall: wall, results: [.success(2_000)]
+        )
+        _ = await known.synchronize()
+        for identifier in [nil, UUID()] {
+            let clock = persistentClock(
+                store, monotonic: BootClock(milliseconds: 2, boot: identifier),
+                wall: wall, results: [.success(3_000)]
+            )
+            let initial = await clock.sample()
+            XCTAssertEqual(initial.source, .device)
+            XCTAssertEqual(initial.effective, initial.device)
+            _ = await clock.synchronize()
+            let calibrated = await clock.sample()
+            XCTAssertEqual(calibrated.source, .synchronized)
+            XCTAssertEqual(calibrated.effectiveUnixMilliseconds, 3_000)
+            if identifier == nil {
+                XCTAssertEqual(store.load(boot: boot, at: 2)?.serverUnixMilliseconds, 2_000)
+            }
+        }
+    }
+
+    func testExpiredFutureAndMalformedAnchorsCannotCalibrate() throws {
+        let directory = temporaryDirectory()
+        let store = WidgetFileClockAnchorStore(containerURL: directory)
+        let boot = UUID()
+        let clock = BootClock(milliseconds: 1_000, boot: boot)
+        try store.publish(
+            WidgetClockAnchor(serverUnixMilliseconds: 10_000, monotonicMilliseconds: 1_000,
+                              requestStartedMilliseconds: 999, bootSessionIdentifier: boot),
+            using: clock
+        )
+        XCTAssertNil(store.load(boot: boot, at: 999))
+        XCTAssertNil(store.load(boot: boot, at: 86_401_000))
+        let url = directory.appendingPathComponent("WidgetSnapshots/server-clock.json")
+        try Data(repeating: 0x20, count: 1_025).write(to: url)
+        XCTAssertNil(store.load(boot: boot, at: 1_001))
+        try Data(#"{"schemaVersion":1}"#.utf8).write(to: url)
+        XCTAssertNil(store.load(boot: boot, at: 1_001))
+    }
+
+    func testDelayedOlderCalibrationCannotReplaceNewerCalibration() async {
+        let store = WidgetFileClockAnchorStore(containerURL: temporaryDirectory())
+        let boot = UUID()
+        let wall = TestWallClock(milliseconds: 1_000)
+        let monotonic = TestMonotonicClock(milliseconds: 10, boot: boot)
+        let delayed = GatedServerTimeSource()
+        let first = WidgetServerClock(
+            deviceClock: wall, monotonicClock: monotonic,
+            serverTimeSource: delayed, timeoutRunner: PassthroughServerClockTimeoutRunner(),
+            anchorStore: store
+        )
+        let task = Task { await first.synchronize() }
+        while await delayed.callCount == 0 { await Task.yield() }
+        monotonic.set(milliseconds: 20)
+        let newer = WidgetServerClock(
+            deviceClock: wall, monotonicClock: monotonic,
+            serverTimeSource: ScriptedServerTimeSource(results: [.success(30_000)]),
+            timeoutRunner: PassthroughServerClockTimeoutRunner(), anchorStore: store
+        )
+        _ = await newer.synchronize()
+        monotonic.set(milliseconds: 30)
+        await delayed.succeed(with: 20_000)
+        _ = await task.value
+        let value = await first.sample()
+        XCTAssertEqual(value.source, .persisted)
+        XCTAssertEqual(value.effectiveUnixMilliseconds, 30_010)
+    }
+
+    private func temporaryDirectory() -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        return url
+    }
+
+    private func persistentClock(
+        _ store: WidgetFileClockAnchorStore, monotonic: BootClock,
+        wall: TestWallClock, results: [Result<Int64, Error>]
+    ) -> WidgetServerClock {
+        WidgetServerClock(
+            deviceClock: wall, monotonicClock: monotonic,
+            serverTimeSource: ScriptedServerTimeSource(results: results),
+            timeoutRunner: PassthroughServerClockTimeoutRunner(), anchorStore: store
+        )
+    }
+
     private func makeClock(
         wallClock: TestWallClock = TestWallClock(milliseconds: 1_000),
         monotonic: TestMonotonicClock =
@@ -271,4 +392,12 @@ private actor ScriptedTimeoutRunner: WidgetServerClockTimeoutRunning {
         }
         return try results.removeFirst().get()
     }
+}
+
+private struct BootClock: WidgetMonotonicTimeSource {
+    let milliseconds: Int64
+    let boot: UUID?
+
+    func elapsedMilliseconds() -> Int64 { milliseconds }
+    func bootSessionIdentifier() -> UUID? { boot }
 }

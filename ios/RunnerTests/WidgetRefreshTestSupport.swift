@@ -46,9 +46,14 @@ final class TestMonotonicClock: WidgetMonotonicTimeSource,
     private var milliseconds: Int64
     private var storedReadCount = 0
 
-    init(milliseconds: Int64) {
+    private let boot: UUID?
+
+    init(milliseconds: Int64, boot: UUID? = nil) {
         self.milliseconds = milliseconds
+        self.boot = boot
     }
+
+    func bootSessionIdentifier() -> UUID? { boot }
 
     var readCount: Int {
         lock.withLock { storedReadCount }
