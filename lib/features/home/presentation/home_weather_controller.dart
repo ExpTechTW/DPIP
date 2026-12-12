@@ -9,6 +9,7 @@ import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/logging/log.dart';
+import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/features/weather/domain/meteor_weather_repository.dart';
 import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
@@ -68,6 +69,8 @@ class HomeWeatherController extends ChangeNotifier {
   Failure? _hourTrendFailure;
   String? _loadedCode;
   int _requestGeneration = 0;
+  int _widgetGeneration = 0;
+  bool _wasCurrent = false;
 
   /// The latest realtime observation, or null before the first load / at sea.
   WeatherRealtime? get weather => _weather;
@@ -125,6 +128,13 @@ class HomeWeatherController extends ChangeNotifier {
   void _sync() {
     final code = areaCode;
 
+    // The header can reuse an in-flight reading for the same township.
+    // Publishing it to a different widget source would rebind the request.
+    final current = _regions.selected is CurrentArea;
+    if (current != _wasCurrent) {
+      _wasCurrent = current;
+      _widgetGeneration++;
+    }
     if (_hasSyncedRegion && code == _loadedCode) {
       return;
     }
@@ -153,6 +163,7 @@ class HomeWeatherController extends ChangeNotifier {
 
   Future<void> _load(String code, double lat, double lng) async {
     final requestGeneration = ++_requestGeneration;
+    final widgetGeneration = _widgetGeneration;
 
     _loading = true;
     _failure = null;
@@ -189,7 +200,7 @@ class HomeWeatherController extends ChangeNotifier {
           unawaited(_loadStationTrend(requestGeneration, code, value.id));
 
           final callback = onRealtimeLoaded;
-          if (callback != null) {
+          if (callback != null && widgetGeneration == _widgetGeneration) {
             unawaited(callback(code, value));
           }
         }

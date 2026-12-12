@@ -97,6 +97,12 @@ final class CurrentWeatherWidgetCoordinator
     // v4 never encodes unsynchronized device time as calibrated time.
     final time = _time();
     final now = time.calibratedNow;
+    // Both native readers order observations by API Unix seconds. Never let
+    // a milliseconds value or a future reading become a durable high-water mark.
+    if (weather.time <= 0 ||
+        weather.time > now.millisecondsSinceEpoch ~/ 1000 + 120) {
+      return;
+    }
 
     final isNight = isNightAt(now, latitude: town.lat, longitude: town.lng);
 

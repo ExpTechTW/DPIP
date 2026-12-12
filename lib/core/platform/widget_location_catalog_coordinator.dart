@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/platform/widget_location_catalog.dart';
 import 'package:dpip/core/platform/widget_snapshot_writer.dart';
@@ -49,7 +50,8 @@ final class WidgetLocationCatalogCoordinator {
       return;
     }
 
-    _lastSavedCodes = List<String>.unmodifiable(savedCodes);
+    final scheduled = List<String>.unmodifiable(savedCodes);
+    _lastSavedCodes = scheduled;
 
     final catalog = createWidgetLocationCatalog(
       savedCodes: savedCodes,
@@ -59,7 +61,25 @@ final class WidgetLocationCatalogCoordinator {
     final json = jsonEncode(catalog.toJson());
 
     _pendingWrite = _pendingWrite.then((_) async {
-      await _writer.write(kind: WidgetSnapshotKind.locationCatalog, json: json);
+      // Keep the retry inside the serial queue. An intervening removal
+      // must be delivered before a re-add of the same town.
+      for (var attempt = 0; attempt < 2; attempt++) {
+        final result = await _writer.write(
+          kind: WidgetSnapshotKind.locationCatalog,
+          json: json,
+        );
+        if (result.isOk) return;
+        final failure = result.failureOrNull;
+        if (attempt != 0 ||
+            !_started ||
+            failure is! WidgetSnapshotFailure ||
+            failure.reason != WidgetSnapshotFailureReason.writeFailed) {
+          break;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        if (!_started) break;
+      }
+      if (identical(_lastSavedCodes, scheduled)) _lastSavedCodes = null;
     });
   }
 
