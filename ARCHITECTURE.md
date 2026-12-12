@@ -674,13 +674,27 @@ both slots while it owns the product lock, then publishes by atomic
 rename. A reader can fall back to the other slot after corruption. The
 next writer removes any pending file left by an interrupted write.
 
-Phase 2.2 connects `RadarTileClient`, `RadarMosaicComposer`, and
-`RadarObservationStore` to a radar refresh coordinator. The coordinator
-owns freshness, retry and cancellation policy and can use the transport's
-byte accounting with a shared concurrency ceiling. The radar timeline,
-WidgetKit presentation and radar map deep link consume that coordinator
-or its published observations. Radar freshness and retry policy are
-independent from satellite's.
+The nationwide radar widget asks for a refresh every 20 minutes, classifies
+observations as stale at 30 minutes, and stops showing them at 60 minutes.
+The timeline schedules both transitions in device time using calibrated time
+when available. WidgetKit controls when it delivers entries and reloads.
+The gallery reads eligible cached observations, and the placeholder renders
+the basemap. A complete transparent observation retains its exact time.
+Radar requests only the newest eligible time at the pinned node. If it cannot
+complete that grid, it keeps the last complete observation. Its persistent
+attempt reservation and Retry-After deadlines use the radar writer lock.
+
+Both products share three FIFO transfer permits per process. Time waiting for
+a permit counts against the operation and network deadlines. Each product
+owns its request, byte and retry budgets, timing policy, and single-flight
+subscribers. Other processes have their own permits, so one radar writer and
+one satellite writer in different processes can overlap up to six transfers.
+The product locks still prevent duplicate cross-process writers.
+
+Radar draws the shared basemap, nearest-neighbor radar echoes, and shared
+geographic outlines as separate images. Only the echoes retain full color in
+accented WidgetKit appearances. Its widget link `dpip:///map?layer=radar`
+uses the nationwide map handoff and honors saved layer visibility.
 
 Phase 2.3 pairs the two stores' validated observations by exact Unix
 seconds and matching grid revision. The combined timeline uses the same

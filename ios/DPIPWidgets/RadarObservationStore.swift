@@ -13,6 +13,7 @@ struct RadarObservationStore: Sendable {
     static let maximumRecordBytes = WeatherImageryObservationFiles.maximumRecordBytes
     static let maximumStorageBytes = WeatherImageryObservationFiles.maximumStorageBytes
 
+    private static let maximumAttemptBytes = 4 * 1024
     private static let magic = Data("DPRO".utf8)
     private static let schemaVersion = 1
     private static let digestBytes = SHA256.Digest.byteCount
@@ -30,8 +31,24 @@ struct RadarObservationStore: Sendable {
         }
     }
 
-    func loadLatest() throws -> RadarStoredObservation? {
-        try loadRecent().first
+    func loadLatest(
+        accepting: (RadarObservation) -> Bool = { _ in true }
+    ) throws -> RadarStoredObservation? {
+        var latest: RadarStoredObservation?
+        for slot in files.slots {
+            if let record = try readSlot(slot), accepting(record.observation),
+               record.observation.observedAtUnixSeconds > (latest?.observation.observedAtUnixSeconds ?? 0) {
+                latest = record
+            }
+        }
+        return latest
+    }
+
+    private var attempt: URL { files.coordinationDirectory.appendingPathComponent("refresh.json") }
+    private var pendingAttempt: URL { files.coordinationDirectory.appendingPathComponent("refresh.pending") }
+
+    func loadAttemptState() throws -> Data? {
+        try files.readRecord(at: attempt, maximumBytes: Self.maximumAttemptBytes)
     }
 
     func tryAcquireWriter() throws -> Writer? {
@@ -57,6 +74,20 @@ struct RadarObservationStore: Sendable {
 
         func recoverAbandonedWrites() throws {
             try store.files.recoverAbandonedObservation()
+            try store.files.removePending(at: store.pendingAttempt)
+        }
+
+        func prepareObservationWrite() throws {
+            try store.files.prepareObservationWrite()
+        }
+
+        func writeAttemptState(_ data: Data) throws {
+            guard data.count <= RadarObservationStore.maximumAttemptBytes else {
+                throw WeatherImageryObservationStoreError.recordTooLarge
+            }
+            defer { try? store.files.removePending(at: store.pendingAttempt) }
+            try data.write(to: store.pendingAttempt, options: .withoutOverwriting)
+            try WeatherImageryObservationFiles.rename(store.pendingAttempt, to: store.attempt)
         }
 
         @discardableResult
@@ -64,17 +95,23 @@ struct RadarObservationStore: Sendable {
             _ mosaic: RadarMosaic,
             downloadCompletedAt: Date,
             committedAt: Date,
+            accepting: (RadarObservation) -> Bool = { _ in true },
             publish: (() throws -> Void) throws -> Void = { try $0() }
         ) throws -> Bool {
             try Task.checkCancellation()
             let record = try RadarObservationStore.makeRecord(
                 mosaic, downloadCompletedAt: downloadCompletedAt, committedAt: committedAt
             )
+            var newest: (index: Int, timestamp: Int64)?
             let slots = store.files.slots
-            let timestamps = try slots.map { try store.readSlot($0)?.observation.observedAtUnixSeconds ?? 0 }
-            let newest = timestamps[0] >= timestamps[1] ? 0 : 1
-            guard mosaic.observation.observedAtUnixSeconds > timestamps[newest] else { return false }
-            let destination = slots[timestamps[newest] == 0 ? 0 : 1 - newest]
+            for (index, slot) in slots.enumerated() {
+                if let record = try store.readSlot(slot), accepting(record.observation),
+                   record.observation.observedAtUnixSeconds > (newest?.timestamp ?? 0) {
+                    newest = (index, record.observation.observedAtUnixSeconds)
+                }
+            }
+            guard mosaic.observation.observedAtUnixSeconds > (newest?.timestamp ?? 0) else { return false }
+            let destination = slots[newest?.index == 0 ? 1 : 0]
             try store.files.prepareObservationWrite()
             try store.files.publish(record, to: destination, publish: publish)
             return true
