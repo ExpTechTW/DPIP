@@ -1,6 +1,8 @@
 package com.exptech.dpip.widget
 
+import android.content.Context
 import android.os.SystemClock
+import android.provider.Settings
 import java.io.BufferedReader
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -16,6 +18,26 @@ data class WidgetSnapshotTime(
     val calibratedNowUnixMilliseconds: Long,
     val calibratedTimeOffsetMilliseconds: Long,
 )
+
+// Restored from YuYu1015's #694 (79c1cc97). Age is checked on every read,
+// including in processes that survive longer than the restoration window.
+internal data class ClockAnchor(val serverMilliseconds: Long, val monotonicMilliseconds: Long) {
+    fun age(now: Long): Long? =
+        (now - monotonicMilliseconds).takeIf {
+            serverMilliseconds in 1..Long.MAX_VALUE - maximumAge &&
+                monotonicMilliseconds >= 0 && it in 0 until maximumAge
+        }
+
+    companion object {
+        const val maximumAge = 24L * 60 * 60 * 1_000
+    }
+}
+
+internal fun bootCount(context: Context): Int? = try {
+    Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1).takeIf { it >= 0 }
+} catch (_: SecurityException) {
+    null
+}
 
 /**
  * A server anchor and the two clocks it is measured against.
@@ -36,36 +58,27 @@ class CalibratedClock(
     private val wallMilliseconds: () -> Long,
     private val monotonicMilliseconds: () -> Long,
 ) {
-    private data class Anchor(
-        val serverMilliseconds: Long,
-        val monotonicMilliseconds: Long,
-    )
-
     // Publish both readings together: separate volatile fields can mix two syncs.
     @Volatile
-    private var anchor: Anchor? = null
+    private var anchor: ClockAnchor? = null
 
     val hasAnchor: Boolean
-        get() = anchor != null
+        get() = anchorAgeMilliseconds() != null
 
     /** Milliseconds since the anchor was taken, or null when there is none. */
     fun anchorAgeMilliseconds(): Long? {
         val current = anchor ?: return null
-        return monotonicMilliseconds() - current.monotonicMilliseconds
+        return current.age(monotonicMilliseconds())
     }
 
     fun install(serverUnixMilliseconds: Long) {
-        anchor = Anchor(serverUnixMilliseconds, monotonicMilliseconds())
+        installAt(serverUnixMilliseconds, monotonicMilliseconds())
     }
 
-    /**
-     * Anchors at an explicit monotonic reading.
-     *
-     * Only a test needs this: it lets a test pin "the anchor was taken 30
-     * seconds ago" without making the fake monotonic source stateful.
-     */
+    @Synchronized
     internal fun installAt(serverUnixMilliseconds: Long, monotonicMilliseconds: Long) {
-        anchor = Anchor(serverUnixMilliseconds, monotonicMilliseconds)
+        if ((anchor?.monotonicMilliseconds ?: -1) > monotonicMilliseconds) return
+        anchor = ClockAnchor(serverUnixMilliseconds, monotonicMilliseconds)
     }
 
     fun invalidate() {
@@ -80,7 +93,7 @@ class CalibratedClock(
      */
     fun calibratedNowMilliseconds(): Long? {
         val current = anchor ?: return null
-        return current.serverMilliseconds + (monotonicMilliseconds() - current.monotonicMilliseconds)
+        return current.serverMilliseconds + (current.age(monotonicMilliseconds()) ?: return null)
     }
 
     /** Calibrated minus device wall clock, or null when unanchored. */
@@ -97,7 +110,7 @@ class CalibratedClock(
     fun snapshotTime(): WidgetSnapshotTime? {
         val current = anchor ?: return null
         val wall = wallMilliseconds()
-        val calibrated = current.serverMilliseconds + (monotonicMilliseconds() - current.monotonicMilliseconds)
+        val calibrated = current.serverMilliseconds + (current.age(monotonicMilliseconds()) ?: return null)
         return WidgetSnapshotTime(calibrated, calibrated - wall)
     }
 
@@ -158,6 +171,31 @@ object WidgetClock {
         monotonicMilliseconds = { SystemClock.elapsedRealtime() },
     )
 
+    @Volatile private var store: WidgetStore? = null
+    private var boot: Int? = null
+
+    // Separate from the network lock. A launcher render must never wait for SNTP.
+    internal fun attach(context: Context, database: WidgetStore) {
+        if (store === database) return
+        synchronized(clock) {
+            if (store === database) return
+            boot = bootCount(context)
+            if (!clock.hasAnchor) {
+                boot?.let { database.readAnchor(it) }?.takeIf {
+                    it.age(SystemClock.elapsedRealtime()) != null
+                }?.let { clock.installAt(it.serverMilliseconds, it.monotonicMilliseconds) }
+            }
+            store = database
+        }
+    }
+
+    private fun accept(server: Long, elapsed: Long) {
+        val anchor = ClockAnchor(server, elapsed)
+        if (anchor.age(SystemClock.elapsedRealtime()) == null) return
+        val saved = boot?.let { store?.saveAnchor(it, anchor) } ?: anchor
+        clock.installAt(saved.serverMilliseconds, saved.monotonicMilliseconds)
+    }
+
     val hasSynchronized: Boolean get() = clock.hasAnchor
 
     fun calibratedNowMilliseconds(): Long? = clock.calibratedNowMilliseconds()
@@ -169,7 +207,10 @@ object WidgetClock {
 
     fun snapshotTime(): WidgetSnapshotTime? = clock.snapshotTime()
 
-    fun invalidate() = clock.invalidate()
+    fun invalidate() {
+        store?.clearAnchor()
+        clock.invalidate()
+    }
 
     /**
      * Anchors the clock without a network exchange.
@@ -200,10 +241,10 @@ object WidgetClock {
         if (age != null && age in 0 until resynchronizeAfterMilliseconds) return true
 
         for (host in sntpHosts) {
-            sntpTime(host)?.let { clock.install(it); return true }
+            sntpTime(host)?.let { accept(it, SystemClock.elapsedRealtime()); return hasSynchronized }
         }
         for (host in httpHosts) {
-            httpTime(host)?.let { clock.install(it); return true }
+            httpTime(host)?.let { accept(it, SystemClock.elapsedRealtime()); return hasSynchronized }
         }
 
         // A failure here does not necessarily mean "no usable clock": an anchor
@@ -298,7 +339,7 @@ object WidgetClock {
                 receivedAtMilliseconds = receivedAt,
             ) ?: return null
 
-            System.currentTimeMillis() + offset
+            receivedAt + offset
         } catch (_: Exception) {
             null
         } finally {

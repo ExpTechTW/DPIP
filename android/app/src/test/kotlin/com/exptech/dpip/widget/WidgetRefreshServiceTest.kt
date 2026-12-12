@@ -258,17 +258,20 @@ class WidgetRefreshServiceTest {
     }
 
     @Test
-    fun `a failed clock leaves the previous snapshot alone`() {
+    fun `a failed clock keeps a newer observation without guessing forecast validity`() {
         assertEquals(
             WidgetRefreshResult.Refreshed,
             service().refresh(currentLocation, includeForecast = false),
         )
 
-        val result = service(synchronizeClock = { false })
-            .refresh(currentLocation, includeForecast = false)
+        val result = service(synchronizeClock = { false }, snapshotTime = { null },
+            fetchWeather = { _, _ -> observation(1_791_454_317) },
+            fetchForecast = { error("No trusted receipt") })
+            .refresh(currentLocation, includeForecast = true)
 
-        assertEquals(WidgetRefreshResult.Unavailable, result)
-        assertEquals(1_791_454_316L, store.readCurrentWeather(currentLocation)!!.snapshot.observationTime)
+        assertEquals(WidgetRefreshResult.Refreshed, result)
+        assertNull(store.readForecast(currentLocation))
+        assertEquals(1_791_454_317L, store.readCurrentWeather(currentLocation)!!.snapshot.observationTime)
     }
 
     @Test

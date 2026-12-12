@@ -130,12 +130,8 @@ class WidgetRefreshService(
         // is anchored. Calibrating *after* the position meant a degraded fix
         // returned before the exchange had run, so the process held no anchor
         // and every screen it drew called the observation outdated for ever.
-        if (!synchronizeClock()) {
-            WidgetLog.warning(context, "clock unavailable source=${address.sourceIdentifier}")
-            return WidgetRefreshResult.Unavailable
-        }
-        val time = snapshotTime()
-            ?: return WidgetRefreshResult.Unavailable
+        val trusted = synchronizeClock()
+        if (!trusted) WidgetLog.warning(context, "clock unavailable source=${address.sourceIdentifier}")
 
         if (isCancelled()) {
             WidgetLog.info(
@@ -216,7 +212,10 @@ class WidgetRefreshService(
             return WidgetRefreshResult.Cancelled
         }
 
-        val snapshot = snapshot(observation, location, time)
+        // The station timestamp still identifies the observation. Use it for
+        // solar presentation only. No anchor means stale UI and no forecast.
+        val time = if (trusted) snapshotTime() else null
+        val snapshot = snapshot(observation, location, time ?: WidgetSnapshotTime(observation.time * 1_000, 0))
         val committed = store.commitCurrentWeather(
             token = currentToken,
             snapshot = snapshot,
@@ -248,7 +247,7 @@ class WidgetRefreshService(
             }
         }
 
-        if (forecastToken != null) {
+        if (forecastToken != null && time != null) {
             refreshForecast(location, forecastToken, answeredDemandVersion, isCancelled)
         }
         return WidgetRefreshResult.Refreshed
