@@ -644,6 +644,50 @@ radio and takes every other channel with it.
 prefer platform channels / built-ins over third-party
 plugins where practical (e.g. `core/platform/` device_info, compass).
 
+### iOS weather imagery widgets
+
+The WidgetKit data core uses the fixed nationwide XYZ grid (z6, x52–54,
+y26–28, 256 px per tile) for B13 and radar. The products share bounded
+URLSession transfers, exact delta decoding, and validated WebP decoding.
+Each product owns its endpoints, observation identity and empty-tile rules.
+The radar client pins the list and all tiles for a frame to Tainan (tnn1).
+A radar mosaic requires nine distinct validated positions with the same
+source node and Unix-second identifier. It copies straight RGBA samples
+and preserves them in a bounded 768 × 768 RGBA8 PNG. The radar cache
+reads its own fixed PNG representation to retain straight samples when
+platform decoders premultiply alpha. The `isEmpty` flag records
+that every alpha value in that complete grid is zero. It describes the
+rendered observation within the product's coverage and detection limits.
+
+Both stores expose `loadRecent()` with at most two validated observations
+in descending timestamp order. Satellite retains its DPSO v1 records,
+`SatelliteWidget/v1` directories, stable lock and attempt state. Radar
+uses `RadarWidget/v1` under App Group `Library/Caches` and a stable
+`refresh.lock` under `Library/Application Support/RadarWidget/v1`.
+Radar's DPRO v1 has four-byte magic, a big-endian UInt32 JSON length,
+bounded JSON, PNG, and a trailing SHA-256 over the header, metadata and
+PNG. Its metadata includes the product, source node, exact timestamp,
+grid revision, completed/committed times, length, and empty flag. Each
+product caps a record at 1 MiB and its observations at 4 MiB including
+staging, for up to 8 MiB plus coordination files. A writer revalidates
+both slots while it owns the product lock, then publishes by atomic
+rename. A reader can fall back to the other slot after corruption. The
+next writer removes any pending file left by an interrupted write.
+
+Phase 2.2 connects `RadarTileClient`, `RadarMosaicComposer`, and
+`RadarObservationStore` to a radar refresh coordinator. The coordinator
+owns freshness, retry and cancellation policy and can use the transport's
+byte accounting with a shared concurrency ceiling. The radar timeline,
+WidgetKit presentation and radar map deep link consume that coordinator
+or its published observations. Radar freshness and retry policy are
+independent from satellite's.
+
+Phase 2.3 pairs the two stores' validated observations by exact Unix
+seconds and matching grid revision. The combined timeline uses the same
+product caches, reports single-layer availability with the actual product
+and timestamp, and preserves radar colors in accented appearances.
+Combined rasters are transient.
+
 ## Persistence
 
 everything persisted lives in **SQLite**. Flutter's stores are split
