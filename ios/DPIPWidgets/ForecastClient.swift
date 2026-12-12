@@ -41,6 +41,7 @@ struct ForecastClient: Sendable {
             throw ForecastClientError.invalidResponse
         }
         guard response.statusCode == 200 else {
+            if let retry = WeatherWidgetRetryAfter(response) { throw retry }
             throw ForecastClientError.httpStatus(response.statusCode)
         }
         guard data.count <= Self.maximumResponseSize else {

@@ -1,6 +1,20 @@
 import Darwin
 import Foundation
 
+struct WeatherRefreshIdentity: Equatable, Sendable {
+    let observationEpoch: UUID
+    let targetEpoch: UUID?
+    let forecastEpoch: UUID
+    let locationRegion: String?
+    let locationGeneration: Int64?
+
+    func matchesTarget(_ other: Self, allowingLocationGeneration generation: Int64? = nil) -> Bool {
+        observationEpoch == other.observationEpoch && targetEpoch == other.targetEpoch
+            && (locationGeneration == other.locationGeneration
+                || (generation != nil && generation == other.locationGeneration))
+    }
+}
+
 /// The app and extension open the same permanent inode. Cache clearing never
 /// deletes this lock. No code holding it performs network or asynchronous work.
 struct WeatherPublicationFence: Sendable {
@@ -22,6 +36,10 @@ struct WeatherPublicationFence: Sendable {
         var invalidatedTargets: [String: UUID] = [:]
         var currentLocation: Location?
         var pending: Deletion?
+    }
+
+    func refreshIdentity(for address: CurrentWeatherSnapshotAddress) throws -> WeatherRefreshIdentity {
+        try withState { $0.refreshIdentity(for: address) }
     }
 
     struct Location: Codable {
@@ -171,5 +189,18 @@ struct WeatherPublicationFence: Sendable {
 
     private func lockError(_ code: Int32 = errno) -> POSIXError {
         POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+    }
+}
+
+extension WeatherPublicationFence.State {
+    func refreshIdentity(for address: CurrentWeatherSnapshotAddress) -> WeatherRefreshIdentity {
+        let location = address == .currentLocation ? currentLocation : nil
+        return WeatherRefreshIdentity(
+            observationEpoch: observationEpoch,
+            targetEpoch: invalidatedTargets[address.sourceIdentifier],
+            forecastEpoch: forecastEpoch,
+            locationRegion: location?.regionCode,
+            locationGeneration: location?.changedAtGeneration
+        )
     }
 }

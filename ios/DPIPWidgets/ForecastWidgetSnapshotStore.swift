@@ -27,8 +27,15 @@ struct ForecastWidgetSnapshotStore: Sendable {
         }
     }
 
+    func loadCandidate(for target: WidgetLocationTarget, regionCode: String) -> ForecastWidgetSnapshot? {
+        try? WeatherPublicationFence(containerURL: containerURL).withState { _ in
+            loadUnlocked(for: target, regionCode: regionCode, at: nil,
+                         calibratedTimeOffsetMilliseconds: 0)
+        }
+    }
+
     private func loadUnlocked(
-        for target: WidgetLocationTarget, regionCode: String, at date: Date,
+        for target: WidgetLocationTarget, regionCode: String, at date: Date?,
         calibratedTimeOffsetMilliseconds: Int
     ) -> ForecastWidgetSnapshot? {
         guard let url = snapshotURL(for: target),
@@ -45,24 +52,27 @@ struct ForecastWidgetSnapshotStore: Sendable {
               ),
               snapshot.sourceIdentifier == target.sourceIdentifier,
               snapshot.regionCode == regionCode,
-              ForecastWidgetExpiry.isUsable(
-                  snapshot,
-                  at: date,
-                  calibratedTimeOffsetMilliseconds:
-                      calibratedTimeOffsetMilliseconds
-              )
+              date.map({ ForecastWidgetExpiry.isUsable(
+                  snapshot, at: $0,
+                  calibratedTimeOffsetMilliseconds: calibratedTimeOffsetMilliseconds
+              ) }) ?? true
         else { return nil }
         return snapshot
     }
 
-    func beginPublication(for target: WidgetLocationTarget) throws
+    func beginPublication(
+        for target: WidgetLocationTarget,
+        refreshIdentity: WeatherRefreshIdentity? = nil,
+        following token: CurrentWeatherSnapshotWriteToken? = nil,
+        validateTarget: @escaping @Sendable () -> Bool = { true }
+    ) throws
         -> ForecastWidgetRefreshService.Publication?
     {
         guard let source = target.sourceIdentifier,
               let address = CurrentWeatherSnapshotAddress(sourceIdentifier: source),
-              isConfigured(target),
+              isConfigured(target), validateTarget(),
               let (token, bytes) = try CurrentWeatherSnapshotStorage(containerURL: containerURL)
-                .observationForForecast(at: address),
+                .observationForForecast(at: address, refreshIdentity: refreshIdentity, following: token),
               let observation = try? JSONDecoder().decode(CurrentWeatherWidgetSnapshot.self, from: bytes),
               target.matches(snapshot: observation)
         else { return nil }
@@ -71,7 +81,7 @@ struct ForecastWidgetSnapshotStore: Sendable {
                   snapshot.regionCode == observation.regionCode else { return false }
             return try CurrentWeatherSnapshotStorage(containerURL: containerURL)
                 .publishForecast(for: token) { _ in
-                    guard isConfigured(target) else { return false }
+                    guard isConfigured(target), validateTarget() else { return false }
                     return try replace(snapshot, for: target, authorization: authorization)
                 }
         })

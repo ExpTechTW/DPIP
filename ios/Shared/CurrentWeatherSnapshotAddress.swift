@@ -1,4 +1,4 @@
-enum CurrentWeatherSnapshotAddress: Equatable, Sendable {
+enum CurrentWeatherSnapshotAddress: Hashable, Sendable {
     case currentLocation
     case saved(regionCode: String)
 

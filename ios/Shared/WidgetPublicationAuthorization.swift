@@ -20,6 +20,11 @@ final class WidgetPublicationAuthorization: @unchecked Sendable {
         self.deadline = overflow ? UInt64.max : deadline
     }
 
+    var remainingNanoseconds: UInt64 {
+        let instant = now()
+        return deadline > instant ? deadline - instant : 0
+    }
+
     var isEligible: Bool {
         lock.withLock { !revoked && !Task.isCancelled && now() < deadline }
     }
@@ -35,6 +40,27 @@ final class WidgetPublicationAuthorization: @unchecked Sendable {
         try lock.withLock {
             guard !revoked, !Task.isCancelled, now() < deadline else { return nil }
             return try action()
+        }
+    }
+
+    /// Keep timer coalescing from consuming a significant part of the
+    /// extension budget. The publication check always uses the raw deadline.
+    static func waitForDeadline(_ nanoseconds: UInt64) async throws {
+        if #available(iOS 16, macOS 13, *) {
+            let clock = ContinuousClock()
+            try await clock.sleep(
+                until: clock.now.advanced(by: .nanoseconds(Int64(clamping: nanoseconds))),
+                tolerance: .zero
+            )
+        } else {
+            // Older Task.sleep implementations may defer a long timer or
+            // pause in sleep. Recompute the remainder after each short wait.
+            let start = clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)
+            var elapsed: UInt64 = 0
+            while elapsed < nanoseconds {
+                try await Task.sleep(nanoseconds: min(500_000_000, nanoseconds - elapsed))
+                elapsed = clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) - start
+            }
         }
     }
 
