@@ -24,7 +24,14 @@ class WeatherWidgetRefreshWorker(
         if (isStopped) return Result.success()
         val localOnly = inputData.getBoolean(KEY_LOCAL_ONLY, false)
         val source = inputData.getString(KEY_SOURCE)
-        val manual = inputData.getBoolean(KEY_MANUAL, false)
+        val ticket = inputData.getString(KEY_TICKET)
+        val legacyManual = inputData.getBoolean(KEY_MANUAL, false)
+        if (localOnly) {
+            // main's local_only WorkSpecs have no boundary. They must never
+            // inherit network permission during an application upgrade.
+            val since = inputData.getLong(KEY_BOUNDARY, -1)
+            if (since >= 0) requestCrossedBoundaries(applicationContext, since)
+        }
         var transientFailure = false
 
         if (!localOnly) {
@@ -36,11 +43,8 @@ class WeatherWidgetRefreshWorker(
             val requested = source?.let { WidgetAddress.fromSourceIdentifier(it) }
             val addresses = when {
                 source == null -> {
-                    // Periodic/global work is also the recovery owner after a
-                    // receiver's authority read failed. Retaining a periodic job
-                    // without rechecking the launcher would poll orphan rows
-                    // forever once storage recovers. This run fetches surviving
-                    // sources itself, so do not enqueue duplicate one-time work.
+                    // The old periodic and global WorkSpecs now perform only
+                    // reconciliation. Each source waits for its own network.
                     when (val reconciled = WidgetUpdater.reconcile(applicationContext, requestRecovery = false)) {
                         WidgetInstanceReadResult.Failed -> {
                             transientFailure = true
@@ -50,7 +54,10 @@ class WeatherWidgetRefreshWorker(
                             // reconcile cancelled all widget work. Do not re-arm
                             // a local redraw after discovering an empty launcher.
                             if (reconciled.instances.isEmpty()) return Result.success()
-                            reconciled.instances.map { it.address }.distinct()
+                            reconciled.instances.map { it.address }.distinct().forEach {
+                                if (!isStopped) WidgetRefreshScheduler.scheduleRecovery(applicationContext, it)
+                            }
+                            emptyList()
                         }
                     }
                 }
@@ -69,16 +76,7 @@ class WeatherWidgetRefreshWorker(
             }
 
             for (address in addresses) {
-                // One run per source at a time, and a second request is *served*
-                // rather than dropped. `REPLACE` cancels the queued work, not the
-                // thread an already running `Worker` is parked on, so a
-                // replacement can arrive while the run it replaced is still
-                // fetching. Skipping it — "already running, it covers the same
-                // address" — swallowed exactly the request a resize had raised a
-                // new forecast demand behind: the running run had sampled the
-                // demand before the resize and would never answer it. Waiting for
-                // the monitor instead means the newest request runs once the
-                // stopped one lets go, sampling the demand as it is now.
+                // A legacy source WorkSpec and a new drain can overlap.
                 val monitor = sourceLocks.computeIfAbsent(address.sourceIdentifier) { Any() }
                 synchronized(monitor) {
                     // A cancelled run stops before doing more work: its result
@@ -88,8 +86,10 @@ class WeatherWidgetRefreshWorker(
                         WidgetLog.info(applicationContext, "refresh stopped before fetch")
                         continue
                     }
-                    if (manual && store.writeRefreshFeedback(
-                            address, id.toString(), WidgetRefreshFeedback.Running, System.currentTimeMillis(),
+                    val claim = if (ticket == null) null else store.claimDemand(address, ticket) ?: continue
+                    val manualId = claim?.manual ?: id.toString().takeIf { legacyManual }
+                    if (manualId != null && store.writeRefreshFeedback(
+                            address, manualId, WidgetRefreshFeedback.Running, System.currentTimeMillis(),
                         )) {
                         WidgetUpdater.updateAddress(applicationContext, address)
                     }
@@ -121,13 +121,16 @@ class WeatherWidgetRefreshWorker(
                         WidgetRefreshResult.Failed
                     }
                     if (result == WidgetRefreshResult.Failed) transientFailure = true
-                    if (manual && !isStopped && result != WidgetRefreshResult.Cancelled) {
+                    if (manualId != null && !isStopped && result != WidgetRefreshResult.Cancelled) {
                         store.writeRefreshFeedback(
-                            address, id.toString(),
+                            address, manualId,
                             if (result == WidgetRefreshResult.Refreshed) WidgetRefreshFeedback.Updated
                             else WidgetRefreshFeedback.Failed,
                             System.currentTimeMillis(),
                         )
+                    }
+                    if (claim != null && !isStopped && (!transientFailure || runAttemptCount >= maximumAttempts)) {
+                        WidgetRefreshScheduler.finish(applicationContext, address, claim)
                     }
                 }
             }
@@ -169,6 +172,8 @@ class WeatherWidgetRefreshWorker(
      * still relies on the periodic redraw and reports untrusted freshness.
      */
     companion object {
+        internal const val KEY_TICKET = "ticket"
+        internal const val KEY_BOUNDARY = "boundary_since"
         const val KEY_LOCAL_ONLY = "local_only"
         const val KEY_SOURCE = "source"
         const val KEY_MANUAL = "manual"
@@ -176,6 +181,23 @@ class WeatherWidgetRefreshWorker(
         /** Feedback is UI-only and can expire even without a trusted server clock.
          * Weather boundaries remain calibrated, and the earliest of both wins.
          */
+        internal fun requestCrossedBoundaries(context: Context, since: Long) {
+            val store = WidgetStore.open(context)
+            val now = WidgetClock.calibratedNowMilliseconds() ?: return
+            for (address in store.usedAddresses()) {
+                val snapshot = store.readCurrentWeather(address)?.snapshot ?: continue
+                fun crossed(deadline: Long) = since < deadline && deadline <= now
+                var products = if (crossed(WidgetDeadlines.staleness(snapshot))) WidgetDemand.CURRENT else 0
+                val forecast = store.readForecast(address)
+                if (forecast != null && crossed(forecast.expiresAtMilliseconds) &&
+                    WidgetUpdater.needsForecast(context, address)) {
+                    products = products or WidgetDemand.FORECAST
+                }
+                if (products != 0) WidgetRefreshScheduler.request(context, address, products)
+            }
+        }
+
+        @Synchronized
         internal fun scheduleNextLocalRerender(context: Context) {
             val store = WidgetStore.open(context)
             val sample = WidgetClock.snapshotTime()
@@ -196,7 +218,7 @@ class WeatherWidgetRefreshWorker(
             }
             val delayMilliseconds = (earliestDeviceBoundary ?: return) - now
             WidgetLog.debug(context, "local redraw scheduled in ${delayMilliseconds / 1_000}s")
-            WidgetRefreshScheduler.scheduleLocalRerender(context, delayMilliseconds)
+            WidgetRefreshScheduler.scheduleLocalRerender(context, delayMilliseconds, calibratedNow)
         }
 
         private const val maximumAttempts = 3

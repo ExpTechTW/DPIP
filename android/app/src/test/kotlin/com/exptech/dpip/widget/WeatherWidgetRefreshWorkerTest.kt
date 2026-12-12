@@ -178,13 +178,14 @@ class WeatherWidgetRefreshWorkerTest {
 
         assertEquals(androidx.work.ListenableWorker.Result.success(), worker(localOnly = false).startWork().get(10, TimeUnit.SECONDS))
 
-        assertEquals(listOf("region:407", "current-location"), refresherCalls.map { it.first })
+        assertTrue("periodic work must not fetch offline", refresherCalls.isEmpty())
         assertEquals(setOf(11, 12, 13), store.readInstances().map { it.appWidgetId }.toSet())
         val periodic = workManager.getWorkInfosForUniqueWork(WidgetRefreshScheduler.periodicWorkName).get().single()
         assertEquals(periodicId, periodic.id)
         assertEquals(WorkInfo.State.ENQUEUED, periodic.state)
         for (address in listOf(saved, current)) {
-            assertTrue("the current run owns the refresh", workManager.getWorkInfosForUniqueWork(WidgetRefreshScheduler.sourceWorkName(address)).get().isEmpty())
+            val work = workManager.getWorkInfosForUniqueWork(WidgetRefreshScheduler.sourceWorkName(address)).get().single()
+            assertEquals(androidx.work.NetworkType.CONNECTED, work.constraints.requiredNetworkType)
         }
         assertEquals(WorkInfo.State.CANCELLED, workManager.getWorkInfosForUniqueWork(WidgetRefreshScheduler.sourceWorkName(orphan)).get().single().state)
         assertTrue(workManager.getWorkInfosForUniqueWork(WidgetRefreshScheduler.allSourcesWorkName).get().isEmpty())
@@ -806,5 +807,20 @@ class WeatherWidgetRefreshWorkerTest {
 
         assertTrue(result is androidx.work.ListenableWorker.Result.Success)
         assertEquals(null, log.lines.firstOrNull { it.contains("local redraw") })
+    }
+
+    @Test fun crossedBoundarySelectsOnlyTheExpiredProduct() {
+        val now = 1_791_454_400_000L
+        installClock(now)
+        val address = WidgetAddress.Saved("407")
+        bindInstance(11, address, "407", 300, 200)
+        seedSnapshot(observationSeconds = now / 1_000, transitionSeconds = now / 1_000 - 1)
+        seedForecast(updateTime = now - 3_600_000, expiresAt = now - 5000)
+        WeatherWidgetRefreshWorker.requestCrossedBoundaries(context, now - 2_000)
+        assertNull("solar transition alone", store.demand(address))
+        worker(localOnly = true).doWork()
+        assertNull("legacy cache-only request", store.demand(address))
+        WeatherWidgetRefreshWorker.requestCrossedBoundaries(context, now - 6_000)
+        assertEquals(WidgetDemand.FORECAST, store.demand(address)?.products)
     }
 }

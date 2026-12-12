@@ -33,10 +33,9 @@ import java.util.concurrent.TimeUnit
  * network-constrained. A constraint would block the whole worker offline,
  * including the part that only re-draws from the cache, and an offline device
  * would then keep showing an old screen that never admits it is old. Instead the
- * worker always runs, always re-renders, and treats the fetch as best-effort —
+ * worker redraws and delegates fetches to connected per-source requests —
  * so an offline period degrades to "the same observation, now marked stale",
- * which is the honest screen. The 6 s HTTP timeout bounds the cost of the
- * attempt.
+ * which is the honest screen.
  *
  * A **one-time** refresh *is* network-constrained: it exists to bring data in,
  * and running it offline only to fail would burn a worker slot for nothing.
@@ -81,68 +80,71 @@ object WidgetRefreshScheduler {
         )
     }
 
-    /**
-     * A one-shot refresh, for one source or for everything.
-     *
-     * De-duplicated **per source**, not globally. A single global unique name
-     * meant that a Widget added while another source's refresh was running was
-     * KEEP-dropped, and the new instance kept the launcher's `initialLayout`
-     * until the next periodic run — the "add B while A is running" gap.
-     *
-     * `REPLACE`, not `KEEP`: a same-source request can carry *newer* demand than
-     * the run it would be de-duplicated against. The case that matters is a
-     * compact widget resized to medium while its refresh is already running —
-     * with KEEP the resize's request was dropped, the running refresh had already
-     * sampled "no forecast needed", and the medium widget stayed forecastless for
-     * up to a period. Replacing restarts the run, which samples the demand again.
-     * A burst of taps therefore collapses into one run rather than a queue of
-     * them.
-     */
     fun scheduleOneTime(context: Context, address: WidgetAddress?, manual: Boolean = false) {
-        enqueueOneTime(context, address, manual, ExistingWorkPolicy.REPLACE)
-    }
-
-    /**
-     * Recovery adds no new demand: keep an unfinished source request, including
-     * a manual refresh's feedback identity, rather than cancelling it each time
-     * the process receives a boot/package/restore reconciliation broadcast.
-     */
-    fun scheduleRecovery(context: Context, address: WidgetAddress) {
-        enqueueOneTime(context, address, false, ExistingWorkPolicy.KEEP)
-    }
-
-    private fun enqueueOneTime(
-        context: Context,
-        address: WidgetAddress?,
-        manual: Boolean,
-        policy: ExistingWorkPolicy,
-    ) {
-        val request = OneTimeWorkRequestBuilder<WeatherWidgetRefreshWorker>()
-            .setConstraints(
-                Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                    .build(),
-            )
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, backoffSeconds, TimeUnit.SECONDS)
-            .setInputData(
-                Data.Builder()
-                    .putString(WeatherWidgetRefreshWorker.KEY_SOURCE, address?.sourceIdentifier)
-                    .putBoolean(WeatherWidgetRefreshWorker.KEY_MANUAL, manual)
-                    .build(),
-            )
-            .addTag(workTag)
-            .build()
-
-        if (manual && address != null) {
-            WidgetStore.open(context).beginRefreshFeedback(address, request.id.toString(), System.currentTimeMillis())
+        if (address == null) {
+            enqueue(context, null, null, ExistingWorkPolicy.KEEP)
+            return
         }
+        request(context, address, WidgetDemand.BOTH, manual)
+    }
 
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            address?.let(::sourceWorkName) ?: allSourcesWorkName,
-            policy,
-            request,
-        )
+    fun scheduleRecovery(context: Context, address: WidgetAddress) = scheduleOneTime(context, address)
+
+    @Synchronized
+    internal fun request(context: Context, address: WidgetAddress, products: Int, manual: Boolean = false) {
+        if (WidgetAddress.fromSourceIdentifier(address.sourceIdentifier) != address || products == 0) return
+        val id = java.util.UUID.randomUUID().toString()
+        val demand = WidgetStore.open(context).submitDemand(address, id, manual, products)
+        if (demand == null) {
+            schedulePeriodic(context)
+            return
+        }
+        // Only the creator of a durable ticket can append. KEEP repairs the
+        // persistence/enqueue gap without replacing or extending an offline job.
+        val created = demand.ticket == id
+        enqueue(context, address, demand, if (created) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP)
         if (manual) WeatherWidgetRefreshWorker.scheduleNextLocalRerender(context)
+    }
+
+    @Synchronized
+    internal fun finish(context: Context, address: WidgetAddress, claim: WidgetDemand) {
+        val next = WidgetStore.open(context).finishDemand(address, claim) ?: return
+        enqueue(context, address, next, ExistingWorkPolicy.APPEND_OR_REPLACE)
+    }
+
+    private fun enqueue(context: Context, address: WidgetAddress?, demand: WidgetDemand?, policy: ExistingWorkPolicy) {
+        val builder = OneTimeWorkRequestBuilder<WeatherWidgetRefreshWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, backoffSeconds, TimeUnit.SECONDS)
+            .setInputData(Data.Builder()
+                .putString(WeatherWidgetRefreshWorker.KEY_SOURCE, address?.sourceIdentifier)
+                .putString(WeatherWidgetRefreshWorker.KEY_TICKET, demand?.ticket)
+                .build())
+            .addTag(workTag)
+        if (demand != null && policy == ExistingWorkPolicy.APPEND_OR_REPLACE) {
+            builder.setId(java.util.UUID.fromString(demand.ticket))
+        }
+        try {
+            val operation = WorkManager.getInstance(context).enqueueUniqueWork(
+                address?.let(::sourceWorkName) ?: allSourcesWorkName, policy, builder.build(),
+            )
+            operation.result.addListener({
+                try {
+                    operation.result.get()
+                } catch (_: Exception) {
+                    recover(context)
+                }
+            }, androidx.core.content.ContextCompat.getMainExecutor(context))
+        } catch (_: RuntimeException) {
+            recover(context)
+        }
+    }
+
+    private fun recover(context: Context) {
+        // The ticket remains unacknowledged. Periodic reconciliation, boot or
+        // the next trigger can repair even a process death before enqueue.
+        WidgetLog.warning(context, "refresh enqueue failed; retaining demand")
+        runCatching { schedulePeriodic(context) }
     }
 
     /**
@@ -169,12 +171,13 @@ object WidgetRefreshScheduler {
      * every minute, and each redraw read the store and re-inflated three
      * `RemoteViews`.
      */
-    fun scheduleLocalRerender(context: Context, delayMilliseconds: Long) {
+    fun scheduleLocalRerender(context: Context, delayMilliseconds: Long, since: Long? = null) {
         val request = OneTimeWorkRequestBuilder<WeatherWidgetRefreshWorker>()
             .setInitialDelay(delayMilliseconds.coerceAtLeast(0), TimeUnit.MILLISECONDS)
             .setInputData(
                 Data.Builder()
                     .putBoolean(WeatherWidgetRefreshWorker.KEY_LOCAL_ONLY, true)
+                    .putLong(WeatherWidgetRefreshWorker.KEY_BOUNDARY, since ?: -1)
                     .build(),
             )
             .addTag(workTag)

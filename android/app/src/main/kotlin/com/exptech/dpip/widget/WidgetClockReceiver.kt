@@ -33,7 +33,8 @@ class WidgetClockReceiver : BroadcastReceiver() {
                 // Only when there is something to redraw: enqueuing work for a
                 // home screen with no Widget would wake a worker to do nothing.
                 if (WidgetUpdater.addresses(context).isNotEmpty()) {
-                    WidgetRefreshScheduler.scheduleLocalRerender(context, 0)
+                    WidgetRefreshScheduler.scheduleLocalRerender(context, 0,
+                        if (intent.action == Intent.ACTION_TIME_CHANGED) 0L else null)
                 }
             }
         }
