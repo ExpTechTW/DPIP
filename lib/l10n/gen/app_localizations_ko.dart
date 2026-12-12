@@ -3480,6 +3480,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mapLayerTsunami => '지진해일 경보';
 
   @override
+  String get tsunamiCurrent => '현재';
+
+  @override
+  String get tsunamiHistory => '이력';
+
+  @override
   String get tsunamiLegendEpicenter => '지진 진앙';
 
   @override
@@ -3505,6 +3511,15 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get tsunamiEmpty => '현재 발표된 지진해일 정보가 없습니다';
+
+  @override
+  String get tsunamiEvent => '지진해일';
+
+  @override
+  String get tsunamiHistoryEmpty => '과거 지진해일 정보가 없습니다';
+
+  @override
+  String get tsunamiNoCurrent => '최근 7일 동안 지진해일 경보 사건이 없습니다';
 
   @override
   String tsunamiReportNumber(int n) {

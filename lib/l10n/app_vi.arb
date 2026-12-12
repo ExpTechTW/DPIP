@@ -2044,6 +2044,14 @@
   "@mapLayerTsunami": {
     "description": "Tsunami feature string: mapLayerTsunami"
   },
+  "tsunamiCurrent": "Hiện tại",
+  "@tsunamiCurrent": {
+    "description": "Tab label for current tsunami information"
+  },
+  "tsunamiHistory": "Lịch sử",
+  "@tsunamiHistory": {
+    "description": "Tab label for historical tsunami information"
+  },
   "tsunamiLegendEpicenter": "Tâm chấn động đất",
   "@tsunamiLegendEpicenter": {
     "description": "Tsunami feature string: tsunamiLegendEpicenter"
@@ -2079,6 +2087,18 @@
   "tsunamiEmpty": "Hiện chưa có bản tin sóng thần nào được phát hành",
   "@tsunamiEmpty": {
     "description": "Tsunami feature string: tsunamiEmpty"
+  },
+  "tsunamiEvent": "Sóng thần",
+  "@tsunamiEvent": {
+    "description": "Tsunami feature string: tsunamiEvent"
+  },
+  "tsunamiHistoryEmpty": "Không có sự kiện sóng thần trong quá khứ",
+  "@tsunamiHistoryEmpty": {
+    "description": "Tsunami feature string: tsunamiHistoryEmpty"
+  },
+  "tsunamiNoCurrent": "Không có sự kiện cảnh báo sóng thần trong 7 ngày qua",
+  "@tsunamiNoCurrent": {
+    "description": "Tsunami feature string: tsunamiNoCurrent"
   },
   "tsunamiReportNumber": "Bản tin {n}",
   "@tsunamiReportNumber": {

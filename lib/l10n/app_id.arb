@@ -2044,6 +2044,14 @@
   "@mapLayerTsunami": {
     "description": "Tsunami feature string: mapLayerTsunami"
   },
+  "tsunamiCurrent": "Saat ini",
+  "@tsunamiCurrent": {
+    "description": "Tab label for current tsunami information"
+  },
+  "tsunamiHistory": "Riwayat",
+  "@tsunamiHistory": {
+    "description": "Tab label for historical tsunami information"
+  },
   "tsunamiLegendEpicenter": "Episentrum gempa",
   "@tsunamiLegendEpicenter": {
     "description": "Tsunami feature string: tsunamiLegendEpicenter"
@@ -2079,6 +2087,18 @@
   "tsunamiEmpty": "Belum ada buletin tsunami yang diterbitkan",
   "@tsunamiEmpty": {
     "description": "Tsunami feature string: tsunamiEmpty"
+  },
+  "tsunamiEvent": "Tsunami",
+  "@tsunamiEvent": {
+    "description": "Tsunami feature string: tsunamiEvent"
+  },
+  "tsunamiHistoryEmpty": "Tidak ada peristiwa tsunami sebelumnya",
+  "@tsunamiHistoryEmpty": {
+    "description": "Tsunami feature string: tsunamiHistoryEmpty"
+  },
+  "tsunamiNoCurrent": "Tidak ada peristiwa peringatan tsunami dalam 7 hari terakhir",
+  "@tsunamiNoCurrent": {
+    "description": "Tsunami feature string: tsunamiNoCurrent"
   },
   "tsunamiReportNumber": "Laporan {n}",
   "@tsunamiReportNumber": {

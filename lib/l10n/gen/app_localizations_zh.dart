@@ -3454,6 +3454,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mapLayerTsunami => '海嘯警報';
 
   @override
+  String get tsunamiCurrent => '目前';
+
+  @override
+  String get tsunamiHistory => '歷史';
+
+  @override
   String get tsunamiLegendEpicenter => '地震震央';
 
   @override
@@ -3479,6 +3485,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tsunamiEmpty => '目前沒有海嘯警報';
+
+  @override
+  String get tsunamiEvent => '事件';
+
+  @override
+  String get tsunamiHistoryEmpty => '沒有歷史海嘯事件';
+
+  @override
+  String get tsunamiNoCurrent => '最近 7 天沒有海嘯警報事件';
 
   @override
   String tsunamiReportNumber(int n) {
@@ -7917,6 +7932,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get mapLayerTsunami => 'Tsunami';
 
   @override
+  String get tsunamiCurrent => '目前';
+
+  @override
+  String get tsunamiHistory => '历史';
+
+  @override
   String get tsunamiLegendEpicenter => 'Earthquake epicentre';
 
   @override
@@ -7942,6 +7963,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tsunamiEmpty => 'No tsunami bulletin has been issued';
+
+  @override
+  String get tsunamiEvent => '事件';
+
+  @override
+  String get tsunamiHistoryEmpty => '没有历史海啸事件';
+
+  @override
+  String get tsunamiNoCurrent => '最近 7 天没有海啸警报事件';
 
   @override
   String tsunamiReportNumber(int n) {
@@ -12379,6 +12409,12 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get mapLayerTsunami => '海嘯警報';
 
   @override
+  String get tsunamiCurrent => '目前';
+
+  @override
+  String get tsunamiHistory => '歷史';
+
+  @override
   String get tsunamiLegendEpicenter => '地震震央';
 
   @override
@@ -12404,6 +12440,15 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get tsunamiEmpty => '目前沒有海嘯警報';
+
+  @override
+  String get tsunamiEvent => '事件';
+
+  @override
+  String get tsunamiHistoryEmpty => '沒有歷史海嘯事件';
+
+  @override
+  String get tsunamiNoCurrent => '最近 7 天沒有海嘯警報事件';
 
   @override
   String tsunamiReportNumber(int n) {
@@ -16842,6 +16887,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get mapLayerTsunami => '海嘯警報';
 
   @override
+  String get tsunamiCurrent => '目前';
+
+  @override
+  String get tsunamiHistory => '歷史';
+
+  @override
   String get tsunamiLegendEpicenter => '地震震央';
 
   @override
@@ -16867,6 +16918,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get tsunamiEmpty => '目前沒有海嘯警報';
+
+  @override
+  String get tsunamiEvent => '事件';
+
+  @override
+  String get tsunamiHistoryEmpty => '沒有歷史海嘯事件';
+
+  @override
+  String get tsunamiNoCurrent => '最近 7 天沒有海嘯警報事件';
 
   @override
   String tsunamiReportNumber(int n) {

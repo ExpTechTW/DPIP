@@ -3564,6 +3564,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get mapLayerTsunami => 'Cảnh báo sóng thần';
 
   @override
+  String get tsunamiCurrent => 'Hiện tại';
+
+  @override
+  String get tsunamiHistory => 'Lịch sử';
+
+  @override
   String get tsunamiLegendEpicenter => 'Tâm chấn động đất';
 
   @override
@@ -3591,6 +3597,16 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get tsunamiEmpty =>
       'Hiện chưa có bản tin sóng thần nào được phát hành';
+
+  @override
+  String get tsunamiEvent => 'Sóng thần';
+
+  @override
+  String get tsunamiHistoryEmpty => 'Không có sự kiện sóng thần trong quá khứ';
+
+  @override
+  String get tsunamiNoCurrent =>
+      'Không có sự kiện cảnh báo sóng thần trong 7 ngày qua';
 
   @override
   String tsunamiReportNumber(int n) {

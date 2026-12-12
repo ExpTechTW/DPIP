@@ -3552,6 +3552,12 @@ class AppLocalizationsTh extends AppLocalizations {
   String get mapLayerTsunami => 'เตือนภัยสึนามิ';
 
   @override
+  String get tsunamiCurrent => 'ปัจจุบัน';
+
+  @override
+  String get tsunamiHistory => 'ประวัติ';
+
+  @override
   String get tsunamiLegendEpicenter => 'ศูนย์กลางแผ่นดินไหว';
 
   @override
@@ -3577,6 +3583,16 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get tsunamiEmpty => 'ยังไม่มีการออกประกาศสึนามิ';
+
+  @override
+  String get tsunamiEvent => 'สึนามิ';
+
+  @override
+  String get tsunamiHistoryEmpty => 'ไม่มีข้อมูลสึนามิในอดีต';
+
+  @override
+  String get tsunamiNoCurrent =>
+      'ไม่มีเหตุการณ์เตือนภัยสึนามิใน 7 วันที่ผ่านมา';
 
   @override
   String tsunamiReportNumber(int n) {
