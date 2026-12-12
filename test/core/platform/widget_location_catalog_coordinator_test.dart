@@ -45,6 +45,30 @@ void main() {
     expect(writer.writes.first, writer.writes.last);
   });
 
+  test('deliver a lost removal before the same location is re-added', () async {
+    final regions = RegionStore(
+      SettingsStore.inMemory({
+        'home.savedRegionCodes': ['407'],
+      }),
+    );
+    final writer = _RecordingWidgetSnapshotWriter();
+    final coordinator = WidgetLocationCatalogCoordinator(
+      regions,
+      townDirectory,
+      writer,
+    );
+    addTearDown(coordinator.dispose);
+    coordinator.start();
+    await coordinator.waitForPendingWrites();
+    writer.failures = 2;
+    regions.removeSaved('407');
+    regions.addSaved('407');
+    await coordinator.waitForPendingWrites();
+    expect(writer.writes, hasLength(5));
+    expect(writer.writes[3], writer.writes[1]);
+    expect(writer.writes.last, writer.writes.first);
+  });
+
   test('publishes the saved-location catalog when started', () async {
     final regions = RegionStore(
       SettingsStore.inMemory({
