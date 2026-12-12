@@ -396,6 +396,36 @@ void main() {
     },
   );
 
+  for (final switchBack in [false, true]) {
+    test(
+      'in-flight Home responses cannot change widget sources in the same township (return=$switchBack)',
+      () async {
+        final regions = _savedRegions(['660'])
+          ..setCurrentCode('660')
+          ..select(2);
+        addTearDown(regions.dispose);
+        final gate = Completer<Result<WeatherRealtime?>>();
+        final events = <String>[];
+        final controller = HomeWeatherController(
+          _FakeWeatherRepository(onRealtime: (_, _) => gate.future),
+          const _FakeHourTrendRepository(),
+          regions,
+          _directory,
+          onRealtimeLoaded: (code, _) async {
+            events.add(code);
+          },
+        );
+        addTearDown(controller.dispose);
+        regions.select(1);
+        if (switchBack) regions.select(2);
+        gate.complete(Ok(_weather()));
+        await _waitUntilSettled(controller);
+        expect(controller.weatherCode, '660');
+        expect(events, isEmpty);
+      },
+    );
+  }
+
   test('late response cannot mutate or publish after dispose', () async {
     final realtime = Completer<Result<WeatherRealtime?>>();
     final repository = _FakeWeatherRepository(
