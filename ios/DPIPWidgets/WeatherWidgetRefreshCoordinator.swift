@@ -31,6 +31,7 @@ struct WeatherWidgetProductRefresh: Sendable {
 
 struct WeatherWidgetRefreshReport: Sendable {
     var clock: WidgetClockSample
+    fileprivate var resolvedLocation: WidgetResolvedWeatherLocation?
     var observation = WeatherWidgetProductRefresh()
     var forecast = WeatherWidgetProductRefresh()
 }
@@ -60,6 +61,10 @@ private final class WeatherWidgetRefreshProgress: @unchecked Sendable {
         if !wantsForecast {
             report.forecast = .init(eligibility: .notRequested, outcome: .notRequested)
         }
+    }
+
+    func resolved(_ location: WidgetResolvedWeatherLocation) {
+        lock.withLock { report.resolvedLocation = location }
     }
 
     func sampled(_ clock: WidgetClockSample) {
@@ -268,6 +273,7 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
             }
             return
         }
+        progress.resolved(location)
         guard isConfigured() else { return finish(.invalidated) }
 
         let latest = try? WeatherPublicationFence(containerURL: containerURL).refreshIdentity(for: address)
@@ -312,6 +318,46 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
         }
     }
 
+    /// After the provider reloads the cache, project both products from one
+    /// new sample. This never requests a fix, synchronization or transport.
+    func revalidated(
+        _ result: WeatherWidgetRefreshReport, target: WidgetLocationTarget,
+        observation: CurrentWeatherWidgetSnapshot?, forecast: ForecastWidgetSnapshot?
+    ) async -> WeatherWidgetRefreshReport {
+        let sample = await clock.sample()
+        var report = result
+        report.clock = sample
+        let location: WidgetResolvedWeatherLocation?
+        switch target {
+        case .saved:
+            if case .configured(let saved) = dependencies.resolveSaved(target) { location = saved }
+            else { location = nil }
+        case .currentLocation:
+            location = (observation?.regionCode).flatMap(dependencies.townForRegion) ?? result.resolvedLocation
+        case .invalid:
+            location = nil
+        }
+
+        func next(_ state: WeatherWidgetCacheEligibility, url: URL?) -> Date? {
+            let cached = initial(state).nextEligible
+            guard let url else { return cached }
+            let delay = retry.remaining(for: url, sample: sample)
+            guard delay > 0 else { return cached }
+            return max(cached ?? sample.device, sample.device.addingTimeInterval(Double(delay) / 1_000))
+        }
+
+        report.observation.nextEligible = next(observationEligibility(observation, at: sample), url: location.flatMap {
+            try? CurrentWeatherClient().makeURL(latitude: $0.latitude, longitude: $0.longitude)
+        })
+        if report.forecast.eligibility != .notRequested {
+            let region = observation?.regionCode ?? location?.regionCode
+            report.forecast.nextEligible = next(forecastEligibility(forecast, at: sample), url: region.flatMap {
+                try? ForecastClient().makeURL(regionCode: $0)
+            })
+        }
+        return report
+    }
+
     private func observationEligibility(
         _ observation: CurrentWeatherWidgetSnapshot?, at time: WidgetClockSample
     ) -> WeatherWidgetCacheEligibility {
@@ -331,6 +377,13 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
         _ target: WidgetLocationTarget, region: String?, at time: WidgetClockSample
     ) -> WeatherWidgetCacheEligibility {
         guard let region, let snapshot = forecasts.loadCandidate(for: target, regionCode: region) else { return .missing }
+        return forecastEligibility(snapshot, at: time)
+    }
+
+    private func forecastEligibility(
+        _ snapshot: ForecastWidgetSnapshot?, at time: WidgetClockSample
+    ) -> WeatherWidgetCacheEligibility {
+        guard let snapshot else { return .missing }
         switch ForecastWidgetExpiry.freshness(of: snapshot, at: time.effective) {
         case .stale: return .stale
         case .expired: return .expired

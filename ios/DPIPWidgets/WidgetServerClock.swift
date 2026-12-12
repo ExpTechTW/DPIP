@@ -336,9 +336,12 @@ actor WidgetServerClock {
     }
 
     private func deviceUnixMilliseconds() -> Int64 {
-        Int64(
-            (deviceClock.now().timeIntervalSince1970 * 1_000).rounded()
-        )
+        let value = (deviceClock.now().timeIntervalSince1970 * 1_000).rounded()
+        // Invalid injected/system dates must not trap on integer conversion.
+        guard (0..<253_402_300_800_000).contains(value) else {
+            return Int64((Date.now.timeIntervalSince1970 * 1_000).rounded())
+        }
+        return Int64(value)
     }
 }
 

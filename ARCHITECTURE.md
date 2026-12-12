@@ -397,8 +397,9 @@ The v2 `WidgetSnapshots/server-clock.json` anchor is bounded, atomically replace
 cross-process coordination and usable for 24 hours on the same boot. The sleep-inclusive
 Darwin monotonic clock projects elapsed time. Persistence requires a readable boot UUID.
 Missing boot identity leaves calibration process-local. Older requests and equal-start
-requests leave the first valid committed anchor in place. Weather observations require a
-trusted sample before publication. Reading the clock sample itself performs no network I/O.
+requests leave the first valid committed anchor in place. If synchronization fails, the weather
+coordinator uses device time with zero correction and the same two-minute future tolerance.
+Reading the clock sample itself performs no network I/O.
 
 ## Async-state UI
 
@@ -727,6 +728,23 @@ and project effective time into device dates for presentation. The timeline plan
 exposes the sample, admission state, outcome and next eligible device date for
 each product. WidgetKit decides when a requested reload actually runs.
 
+After refresh, read the matching snapshots and sample the clock again. Recompute
+cache ages and remaining URL cooldowns against this pair. The report retains
+the original admission and outcome, with final projected eligibility. Ignore
+historical offsets for timeline presentation and leave stored timestamps intact.
+Request the earlier product date with a five-minute floor (one minute in Debug)
+and a one-hour recheck for longer holds. Busy, cancelled, unavailable and
+superseded work without a deadline can recover at the floor. A presentation
+transition never admits a request.
+
+Keep the first state, observation and forecast stale boundaries, forecast expiry
+and the snapshot's next solar change within one day. Before expiry, compare
+the actual five columns across each Taipei hour. A fresh observation can pin
+the reference across the hour until its own stale boundary. Coalesce equal
+dates, retain exact expiry and keep valid entries after the requested reload.
+The forecast window can intersect at most three hours with the skew allowance,
+so at most eight states are needed.
+
 The design adapts the target checks and concurrent product fetches from PR #692
 (`878a348b`). The existing stores own publication. Concurrent calls for the same
 target and epochs can share a location fix and one observation generation. Each
@@ -741,7 +759,11 @@ forecast may follow only the observation generation committed by its own round.
 A separate, locked App Group receipt (`weather-retry.json`) keys failures by
 request URL digest. Keep the normal reload interval as the retry floor instead
 of adopting the historical 10/20/30-minute progression. Longer Retry-After
-instructions survive a timeout. Measure remaining delay in elapsed time and
+instructions delivered to URLSession's task delegate survive cancellation.
+Only task completion releases the permit. A response already due at receipt
+also enters cooldown. Without HTTP Date or trusted time, retain the absolute
+instruction for reinterpretation when calibrated, with a one-day fallback
+when calibration stays unavailable. Measure remaining delay in elapsed time and
 restart the delay on boot identity change or elapsed rollback. Without boot
 identity, use nondecreasing elapsed time as a lower bound. Malformed state
 imposes one global cooldown. Storage outages use a process-local fallback.
