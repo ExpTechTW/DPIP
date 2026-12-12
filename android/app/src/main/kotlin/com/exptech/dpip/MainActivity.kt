@@ -2,6 +2,7 @@ package com.exptech.dpip
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.lifecycle.Lifecycle
 import com.exptech.dpip.widget.WidgetRenderer
 import com.exptech.dpip.widget.WidgetSnapshotChannel
 import io.flutter.embedding.android.FlutterActivity
@@ -33,6 +34,8 @@ class MainActivity : FlutterActivity() {
     private var widgetHomeChannel: MethodChannel? = null
     private var pendingWidgetHome = false
     private var pendingTrackFilePick: ((String?) -> Unit)? = null
+    private var instagramStoriesChannel: MethodChannel? = null
+    private var instagramStories: InstagramStoriesChannel? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         // The maplibre_gl fork's HttpRequestImpl class-init calls
@@ -133,6 +136,23 @@ class MainActivity : FlutterActivity() {
         MethodChannel(messenger, ImageSaverChannel.NAME)
             .setMethodCallHandler(ImageSaverChannel(applicationContext))
 
+        if (InstagramStoriesChannel.isEnabled(applicationContext)) {
+            instagramStories = InstagramStoriesChannel(
+                applicationContext,
+                canLaunch = {
+                    !isFinishing && !isDestroyed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                },
+            ) { intent ->
+                // The Meta flow uses the calling activity. A result does not
+                // acknowledge when Instagram has finished reading the PNG.
+                @Suppress("DEPRECATION")
+                startActivityForResult(intent, InstagramStoriesChannel.REQUEST_CODE)
+            }
+            instagramStoriesChannel = MethodChannel(messenger, InstagramStoriesChannel.NAME).apply {
+                setMethodCallHandler(instagramStories)
+            }
+        }
+
         // The snapshot bridge for the home-screen Widget. Same channel name and
         // protocol as iOS's WidgetSnapshotPlugin, so the Dart writer is one
         // implementation and the platform is the only difference.
@@ -153,6 +173,14 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        instagramStoriesChannel?.setMethodCallHandler(null)
+        instagramStoriesChannel = null
+        instagramStories?.detach()
+        instagramStories = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     private fun deliverWidgetHome() {
