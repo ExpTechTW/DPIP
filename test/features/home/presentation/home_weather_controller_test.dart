@@ -23,48 +23,6 @@ import 'package:dpip/features/weather/domain/weather_trend.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test(
-    'an outstanding widget reservation only delays its own observation',
-    () async {
-      final regions = _savedRegions(['660', '100'])..select(2);
-      addTearDown(regions.dispose);
-      final pending = Completer<RealtimeWeatherLoadedCallback?>();
-      final events = <String>[];
-      final controller = HomeWeatherController(
-        _FakeWeatherRepository(
-          onRealtime: (_, _) async {
-            events.add('observation');
-            return Ok(_weather());
-          },
-          onForecast: (code) async {
-            events.add('forecast:$code');
-            return Ok(WeatherForecast(updateTime: 0, forecast: const []));
-          },
-        ),
-        const _FakeHourTrendRepository(),
-        regions,
-        _directory,
-        reservePublication: (source, publish) async {
-          if (source == 'region:660') return pending.future;
-          return publish;
-        },
-        onRealtimeLoaded: (code, _) async => events.add('publish:$code'),
-      );
-      addTearDown(controller.dispose);
-      expect(events, ['forecast:660']);
-      regions.select(3);
-      await _waitUntilSettled(controller);
-      pending.complete(null);
-      await Future<void>.delayed(Duration.zero);
-      expect(events, [
-        'forecast:660',
-        'forecast:100',
-        'observation',
-        'publish:100',
-      ]);
-    },
-  );
-
   for (final switchBack in [false, true]) {
     test(
       'same township source changes fence in-flight widget publication (return=$switchBack)',
@@ -584,6 +542,48 @@ void main() {
     expect(controller.forecast, isNull);
     controller.dispose();
   });
+
+  test(
+    'an outstanding widget reservation only delays its own observation',
+    () async {
+      final regions = _savedRegions(['660', '100'])..select(2);
+      addTearDown(regions.dispose);
+      final pending = Completer<RealtimeWeatherLoadedCallback?>();
+      final events = <String>[];
+      final controller = HomeWeatherController(
+        _FakeWeatherRepository(
+          onRealtime: (_, _) async {
+            events.add('observation');
+            return Ok(_weather());
+          },
+          onForecast: (code) async {
+            events.add('forecast:$code');
+            return Ok(WeatherForecast(updateTime: 0, forecast: const []));
+          },
+        ),
+        const _FakeHourTrendRepository(),
+        regions,
+        _directory,
+        reservePublication: (source, publish) async {
+          if (source == 'region:660') return pending.future;
+          return publish;
+        },
+        onRealtimeLoaded: (code, _) async => events.add('publish:$code'),
+      );
+      addTearDown(controller.dispose);
+      expect(events, ['forecast:660']);
+      regions.select(3);
+      await _waitUntilSettled(controller);
+      pending.complete(null);
+      await Future<void>.delayed(Duration.zero);
+      expect(events, [
+        'forecast:660',
+        'forecast:100',
+        'observation',
+        'publish:100',
+      ]);
+    },
+  );
 
   test('a null realtime reading does not pretend to be the town', () async {
     final regions = RegionStore(SettingsStore.inMemory())
