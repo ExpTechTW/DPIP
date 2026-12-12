@@ -109,6 +109,32 @@ class WidgetStore private constructor(
 
     private val helper = Helper(this.context, databaseName)
 
+    internal fun readAnchor(boot: Int): ClockAnchor? = quietly("clock.read") {
+        readAnchor(helper.readableDatabase, boot)
+    }
+
+    private fun readAnchor(database: SQLiteDatabase, boot: Int): ClockAnchor? =
+        database.rawQuery("SELECT server, elapsed FROM widget_clock_v1 WHERE boot = ?",
+            arrayOf(boot.toString())).use {
+            if (it.moveToFirst()) ClockAnchor(it.getLong(0), it.getLong(1)) else null
+        }
+
+    internal fun saveAnchor(boot: Int, sample: ClockAnchor): ClockAnchor? = quietly("clock.write") {
+        inTransaction { database ->
+            val previous = readAnchor(database, boot)
+            if (previous != null && previous.monotonicMilliseconds >= sample.monotonicMilliseconds) {
+                return@inTransaction previous
+            }
+            database.execSQL("INSERT OR REPLACE INTO widget_clock_v1 VALUES (1, ?, ?, ?)",
+                arrayOf<Any>(boot, sample.serverMilliseconds, sample.monotonicMilliseconds))
+            sample
+        }
+    }
+
+    internal fun clearAnchor() = quietly("clock.clear") {
+        helper.writableDatabase.delete("widget_clock_v1", null, null)
+    }
+
     // ── Location catalog ────────────────────────────────────────────────────
 
     /**
@@ -1377,6 +1403,14 @@ class WidgetStore private constructor(
         null,
         DATABASE_VERSION,
     ) {
+        // Optional, independently versioned scheduling state. v4 has no same-boot
+        // clock metadata. Keep user_version so older readers ignore these tables
+        // instead of rebuilding their entire cache on downgrade.
+        override fun onOpen(database: SQLiteDatabase) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS widget_clock_v1 (" +
+                "id INTEGER PRIMARY KEY, boot INTEGER NOT NULL, server INTEGER NOT NULL, elapsed INTEGER NOT NULL)")
+        }
+
         override fun onCreate(database: SQLiteDatabase) {
             createDurableTables(database)
             createCacheTables(database)
@@ -1657,9 +1691,9 @@ class WidgetStore private constructor(
         private var instance: WidgetStore? = null
 
         fun open(context: Context): WidgetStore =
-            instance ?: synchronized(this) {
+            (instance ?: synchronized(this) {
                 instance ?: WidgetStore(context).also { instance = it }
-            }
+            }).also { WidgetClock.attach(context, it) }
 
         /**
          * A store over its own helper, bypassing the process singleton.

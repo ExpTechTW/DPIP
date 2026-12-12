@@ -28,6 +28,14 @@ object WidgetDeadlines {
 
     private val taipeiOffset = ZoneOffset.ofHours(8)
 
+    // Network eligibility is separate from the next visual transition (#694).
+    fun observationDue(snapshot: CurrentWeatherSnapshot?, now: Long?): Boolean =
+        snapshot == null || now == null || now >= staleness(snapshot)
+
+    fun forecastDue(forecast: StoredForecast?, region: String?, now: Long?): Boolean =
+        forecast == null || forecast.regionCode != region || now == null ||
+            now >= forecast.expiresAtMilliseconds
+
     /** When the observation stops being current. */
     fun staleness(snapshot: CurrentWeatherSnapshot): Long =
         snapshot.observationTime * 1_000 + staleAfterMilliseconds

@@ -1,0 +1,86 @@
+package com.exptech.dpip.widget
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.os.SystemClock
+import android.provider.Settings
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class WidgetClockPersistenceTest {
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+
+    @Test
+    fun sameBootReopenAndOutOfOrderSamples() {
+        val database = WidgetStore.openUncached(context)
+        val sample = ClockAnchor(1_800_000_000_000, 100)
+        assertEquals(sample, database.saveAnchor(7, sample))
+        val next = WidgetStore.openUncached(context)
+        assertEquals(sample, next.saveAnchor(7, ClockAnchor(100, 90)))
+        assertNull(next.readAnchor(8))
+        assertNull(next.readAnchor(7)!!.age(99))
+        assertNull(next.readAnchor(7)!!.age(100 + ClockAnchor.maximumAge))
+        assertEquals(20L, next.readAnchor(7)!!.age(120))
+    }
+
+    @Test
+    fun restoreRequiresPositiveBootEvidence() {
+        val resolver = context.contentResolver
+        fun restart(boot: Int): Long? {
+            Settings.Global.putInt(resolver, Settings.Global.BOOT_COUNT, boot)
+            WidgetStore.resetForTest()
+            WidgetStore.open(context)
+            return WidgetClock.calibratedNowMilliseconds()
+        }
+        WidgetClock.invalidate()
+        WidgetStore.openUncached(context).saveAnchor(7, ClockAnchor(123456, SystemClock.elapsedRealtime()))
+        assertNull(restart(-1))
+        assertNull(restart(8))
+        assertTrue(restart(7)!! >= 123456)
+        WidgetClock.invalidate()
+    }
+
+    @Test
+    fun liveClockExpiresAndZeroOffsetIsTrusted() {
+        var elapsed = 10L
+        val clock = CalibratedClock({ elapsed + 1000 }, { elapsed })
+        clock.install(1010)
+        elapsed += 3_600_000
+        clock.installAt(300, 5)
+        assertEquals(WidgetSnapshotTime(3_601_010, 0), clock.snapshotTime())
+        elapsed = 10 + ClockAnchor.maximumAge
+        assertNull(clock.snapshotTime())
+        assertNull(clock.offsetMilliseconds())
+        assertNull(clock.anchorAgeMilliseconds())
+    }
+
+    @Test
+    fun openOriginalV4WithoutResettingFencesOrFeedback() {
+        // SQLite dump from main 49cef6af, populated by the original WidgetStore.
+        context.deleteDatabase(WidgetStore.DATABASE_NAME)
+        context.openOrCreateDatabase(WidgetStore.DATABASE_NAME, 0, null).use { db ->
+            javaClass.getResourceAsStream("/widget-v4.sql")!!.bufferedReader().useLines { lines ->
+                lines.forEach { db.execSQL(it) }
+            }
+            db.version = 4
+        }
+        val store = WidgetStore.openUncached(context)
+        val saved = WidgetAddress.Saved("407")
+        assertEquals(saved, store.readInstance(11)?.address)
+        assertEquals(1, store.readCatalog()?.locations?.size)
+        assertEquals(1_791_454_316L, store.readCurrentWeather(saved)?.snapshot?.observationTime)
+        assertEquals(9_000L, store.readForecast(saved)?.expiresAtMilliseconds)
+        assertTrue(store.hasForecastDemand(saved))
+        assertEquals(3L, store.beginCurrentWeatherWrite(saved)?.generation)
+        assertEquals(WidgetRefreshFeedback.Queued, store.readRefreshFeedback(saved, 1001)?.state)
+        assertTrue(store.writeRefreshFeedback(saved, "request-a", WidgetRefreshFeedback.Running, 1002))
+        SQLiteDatabase.openDatabase(context.getDatabasePath(WidgetStore.DATABASE_NAME).path, null,
+            SQLiteDatabase.OPEN_READONLY).use { assertEquals(4, it.version) }
+    }
+}

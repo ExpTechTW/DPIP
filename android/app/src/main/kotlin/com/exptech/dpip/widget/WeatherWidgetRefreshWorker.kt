@@ -177,9 +177,11 @@ class WeatherWidgetRefreshWorker(
          * Weather boundaries remain calibrated, and the earliest of both wins.
          */
         internal fun scheduleNextLocalRerender(context: Context) {
-            val calibratedNow = WidgetClock.calibratedNowMilliseconds()
-            val now = System.currentTimeMillis()
             val store = WidgetStore.open(context)
+            val sample = WidgetClock.snapshotTime()
+            val calibratedNow = sample?.calibratedNowUnixMilliseconds
+            val now = if (sample == null) System.currentTimeMillis()
+                else sample.calibratedNowUnixMilliseconds - sample.calibratedTimeOffsetMilliseconds
             var earliestDeviceBoundary: Long? = null
             for (address in store.usedAddresses()) {
                 val feedback = store.readRefreshFeedback(address, now)
@@ -189,7 +191,7 @@ class WeatherWidgetRefreshWorker(
                 if (calibratedNow == null) continue
                 val snapshot = store.readCurrentWeather(address)?.snapshot ?: continue
                 val change = WidgetDeadlines.nextChange(snapshot, store.readForecast(address), calibratedNow) ?: continue
-                val deviceBoundary = WidgetClock.deviceMillisecondsFor(change) ?: continue
+                val deviceBoundary = now + (change - calibratedNow)
                 earliestDeviceBoundary = minOf(earliestDeviceBoundary ?: Long.MAX_VALUE, deviceBoundary)
             }
             val delayMilliseconds = (earliestDeviceBoundary ?: return) - now
