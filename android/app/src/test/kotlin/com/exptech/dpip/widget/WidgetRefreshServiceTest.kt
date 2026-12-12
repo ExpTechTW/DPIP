@@ -765,4 +765,140 @@ class WidgetRefreshServiceTest {
             presentation.badgeText,
         )
     }
+
+    @Test fun admitAndRetryOnlyTheMissingProduct() {
+        var observations = 0
+        var forecasts = 0
+        val failures = mutableListOf<Pair<Int, Long>>()
+        val sut = service(
+            fetchWeather = { _, _ -> observations++; observation() },
+            fetchForecast = {
+                if (++forecasts == 1) throw WidgetHttpException("throttled", 90000)
+                forecastUpdate()
+            },
+        )
+        val start = System.nanoTime()
+        val first = sut.refreshProducts(currentLocation, true, failed = { p, d -> failures.add(p to d) })
+        assertEquals(WidgetProductResults(WidgetRefreshResult.Refreshed, WidgetRefreshResult.Failed), first)
+        assertEquals(listOf(WidgetDemand.FORECAST to 90000L), failures)
+        assertEquals(WidgetRefreshResult.Ineligible, sut.refreshProducts(currentLocation, true,
+            eligible = { it != WidgetDemand.FORECAST }).forecast)
+        assertEquals(WidgetRefreshResult.Refreshed, sut.refreshProducts(currentLocation, true,
+            products = WidgetDemand.FORECAST).forecast)
+        repeat(24) {
+            assertEquals(WidgetProductResults(WidgetRefreshResult.Cached, WidgetRefreshResult.Cached),
+                sut.refreshProducts(currentLocation, true))
+        }
+        println("PHASE33 cold+hold+retry+24cache current=$observations forecast=$forecasts ms=${(System.nanoTime() - start) / 1e6}")
+        assertEquals(1, observations)
+        assertEquals(2, forecasts)
+        val manual = sut.refreshProducts(currentLocation, true, manual = true)
+        assertEquals(WidgetRefreshResult.Unchanged, manual.current)
+        assertEquals(2, observations)
+        assertEquals(2, forecasts)
+    }
+
+    @Test fun failedObservationDoesNotDiscardAnIndependentForecast() {
+        val sut = service(fetchWeather = { _, _ -> throw WidgetHttpException("offline") })
+        assertEquals(WidgetProductResults(WidgetRefreshResult.Failed, WidgetRefreshResult.Refreshed),
+            sut.refreshProducts(currentLocation, true))
+        assertNotNull(store.readForecast(currentLocation))
+        assertNull(store.readCurrentWeather(currentLocation))
+    }
+
+    @Test fun locationRoundTripRejectsBothOldResponsesEvenWithNewerTimestamps() {
+        fun publish(region: String) {
+            assertEquals(WidgetWriteResult.Written, store.commitCurrentWeather(
+                store.beginCurrentWeatherWrite(currentLocation)!!, currentSnapshot(region), 1))
+        }
+        publish("407")
+        val result = service(fetchWeather = { _, _ ->
+            publish("100")
+            publish("407")
+            observation(1_791_454_399L)
+        }).refreshProducts(currentLocation, true, manual = true)
+        assertEquals(WidgetRefreshResult.Superseded, result.current)
+        assertEquals(WidgetRefreshResult.Superseded, result.forecast)
+        assertNull(store.readForecast(currentLocation))
+    }
+
+    @Test fun cancelledDegradationAndMissingTargetCannotAcquireAuthority() {
+        var stopped = false
+        val sut = service(resolve = {
+            stopped = true
+            LocationResolution.Degraded(WidgetLocationDegradation.Permission)
+        })
+        assertEquals(WidgetRefreshResult.Invalidated,
+            sut.refreshProducts(currentLocation, true, targetValid = { false }).current)
+        assertEquals(WidgetRefreshResult.Cancelled,
+            sut.refreshProducts(currentLocation, true, isCancelled = { stopped }).current)
+        assertNull(store.readLocationState(currentLocation))
+        assertNull(store.beginRefreshWrites(currentLocation, true) { false })
+        assertEquals(2, store.beginCurrentWeatherWrite(currentLocation)!!.generation.toInt())
+    }
+
+    @Test fun cancelledHttpResponsePreservesServerHoldAndCannotPublish() {
+        var stopped = false
+        var delay = 0L
+        val result = service(fetchWeather = { _, _ ->
+            stopped = true
+            throw WidgetHttpException("429", 120000)
+        }).refreshProducts(currentLocation, true, isCancelled = { stopped }, failed = { _, d -> delay = d })
+        assertEquals(120000L, delay)
+        assertEquals(WidgetRefreshResult.Cancelled, result.current)
+        assertNull(store.readCurrentWeather(currentLocation))
+        assertNull(store.readForecast(currentLocation))
+    }
+
+    @Test fun retryIsolationMonotonicAndMissingBoot() {
+        val product = WidgetDemand.CURRENT
+        val start = RetryTime("7", 100, 1000)
+        store.recordFailure(currentLocation, product, start, 90000)
+        val reopened = WidgetStore.openUncached(context)
+        assertNull(reopened.retry(currentLocation, WidgetDemand.FORECAST, start))
+        assertNull(reopened.retry(WidgetAddress.Saved("407"), product, start))
+        fun remaining(now: RetryTime) = reopened.retry(currentLocation, product, now)!!.remaining(now)
+        assertEquals(89000L, remaining(RetryTime("7", 1100, 999999999)))
+        assertEquals(88000L, remaining(RetryTime("7", 2100, 10)))
+        assertEquals(89000L, remaining(RetryTime("8", 900000, 2000)))
+        assertEquals(88000L, remaining(RetryTime("process-a", 910000, 3000)))
+        assertEquals(88000L, remaining(RetryTime("process-b", 0, 10)))
+        assertEquals(0L, remaining(RetryTime("process-b", 88000, 0)))
+        assertEquals(90000L, WidgetHttp.retryAfter("90", null))
+        assertEquals(30000L, WidgetHttp.retryAfter("Thu, 01 Jan 1970 00:00:30 GMT", 0))
+        assertEquals(0L, WidgetHttp.retryAfter("invalid", null))
+    }
+
+    @Test fun concurrentRequestsShareOnlyIdenticalProducts() {
+        val flights = WidgetHttpFlights()
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val readers = java.util.concurrent.Executors.newFixedThreadPool(2)
+        val key = WidgetApi.forecastUrl("407")
+        try {
+            val owner = readers.submit<String> {
+                flights.get(key) {
+                    started.countDown()
+                    check(release.await(5, TimeUnit.SECONDS))
+                    "407"
+                }
+            }
+            assertTrue(started.await(5, TimeUnit.SECONDS))
+            val waiter = java.util.concurrent.atomic.AtomicReference<Thread>()
+            val joined = readers.submit<String> {
+                waiter.set(Thread.currentThread())
+                flights.get(key) { error("duplicate GET") }
+            }
+            assertEquals("100", flights.get(WidgetApi.forecastUrl("100")) { "100" })
+            val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
+            while (waiter.get()?.state != Thread.State.WAITING && System.nanoTime() < limit) Thread.yield()
+            release.countDown()
+            assertEquals("407", joined.get(5, TimeUnit.SECONDS))
+            assertEquals("407", owner.get(5, TimeUnit.SECONDS))
+            assertEquals("new", flights.get(key) { "new" })
+        } finally {
+            release.countDown()
+            readers.shutdownNow()
+        }
+    }
 }

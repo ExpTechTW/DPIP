@@ -150,6 +150,12 @@ class WidgetStore private constructor(
         return attempt("catalog.write", null) {
             inTransaction { database ->
                 val previous = readCatalogCodes(database)
+                // An edited query point under the same code invalidates an
+                // outstanding HTTP response just as a removal does.
+                val moved = locations.filter { item ->
+                    val old = findCatalogLocation(item.regionCode)
+                    old != null && (old.latitude != item.latitude || old.longitude != item.longitude)
+                }.map { it.regionCode }
                 val next = locations.mapTo(HashSet()) { it.regionCode }
 
                 database.delete(TABLE_CATALOG, null, null)
@@ -173,7 +179,7 @@ class WidgetStore private constructor(
                     SQLiteDatabase.CONFLICT_REPLACE,
                 )
 
-                for (removed in previous - next) {
+                for (removed in (previous - next) + moved) {
                     retireSource(database, "region:$removed")
                 }
                 true
@@ -251,6 +257,34 @@ class WidgetStore private constructor(
 
     // Manual feedback survives process death. A request id fences an old,
     // cancelled worker's result; short expiry prevents orphaned "updating".
+    @Synchronized
+    internal fun retry(address: WidgetAddress, product: Int, now: RetryTime): WidgetRetry? =
+        inTransaction { db ->
+            val source = address.sourceIdentifier
+            val old = WidgetRetry.read(db, source, product) ?: return@inTransaction null
+            if (old.start.boot == now.boot && old.start.elapsed <= now.elapsed) return@inTransaction old
+            old.copy(start = now, delay = old.remaining(now)).also { WidgetRetry.write(db, source, product, it) }
+        }
+
+    @Synchronized
+    internal fun recordFailure(address: WidgetAddress, product: Int, now: RetryTime, serverDelay: Long): WidgetRetry =
+        inTransaction { db ->
+            val source = address.sourceIdentifier
+            val old = WidgetRetry.read(db, source, product)
+            val failures = ((old?.failures ?: 0) + 1).coerceAtMost(7)
+            val backoff = (30_000L shl (failures - 1)).coerceAtMost(20 * 60_000L)
+            val delay = maxOf(backoff, serverDelay, old?.remaining(now) ?: 0L)
+            WidgetRetry(now, delay, failures).also { WidgetRetry.write(db, source, product, it) }
+        }
+
+    private fun clearRetry(db: SQLiteDatabase, source: String, product: Int) {
+        // An app publication is not permission to bypass a server hold.
+        val retry = WidgetRetry.read(db, source, product) ?: return
+        if (retry.remaining(RetryTime.now(context)) == 0L) {
+            db.delete("widget_retry_v1", "source=? AND product=?", arrayOf(source, product.toString()))
+        }
+    }
+
     @Synchronized
     internal fun submitDemand(address: WidgetAddress, id: String, manual: Boolean, products: Int): WidgetDemand? =
         attempt("demand.submit", address.sourceIdentifier) {
@@ -399,6 +433,7 @@ class WidgetStore private constructor(
         if (oldAppWidgetId == newAppWidgetId) return true
         return attempt("instance.remap", null) {
             inTransaction { database ->
+                val displaced = readInstance(database, newAppWidgetId)
                 val previous = readInstance(database, oldAppWidgetId)
                 if (previous == null) return@inTransaction false
                 database.delete(
@@ -417,6 +452,9 @@ class WidgetStore private constructor(
                     ),
                     SQLiteDatabase.CONFLICT_REPLACE,
                 )
+                if (displaced != null && !anyInstanceUses(database, displaced.address)) {
+                    retireSource(database, displaced.address.sourceIdentifier)
+                }
                 true
             }
         } ?: false
@@ -520,6 +558,7 @@ class WidgetStore private constructor(
         snapshot: CurrentWeatherSnapshot,
         writtenAt: Long,
         locationStateAfterCommit: LocationStateWrite = LocationStateWrite.Keep,
+        pairedForecast: WidgetWriteToken? = null,
         /**
          * Re-checked inside the transaction, so a run that was stopped while its
          * fetch was in flight cannot land a snapshot the run that replaced it is
@@ -544,7 +583,9 @@ class WidgetStore private constructor(
             // A town that left the catalog must not accept a late observation.
             // Keep its durable instance choice; the layout independently checks
             // catalog membership and asks the user to reconfigure.
-            if (guard == null) return@commit WidgetWriteResult.Superseded
+            if (guard == null || snapshot.sourceIdentifier != token.sourceIdentifier ||
+                (guard.regionCode != null && guard.regionCode != snapshot.regionCode)
+            ) return@commit WidgetWriteResult.Superseded
 
             if (existing != null && !SnapshotOrdering.shouldReplace(
                     address = guard.address,
@@ -570,6 +611,15 @@ class WidgetStore private constructor(
                 return@commit WidgetWriteResult.Superseded
             }
 
+            if (guard.address == WidgetAddress.CurrentLocation && existing != null &&
+                existing.regionCode != candidate.regionCode) {
+                // A -> B -> A must not re-authorize either old A product. Keep
+                // the forecast ticket reserved together with this acquisition.
+                rejectOlder(database, token.kind, token.sourceIdentifier, token.generation)
+                rejectOlder(database, WidgetSnapshotKind.WeatherForecast, token.sourceIdentifier,
+                    pairedForecast?.generation ?: Long.MAX_VALUE)
+            }
+            clearRetry(database, token.sourceIdentifier, WidgetDemand.CURRENT)
             val locationGeneration = SnapshotOrdering.locationGeneration(
                 address = guard.address,
                 existing = existing,
@@ -677,6 +727,7 @@ class WidgetStore private constructor(
                     WidgetSnapshotKind.CurrentWeather,
                     address.sourceIdentifier,
                 )
+                fence(database, WidgetSnapshotKind.WeatherForecast, address.sourceIdentifier)
                 true
             }
         } ?: false
@@ -707,7 +758,9 @@ class WidgetStore private constructor(
         isStillValid: () -> Boolean = { true },
     ): WidgetWriteResult {
         return commit("forecast", token, isStillValid) { database ->
-            if (catalogGuard(database, token.sourceIdentifier) == null) {
+            val guard = catalogGuard(database, token.sourceIdentifier)
+            if (guard == null || forecast.sourceIdentifier != token.sourceIdentifier ||
+                (guard.regionCode != null && guard.regionCode != forecast.regionCode)) {
                 return@commit WidgetWriteResult.Superseded
             }
 
@@ -742,6 +795,7 @@ class WidgetStore private constructor(
                 return@commit WidgetWriteResult.Superseded
             }
 
+            clearRetry(database, token.sourceIdentifier, WidgetDemand.FORECAST)
             database.insertWithOnConflict(
                 TABLE_FORECASTS,
                 null,
@@ -883,9 +937,12 @@ class WidgetStore private constructor(
         degradation: WidgetLocationDegradation?,
         generation: Long,
         updatedAt: Long,
+        isStillValid: () -> Boolean = { true },
+        token: WidgetWriteToken? = null,
     ): Boolean {
         return attempt("locationState.write", address.sourceIdentifier) {
             inTransaction { database ->
+                if (!isStillValid() || (token != null && !validToken(database, token))) return@inTransaction false
                 applyLocationState(database, address.sourceIdentifier, degradation, generation, updatedAt)
                 true
             }
@@ -950,9 +1007,12 @@ class WidgetStore private constructor(
         address: WidgetAddress,
         answeredDemandVersion: Long,
         updatedAt: Long,
+        isStillValid: () -> Boolean = { true },
+        token: WidgetWriteToken? = null,
     ): Boolean {
         return attempt("forecastDemand.answered", address.sourceIdentifier) {
             inTransaction { database ->
+                if (!isStillValid() || (token != null && !validToken(database, token))) return@inTransaction false
                 val state = readSourceState(database, address.sourceIdentifier)
                 if (state != null && state.forecastDemandVersion != answeredDemandVersion) {
                     return@inTransaction false
@@ -1021,9 +1081,11 @@ class WidgetStore private constructor(
     fun beginRefreshWrites(
         address: WidgetAddress,
         includeForecast: Boolean,
+        isStillValid: () -> Boolean = { true },
     ): RefreshWriteTokens? {
         return attempt("refresh.begin", address.sourceIdentifier) {
             inTransaction { database ->
+                if (!isStillValid()) return@inTransaction null
                 val current = reserveToken(
                     database,
                     WidgetSnapshotKind.CurrentWeather,
@@ -1079,13 +1141,7 @@ class WidgetStore private constructor(
                 // stopped?" — is re-read here so a stop that lands after the
                 // caller's own check still finds nothing written.
                 if (!isStillValid()) return@inTransaction WidgetWriteResult.Superseded
-                val state = readOrderingCursor(database, token.kind, token.sourceIdentifier)
-                    ?: return@inTransaction WidgetWriteResult.Superseded
-                if (token.generation <= state.rejectedThrough ||
-                    token.generation > state.lastIssued
-                ) {
-                    return@inTransaction WidgetWriteResult.Superseded
-                }
+                if (!validToken(database, token)) return@inTransaction WidgetWriteResult.Superseded
                 body(database)
             }
         } catch (error: Exception) {
@@ -1096,6 +1152,17 @@ class WidgetStore private constructor(
             )
             WidgetWriteResult.Failed
         }
+    }
+
+    private fun validToken(database: SQLiteDatabase, token: WidgetWriteToken): Boolean {
+        val state = readOrderingCursor(database, token.kind, token.sourceIdentifier) ?: return false
+        return token.generation > state.rejectedThrough && token.generation <= state.lastIssued
+    }
+
+    private fun rejectOlder(database: SQLiteDatabase, kind: WidgetSnapshotKind, source: String, keepFrom: Long) {
+        database.execSQL("UPDATE $TABLE_ORDERING SET rejected_through = " +
+            "MAX(rejected_through, MIN(last_issued, ?)) WHERE kind=? AND source_identifier=?",
+            arrayOf<Any>(keepFrom - 1, kind.wire, source))
     }
 
     private fun catalogGuard(
@@ -1168,10 +1235,12 @@ class WidgetStore private constructor(
                     }
                     WidgetSnapshotKind.LocationCatalog -> Unit
                 }
-                database.execSQL(
-                    "UPDATE $TABLE_ORDERING SET rejected_through = last_issued WHERE kind = ?",
-                    arrayOf(kind.wire),
-                )
+                if (kind == WidgetSnapshotKind.CurrentWeather) {
+                    database.execSQL("UPDATE $TABLE_ORDERING SET rejected_through = last_issued")
+                } else {
+                    database.execSQL("UPDATE $TABLE_ORDERING SET rejected_through = last_issued WHERE kind = ?",
+                        arrayOf(kind.wire))
+                }
                 true
             }
         } ?: false
@@ -1437,6 +1506,7 @@ class WidgetStore private constructor(
         // instead of rebuilding their entire cache on downgrade.
         override fun onOpen(database: SQLiteDatabase) {
             WidgetDemandQueue.create(database)
+            WidgetRetry.create(database)
             database.execSQL("CREATE TABLE IF NOT EXISTS widget_clock_v1 (" +
                 "id INTEGER PRIMARY KEY, boot INTEGER NOT NULL, server INTEGER NOT NULL, elapsed INTEGER NOT NULL)")
         }

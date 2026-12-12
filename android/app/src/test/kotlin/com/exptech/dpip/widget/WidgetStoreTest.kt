@@ -471,7 +471,7 @@ class WidgetStoreTest {
             WidgetWriteResult.Written,
             store.commitForecast(
                 token = store.beginForecastWrite(address)!!,
-                forecast = forecast(),
+                forecast = forecast().copy(sourceIdentifier = "current-location"),
                 receivedCalibratedMilliseconds = 1L,
                 expiresAtMilliseconds = 2L,
                 writtenAt = 1L,
@@ -488,7 +488,7 @@ class WidgetStoreTest {
             WidgetWriteResult.Written,
             store.commitForecast(
                 token = store.beginForecastWrite(address)!!,
-                forecast = forecast(updateTime = 2_000),
+                forecast = forecast(updateTime = 2_000).copy(sourceIdentifier = "current-location"),
                 receivedCalibratedMilliseconds = 1L,
                 expiresAtMilliseconds = 2L,
                 writtenAt = 1L,
@@ -774,7 +774,7 @@ class WidgetStoreTest {
             WidgetWriteResult.Written,
             upgraded.commitForecast(
                 token = upgraded.beginForecastWrite(WidgetAddress.CurrentLocation)!!,
-                forecast = forecast(),
+                forecast = forecast().copy(sourceIdentifier = "current-location"),
                 receivedCalibratedMilliseconds = 1L,
                 expiresAtMilliseconds = 2L,
                 writtenAt = 1L,
