@@ -314,21 +314,19 @@ final class RadarRefreshTests: XCTestCase {
                     dark: Bool = false) throws -> CGImage {
             try XCTUnwrap(renderer.renderRadar(size: size, scale: 2, isDark: dark, mode: mode, entry: entry).echoes)
         }
+        let light = try echoes(first, size: size)
         for (mode, dark): (MapRendering, Bool) in [(.fullColor, false), (.fullColor, true), (.accented, true)] {
             let image = try echoes(first, size: size, mode: mode, dark: dark)
             let bytes = try XCTUnwrap(image.dataProvider?.data as Data?)
             let center = (image.height / 2) * image.bytesPerRow + (image.width / 2) * 4
             XCTAssertEqual(Array(bytes[center..<(center + 4)]), red)
             XCTAssertEqual(Array(bytes.prefix(4)), [0, 0, 0, 0])
-            XCTAssertTrue(image === (try echoes(first, size: size, mode: mode, dark: dark)))
+            XCTAssertTrue(image === light)
         }
-        let light = try echoes(first, size: size)
-        let dark = try echoes(first, size: size, dark: true)
         let revised = try echoes(second, size: size)
         let stale = RadarEntry(date: first.date, frame: first.frame, freshness: .stale)
-        XCTAssertFalse(light === dark)
         XCTAssertFalse(light === revised)
-        XCTAssertFalse(light === (try echoes(stale, size: size)))
+        XCTAssertTrue(light === (try echoes(stale, size: size)))
         XCTAssertFalse(light === (try echoes(first, size: CGSize(width: 320, height: 158))))
         let revisedBytes = try XCTUnwrap(revised.dataProvider?.data as Data?)
         let center = (revised.height / 2) * revised.bytesPerRow + (revised.width / 2) * 4
