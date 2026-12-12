@@ -37,6 +37,10 @@ struct WeatherWidgetRefreshReport: Sendable {
     fileprivate var resolvedLocation: WidgetResolvedWeatherLocation?
     var observation = WeatherWidgetProductRefresh()
     var forecast = WeatherWidgetProductRefresh()
+
+    init(clock: WidgetClockSample) {
+        self.clock = clock
+    }
 }
 
 /// Retains progress when the provider's deadline expires during one product.
