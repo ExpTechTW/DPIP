@@ -203,7 +203,12 @@ actor RadarRefreshCoordinator {
                 let compositionStarted = clock.instant()
                 do {
                     try checkDeadline()
-                    mosaic = try RadarMosaicComposer().compose(tiles)
+                    let composed = try RadarMosaicComposer().compose(tiles)
+                    try checkDeadline()
+                    mosaic = composed
+                } catch RefreshError.deadline {
+                    mosaic = nil
+                    outcome = .deadlineExceeded
                 } catch is RadarMosaicError {
                     mosaic = nil
                     outcome = .incompleteObservation
@@ -229,9 +234,10 @@ actor RadarRefreshCoordinator {
                 state.nextAttemptAt = max(state.nextAttemptAt, retryAt)
             }
             state.serverRetryAt = retryAfter.absolute
-            if clock.instant() < deadline,
-               priorFailures != state.failures || outcome == .deadlineExceeded
-               || outcome == .transientNetworkFailure || retryAfter.relative != nil || retryAfter.absolute != nil {
+            // End network and image work at the deadline, but persist the
+            // retry decision while this process still owns the writer.
+            if priorFailures != state.failures || outcome == .deadlineExceeded
+                || outcome == .transientNetworkFailure || retryAfter.relative != nil || retryAfter.absolute != nil {
                 try writer.writeAttemptState(state.encoded())
             }
 

@@ -93,6 +93,25 @@ final class RadarRefreshTests: XCTestCase {
         }
     }
 
+    func testRetryAfterSurvivesTheOperationDeadline() async throws {
+        let fixture = try Fixture()
+        let transport = Transport(listError: .httpRetryAfter(status: 429, value: "7200"), beforeList: { [time = fixture.time] in
+            // A response can arrive as the extension runs out of its budget.
+            time.advance(12)
+        })
+        let result = await fixture.coordinator(transport).refresh()
+        XCTAssertEqual(result.outcome, .deadlineExceeded)
+        XCTAssertEqual(transport.urls.count, 1)
+
+        let nextTransport = Transport()
+        let nextCoordinator = fixture.coordinator(nextTransport)
+        let due = await nextCoordinator.nextEligibleRefresh(at: fixture.time.wall)
+        XCTAssertEqual(due, fixture.time.wall.addingTimeInterval(7_200))
+        let nextResult = await nextCoordinator.refresh()
+        XCTAssertEqual(nextResult.outcome, .throttled)
+        XCTAssertTrue(nextTransport.urls.isEmpty)
+    }
+
     func testRequestByteAndNetworkAndOperationDeadlines() async throws {
         for limit in ["request", "byte", "request-time", "network-time", "operation-time"] {
             let fixture = try Fixture()
@@ -421,14 +440,16 @@ final class RadarRefreshTests: XCTestCase {
         let listError: WeatherImageryTileError?
         let delay: UInt64
         let probe: TransferProbe?
+        let beforeList: (@Sendable () -> Void)?
 
         init(list: String? = nil, tile: TileReply = .empty, listError: WeatherImageryTileError? = nil,
-             delay: UInt64 = 0, probe: TransferProbe? = nil) {
+             delay: UInt64 = 0, probe: TransferProbe? = nil, beforeList: (@Sendable () -> Void)? = nil) {
             self.list = list ?? "[\(RadarRefreshTests.timestamp)]"
             self.tile = tile
             self.listError = listError
             self.delay = delay
             self.probe = probe
+            self.beforeList = beforeList
         }
 
         func data(
@@ -443,6 +464,7 @@ final class RadarRefreshTests: XCTestCase {
             let bytes: Data
             let mime: String
             if acceptedMIMETypes.contains("application/json") {
+                beforeList?()
                 if let listError { throw listError }
                 bytes = Data(list.utf8)
                 mime = "application/json"
