@@ -495,6 +495,17 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
                 return .failed(next: retry.failed(url))
             }
         }
+        // A saved subscriber can own admission for the shared URL. A
+        // failed response skips the publication checks, but a permission
+        // change must still invalidate the current-location receipt.
+        switch result {
+        case .observation, .forecast: break
+        default:
+            if address == .currentLocation, authorization.isEligible,
+               !(await dependencies.locationAuthorized()) {
+                revokeLocation(address, identity: identity, authorization: authorization)
+            }
+        }
         // A queued transfer can lose its identity before a permit is
         // available. Distinguish supersession from actual queue pressure.
         if case nil = result, authorization.isEligible,
