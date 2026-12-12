@@ -23,6 +23,12 @@ struct RadarView: View {
         dark ? Color(red: 0.045, green: 0.10, blue: 0.145) : Color(red: 0.91, green: 0.95, blue: 0.96)
     }
 
+    private func textShadow(_ frame: RadarFrame?) -> Color {
+        // Bright echoes can sit directly under the white glyphs.
+        guard frame?.imagery.isEmpty == false, dark || rendering == .accented else { return .clear }
+        return .black
+    }
+
     var body: some View {
         GeometryReader { geometry in
             let layers = MapRaster.shared.renderRadar(
@@ -88,6 +94,7 @@ struct RadarView: View {
             Text(verbatim: copy.title(for: entry))
                 .font(.system(size: min(titleSize, family == .systemMedium ? 23 : 31), weight: .semibold))
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                .shadow(color: textShadow(frame), radius: 1)
             if frame?.imagery.isEmpty == true, entry.freshness == .fresh {
                 Text(verbatim: copy.noEchoes)
                     .font(.system(size: min(timeSize, family == .systemMedium ? 18 : 23), weight: .medium))
@@ -103,6 +110,7 @@ struct RadarView: View {
             .font(frame != nil && entry.freshness == .stale ? font.italic() : font)
             .monospacedDigit()
             .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
+            .shadow(color: textShadow(frame), radius: 1)
     }
 
     @ViewBuilder private func backdrop(localized: Bool) -> some View {
