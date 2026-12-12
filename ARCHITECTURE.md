@@ -713,8 +713,41 @@ identity and ordering, a synchronous writer acquires the authorization lock and 
 deadline just before mutating the publication. This admission is the linearization point
 against revocation. Admitted transactions can finish before revocation returns. Responses
 that arrive after timeout or cancellation have no new admission, even when their transport
-ignores cancellation. A future coordinator can share in-flight transport while supplying
-each target with its own authorization and identity at commit.
+ignores cancellation.
+
+### iOS weather widget refresh
+
+The WidgetKit timeline path uses one process-local `WeatherWidgetRefreshCoordinator`.
+Placeholders and snapshots stay offline. Validate the configured target or current
+permission first. Decide separately for observations and, on Medium and Large,
+forecasts. Observations become due at the normal reload interval (20 minutes,
+one minute in Debug) and stale at 30 minutes. Forecasts become due at their
+30-minute stale boundary and expire at 120 minutes. Use `WidgetServerClock.shared`
+and project effective time into device dates for presentation. The timeline plan
+exposes the sample, admission state, outcome and next eligible device date for
+each product. WidgetKit decides when a requested reload actually runs.
+
+The design adapts the target checks and concurrent product fetches from PR #692
+(`878a348b`). The existing stores own publication. Concurrent calls for the same
+target and epochs can share a location fix and one observation generation. Each
+caller owns a 12-second sleep-inclusive authorization starting before cache reads.
+The validated request URL identifies a transfer (township coordinates for an
+observation, region for a forecast). Its first subscriber caps its lifetime.
+Subscribers cancel independently. Four active transfers drain a FIFO of up to
+24 distinct pending requests. A cancelled transfer occupies its slot until it
+returns. An existing observation can authorize a forecast immediately. A cold
+forecast may follow only the observation generation committed by its own round.
+
+A separate, locked App Group receipt (`weather-retry.json`) keys failures by
+request URL digest. Keep the normal reload interval as the retry floor instead
+of adopting the historical 10/20/30-minute progression. Longer Retry-After
+instructions survive a timeout. Measure remaining delay in elapsed time and
+restart the delay on boot identity change or elapsed rollback. Without boot
+identity, use nondecreasing elapsed time as a lower bound. Malformed state
+imposes one global cooldown. Storage outages use a process-local fallback.
+Publication fences and durable retry decisions span processes. Transfers and
+permits are local to the extension process, so Runner may independently fetch
+the same data.
 
 Settings go through the typed `SettingsStore` facade
 (`core/settings/settings_store.dart`), keyed by a `SettingKey<T>` from the
