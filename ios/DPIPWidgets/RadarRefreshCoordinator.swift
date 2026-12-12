@@ -202,7 +202,12 @@ actor RadarRefreshCoordinator {
                 let compositionStarted = clock.instant()
                 do {
                     try checkDeadline()
-                    mosaic = try RadarMosaicComposer().compose(tiles)
+                    let composed = try RadarMosaicComposer().compose(tiles)
+                    try checkDeadline()
+                    mosaic = composed
+                } catch RefreshError.deadline {
+                    mosaic = nil
+                    outcome = .deadlineExceeded
                 } catch is RadarMosaicError {
                     mosaic = nil
                     outcome = .incompleteObservation
