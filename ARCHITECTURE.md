@@ -696,11 +696,8 @@ geographic outlines as separate images. Only the echoes retain full color in
 accented WidgetKit appearances. Its widget link `dpip:///map?layer=radar`
 uses the nationwide map handoff and honors saved layer visibility.
 
-Phase 2.3 pairs the two stores' validated observations by exact Unix
-seconds and matching grid revision. The combined timeline uses the same
-product caches, reports single-layer availability with the actual product
-and timestamp, and preserves radar colors in accented appearances.
-Combined rasters are transient.
+Satellite and radar ship as standalone widgets. Combined satellite-radar
+imagery remains a backlog item.
 
 ## Persistence
 
