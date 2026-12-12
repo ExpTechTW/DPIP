@@ -70,7 +70,10 @@
              high-frequency updates". Zooming is exactly that. HCPP hands
              compositing to the OS through Vulkan and SurfaceControl instead.
              Requires API 34+, Vulkan and Impeller; below that the engine falls
-             back on its own, so this is safe to ship. Remove the line to revert. -->
+             back on its own, so this is safe to ship. Remove the line to revert.
+             The fallback is whatever Dart asked for: Hybrid Composition on
+             API 29+, Virtual Display below — see
+             lib/shared/map/map_composition.dart. -->
         <!-- On deliberately, with one known cost. HCPP composites the map as
              its own SurfaceControl layer, so map pixels never pass through
              Flutter's rasterizer. It is the only Android path that zooms

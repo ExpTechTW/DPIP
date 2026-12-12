@@ -25,19 +25,21 @@ const double kMapFrostFlatAlphaBoost = 0.08;
 ///
 /// On iOS the map is a `UiKitView` and Flutter composites a `BackdropFilter`
 /// over it through `UIVisualEffectView`, so the frost genuinely shows the map
-/// through it. On Android the map is a platform view in one of two modes, and
-/// in neither is the blur worth what it costs on the phones that matter:
+/// through it. On Android the map is a platform view in one of three modes
+/// (see `shared/map/map_composition.dart`), and in none is the blur worth what
+/// it costs on the phones that matter:
 ///
-/// - **HCPP** (API 34 + Vulkan, `EnableHcpp` in the manifest): the map is its
-///   own `SurfaceControl` layer *under* Flutter's surface. A backdrop filter
-///   can only read Flutter's own pixels, which are the transparent hole the
-///   map shows through — so the blur samples nothing, draws nothing, and still
-///   pays a full offscreen pass per filter per Flutter frame.
-/// - **Virtual display** (everything else — every low-end phone): the map is a
-///   texture in Flutter's scene, so the blur *does* reach it, but every map
-///   frame then re-rasterises the whole Flutter layer tree through every
-///   backdrop filter on screen. Five sigma-48 frosts over a panning radar was
-///   the single largest GPU cost on those devices.
+/// - **HCPP** (API 34 + Vulkan, `EnableHcpp` in the manifest) and **Hybrid
+///   Composition** (API 29+ otherwise): the map is drawn by the system
+///   compositor *under* Flutter's surface. A backdrop filter can only read
+///   Flutter's own pixels, which are the transparent hole the map shows
+///   through — so the blur samples nothing, draws nothing, and still pays a
+///   full offscreen pass per filter per Flutter frame.
+/// - **Virtual display** (API 28 and below): the map is a texture in Flutter's
+///   scene, so the blur *does* reach it, but every map frame then
+///   re-rasterises the whole Flutter layer tree through every backdrop filter
+///   on screen. Five sigma-48 frosts over a panning radar was the single
+///   largest GPU cost on low-end phones when they all ran this mode.
 ///
 /// So Android draws the frost as a flat tint. `defaultTargetPlatform`, not
 /// `dart:io`, so a test can override it.

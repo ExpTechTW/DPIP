@@ -40,6 +40,7 @@ import 'package:dpip/core/network/etag_cache_store.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
 import 'package:dpip/core/storage/app_storage_scan.dart';
 import 'package:dpip/shared/map/basemap_seeder.dart';
+import 'package:dpip/shared/map/map_composition.dart';
 import 'package:dpip/shared/map/map_connectivity.dart';
 import 'package:dpip/shared/map/map_tile_cache.dart';
 import 'package:dpip/core/network/region_selection.dart';
@@ -242,6 +243,10 @@ Future<void> bootstrap() async {
   // The label a human reads, and the ordinal that orders — see [AppBuild].
   // Stamped in by CI; falls back to the platform's own values locally.
   final appVersionFuture = AppBuild.ensureLoaded().then((_) => AppBuild.label);
+  // Which way the native map joins Flutter's scene on Android. One platform
+  // call, but every map reads the answer when it is created, so it has to land
+  // before the first frame — see [configureMapComposition].
+  final mapCompositionFuture = configureMapComposition();
 
   final durable = await durableFuture;
   final durableMs = Log.sinceStartMs;
@@ -624,6 +629,7 @@ Future<void> bootstrap() async {
   StartupMarks.mark('towns_wait', townMs);
   StartupMarks.mark('version_wait', versionMs);
   StartupMarks.mark('ready', Log.sinceStartMs);
+  await mapCompositionFuture;
   runApp(
     DpipApp(
       deps: deps,
