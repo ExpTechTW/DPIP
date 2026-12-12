@@ -1,0 +1,8 @@
+"radar.title" = "Radar";
+"radar.stale" = "Older radar observation";
+"radar.unavailable" = "Radar observation unavailable";
+"radar.empty" = "No echoes in the observed area";
+"radar.observed" = "Observed %@ at %@ Taiwan time";
+"radar.source" = "Radar data: Central Weather Administration and ExpTech Studio (exptech.dev)";
+"radar.basemap" = "Basemap: Natural Earth land and National Land Surveying and Mapping Center county boundaries";
+"radar.preview" = "Synthetic radar preview";

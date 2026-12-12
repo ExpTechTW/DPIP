@@ -4593,6 +4593,12 @@ abstract class AppLocalizations {
   /// **'Data: JMA Himawari-9 via NOAA Open Data, ExpTech Studio (exptech.dev)'**
   String get dataSourceHimawari;
 
+  /// No description provided for @dataSourceRadar.
+  ///
+  /// In en, this message translates to:
+  /// **'Radar reflectivity tiles from ExpTech Studio (exptech.dev), derived from the Central Weather Administration’s QPESUMS integrated radar reflectivity grid, published under the Open Government Data License 1.0 (data.gov.tw/license).'**
+  String get dataSourceRadar;
+
   /// No description provided for @dataSourceNcdr.
   ///
   /// In en, this message translates to:

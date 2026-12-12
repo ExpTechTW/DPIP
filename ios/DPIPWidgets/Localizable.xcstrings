@@ -1255,6 +1255,20 @@
         }
       }
     },
+    "widget.radar" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Radar Reflectivity" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "雨雲レーダー" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "雷達回波" } }
+      }
+    },
+    "widget.radar_description" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Radar reflectivity for Taiwan and surrounding areas." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "台湾と周辺地域のレーダー反射強度。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "臺灣及周邊地區的雷達回波。" } }
+      }
+    },
     "widget.satellite" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Satellite Imagery" } },

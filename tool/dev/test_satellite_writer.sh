@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# macOS process-level test for the satellite App Group writer protocol.
+# macOS process-level test for the satellite and radar App Group writer protocol.
 source "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"
 cd "$(repo_root)"
 
@@ -17,32 +17,80 @@ import Foundation
 
 @main
 struct WriterProcessTest {
-    static func mosaic(at timestamp: Int64) throws -> SatelliteMosaic {
-        // Synthetic 256 px lossless WebP, matching the native seam fixture.
-        let webp = Data(base64Encoded: "UklGRigAAABXRUJQVlA4TBwAAAAv/8A/EA8w//M//0egiAcIBJL9pccoov8Z/+c/")!
-        let observation = SatelliteObservation(observedAtUnixSeconds: timestamp)!
-        return try SatelliteMosaicComposer().compose(SatelliteTileGrid.coordinates.map {
-            SatelliteTile(observation: observation, coordinate: $0, webp: webp)
+    typealias Publish = (() throws -> Void) throws -> Void
+
+    struct Writer {
+        let recover: () throws -> Void
+        let save: (Int64, Publish) throws -> Bool
+    }
+
+    struct Snapshot: Equatable {
+        let timestamp: Int64
+        let png: Data
+    }
+
+    struct Cache {
+        let namespace: String
+        let latest: () throws -> Snapshot?
+        let acquire: () throws -> Writer?
+    }
+
+    static let timestamp: Int64 = 1_796_638_800
+    static let now = Date(timeIntervalSince1970: TimeInterval(timestamp + 600))
+
+    static func cache(_ product: String, container: URL) -> Cache {
+        if product == "radar" {
+            let store = RadarObservationStore(containerURL: container)
+            return Cache(namespace: "RadarWidget", latest: {
+                try store.loadLatest().map { Snapshot(timestamp: $0.observation.observedAtUnixSeconds, png: $0.png) }
+            }, acquire: {
+                guard let writer = try store.tryAcquireWriter() else { return nil }
+                return Writer(recover: writer.recoverAbandonedWrites, save: { timestamp, publish in
+                    let marker = Data(base64Encoded: "R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBADs=")!
+                    let observation = RadarObservation(observedAtUnixSeconds: timestamp, sourceNode: .tnn1)!
+                    let tiles = try WeatherImageryGrid.coordinates.map {
+                        try RadarTile(observation: observation, coordinate: $0, data: marker, mimeType: "image/gif")
+                    }
+                    let mosaic = try RadarMosaicComposer().compose(tiles)
+                    return try writer.save(mosaic, downloadCompletedAt: now, committedAt: now, publish: publish)
+                })
+            })
+        }
+        precondition(product == "satellite")
+        let store = SatelliteObservationStore(containerURL: container)
+        return Cache(namespace: "SatelliteWidget", latest: {
+            try store.loadLatest().map { Snapshot(timestamp: $0.observation.observedAtUnixSeconds, png: $0.png) }
+        }, acquire: {
+            guard let writer = try store.tryAcquireWriter() else { return nil }
+            return Writer(recover: writer.recoverAbandonedWrites, save: { timestamp, publish in
+                // Synthetic 256 px lossless WebP, matching the native seam fixture.
+                let webp = Data(base64Encoded: "UklGRigAAABXRUJQVlA4TBwAAAAv/8A/EA8w//M//0egiAcIBJL9pccoov8Z/+c/")!
+                let observation = SatelliteObservation(observedAtUnixSeconds: timestamp)!
+                let mosaic = try SatelliteMosaicComposer().compose(SatelliteTileGrid.coordinates.map {
+                    SatelliteTile(observation: observation, coordinate: $0, webp: webp)
+                })
+                try writer.prepareObservationWrite()
+                return try writer.save(mosaic, downloadCompletedAt: now, committedAt: now, publish: publish)
+            })
         })
     }
 
     static func main() throws {
         let arguments = CommandLine.arguments
         let container = URL(fileURLWithPath: arguments.last!, isDirectory: true)
-        let store = SatelliteObservationStore(containerURL: container)
-        let timestamp: Int64 = 1_796_638_800
-        let now = Date(timeIntervalSince1970: TimeInterval(timestamp + 600))
-        if arguments.count == 3 {
-            guard let writer = try store.tryAcquireWriter() else {
+        let product = arguments[1]
+        let store = cache(product, container: container)
+        if arguments.count == 4 {
+            guard let writer = try store.acquire() else {
                 preconditionFailure("Child could not acquire writer")
             }
             func waitWithWriter() {
                 FileHandle.standardOutput.write(Data([1]))
                 _ = FileHandle.standardInput.readData(ofLength: 1)
             }
-            if arguments[1] == "write" {
-                try writer.prepareObservationWrite()
-                try writer.save(mosaic(at: timestamp + 600), downloadCompletedAt: now, committedAt: now, publish: { rename in
+            if arguments[2] == "write" {
+                try writer.recover()
+                _ = try writer.save(timestamp + 600, { rename in
                     waitWithWriter()
                     try rename()
                 })
@@ -52,17 +100,18 @@ struct WriterProcessTest {
             return
         }
 
-        let good = try mosaic(at: timestamp)
-        guard try store.save(good, downloadCompletedAt: now, committedAt: now) else {
-            preconditionFailure("Could not seed the last-known-good observation")
+        try seed(store)
+        guard let good = try store.latest(), good.timestamp == timestamp else {
+            preconditionFailure("Could not read the last-known-good observation")
         }
-        let pending = container.appendingPathComponent("Library/Caches/SatelliteWidget/v1/observation.pending")
-        let lockFile = container.appendingPathComponent("Library/Application Support/SatelliteWidget/v1/refresh.lock")
+        let other = cache(product == "radar" ? "satellite" : "radar", container: container)
+        let pending = container.appendingPathComponent("Library/Caches/\(store.namespace)/v1/observation.pending")
+        let lockFile = container.appendingPathComponent("Library/Application Support/\(store.namespace)/v1/refresh.lock")
         var originalInode: UInt64?
         for terminate in [false, true] {
             let child = Process()
             child.executableURL = URL(fileURLWithPath: arguments[0])
-            child.arguments = [terminate ? "write" : "hold", container.path]
+            child.arguments = [product, terminate ? "write" : "hold", container.path]
             let input = Pipe()
             let ready = Pipe()
             child.standardInput = input
@@ -74,10 +123,13 @@ struct WriterProcessTest {
             }
             guard child.processIdentifier != getpid(),
                   try ready.fileHandleForReading.read(upToCount: 1) == Data([1]),
-                  try store.tryAcquireWriter() == nil else {
+                  try store.acquire() == nil else {
                 preconditionFailure("Parent acquired while a different process owned the lock")
             }
 
+            guard try other.acquire() != nil else {
+                preconditionFailure("Lock scope leaked to the other product")
+            }
             if terminate {
                 try assertLastGood(store, good: good)
                 precondition(FileManager.default.fileExists(atPath: pending.path))
@@ -88,7 +140,7 @@ struct WriterProcessTest {
             child.waitUntilExit()
             precondition(child.terminationReason == (terminate ? .uncaughtSignal : .exit))
             precondition(child.terminationStatus == (terminate ? SIGKILL : 0))
-            guard let writer = try store.tryAcquireWriter() else {
+            guard let writer = try store.acquire() else {
                 preconditionFailure("Writer remained locked after child exit")
             }
             try withExtendedLifetime(writer) {
@@ -100,29 +152,43 @@ struct WriterProcessTest {
                 if terminate {
                     precondition(FileManager.default.fileExists(atPath: pending.path))
                     try assertLastGood(store, good: good)
-                    try writer.recoverAbandonedWrites()
+                    try writer.recover()
                     precondition(!FileManager.default.fileExists(atPath: pending.path))
-                    let recovered = try mosaic(at: timestamp + 600)
-                    guard try writer.save(recovered, downloadCompletedAt: now, committedAt: now) else {
+                    guard try writer.save(timestamp + 600, { try $0() }),
+                          try store.latest()?.timestamp == timestamp + 600 else {
                         preconditionFailure("Could not publish after abandoned write recovery")
                     }
-                    try assertLastGood(store, good: recovered)
                 }
             }
         }
-        print("Satellite writer: contention, SIGKILL before rename, last-good preservation and recovery passed")
+        print("\(store.namespace) writer: contention, independent lock, SIGKILL before rename, last-good preservation and recovery passed")
     }
 
-    static func assertLastGood(_ store: SatelliteObservationStore, good: SatelliteMosaic) throws {
-        let latest = try store.loadLatest()
-        precondition(latest?.observation == good.observation && latest?.png == good.png)
+    static func seed(_ store: Cache) throws {
+        guard let writer = try store.acquire() else { preconditionFailure("Seed writer remained locked") }
+        try writer.recover()
+        guard try writer.save(timestamp, { try $0() }) else { preconditionFailure("Could not seed observation") }
+    }
+
+    static func assertLastGood(_ store: Cache, good: Snapshot) throws {
+        let latest = try store.latest()
+        precondition(latest == good)
     }
 }
 SWIFT
 
 xcrun --sdk macosx swiftc -swift-version 6 -O \
+  ios/DPIPWidgets/WeatherImageryTiles.swift \
+  ios/DPIPWidgets/WeatherImageryImageCodec.swift \
+  ios/DPIPWidgets/WeatherImageryObservationFiles.swift \
+  ios/DPIPWidgets/RadarTileClient.swift \
+  ios/DPIPWidgets/RadarEmptyTileGIF.swift \
+  ios/DPIPWidgets/RadarMosaicComposer.swift \
+  ios/DPIPWidgets/RadarPNG.swift \
+  ios/DPIPWidgets/RadarObservationStore.swift \
   ios/DPIPWidgets/SatelliteTileClient.swift \
   ios/DPIPWidgets/SatelliteMosaicComposer.swift \
   ios/DPIPWidgets/SatelliteObservationStore.swift \
   "$tmp/WriterProcessTest.swift" -o "$tmp/writer-test"
-"$tmp/writer-test" "$tmp/container"
+"$tmp/writer-test" satellite "$tmp/satellite-run"
+"$tmp/writer-test" radar "$tmp/radar-run"

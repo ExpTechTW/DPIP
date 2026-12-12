@@ -1,0 +1,515 @@
+import CoreGraphics
+import Foundation
+import WidgetKit
+import XCTest
+
+final class RadarRefreshTests: XCTestCase {
+    private static let timestamp: Int64 = 1_796_638_800
+    private static let transparent = Data(base64Encoded: "R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBADs=")!
+    private static let cloud = Data(base64Encoded: "UklGRigAAABXRUJQVlA4TBwAAAAv/8A/EA8w//M//0egiAcIBJL9pccoov8Z/+c/")!
+
+    func testRefreshPersistsCompleteEmptyGridAndThrottlesAcrossInstances() async throws {
+        let fixture = try Fixture()
+        let transport = Transport()
+        let result = await fixture.coordinator(transport).refresh()
+        XCTAssertEqual(result.outcome, .refreshed)
+        XCTAssertEqual(result.diagnostics.requests, 10)
+        XCTAssertEqual(result.diagnostics.successfulTiles, 9)
+        XCTAssertEqual(result.observation?.observation.observedAtUnixSeconds, Self.timestamp)
+        XCTAssertEqual(result.observation?.imagery.isEmpty, true)
+        XCTAssertEqual(try fixture.store.loadLatest()?.png, result.observation?.png)
+        let tileRequests = transport.urls.filter { $0.pathExtension == "webp" }
+        XCTAssertEqual(Set(tileRequests).count, 9)
+        XCTAssertTrue(tileRequests.allSatisfy {
+            $0.host == "static.core-tnn1.exptech.dev" && $0.path.contains("/\(Self.timestamp)/6/")
+        })
+        XCTAssertEqual(transport.urls.first?.host, "api.core-tnn1.exptech.dev")
+
+        fixture.time.advance(1_199)
+        let throttled = await fixture.coordinator(transport).refresh()
+        XCTAssertEqual(throttled.outcome, .throttled)
+        XCTAssertEqual(throttled.diagnostics.requests, 0)
+        fixture.time.advance(1)
+        let unchanged = await fixture.coordinator(transport).refresh()
+        XCTAssertEqual(unchanged.outcome, .noUpdate)
+        XCTAssertEqual(unchanged.diagnostics.requests, 1)
+        XCTAssertEqual(unchanged.observation?.png, result.observation?.png)
+    }
+
+    func testEmptyMalformedIncompleteAndInvalidResponsesKeepLastGood() async throws {
+        let fixture = try Fixture()
+        let seed = await fixture.coordinator(Transport()).refresh()
+        let png = try XCTUnwrap(seed.observation?.png)
+        for (list, tile, outcome): (String, TileReply, RadarRefreshOutcome) in [
+            ("[]", .empty, .noUpdate),
+            ("[123.0]", .empty, .invalidObservationList),
+            ("[\(Self.timestamp + 3_500)]", .partial, .incompleteObservation),
+            ("[\(Self.timestamp + 4_700)]", .invalid, .incompleteObservation),
+            ("[\(Self.timestamp + 86_400)]", .empty, .noUpdate)
+        ] {
+            fixture.time.advance(1_200)
+            let result = await fixture.coordinator(Transport(list: list, tile: tile)).refresh()
+            XCTAssertEqual(result.outcome, outcome)
+            XCTAssertEqual(try fixture.store.loadLatest()?.png, png)
+            // The disk record survives even after the 60-minute display cutoff.
+            XCTAssertEqual(try fixture.store.loadLatest()?.observation.observedAtUnixSeconds, Self.timestamp)
+        }
+    }
+
+    func testRetryIsSharedAndTransientBackoffEscalates() async throws {
+        let fixture = try Fixture()
+        let transport = Transport(tile: .transient)
+        let coordinator = fixture.coordinator(transport)
+        for delay: TimeInterval in [2_400, 3_600] {
+            let result = await coordinator.refresh()
+            XCTAssertEqual(result.outcome, .transientNetworkFailure)
+            XCTAssertEqual(result.diagnostics.retries, 1)
+            let due = await coordinator.nextEligibleRefresh(at: fixture.time.wall)
+            XCTAssertEqual(due, fixture.time.wall.addingTimeInterval(delay))
+            fixture.time.advance(delay)
+        }
+        XCTAssertNil(try fixture.store.loadLatest())
+    }
+
+    func testRetryAfterRelativeAndAbsoluteWithClockCorrection() async throws {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss 'GMT'"
+        for usesAbsolute in [false, true] {
+            let fixture = try Fixture()
+            let expiry = fixture.time.wall.addingTimeInterval(7_200)
+            let header = usesAbsolute ? formatter.string(from: expiry) : "7200"
+            let coordinator = fixture.coordinator(Transport(listError: .httpRetryAfter(status: 429, value: header)))
+            let result = await coordinator.refresh()
+            XCTAssertEqual(result.outcome, .transientNetworkFailure)
+            XCTAssertEqual(result.diagnostics.requests, 1)
+            fixture.time.advance(300, wall: -3_600)
+            let reloaded = fixture.coordinator(Transport())
+            let due = await reloaded.nextEligibleRefresh(at: fixture.time.wall)
+            XCTAssertEqual(due, usesAbsolute ? expiry : fixture.time.wall.addingTimeInterval(6_900))
+            let throttled = await reloaded.refresh()
+            XCTAssertEqual(throttled.outcome, .throttled)
+        }
+    }
+
+    func testRetryAfterSurvivesTheOperationDeadline() async throws {
+        let fixture = try Fixture()
+        let transport = Transport(listError: .httpRetryAfter(status: 429, value: "7200"), beforeList: { [time = fixture.time] in
+            // A response can arrive as the extension runs out of its budget.
+            time.advance(12)
+        })
+        let result = await fixture.coordinator(transport).refresh()
+        XCTAssertEqual(result.outcome, .deadlineExceeded)
+        XCTAssertEqual(transport.urls.count, 1)
+
+        let nextTransport = Transport()
+        let nextCoordinator = fixture.coordinator(nextTransport)
+        let due = await nextCoordinator.nextEligibleRefresh(at: fixture.time.wall)
+        XCTAssertEqual(due, fixture.time.wall.addingTimeInterval(7_200))
+        let nextResult = await nextCoordinator.refresh()
+        XCTAssertEqual(nextResult.outcome, .throttled)
+        XCTAssertTrue(nextTransport.urls.isEmpty)
+    }
+
+    func testRequestByteAndNetworkAndOperationDeadlines() async throws {
+        for limit in ["request", "byte", "request-time", "network-time", "operation-time"] {
+            let fixture = try Fixture()
+            var policy = RadarRefreshPolicy()
+            switch limit {
+            case "request": policy.maximumRequests = 4
+            case "byte": policy.totalBytes = 75
+            case "request-time":
+                policy.requestDuration = 0.01
+            case "network-time":
+                policy.networkDuration = 0.01
+            default: policy.operationDuration = 0.01
+            }
+            // Use system elapsed time here so the injected slow transfer
+            // actually crosses the deadline.
+            let transport = Transport(delay: limit.hasSuffix("time") ? 70_000_000 : 0)
+            let coordinator = RadarRefreshCoordinator(
+                store: fixture.store, transport: transport,
+                clock: SatelliteRefreshClock(now: { fixture.time.wall }), policy: policy
+            )
+            let result = await coordinator.refresh()
+            let expected: RadarRefreshOutcome = if limit == "request-time" {
+                .transientNetworkFailure
+            } else if limit.hasSuffix("time") {
+                .deadlineExceeded
+            } else {
+                .budgetExhausted
+            }
+            XCTAssertEqual(result.outcome, expected, limit)
+            XCTAssertLessThanOrEqual(result.diagnostics.requests, policy.maximumRequests)
+            XCTAssertLessThanOrEqual(result.diagnostics.receivedBytes, policy.totalBytes)
+            XCTAssertNil(try fixture.store.loadLatest())
+        }
+    }
+
+    func testContendedWriterUsesCacheWithoutNetwork() async throws {
+        let fixture = try Fixture()
+        let seed = await fixture.coordinator(Transport()).refresh()
+        let writer = try XCTUnwrap(fixture.store.tryAcquireWriter())
+        let contended = await fixture.coordinator(Transport()).refresh()
+        withExtendedLifetime(writer) {}
+        XCTAssertEqual(contended.outcome, .lockContention)
+        XCTAssertEqual(contended.diagnostics.requests, 0)
+        XCTAssertEqual(contended.observation?.png, seed.observation?.png)
+    }
+
+    func testCancellationRemovesOnlyOneSubscriberAndLastCancellationDoesNotPublish() async throws {
+        for cancelBoth in [false, true] {
+            let fixture = try Fixture()
+            let transport = Transport(delay: 100_000_000)
+            let coordinator = fixture.coordinator(transport)
+            let a = Task { await coordinator.refresh() }
+            let b = Task { await coordinator.refresh() }
+            let joined = await waitUntil { await coordinator.activeCallerCount == 2 }
+            XCTAssertTrue(joined)
+            a.cancel()
+            if cancelBoth { b.cancel() }
+            let first = await a.value
+            let second = await b.value
+            XCTAssertEqual(first.outcome, .cancelled)
+            XCTAssertEqual(second.outcome, cancelBoth ? .cancelled : .refreshed)
+            XCTAssertEqual(try fixture.store.loadLatest() == nil, cancelBoth)
+            if !cancelBoth { XCTAssertEqual(transport.urls.count, 10) }
+        }
+    }
+
+    func testCancelledQueuedPermitDoesNotStarveFollowingProduct() async throws {
+        let permits = WeatherImageryNetworkPermits(capacity: 1)
+        let firstEntered = expectation(description: "permit held")
+        let first = Task {
+            try await permits.withPermit {
+                firstEntered.fulfill()
+                try await Task.sleep(nanoseconds: 10_000_000_000)
+            }
+        }
+        await fulfillment(of: [firstEntered], timeout: 1)
+        let cancelled = Task { try await permits.withPermit { XCTFail("Cancelled waiter ran") } }
+        let queued = await waitUntil { await permits.waitingCount == 1 }
+        XCTAssertTrue(queued)
+        let surviving = Task { try await permits.withPermit { true } }
+        let bothQueued = await waitUntil { await permits.waitingCount == 2 }
+        XCTAssertTrue(bothQueued)
+        cancelled.cancel()
+        let cancelledResult = await cancelled.result
+        guard case .failure(let error) = cancelledResult, error is CancellationError else {
+            first.cancel()
+            return XCTFail("Expected CancellationError")
+        }
+        first.cancel()
+        _ = await first.result
+        let acquired = try await surviving.value
+        XCTAssertTrue(acquired)
+        let waitingCount = await permits.waitingCount
+        XCTAssertEqual(waitingCount, 0)
+    }
+
+    func testPermitWaitingCountsAgainstNetworkDeadline() async throws {
+        let fixture = try Fixture()
+        let permits = WeatherImageryNetworkPermits(capacity: 1)
+        let occupied = expectation(description: "permit held")
+        let holding = Task {
+            try await permits.withPermit {
+                occupied.fulfill()
+                try await Task.sleep(nanoseconds: 10_000_000_000)
+            }
+        }
+        defer { holding.cancel() }
+        await fulfillment(of: [occupied], timeout: 1)
+        var policy = RadarRefreshPolicy()
+        policy.networkDuration = 0.025
+        let coordinator = RadarRefreshCoordinator(
+            store: fixture.store, transport: Transport(), clock: SatelliteRefreshClock(now: { fixture.time.wall }),
+            policy: policy, permits: permits
+        )
+        let result = await coordinator.refresh()
+        XCTAssertEqual(result.outcome, .deadlineExceeded)
+        XCTAssertEqual(result.diagnostics.requests, 0)
+        let waiting = await permits.waitingCount
+        XCTAssertEqual(waiting, 0)
+    }
+
+    func testProductsShareThreePermitsAndFailuresStayIsolated() async throws {
+        for failedProduct in ["none", "radar", "satellite"] {
+            let fixture = try Fixture()
+            let permits = WeatherImageryNetworkPermits()
+            let probe = TransferProbe()
+            let radarTransport = Transport(
+                listError: failedProduct == "radar" ? .httpStatus(403) : nil, delay: 15_000_000, probe: probe
+            )
+            let satelliteTransport = SatelliteTransport(probe: probe, shouldFail: failedProduct == "satellite")
+            let radar = fixture.coordinator(radarTransport, permits: permits)
+            let satelliteStore = SatelliteObservationStore(containerURL: fixture.directory)
+            let satellite = SatelliteRefreshCoordinator(
+                store: satelliteStore, transport: satelliteTransport, clock: fixture.time.clock, permits: permits
+            )
+            async let a = radar.refresh()
+            async let b = satellite.refresh()
+            let (radarResult, satelliteResult) = await (a, b)
+            XCTAssertEqual(radarResult.outcome, failedProduct == "radar" ? .networkFailure : .refreshed)
+            XCTAssertEqual(satelliteResult.outcome, failedProduct == "satellite" ? .networkFailure : .refreshed)
+            XCTAssertEqual(radarResult.diagnostics.requests, failedProduct == "radar" ? 1 : 10)
+            XCTAssertEqual(satelliteResult.diagnostics.requests, failedProduct == "satellite" ? 1 : 10)
+            XCTAssertEqual(probe.maximum, 3)
+            XCTAssertEqual(probe.active, 0)
+        }
+    }
+
+    func testTimelineProjectsClockAndPreservesEmptyTimestampWithoutNetworkForSnapshot() async throws {
+        let fixture = try Fixture()
+        let transport = Transport()
+        let provider = RadarTimelineProvider(coordinator: fixture.coordinator(transport))
+        XCTAssertEqual(provider.placeholder().freshness, .unavailable)
+        let cold: RadarEntry = await withCheckedContinuation { continuation in
+            provider.getSnapshot { continuation.resume(returning: $0) }
+        }
+        XCTAssertEqual(cold.freshness, .unavailable)
+        XCTAssertEqual(transport.urls.count, 0)
+
+        let plan: Timeline<RadarEntry> = await withCheckedContinuation { continuation in
+            provider.getTimeline { continuation.resume(returning: $0) }
+        }
+        XCTAssertEqual(plan.entries.map(\.freshness), [.fresh, .stale, .unavailable])
+        XCTAssertEqual(plan.entries[1].frame?.observation.observedAtUnixSeconds, Self.timestamp)
+        XCTAssertNil(plan.entries[2].frame)
+
+        let warm: RadarEntry = await withCheckedContinuation { continuation in
+            provider.getSnapshot { continuation.resume(returning: $0) }
+        }
+        XCTAssertEqual(warm.frame?.imagery.isEmpty, true)
+        XCTAssertEqual(transport.urls.count, 10)
+
+        let record = try XCTUnwrap(fixture.store.loadLatest())
+        let observed = record.observation.observedAt
+        for skew: TimeInterval in [-3_600, 3_600] {
+            let corrected = RadarTimelinePlanner.timeline(
+                observation: record, effectiveNow: observed.addingTimeInterval(1_799),
+                deviceNow: observed.addingTimeInterval(1_799 + skew),
+                nextEligibleRefresh: observed.addingTimeInterval(2_000), policy: .init()
+            )
+            XCTAssertEqual(corrected.entries.map(\.date), [1_799, 1_800, 3_600].map {
+                observed.addingTimeInterval($0 + skew)
+            })
+            XCTAssertEqual(corrected.policy, .after(observed.addingTimeInterval(2_000 + skew)))
+        }
+        for age: TimeInterval in [-1, 3_600] {
+            let now = observed.addingTimeInterval(age)
+            let invalid = RadarTimelinePlanner.entry(observation: record, effectiveNow: now, deviceNow: now, policy: .init())
+            XCTAssertEqual(invalid.freshness, .unavailable)
+        }
+    }
+
+    func testRenderKeepsSourceColorsAndTransparencyAcrossAppearancesAndCacheIdentity() throws {
+        let renderer = MapRaster(bundle: Bundle(for: Self.self))
+        let size = CGSize(width: 338, height: 158)
+        let red: [UInt8] = [255, 72, 0, 255]
+        let green: [UInt8] = [0, 244, 1, 255]
+        let first = try renderEntry(color: red)
+        let second = try renderEntry(color: green)
+        func echoes(_ entry: RadarEntry, size: CGSize, mode: MapRendering = .fullColor,
+                    dark: Bool = false) throws -> CGImage {
+            try XCTUnwrap(renderer.renderRadar(size: size, scale: 2, isDark: dark, mode: mode, entry: entry).echoes)
+        }
+        let light = try echoes(first, size: size)
+        for (mode, dark): (MapRendering, Bool) in [(.fullColor, false), (.fullColor, true), (.accented, true)] {
+            let image = try echoes(first, size: size, mode: mode, dark: dark)
+            let bytes = try XCTUnwrap(image.dataProvider?.data as Data?)
+            let center = (image.height / 2) * image.bytesPerRow + (image.width / 2) * 4
+            XCTAssertEqual(Array(bytes[center..<(center + 4)]), red)
+            XCTAssertEqual(Array(bytes.prefix(4)), [0, 0, 0, 0])
+            XCTAssertTrue(image === light)
+        }
+        let revised = try echoes(second, size: size)
+        let stale = RadarEntry(date: first.date, frame: first.frame, freshness: .stale)
+        XCTAssertFalse(light === revised)
+        XCTAssertTrue(light === (try echoes(stale, size: size)))
+        XCTAssertFalse(light === (try echoes(first, size: CGSize(width: 320, height: 158))))
+        let revisedBytes = try XCTUnwrap(revised.dataProvider?.data as Data?)
+        let center = (revised.height / 2) * revised.bytesPerRow + (revised.width / 2) * 4
+        XCTAssertEqual(Array(revisedBytes[center..<(center + 4)]), green)
+    }
+
+    func testLocalizedAccessibilityNamesTimeStatesAndSources() throws {
+        let directory = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
+        let bundle = try XCTUnwrap(Bundle(url: directory.appendingPathComponent("DPIPWidgetsExtension.appex")))
+        let empty = try renderEntry(color: nil)
+        let populated = try renderEntry(color: [0, 244, 1, 255])
+        let stale = RadarEntry(date: empty.date, frame: empty.frame, freshness: .stale)
+        let unavailable = RadarEntry(date: empty.date)
+        for (language, title, noEcho, older, missing, cwa) in [
+            ("zh-TW", "雷達回波", "觀測範圍內未見回波", "較早", "暫缺", "中央氣象署"),
+            ("en-US", "Radar", "No echoes in the observed area", "Older", "unavailable", "Central Weather Administration"),
+            ("ja-JP", "雨雲レーダー", "観測範囲内にエコーなし", "古い", "取得できません", "中央気象署")
+        ] {
+            let copy = RadarWidgetCopy(locale: Locale(identifier: language), resourceBundle: bundle)
+            XCTAssertEqual(copy.title(for: empty), title)
+            XCTAssertEqual(copy.noEchoes, noEcho)
+            let fresh = copy.accessibilityValue(for: empty, frame: empty.frame)
+            XCTAssertTrue(fresh.contains(noEcho))
+            XCTAssertTrue(fresh.contains(cwa))
+            XCTAssertTrue(fresh.contains("ExpTech Studio"))
+            XCTAssertTrue(fresh.contains("Natural Earth"))
+            XCTAssertTrue(fresh.contains("18:20"))
+            XCTAssertFalse(copy.accessibilityValue(for: populated, frame: populated.frame).contains(noEcho))
+            XCTAssertTrue(copy.accessibilityValue(for: stale, frame: stale.frame).contains(older))
+            let missingValue = copy.accessibilityValue(for: unavailable, frame: nil)
+            XCTAssertTrue(missingValue.contains(missing))
+            XCTAssertFalse(missingValue.contains(cwa))
+        }
+    }
+
+    private func renderEntry(color: [UInt8]?) throws -> RadarEntry {
+        let side = WeatherImageryGrid.size
+        var rgba = Data(count: side * side * 4)
+        if let color {
+            let start = MapViewport.mosaic
+            let center = MapViewport.worldPoint(longitude: 121, latitude: 23.7)
+            let (x, y) = (Int(center.x - start.minX), Int(center.y - start.minY))
+            for row in y - 20..<y + 20 {
+                for column in x - 20..<x + 20 {
+                    let offset = (row * side + column) * 4
+                    rgba.replaceSubrange(offset..<(offset + 4), with: color)
+                }
+            }
+        }
+        let png = try RadarPNG.encode(rgba)
+        let imagery = try XCTUnwrap(RadarImagery(rgba: rgba, png: png, isEmpty: color == nil))
+        let observation = try XCTUnwrap(RadarObservation(observedAtUnixSeconds: Self.timestamp, sourceNode: .tnn1))
+        let date = observation.observedAt
+        let record = RadarStoredObservation(observation: observation, downloadCompletedAt: date,
+                                            committedAt: date, png: png, imagery: imagery)
+        return RadarEntry(date: date, frame: RadarFrame(record), freshness: .fresh)
+    }
+
+    private func waitUntil(_ condition: () async -> Bool) async -> Bool {
+        for _ in 0..<200 {
+            if await condition() { return true }
+            try? await Task.sleep(nanoseconds: 2_000_000)
+        }
+        return false
+    }
+
+    private final class Fixture {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let time = TestTime()
+        let store: RadarObservationStore
+
+        init() throws {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            store = RadarObservationStore(containerURL: directory)
+        }
+
+        deinit { try? FileManager.default.removeItem(at: directory) }
+
+        func coordinator(_ transport: Transport, permits: WeatherImageryNetworkPermits = .shared) -> RadarRefreshCoordinator {
+            RadarRefreshCoordinator(store: store, transport: transport, clock: time.clock, permits: permits)
+        }
+    }
+
+    private final class TestTime: @unchecked Sendable {
+        let lock = NSLock()
+        private var elapsed: TimeInterval = 100
+        private var date = Date(timeIntervalSince1970: TimeInterval(RadarRefreshTests.timestamp))
+        var wall: Date { lock.withLock { date } }
+        var clock: SatelliteRefreshClock {
+            SatelliteRefreshClock(now: { self.wall }, instant: { self.lock.withLock { self.elapsed } })
+        }
+        func advance(_ seconds: TimeInterval, wall: TimeInterval? = nil) {
+            lock.withLock {
+                date.addTimeInterval(wall ?? seconds)
+                elapsed += seconds
+            }
+        }
+    }
+
+    private enum TileReply { case empty, partial, invalid, transient }
+
+    private final class Transport: WeatherImageryHTTPTransport, @unchecked Sendable {
+        private let lock = NSLock()
+        private var recordedURLs: [URL] = []
+        var urls: [URL] { lock.withLock { recordedURLs } }
+
+        let list: String
+        let tile: TileReply
+        let listError: WeatherImageryTileError?
+        let delay: UInt64
+        let probe: TransferProbe?
+        let beforeList: (@Sendable () -> Void)?
+
+        init(list: String? = nil, tile: TileReply = .empty, listError: WeatherImageryTileError? = nil,
+             delay: UInt64 = 0, probe: TransferProbe? = nil, beforeList: (@Sendable () -> Void)? = nil) {
+            self.list = list ?? "[\(RadarRefreshTests.timestamp)]"
+            self.tile = tile
+            self.listError = listError
+            self.delay = delay
+            self.probe = probe
+            self.beforeList = beforeList
+        }
+
+        func data(
+            for request: URLRequest, maximumBytes: Int, acceptedMIMETypes: Set<String>,
+            accountBytes: (@Sendable (Int) throws -> Void)?
+        ) async throws -> WeatherImageryHTTPBody {
+            let url = try XCTUnwrap(request.url)
+            lock.withLock { recordedURLs.append(url) }
+            probe?.begin()
+            defer { probe?.end() }
+            if delay > 0 { try await Task.sleep(nanoseconds: delay) }
+            let bytes: Data
+            let mime: String
+            if acceptedMIMETypes.contains("application/json") {
+                beforeList?()
+                if let listError { throw listError }
+                bytes = Data(list.utf8)
+                mime = "application/json"
+            } else {
+                if tile == .transient { throw WeatherImageryTileError.httpStatus(503) }
+                if tile == .partial && url.lastPathComponent == "27.webp" {
+                    throw WeatherImageryTileError.httpStatus(404)
+                }
+                bytes = tile == .invalid ? Data("broken".utf8) : RadarRefreshTests.transparent
+                mime = "image/gif"
+            }
+            try accountBytes?(bytes.count)
+            return .init(data: bytes, mimeType: mime)
+        }
+    }
+
+    private struct SatelliteTransport: SatelliteHTTPTransport {
+        let probe: TransferProbe
+        let shouldFail: Bool
+        func data(for request: URLRequest, maximumBytes: Int, mimeType: String,
+                  accountBytes: (@Sendable (Int) throws -> Void)?) async throws -> Data {
+            probe.begin()
+            defer { probe.end() }
+            try await Task.sleep(nanoseconds: 15_000_000)
+            if shouldFail { throw WeatherImageryTileError.httpStatus(403) }
+            let bytes = mimeType == "application/json" ? Data("[\(RadarRefreshTests.timestamp)]".utf8) : RadarRefreshTests.cloud
+            try accountBytes?(bytes.count)
+            return bytes
+        }
+    }
+
+    private final class TransferProbe: @unchecked Sendable {
+        private let lock = NSLock()
+        private var count = 0
+        private var highest = 0
+        var active: Int { lock.withLock { count } }
+        var maximum: Int { lock.withLock { highest } }
+
+        func begin() {
+            lock.withLock {
+                count += 1
+                highest = max(highest, count)
+            }
+        }
+
+        func end() {
+            lock.withLock { count -= 1 }
+        }
+    }
+}

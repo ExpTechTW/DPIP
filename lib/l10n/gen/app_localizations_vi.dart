@@ -2478,6 +2478,10 @@ class AppLocalizationsVi extends AppLocalizations {
       'Dữ liệu: JMA Himawari-9 qua NOAA Open Data, ExpTech Studio (exptech.dev)';
 
   @override
+  String get dataSourceRadar =>
+      'Ô ảnh phản hồi radar do ExpTech Studio (exptech.dev) xử lý từ dữ liệu lưới phản hồi radar tổng hợp QPESUMS của Cơ quan Khí tượng Trung ương Đài Loan, công bố theo Giấy phép dữ liệu mở của chính phủ 1.0 (data.gov.tw/license).';
+
+  @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';
 
   @override

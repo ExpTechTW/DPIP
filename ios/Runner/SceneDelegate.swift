@@ -6,13 +6,17 @@ class SceneDelegate: FlutterSceneDelegate {
 }
 
 /// Flutter's default iOS delivery drops a launch URL when the first frame
-/// takes over three seconds. Keep the satellite widget's launch URL until
+/// takes over three seconds. Keep the imagery widget's launch URL until
 /// Dart can use it as the first route, and claim only that scene connection.
-final class SatelliteWidgetLaunchLink: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
+final class ImageryWidgetLaunchLink: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
+  private static let supportedURLs: Set<String> = [
+    "dpip:///map?layer=satellite",
+    "dpip:///map?layer=radar",
+  ]
   private var pending: String?
 
   static func register(with registrar: FlutterPluginRegistrar) {
-    let link = SatelliteWidgetLaunchLink()
+    let link = ImageryWidgetLaunchLink()
     let channel = FlutterMethodChannel(
       name: "com.exptech.dpip/satellite_widget_launch",
       binaryMessenger: registrar.messenger())
@@ -28,7 +32,7 @@ final class SatelliteWidgetLaunchLink: NSObject, FlutterPlugin, FlutterSceneLife
     guard
       let contexts = connectionOptions?.urlContexts, contexts.count == 1,
       let url = contexts.first?.url.absoluteString,
-      url == "dpip:///map?layer=satellite"
+      Self.supportedURLs.contains(url)
     else { return false }
     pending = url
     return true

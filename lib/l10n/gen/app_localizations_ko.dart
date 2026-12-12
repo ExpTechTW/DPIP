@@ -2420,6 +2420,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '데이터 출처: 일본 기상청 히마와리 9호(NOAA Open Data 경유), ExpTech Studio (exptech.dev)';
 
   @override
+  String get dataSourceRadar =>
+      '레이더 반사도 타일은 ExpTech Studio(exptech.dev)가 제작했습니다. 원본은 대만 중앙기상서의 QPESUMS 통합 레이더 반사도 격자 자료이며, 정부 공개 데이터 라이선스 1.0(data.gov.tw/license)으로 공개됩니다.';
+
+  @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';
 
   @override

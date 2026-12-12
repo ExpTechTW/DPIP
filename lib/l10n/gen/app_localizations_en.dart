@@ -2477,6 +2477,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Data: JMA Himawari-9 via NOAA Open Data, ExpTech Studio (exptech.dev)';
 
   @override
+  String get dataSourceRadar =>
+      'Radar reflectivity tiles from ExpTech Studio (exptech.dev), derived from the Central Weather Administration’s QPESUMS integrated radar reflectivity grid, published under the Open Government Data License 1.0 (data.gov.tw/license).';
+
+  @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';
 
   @override

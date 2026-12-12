@@ -288,6 +288,7 @@ void main() {
   });
 
   const satelliteLink = 'dpip:///map?layer=satellite';
+  const radarLink = 'dpip:///map?layer=radar';
 
   testWidgets('satellite widget link selects B13 on the first style load', (
     tester,
@@ -442,7 +443,8 @@ void main() {
     for (final query in [
       'layer',
       'layer=',
-      'layer=radar',
+      'layer=radar&layer=radar',
+      'layer=Radar',
       'layer=Satellite',
       'layer=satellite-3',
       'layer=satellite%',
@@ -468,6 +470,92 @@ void main() {
     expect(_activeMapLayer(tester), same(satellite));
     await _closeApp(tester);
   });
+
+  for (final onboardingComplete in [true, false]) {
+    testWidgets(
+      'cold radar link survives routing with onboarding=$onboardingComplete',
+      (tester) async {
+        final app = await _launchMapRouter(
+          tester,
+          AppRoutes.homePath,
+          earlyPlatformLink: radarLink,
+          onboardingComplete: onboardingComplete,
+          defaultLayer: DefaultMapLayer.satellite,
+        );
+        if (!onboardingComplete) {
+          expect(find.byType(OnboardingPage), findsOneWidget);
+          expect(app.radar.frameLoads, 0);
+          await app.deps.onboarding.complete();
+          onboardingRefresh.fire();
+          await _settle(tester);
+        }
+        expect(appRouter.state.uri.toString(), AppRoutes.mapPath);
+        expect(_activeMapLayer(tester).id, 'radar');
+        expect(app.radar.frameLoads, 1);
+        expect(app.satellite.frameLoads, 0);
+        expect(app.deps.defaultMapLayer.layer, DefaultMapLayer.satellite);
+        await _closeApp(tester);
+      },
+    );
+  }
+
+  testWidgets('radar taps select a single layer and reuse the warm map', (
+    tester,
+  ) async {
+    final app = await _launchMapRouter(tester, satelliteLink);
+    final map = tester.state(find.byType(MapPage));
+    await _openLink(tester, radarLink);
+    expect(_activeMapLayer(tester).id, 'radar');
+    await _openLink(tester, 'dpip:///map?layer=radar&layer=satellite');
+    expect(_activeMapLayer(tester).id, 'radar');
+    await _openLink(tester, satelliteLink);
+    expect(_activeMapLayer(tester).id, 'satellite');
+    await _openLink(tester, 'dpip:///map?layer=radar&layer=radar');
+    expect(_activeMapLayer(tester).id, 'satellite');
+    await _openLink(tester, radarLink);
+    expect(tester.state(find.byType(MapPage)), same(map));
+    expect(_activeMapLayer(tester).id, 'radar');
+    expect(app.radar.frameLoads, 2);
+    await _closeApp(tester);
+  });
+
+  testWidgets('radar link respects the saved hidden-layer preference', (
+    tester,
+  ) async {
+    final app = await _launchMapRouter(
+      tester,
+      radarLink,
+      hideRadar: true,
+      defaultLayer: DefaultMapLayer.satellite,
+    );
+    expect(_activeMapLayer(tester).id, 'satellite');
+    expect(app.radar.frameLoads, 0);
+    expect(app.deps.mapLayerVisibility.hiddenIds, {'radar'});
+    expect(app.deps.defaultMapLayer.layer, DefaultMapLayer.satellite);
+    await _closeApp(tester);
+  });
+
+  testWidgets(
+    'onboarding keeps the last valid radar, satellite or location tap',
+    (tester) async {
+      final app = await _launchMapRouter(
+        tester,
+        satelliteLink,
+        onboardingComplete: false,
+        defaultLayer: DefaultMapLayer.satellite,
+      );
+      await _openLink(tester, 'dpip:///home?widgetLocation=current-location');
+      await _openLink(tester, radarLink);
+      await _openLink(tester, 'dpip:///map?layer=satellite&layer=radar');
+      expect(find.byType(OnboardingPage), findsOneWidget);
+      await app.deps.onboarding.complete();
+      onboardingRefresh.fire();
+      await _settle(tester);
+      expect(_activeMapLayer(tester).id, 'radar');
+      expect(app.deps.regionStore.selectedIndex, 0);
+      await _closeApp(tester);
+    },
+  );
 
   testWidgets('satellite link respects the saved hidden-layer preference', (
     tester,
@@ -753,6 +841,8 @@ _launchMapRouter(
   String initialLocation, {
   String? earlyPlatformLink,
   bool hideB13 = false,
+  bool hideRadar = false,
+  DefaultMapLayer defaultLayer = DefaultMapLayer.radar,
   bool onboardingComplete = true,
 }) async {
   tester.view.physicalSize = const Size(800, 1000);
@@ -763,9 +853,12 @@ _launchMapRouter(
   addTearDown(() => MapLibrePlatform.createInstance = previous);
   final deps = _deps(complete: onboardingComplete);
   addTearDown(deps.realtimeService.dispose);
-  deps.defaultMapLayer.setLayer(DefaultMapLayer.radar);
+  deps.defaultMapLayer.setLayer(defaultLayer);
   if (hideB13) {
     await deps.mapLayerVisibility.setHidden('satellite', hidden: true);
+  }
+  if (hideRadar) {
+    await deps.mapLayerVisibility.setHidden('radar', hidden: true);
   }
   final radar = _Radar();
   final satellite = _Satellite();
@@ -779,7 +872,7 @@ _launchMapRouter(
       return earlyPlatformLink;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-    await routeInitialSatelliteWidgetLink();
+    await routeInitialImageryWidgetLink();
   }
   await tester.pumpWidget(
     _widgetRouterApp(

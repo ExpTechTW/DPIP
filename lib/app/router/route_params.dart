@@ -51,14 +51,14 @@ int? eventDetailIdOf(GoRouterState state) =>
 String? eventDetailRegionOf(GoRouterState state) =>
     nonBlankParam(state.uri.queryParameters['region'])?.trim();
 
-bool isSatelliteMapLayer(List<String>? values) =>
-    values != null &&
-    values.length == 1 &&
-    values.single == DefaultMapLayer.satellite.id;
+DefaultMapLayer? widgetMapLayer(List<String>? values) => switch (values) {
+  ['satellite'] => DefaultMapLayer.satellite,
+  ['radar'] => DefaultMapLayer.radar,
+  _ => null,
+};
 
-/// The satellite widget opens the existing B13 overlay on the map. Consume
-/// the parameter as a one-shot so the same URL can select B13 again after a
-/// manual switch, without rebuilding the map or changing its saved default.
+/// Consume an imagery widget's one-shot overlay selection without rebuilding
+/// the map or changing the saved default or layer visibility.
 String? mapLayerRedirect(BuildContext context, GoRouterState state) {
   final Map<String, List<String>> query;
   try {
@@ -72,14 +72,14 @@ String? mapLayerRedirect(BuildContext context, GoRouterState state) {
   final layer = query.remove('layer');
   if (layer == null) return null;
 
-  final satellite = DefaultMapLayer.satellite.id;
-  if (isSatelliteMapLayer(layer) &&
-      !context.read<MapLayerVisibilityController>().isHidden(satellite)) {
+  final layerId = widgetMapLayer(layer)?.id;
+  if (layerId != null &&
+      !context.read<MapLayerVisibilityController>().isHidden(layerId)) {
     final handoff = context.read<MapCameraHandoff>();
     // The initial redirect can run during build. Notify outside that build
     // while the request can still reach the map before its first style load.
     scheduleMicrotask(
-      () => handoff.request(BaseMap.taiwanBounds, layerId: satellite),
+      () => handoff.request(BaseMap.taiwanBounds, layerId: layerId),
     );
   }
   return Uri(

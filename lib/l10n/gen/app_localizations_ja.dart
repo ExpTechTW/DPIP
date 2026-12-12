@@ -2418,6 +2418,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'データ出典：気象庁 ひまわり9号（NOAA Open Data 経由）、ExpTech Studio（exptech.dev）';
 
   @override
+  String get dataSourceRadar =>
+      'レーダー反射強度タイルは ExpTech Studio（exptech.dev）が作成。原典は台湾中央気象署の QPESUMS レーダー合成反射強度グリッドデータ（政府オープンデータライセンス 1.0、data.gov.tw/license）。';
+
+  @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';
 
   @override
