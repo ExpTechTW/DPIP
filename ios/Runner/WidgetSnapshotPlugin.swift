@@ -75,7 +75,8 @@ enum WidgetSnapshotFile {
     kind: WidgetSnapshotKind,
     sourceIdentifier: String? = nil,
     in container: URL,
-    currentWeatherWriteToken: CurrentWeatherSnapshotWriteToken? = nil
+    currentWeatherWriteToken: CurrentWeatherSnapshotWriteToken? = nil,
+    onInvalidation: () -> Void = {}
   ) throws -> CurrentWeatherSnapshotWriteResult {
     do {
       if kind == .currentWeather {
@@ -92,21 +93,25 @@ enum WidgetSnapshotFile {
           containerURL: container
         )
         let token = try currentWeatherWriteToken
-          ?? storage.beginWrite(for: address)
+          ?? beginCurrentWeatherWrite(sourceIdentifier: sourceIdentifier, in: container)
         guard token.address == address else {
           throw WidgetSnapshotError.invalidPayload
         }
         return try storage.replace(
           data,
           using: token
-        )
+        ) {
+          guard case .saved(let code) = address else { return true }
+          let catalog = WidgetLocationCatalogStore(containerURL: container).load()
+          return catalog?.locations.contains { $0.regionCode == code } ?? (token.targetEpoch == nil)
+        }
       }
 
       if kind == .locationCatalog {
         guard let catalog = WidgetLocationCatalog.decode(data) else {
           throw WidgetSnapshotError.invalidPayload
         }
-        try replaceLocationCatalog(data, locations: catalog.locations, in: container)
+        if try replaceLocationCatalog(data, locations: catalog.locations, in: container) { onInvalidation() }
         return .written
       }
 
@@ -169,7 +174,7 @@ enum WidgetSnapshotFile {
   /// success, and left every per-target snapshot on disk for the widget to keep
   /// drawing. Neither per-target layout is named here; each is owned by the
   /// type that writes it, and this only asks that type to empty itself.
-  static func clear(_ kind: WidgetSnapshotKind, in container: URL) throws {
+  static func clear(_ kind: WidgetSnapshotKind, in container: URL, onInvalidation: () -> Void = {}) throws {
     do {
       switch kind {
       case .currentWeather:
@@ -177,7 +182,7 @@ enum WidgetSnapshotFile {
       case .weatherForecast:
         try ForecastSnapshotLocation.removeAll(in: container)
       case .locationCatalog:
-        try replaceLocationCatalog(nil, locations: [], in: container)
+        if try replaceLocationCatalog(nil, locations: [], in: container) { onInvalidation() }
       }
     } catch {
       throw WidgetSnapshotError.writeFailed
@@ -186,19 +191,46 @@ enum WidgetSnapshotFile {
 
   private static func replaceLocationCatalog(
     _ data: Data?, locations: [WidgetLocationCatalogLocation], in container: URL
-  ) throws {
+  ) throws -> Bool {
     let fence = WeatherPublicationFence(containerURL: container)
-    try fence.withState { state in
+    return try fence.withState { state in
       let previous = WidgetLocationCatalogStore(containerURL: container).load()?.locations ?? []
       let current = Dictionary(uniqueKeysWithValues: locations.map { ($0.regionCode, $0) })
-      let invalidated = previous.compactMap { location in
+      var invalidated = Set(previous.compactMap { location in
         current[location.regionCode] == location ? nil : "region:\(location.regionCode)"
+      })
+
+      // A lost or incomplete previous catalog is not proof that no saved
+      // locations exist. Include issued tokens as well as committed files.
+      func include(_ source: String) {
+        guard let address = CurrentWeatherSnapshotAddress(sourceIdentifier: source),
+          case .saved(let code) = address, current[code] == nil else { return }
+        invalidated.insert(source)
+      }
+      for directory in [fence.observationDirectory, fence.orderingDirectory,
+                        ForecastSnapshotLocation.directoryURL(in: container)] {
+        let suffix = directory == fence.orderingDirectory ? ".json.json" : ".json"
+        do {
+          for name in try FileManager.default.contentsOfDirectory(atPath: directory.path)
+            where name.hasPrefix("region-") && name.hasSuffix(suffix) {
+            include("region:" + name.dropFirst(7).dropLast(suffix.count))
+          }
+        } catch let error as CocoaError
+          where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile { continue }
+      }
+      let legacy = fence.directory.appendingPathComponent(WidgetSnapshotKind.currentWeather.filename)
+      if let size = try? legacy.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= 131_072,
+        let data = try? Data(contentsOf: legacy), data.count <= 131_072,
+        let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+        let source = object["sourceIdentifier"] as? String, state.invalidatedTargets[source] == nil {
+        include(source)
       }
       if invalidated.isEmpty {
         try fence.replaceCatalog(data)
-      } else {
-        try fence.invalidate(.init(targets: invalidated, catalog: .init(data: data)), state: &state)
+        return false
       }
+      try fence.invalidate(.init(targets: invalidated.sorted(), catalog: .init(data: data)), state: &state)
+      return true
     }
   }
 
@@ -321,7 +353,11 @@ public final class WidgetSnapshotPlugin: NSObject, FlutterPlugin {
           sourceIdentifier: sourceIdentifier,
           in: container,
           currentWeatherWriteToken: currentWeatherWriteToken
-        )
+        ) {
+          if let widgetKind = WidgetSnapshotKind.currentWeather.widgetKind {
+            WidgetCenter.shared.reloadTimelines(ofKind: widgetKind)
+          }
+        }
         if writeResult == .written, let widgetKind = kind.widgetKind {
           WidgetCenter.shared.reloadTimelines(ofKind: widgetKind)
         }
@@ -363,7 +399,11 @@ public final class WidgetSnapshotPlugin: NSObject, FlutterPlugin {
       }
 
       do {
-        try WidgetSnapshotFile.clear(kind, in: container)
+        try WidgetSnapshotFile.clear(kind, in: container) {
+          if let widgetKind = WidgetSnapshotKind.currentWeather.widgetKind {
+            WidgetCenter.shared.reloadTimelines(ofKind: widgetKind)
+          }
+        }
         if let widgetKind = kind.widgetKind {
           WidgetCenter.shared.reloadTimelines(ofKind: widgetKind)
         }

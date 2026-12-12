@@ -76,13 +76,13 @@ struct ForecastWidgetSnapshotStore: Sendable {
               let observation = try? JSONDecoder().decode(CurrentWeatherWidgetSnapshot.self, from: bytes),
               target.matches(snapshot: observation)
         else { return nil }
-        return .init(observation: observation, commit: { snapshot, authorization in
+        return .init(observation: observation, publish: { snapshot, authorization, trustedNow in
             guard snapshot.sourceIdentifier == source,
                   snapshot.regionCode == observation.regionCode else { return false }
             return try CurrentWeatherSnapshotStorage(containerURL: containerURL)
                 .publishForecast(for: token) { _ in
                     guard isConfigured(target), validateTarget() else { return false }
-                    return try replace(snapshot, for: target, authorization: authorization)
+                    return try replace(snapshot, for: target, authorization: authorization, trustedNow: trustedNow)
                 }
         })
     }
@@ -109,7 +109,7 @@ struct ForecastWidgetSnapshotStore: Sendable {
 
     private func replace(
         _ snapshot: ForecastWidgetSnapshot, for target: WidgetLocationTarget,
-        authorization: WidgetPublicationAuthorization?
+        authorization: WidgetPublicationAuthorization?, trustedNow: Date? = nil
     ) throws -> Bool {
         guard snapshot.sourceIdentifier == target.sourceIdentifier,
               let url = snapshotURL(for: target) else { return false }
@@ -127,7 +127,9 @@ struct ForecastWidgetSnapshotStore: Sendable {
            existing.sourceIdentifier == snapshot.sourceIdentifier,
            existing.regionCode == snapshot.regionCode,
            existing.updateTime >= snapshot.updateTime {
-            return false
+            guard let trustedNow,
+                  Double(existing.updateTime) / 1_000 > trustedNow.timeIntervalSince1970 + ForecastWidgetExpiry.maximumFutureSkew,
+                  ForecastWidgetExpiry.isUsable(snapshot, at: trustedNow) else { return false }
         }
 
         func persist() throws -> Bool {

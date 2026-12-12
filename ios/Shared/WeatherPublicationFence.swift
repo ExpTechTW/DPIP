@@ -45,6 +45,10 @@ struct WeatherPublicationFence: Sendable {
     struct Location: Codable {
         let regionCode: String?
         let changedAtGeneration: Int64
+        // A same-township fix fences older moves without invalidating a
+        // forecast bound to this continuous stay. Absent on older sidecars.
+        var latestFixGeneration: Int64?
+        var matchingSince: Int64?
     }
 
     struct Deletion: Codable {
@@ -165,13 +169,15 @@ struct WeatherPublicationFence: Sendable {
     }
 
     func recordCurrentLocation(
-        _ regionCode: String?, generation: Int64, state: inout State
+        _ regionCode: String?, generation: Int64, state: inout State, matchingSince: Int64? = nil
     ) throws {
-        if let current = state.currentLocation {
-            guard generation >= current.changedAtGeneration,
-                  current.regionCode != regionCode else { return }
-        }
-        state.currentLocation = Location(regionCode: regionCode, changedAtGeneration: generation)
+        if let current = state.currentLocation,
+           generation < (current.latestFixGeneration ?? current.changedAtGeneration) { return }
+        let changed = state.currentLocation.flatMap { $0.regionCode == regionCode ? $0.changedAtGeneration : nil }
+        let initial = state.currentLocation == nil ? matchingSince : nil
+        state.currentLocation = Location(regionCode: regionCode, changedAtGeneration: changed ?? generation,
+                                         latestFixGeneration: generation,
+                                         matchingSince: changed == nil ? initial : state.currentLocation?.matchingSince)
         try persist(state)
     }
 

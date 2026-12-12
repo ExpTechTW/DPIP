@@ -8,7 +8,12 @@ struct ForecastWidgetRefreshService: Sendable {
 
     struct Publication: Sendable {
         let observation: CurrentWeatherWidgetSnapshot
-        let commit: @Sendable (ForecastWidgetSnapshot, WidgetPublicationAuthorization) throws -> Bool
+        let publish: @Sendable (ForecastWidgetSnapshot, WidgetPublicationAuthorization, Date?) throws -> Bool
+
+        func commit(_ snapshot: ForecastWidgetSnapshot, _ authorization: WidgetPublicationAuthorization,
+                    trustedNow: Date? = nil) throws -> Bool {
+            try publish(snapshot, authorization, trustedNow)
+        }
     }
 
     let fetch: Fetch

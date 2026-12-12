@@ -166,7 +166,7 @@ struct CurrentWeatherSnapshotStorage: Sendable {
                     at: coordinatedDestination
                 )
                 var state = try reconcile(
-                    loadedState: try loadOrderingState(at: stateURL),
+                    identity: &identity, loadedState: try loadOrderingState(at: stateURL),
                     snapshotData: snapshotData,
                     stateURL: stateURL,
                     mayAdoptSnapshotWithoutState: true
@@ -202,6 +202,7 @@ struct CurrentWeatherSnapshotStorage: Sendable {
         _ data: Data,
         using token: CurrentWeatherSnapshotWriteToken,
         authorization: WidgetPublicationAuthorization? = nil,
+        trustedNow: Date? = nil,
         validateTarget: () -> Bool = { true }
     ) throws -> CurrentWeatherSnapshotWriteResult {
         let destination = snapshotURL(for: token.address)
@@ -232,7 +233,7 @@ struct CurrentWeatherSnapshotStorage: Sendable {
                     at: coordinatedDestination
                 )
                 var state = try reconcile(
-                    loadedState: loadedState,
+                    identity: &identity, loadedState: loadedState,
                     snapshotData: snapshotData,
                     stateURL: stateURL,
                     mayAdoptSnapshotWithoutState: false
@@ -247,7 +248,10 @@ struct CurrentWeatherSnapshotStorage: Sendable {
                 }
 
                 if token.address == .currentLocation,
-                   token.generation < (identity.currentLocation?.changedAtGeneration ?? 0) {
+                   let fix = identity.currentLocation,
+                   token.generation < (fix.matchingSince ?? fix.changedAtGeneration) ||
+                    (fix.regionCode != candidateOrdering.regionCode &&
+                     token.generation < (fix.latestFixGeneration ?? fix.changedAtGeneration)) {
                     return .rejected
                 }
 
@@ -256,7 +260,7 @@ struct CurrentWeatherSnapshotStorage: Sendable {
                        address: token.address,
                        existing: existing,
                        candidate: candidateOrdering,
-                       candidateGeneration: token.generation
+                       candidateGeneration: token.generation, trustedNow: trustedNow
                    )
                 {
                     // A newer same-township acquisition still advances the
@@ -297,9 +301,9 @@ struct CurrentWeatherSnapshotStorage: Sendable {
                     let previousRegion = state.committedSnapshot?.regionCode
                         ?? legacyObservation(for: token.address, identity: identity)
                             .flatMap { try? decodeSnapshotOrdering(from: $0).regionCode }
-                    if token.address == .currentLocation, previousRegion != candidateOrdering.regionCode {
-                        try fence.removeForecast(for: token.address)
-                    }
+                    state.pendingCommit = candidateCommit
+                    try persist(state, to: stateURL)
+                    try persister.write(data, to: coordinatedDestination)
                     if token.address == .currentLocation, authorization == nil,
                        (state.committedSnapshot != nil || identity.currentLocation != nil),
                        previousRegion != candidateOrdering.regionCode
@@ -307,9 +311,9 @@ struct CurrentWeatherSnapshotStorage: Sendable {
                         try fence.recordCurrentLocation(candidateOrdering.regionCode,
                                                         generation: token.generation, state: &identity)
                     }
-                    state.pendingCommit = candidateCommit
-                    try persist(state, to: stateURL)
-                    try persister.write(data, to: coordinatedDestination)
+                    if token.address == .currentLocation, previousRegion != candidateOrdering.regionCode {
+                        try fence.removeForecast(for: token.address)
+                    }
                     state.committedSnapshot = candidateCommit
                     state.pendingCommit = nil
                     try persist(state, to: stateURL)
@@ -335,7 +339,11 @@ struct CurrentWeatherSnapshotStorage: Sendable {
                   token.generation > ordering.rejectedThroughGeneration
             else { throw CurrentWeatherSnapshotStorageError.invalidWriteToken }
             try admit(authorization) {
-                try fence.recordCurrentLocation(regionCode, generation: token.generation, state: &identity)
+                let matchingSince = ordering.committedSnapshot.flatMap {
+                    $0.regionCode == regionCode ? ($0.regionChangedAtGeneration ?? 0) : nil
+                }
+                try fence.recordCurrentLocation(regionCode, generation: token.generation, state: &identity,
+                                                matchingSince: matchingSince)
             }
         }
     }
@@ -359,7 +367,7 @@ struct CurrentWeatherSnapshotStorage: Sendable {
         isReadable: (Data) -> Bool = { _ in true }
     ) throws -> Data? {
         try fence.withState { identity in
-            if let bytes = try? observation(for: address, identity: identity)?.data,
+            if let bytes = try? observation(for: address, identity: &identity)?.data,
                isReadable(bytes) {
                 return bytes
             }
@@ -380,7 +388,7 @@ struct CurrentWeatherSnapshotStorage: Sendable {
                 $0.forecastEpoch == actual.forecastEpoch
                     && $0.matchesTarget(actual, allowingLocationGeneration: token?.generation)
             }) ?? true,
-                  let observation = try observation(for: address, identity: identity),
+                  let observation = try observation(for: address, identity: &identity),
                   try permitsForecast(at: address, observation: observation.data, identity: identity)
             else {
                 return nil
@@ -401,7 +409,7 @@ struct CurrentWeatherSnapshotStorage: Sendable {
         _ publish: (Data) throws -> Bool
     ) throws -> Bool {
         try fence.withState { identity in
-            guard let observation = try observation(for: token.address, identity: identity),
+            guard let observation = try observation(for: token.address, identity: &identity),
                   try permitsForecast(at: token.address, observation: observation.data, identity: identity),
                   token == forecastIdentity(for: token.address, identity: identity, observation: observation)
             else { return false }
@@ -435,13 +443,13 @@ struct CurrentWeatherSnapshotStorage: Sendable {
 
     private func observation(
         for address: CurrentWeatherSnapshotAddress,
-        identity: WeatherPublicationFence.State
+        identity: inout WeatherPublicationFence.State
     ) throws -> (data: Data, locationGeneration: Int64, snapshotGeneration: Int64)? {
         let destination = snapshotURL(for: address)
         let stateURL = orderingStateURL(coordinatedSnapshotURL: destination)
         let data = try loadSnapshotData(at: destination)
         let ordering = try reconcile(
-            loadedState: loadOrderingState(at: stateURL),
+            identity: &identity, loadedState: loadOrderingState(at: stateURL),
             snapshotData: data, stateURL: stateURL, mayAdoptSnapshotWithoutState: true
         )
         if let data {
@@ -583,6 +591,7 @@ struct CurrentWeatherSnapshotStorage: Sendable {
     }
 
     private func reconcile(
+        identity: inout WeatherPublicationFence.State,
         loadedState: LoadedOrderingState?,
         snapshotData: Data?,
         stateURL: URL,
@@ -633,6 +642,15 @@ struct CurrentWeatherSnapshotStorage: Sendable {
                 if try snapshotDataMatches(snapshotData, pending) {
                     // The snapshot replacement completed but the final sidecar
                     // update did not. Finish that commit during recovery.
+                    if stateURL.lastPathComponent == CurrentWeatherSnapshotAddress.currentLocation.filename + ".json" {
+                        let moved = state.committedSnapshot?.regionCode != pending.regionCode
+                        if (state.committedSnapshot != nil || identity.currentLocation != nil),
+                           moved || identity.currentLocation.map({ $0.regionCode != pending.regionCode }) == true {
+                            try fence.recordCurrentLocation(pending.regionCode,
+                                generation: pending.snapshotGeneration, state: &identity)
+                        }
+                        if moved { try fence.removeForecast(for: .currentLocation) }
+                    }
                     state.committedSnapshot = pending
                     state.pendingCommit = nil
                     try persist(state, to: stateURL)
@@ -726,7 +744,7 @@ struct CurrentWeatherSnapshotStorage: Sendable {
         address: CurrentWeatherSnapshotAddress,
         existing: StoredSnapshotOrdering,
         candidate: SnapshotOrdering,
-        candidateGeneration: Int64
+        candidateGeneration: Int64, trustedNow: Date?
     ) -> Bool {
         switch address {
         case .currentLocation:
@@ -739,6 +757,11 @@ struct CurrentWeatherSnapshotStorage: Sendable {
             break
         }
 
+        // Only a later generation with a trusted time reference can repair
+        // a legacy timestamp that is beyond the two-minute tolerance.
+        if let trustedNow, candidateGeneration > existing.snapshotGeneration,
+           Double(existing.observationTime) > trustedNow.timeIntervalSince1970 + 120,
+           Double(candidate.observationTime) <= trustedNow.timeIntervalSince1970 + 120 { return true }
         if candidate.observationTime != existing.observationTime {
             return candidate.observationTime > existing.observationTime
         }

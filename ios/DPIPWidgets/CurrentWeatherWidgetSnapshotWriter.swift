@@ -21,6 +21,7 @@ struct CurrentWeatherWidgetSnapshotWriter: Sendable {
         _ snapshot: CurrentWeatherWidgetSnapshot,
         using token: CurrentWeatherSnapshotWriteToken,
         authorization: WidgetPublicationAuthorization? = nil,
+        trustedNow: Date? = nil,
         validateTarget: () -> Bool = { true }
     ) throws -> CurrentWeatherSnapshotWriteResult {
         let data = try JSONEncoder().encode(snapshot)
@@ -34,7 +35,7 @@ struct CurrentWeatherWidgetSnapshotWriter: Sendable {
             containerURL: containerURL
         ).replace(
             data,
-            using: token, authorization: authorization, validateTarget: validateTarget
+            using: token, authorization: authorization, trustedNow: trustedNow, validateTarget: validateTarget
         )
     }
 
