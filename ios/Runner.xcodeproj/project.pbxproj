@@ -37,6 +37,7 @@
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		CB6842000000000000000001 /* WeatherImageryRetryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB6842000000000000000002 /* WeatherImageryRetryTests.swift */; };
 		CA6831000000000000000001 /* RadarDataCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6831000000000000000002 /* RadarDataCoreTests.swift */; };
+		CA6832000000000000000001 /* RadarRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6832000000000000000002 /* RadarRefreshTests.swift */; };
 		CA6830000000000000000001 /* SatelliteDataCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6830000000000000000002 /* SatelliteDataCoreTests.swift */; };
 		CA6830000000000000000005 /* SatelliteTimelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6830000000000000000006 /* SatelliteTimelineTests.swift */; };
 		CA6830000000000000000003 /* SatelliteRefreshCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6830000000000000000004 /* SatelliteRefreshCoordinatorTests.swift */; };
@@ -275,6 +276,7 @@
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		CB6842000000000000000002 /* WeatherImageryRetryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherImageryRetryTests.swift; sourceTree = "<group>"; };
 		CA6831000000000000000002 /* RadarDataCoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarDataCoreTests.swift; sourceTree = "<group>"; };
+		CA6832000000000000000002 /* RadarRefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarRefreshTests.swift; sourceTree = "<group>"; };
 		CA6830000000000000000002 /* SatelliteDataCoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SatelliteDataCoreTests.swift; sourceTree = "<group>"; };
 		CA6830000000000000000006 /* SatelliteTimelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SatelliteTimelineTests.swift; sourceTree = "<group>"; };
 		CA6830000000000000000004 /* SatelliteRefreshCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SatelliteRefreshCoordinatorTests.swift; sourceTree = "<group>"; };
@@ -520,7 +522,10 @@
 				RadarMosaicComposer.swift,
 				RadarObservationStore.swift,
 				RadarPNG.swift,
+				RadarRefreshCoordinator.swift,
 				RadarTileClient.swift,
+				RadarTimelineProvider.swift,
+				RadarView.swift,
 				RefreshForecastIntent.swift,
 				SavedCurrentWeatherWidgetRefreshService.swift,
 				SatelliteAssets,
@@ -533,6 +538,7 @@
 				SavedWidgetLocationResolver.swift,
 				WeatherImageryImageCodec.swift,
 				WeatherImageryObservationFiles.swift,
+				WeatherImageryRefreshSupport.swift,
 				WeatherImageryTiles.swift,
 				WeatherScene.swift,
 				WeatherWidgetFlights.swift,
@@ -729,6 +735,7 @@
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
 				CB6842000000000000000002 /* WeatherImageryRetryTests.swift */,
 				CA6831000000000000000002 /* RadarDataCoreTests.swift */,
+				CA6832000000000000000002 /* RadarRefreshTests.swift */,
 				CA6830000000000000000002 /* SatelliteDataCoreTests.swift */,
 				CA6830000000000000000006 /* SatelliteTimelineTests.swift */,
 				CA6830000000000000000004 /* SatelliteRefreshCoordinatorTests.swift */,
@@ -1328,6 +1335,7 @@
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
 				CB6842000000000000000001 /* WeatherImageryRetryTests.swift in Sources */,
 				CA6831000000000000000001 /* RadarDataCoreTests.swift in Sources */,
+				CA6832000000000000000001 /* RadarRefreshTests.swift in Sources */,
 				CA6830000000000000000001 /* SatelliteDataCoreTests.swift in Sources */,
 				CA6830000000000000000005 /* SatelliteTimelineTests.swift in Sources */,
 				CA6830000000000000000003 /* SatelliteRefreshCoordinatorTests.swift in Sources */,

@@ -8,41 +8,62 @@ final class WeatherImageryRetryTests: XCTestCase {
     private let first = UUID()
     private let second = UUID()
 
-    private struct Transport: SatelliteHTTPTransport {
+    private struct Transport: SatelliteHTTPTransport, WeatherImageryHTTPTransport {
         let response: @Sendable () async throws -> Never
 
         func data(for request: URLRequest, maximumBytes: Int, mimeType: String,
                   accountBytes: (@Sendable (Int) throws -> Void)?) async throws -> Data {
             try await response()
         }
+
+        func data(for request: URLRequest, maximumBytes: Int, acceptedMIMETypes: Set<String>,
+                  accountBytes: (@Sendable (Int) throws -> Void)?) async throws -> WeatherImageryHTTPBody {
+            try await response()
+        }
     }
 
     private struct Product: Sendable {
+        let radar: Bool
         let root: URL
 
         func load() throws -> Data? {
+            if radar { return try RadarObservationStore(containerURL: root).loadAttemptState() }
             return try SatelliteObservationStore(containerURL: root).loadAttemptState()
         }
 
         func write(_ data: Data) throws {
-            let writer = try XCTUnwrap(SatelliteObservationStore(containerURL: root).tryAcquireWriter())
-            try writer.writeAttemptState(data)
+            if radar {
+                let writer = try XCTUnwrap(RadarObservationStore(containerURL: root).tryAcquireWriter())
+                try writer.writeAttemptState(data)
+            } else {
+                let writer = try XCTUnwrap(SatelliteObservationStore(containerURL: root).tryAcquireWriter())
+                try writer.writeAttemptState(data)
+            }
         }
 
         func writerAvailable() throws -> Bool {
+            if radar { return try RadarObservationStore(containerURL: root).tryAcquireWriter() != nil }
             return try SatelliteObservationStore(containerURL: root).tryAcquireWriter() != nil
         }
 
         func refresh(_ time: WeatherImageryTime, header: String? = nil, date: String? = nil,
                      barrier: (@Sendable () async throws -> Void)? = nil) async -> (requests: Int, wait: Double?) {
             let transport = Transport {
-                let error = header.map { SatelliteTileError.httpRetryAfter(status: 429, value: $0, responseDate: date) }
+                let error = header.map { WeatherImageryTileError.httpRetryAfter(status: 429, value: $0, responseDate: date) }
                     ?? .httpStatus(429)
                 try await barrier?()
                 throw error
             }
             let clock = SatelliteRefreshClock(now: { time.effective }, deviceNow: { time.device },
                                               boot: time.boot, trusted: time.trusted, instant: { time.instant })
+            if radar {
+                let coordinator = RadarRefreshCoordinator(
+                    store: RadarObservationStore(containerURL: root), transport: transport, clock: clock
+                )
+                let result = await coordinator.refresh()
+                let schedule = await coordinator.timelineSchedule()
+                return (result.diagnostics.requests, schedule.next?.timeIntervalSince(schedule.effective))
+            }
             let coordinator = SatelliteRefreshCoordinator(
                 store: SatelliteObservationStore(containerURL: root), transport: transport, clock: clock
             )
@@ -55,7 +76,7 @@ final class WeatherImageryRetryTests: XCTestCase {
     private func products() -> [Product] {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         addTeardownBlock { try FileManager.default.removeItem(at: root) }
-        return [Product(root: root)]
+        return [Product(radar: false, root: root), Product(radar: true, root: root)]
     }
 
     private func time(_ boot: UUID?, _ instant: Double, _ offset: Double, trusted: Bool = false) -> WeatherImageryTime {
@@ -357,7 +378,7 @@ final class WeatherImageryRetryTests: XCTestCase {
             XCTAssertEqual(successor.requests, 1)
             XCTAssertEqual(successor.wait, 4_800)
             let saved = try XCTUnwrap(product.load())
-            events.continuation.finish(throwing: SatelliteTileError.httpRetryAfter(status: 429, value: "7200"))
+            events.continuation.finish(throwing: WeatherImageryTileError.httpRetryAfter(status: 429, value: "7200"))
             started.continuation.finish()
             XCTAssertEqual(try product.load(), saved)
         }

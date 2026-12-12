@@ -51,13 +51,17 @@ enum RadarTileError: Error, Equatable {
 struct RadarTileClient: Sendable {
     static let sourceNode: RadarSourceNode = .tnn1
     static let maximumObservations = 2_048
-    private static let timeout: TimeInterval = 4
+    static let timeout: TimeInterval = 4
     private static let path = "/api/v2/tiles/radar"
 
-    private let transport: WeatherImageryURLSessionTransport
+    private let transport: any WeatherImageryHTTPTransport
 
     init(configuration: URLSessionConfiguration = .ephemeral) {
         transport = WeatherImageryURLSessionTransport(configuration: configuration, requestTimeout: Self.timeout)
+    }
+
+    init(transport: any WeatherImageryHTTPTransport) {
+        self.transport = transport
     }
 
     func fetchObservations(
