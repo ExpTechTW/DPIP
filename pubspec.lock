@@ -768,8 +768,8 @@ packages:
     dependency: "direct main"
     description:
       path: maplibre_gl
-      ref: "815501ab42de81edf02c6c00c72663aa0e7fca44"
-      resolved-ref: "815501ab42de81edf02c6c00c72663aa0e7fca44"
+      ref: "2a0da729d7bf4b607f6fd6244b5a86d503ceb70d"
+      resolved-ref: "2a0da729d7bf4b607f6fd6244b5a86d503ceb70d"
       url: "https://github.com/ExpTechTW/flutter-maplibre-gl.git"
     source: git
     version: "0.27.1"
@@ -777,8 +777,8 @@ packages:
     dependency: "direct main"
     description:
       path: maplibre_gl_platform_interface
-      ref: "815501ab42de81edf02c6c00c72663aa0e7fca44"
-      resolved-ref: "815501ab42de81edf02c6c00c72663aa0e7fca44"
+      ref: "2a0da729d7bf4b607f6fd6244b5a86d503ceb70d"
+      resolved-ref: "2a0da729d7bf4b607f6fd6244b5a86d503ceb70d"
       url: "https://github.com/ExpTechTW/flutter-maplibre-gl.git"
     source: git
     version: "0.27.1"
@@ -786,8 +786,8 @@ packages:
     dependency: "direct overridden"
     description:
       path: maplibre_gl_web
-      ref: "815501ab42de81edf02c6c00c72663aa0e7fca44"
-      resolved-ref: "815501ab42de81edf02c6c00c72663aa0e7fca44"
+      ref: "2a0da729d7bf4b607f6fd6244b5a86d503ceb70d"
+      resolved-ref: "2a0da729d7bf4b607f6fd6244b5a86d503ceb70d"
       url: "https://github.com/ExpTechTW/flutter-maplibre-gl.git"
     source: git
     version: "0.27.1"

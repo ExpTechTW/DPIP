@@ -95,13 +95,13 @@ dependencies:
     git:
       url: https://github.com/ExpTechTW/flutter-maplibre-gl.git
       path: maplibre_gl
-      ref: 815501ab42de81edf02c6c00c72663aa0e7fca44
+      ref: 2a0da729d7bf4b607f6fd6244b5a86d503ceb70d
   # Direct (not just override) so tests can import the platform interface.
   maplibre_gl_platform_interface:
     git:
       url: https://github.com/ExpTechTW/flutter-maplibre-gl.git
       path: maplibre_gl_platform_interface
-      ref: 815501ab42de81edf02c6c00c72663aa0e7fca44
+      ref: 2a0da729d7bf4b607f6fd6244b5a86d503ceb70d
   # LoRa mesh (Meshtastic) over BLE — off-grid emergency messaging. Requires
   # Bluetooth + location permissions (Android manifest / iOS Info.plist below).
   # Vendored (third_party/) with two upstream fixes: requestMtu is skipped off
@@ -173,12 +173,12 @@ dependency_overrides:
     git:
       url: https://github.com/ExpTechTW/flutter-maplibre-gl.git
       path: maplibre_gl_platform_interface
-      ref: 815501ab42de81edf02c6c00c72663aa0e7fca44
+      ref: 2a0da729d7bf4b607f6fd6244b5a86d503ceb70d
   maplibre_gl_web:
     git:
       url: https://github.com/ExpTechTW/flutter-maplibre-gl.git
       path: maplibre_gl_web
-      ref: 815501ab42de81edf02c6c00c72663aa0e7fca44
+      ref: 2a0da729d7bf4b607f6fd6244b5a86d503ceb70d
 
 flutter:
   default-flavor: production

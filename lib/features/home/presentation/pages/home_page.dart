@@ -294,9 +294,10 @@ class _HomePageState extends State<HomePage> {
                       // child straight through and reads back nothing.
                       //
                       // Android keeps only the dim: over a platform-view map
-                      // the blur is blind (HCPP) or makes every map frame
-                      // re-rasterise the whole screen through it (virtual
-                      // display) — see [mapChromeBlursBackdrop].
+                      // the blur is blind (HCPP, Hybrid Composition) or
+                      // makes every map frame re-rasterise the whole screen
+                      // through it (virtual display) — see
+                      // [mapChromeBlursBackdrop].
                       return BackdropFilter(
                         filter: cachedBlurFilter(sigma),
                         enabled: t > 0 && mapChromeBlursBackdrop,

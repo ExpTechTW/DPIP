@@ -285,8 +285,9 @@ class _CachedBlur extends StatelessWidget {
     // warns about in [_ScrollBlurredWeather].
     //
     // Android never blurs here: the map under this sheet is a platform view,
-    // and a backdrop filter over it is either blind (HCPP) or the reason every
-    // map frame re-rasterises the whole sheet (virtual display) — see
+    // and a backdrop filter over it is either blind (HCPP, Hybrid Composition)
+    // or the reason every map frame re-rasterises the whole sheet (virtual
+    // display) — see
     // [mapChromeBlursBackdrop]. The tint alone is what those phones showed
     // through the frost anyway; the tree keeps its shape either way.
     return BackdropFilter(
