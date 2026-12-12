@@ -252,6 +252,58 @@ void main() {
     expect(writer.writeCallCount, 0);
   });
 
+  for (final event in [
+    'selection returns',
+    'same town changes target',
+    'cleared',
+  ]) {
+    test('pending clock cannot republish when $event', () async {
+      final regions =
+          RegionStore(
+              SettingsStore.inMemory({
+                'home.savedRegionCodes': ['660', '100'],
+              }),
+            )
+            ..setCurrentCode('660')
+            ..select(2);
+      addTearDown(regions.dispose);
+      final writer = _FakeWidgetSnapshotWriter();
+      final sync = Completer<void>();
+      var synced = false;
+      final coordinator = CurrentWeatherWidgetCoordinator(
+        regions,
+        _directoryWithXitun(),
+        CurrentWeatherWidgetPublisher(writer),
+        time: () => (
+          calibratedNow: DateTime.utc(2026, 9, 16, 4),
+          calibratedTimeOffset: Duration.zero,
+        ),
+        isTimeSynced: () => synced,
+        syncTime: () => sync.future,
+      );
+
+      final publish = coordinator.publish(
+        regionCode: '660',
+        weather: _weather(),
+      );
+      switch (event) {
+        case 'selection returns':
+          regions.select(3);
+          regions.select(2);
+        case 'same town changes target':
+          regions.select(1);
+        case 'cleared':
+          await coordinator.clear();
+      }
+      synced = true;
+      sync.complete();
+      await publish;
+      expect(writer.writeCallCount, 0);
+      await coordinator.publish(regionCode: '660', weather: _weather());
+      expect(writer.writeCallCount, 1);
+    });
+  }
+
   test('does not publish when the selected region does not match', () async {
     final regions = RegionStore(
       SettingsStore.inMemory({

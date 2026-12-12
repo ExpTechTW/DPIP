@@ -282,6 +282,12 @@ private final class WidgetCurrentLocationRequest:
             return
         }
 
+        guard manager.authorization.permitsLocationRequest,
+              manager.isAuthorizedForWidgetUpdates else {
+            finish(.unavailable)
+            return
+        }
+
         guard let startedAt else {
             return
         }
@@ -314,7 +320,8 @@ private final class WidgetCurrentLocationRequest:
     func widgetLocationManagerDidFail(
         _ manager: any WidgetLocationManaging
     ) {
-        finish(.failed)
+        finish(manager.authorization.permitsLocationRequest && manager.isAuthorizedForWidgetUpdates
+               ? .failed : .unavailable)
     }
 
     private func finish(_ result: WidgetCurrentLocationResult) {

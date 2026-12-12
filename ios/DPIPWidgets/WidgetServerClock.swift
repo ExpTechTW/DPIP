@@ -125,7 +125,7 @@ struct WidgetClockSample: Sendable {
     }
 }
 
-struct WidgetClockAnchor: Codable, Sendable {
+struct WidgetClockAnchor: Codable, Equatable, Sendable {
     let schemaVersion = 2
     let serverUnixMilliseconds: Int64
     let monotonicMilliseconds: Int64
@@ -168,8 +168,9 @@ struct WidgetClockAnchor: Codable, Sendable {
     }
 
     func isNewer(than other: Self) -> Bool {
-        (requestStartedMilliseconds, monotonicMilliseconds)
-            > (other.requestStartedMilliseconds, other.monotonicMilliseconds)
+        // At millisecond resolution equal starts are indistinguishable.
+        // Preserve the first committed anchor for that instant.
+        requestStartedMilliseconds > other.requestStartedMilliseconds
     }
 }
 
@@ -311,7 +312,7 @@ actor WidgetServerClock {
         let now = monotonicClock.elapsedMilliseconds()
         let local = anchor.flatMap { $0.isValid(at: now) ? $0 : nil }
         if let boot, let persisted = anchorStore?.load(boot: boot, at: now),
-           local.map({ persisted.isNewer(than: $0) }) ?? true {
+           local.map({ persisted != $0 && !$0.isNewer(than: persisted) }) ?? true {
             return WidgetClockSample(
                 effectiveUnixMilliseconds: persisted.serverUnixMilliseconds
                     + (now - persisted.monotonicMilliseconds),

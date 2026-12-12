@@ -350,7 +350,7 @@ final class CurrentLocationCurrentWeatherWidgetRefreshServiceTests:
                 }
                 return defaultResolvedLocation
             },
-            beginWrite: { address in
+            beginWrite: { address, _ in
                 recorder?.record(.beginWrite)
                 return CurrentWeatherSnapshotWriteToken(
                     address: address,
@@ -368,7 +368,7 @@ final class CurrentLocationCurrentWeatherWidgetRefreshServiceTests:
                     recorder?.record(.synchronizeClock)
                     return await synchronizeClock()
                 },
-                commitSnapshot: { snapshot, _ in
+                commitSnapshot: { snapshot, _, _ in
                     try writeSnapshot(snapshot)
                     return .written
                 }

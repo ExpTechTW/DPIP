@@ -15,7 +15,8 @@ struct CurrentWeatherWidgetRefreshPipeline: Sendable {
         -> CurrentWeatherSnapshotTime?
     typealias CommitSnapshot = @Sendable (
         CurrentWeatherWidgetSnapshot,
-        CurrentWeatherSnapshotWriteToken
+        CurrentWeatherSnapshotWriteToken,
+        WidgetPublicationAuthorization
     ) throws -> CurrentWeatherSnapshotWriteResult
 
     private let fetchWeather: FetchWeather
@@ -37,8 +38,8 @@ struct CurrentWeatherWidgetRefreshPipeline: Sendable {
             synchronizeClock: {
                 await Self.synchronizedSnapshotTime(clock: clock)
             },
-            commitSnapshot: { snapshot, token in
-                try writer.write(snapshot, using: token)
+            commitSnapshot: { snapshot, token, authorization in
+                try writer.write(snapshot, using: token, authorization: authorization)
             }
         )
     }
@@ -55,8 +56,10 @@ struct CurrentWeatherWidgetRefreshPipeline: Sendable {
 
     func refresh(
         location: WidgetResolvedWeatherLocation,
-        writeToken: CurrentWeatherSnapshotWriteToken
+        writeToken: CurrentWeatherSnapshotWriteToken,
+        authorization: WidgetPublicationAuthorization
     ) async -> CurrentWeatherWidgetRefreshResult {
+        guard authorization.isEligible else { return .failed }
         #if DEBUG
         async let observation = fetchWeatherWithDiagnostics(location)
         #else
@@ -99,7 +102,7 @@ struct CurrentWeatherWidgetRefreshPipeline: Sendable {
         )
         #endif
         do {
-            let writeResult = try commitSnapshot(snapshot, writeToken)
+            let writeResult = try commitSnapshot(snapshot, writeToken, authorization)
             #if DEBUG
             WidgetWeatherRefreshDiagnostics.log(
                 writeResult == .written

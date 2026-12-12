@@ -55,15 +55,15 @@ final class CurrentWeatherWidgetCoordinator
   final CurrentWeatherWidgetTime Function() _time;
   final bool Function() _isTimeSynced;
   final Future<void> Function() _syncTime;
+  int _clearGeneration = 0;
 
   @override
   Future<void> publish({
     required String regionCode,
     required WeatherRealtime weather,
   }) async {
-    if (_regions.selectedCode != regionCode) {
-      return;
-    }
+    final sourceIdentifier = _sourceFor(regionCode);
+    if (sourceIdentifier == null) return;
 
     final town = _directory.byCode(regionCode);
 
@@ -72,14 +72,23 @@ final class CurrentWeatherWidgetCoordinator
     }
 
     if (!_isTimeSynced()) {
-      await _syncTime();
-      if (!_isTimeSynced()) {
-        return;
+      final clearGeneration = _clearGeneration;
+      var invalidated = false;
+      void trackSelection() {
+        invalidated |= _sourceFor(regionCode) != sourceIdentifier;
       }
 
-      // The selected region may have changed while clock synchronization was
-      // pending. A late callback must not publish for the old selection.
-      if (_regions.selectedCode != regionCode) {
+      // Remember every transition while calibrating, including a switch
+      // away from and back to the same town or widget target.
+      _regions.addListener(trackSelection);
+      try {
+        await _syncTime();
+      } finally {
+        _regions.removeListener(trackSelection);
+      }
+      if (invalidated ||
+          clearGeneration != _clearGeneration ||
+          !_isTimeSynced()) {
         return;
       }
     }
@@ -97,16 +106,6 @@ final class CurrentWeatherWidgetCoordinator
       longitude: town.lng,
     );
 
-    final sourceIdentifier = switch (_regions.selected) {
-      CurrentArea(:final code) when code == regionCode => 'current-location',
-      SavedArea(:final code) when code == regionCode => 'region:$code',
-      _ => null,
-    };
-
-    if (sourceIdentifier == null) {
-      return;
-    }
-
     final snapshot = createCurrentWeatherWidgetSnapshot(
       sourceIdentifier: sourceIdentifier,
       regionCode: regionCode,
@@ -121,8 +120,15 @@ final class CurrentWeatherWidgetCoordinator
     await _publisher.publish(snapshot);
   }
 
+  String? _sourceFor(String regionCode) => switch (_regions.selected) {
+    CurrentArea(:final code) when code == regionCode => 'current-location',
+    SavedArea(:final code) when code == regionCode => 'region:$code',
+    _ => null,
+  };
+
   @override
   Future<void> clear() async {
+    _clearGeneration += 1;
     await _publisher.clear();
   }
 }

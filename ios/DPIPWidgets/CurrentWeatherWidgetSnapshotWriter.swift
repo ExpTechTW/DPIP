@@ -8,16 +8,19 @@ struct CurrentWeatherWidgetSnapshotWriter: Sendable {
     let containerURL: URL
 
     func beginWrite(
-        for address: CurrentWeatherSnapshotAddress
+        for address: CurrentWeatherSnapshotAddress,
+        authorization: WidgetPublicationAuthorization? = nil,
+        validateTarget: (Bool) -> Bool = { _ in true }
     ) throws -> CurrentWeatherSnapshotWriteToken {
         try CurrentWeatherSnapshotStorage(
             containerURL: containerURL
-        ).beginWrite(for: address)
+        ).beginWrite(for: address, authorization: authorization, validateTarget: validateTarget)
     }
 
     func write(
         _ snapshot: CurrentWeatherWidgetSnapshot,
-        using token: CurrentWeatherSnapshotWriteToken
+        using token: CurrentWeatherSnapshotWriteToken,
+        authorization: WidgetPublicationAuthorization? = nil
     ) throws -> CurrentWeatherSnapshotWriteResult {
         let data = try JSONEncoder().encode(snapshot)
 
@@ -30,7 +33,7 @@ struct CurrentWeatherWidgetSnapshotWriter: Sendable {
             containerURL: containerURL
         ).replace(
             data,
-            using: token
+            using: token, authorization: authorization
         )
     }
 

@@ -385,6 +385,21 @@ directly above, saying why device time is right there — a store that only
 compares its own stamps, an OS stamp aged by the clock that made it, the clock
 being calibrated.
 
+### iOS WidgetKit clock
+
+`WidgetServerClock.shared` owns the extension's SNTP and regional HTTPS calibration. Its
+sample pairs effective time with device time and identifies fresh calibration, restored
+calibration, and wall-time fallback. Both calibrated sources can have exactly zero offset.
+WidgetKit dates use the device-time domain. To schedule an effective-time boundary, add its
+duration from the sampled effective time to the sampled device time.
+
+The v2 `WidgetSnapshots/server-clock.json` anchor is bounded, atomically replaced under
+cross-process coordination and usable for 24 hours on the same boot. The sleep-inclusive
+Darwin monotonic clock projects elapsed time. Persistence requires a readable boot UUID.
+Missing boot identity leaves calibration process-local. Older requests and equal-start
+requests leave the first valid committed anchor in place. Weather observations require a
+trusted sample before publication. Reading the clock sample itself performs no network I/O.
+
 ## Async-state UI
 
 render async/realtime state through the shared
@@ -667,6 +682,39 @@ snapshots, forecasts, ordering and demand state are rebuildable.
 through the channel under the same split. The table map, ordering fences and
 reconcile behaviour live with the code that enforces them
 (`android/app/src/main/kotlin/com/exptech/dpip/widget/WidgetStore.kt`).
+
+### iOS weather widget publication
+
+The App Group keeps the existing per-target observation and forecast JSON. Runner and the
+widget extension serialize identity checks and file replacement on the permanent
+`WidgetSnapshots/weather-publication.lock` inode. The v1 `weather-publication.json` receipt
+stores cache epochs, per-target tombstones and pending deletions. A pending deletion is
+replayed before serving another request. Lock contention, a malformed fence, and failed
+recovery cause publication to fail closed.
+
+An observation write token carries the cache epoch, target epoch and the existing per-target
+ordering sequence. Clearing the cache rotates the epoch. Removing or changing a saved target
+rotates only that target's epoch, removes its records and suppresses legacy global fallback
+for the deleted identity. Observation sidecars retain their existing fingerprint and
+pending-commit recovery. The optional region-change generation in sidecar v2 rejects work
+started before a current-location round trip. Older readers still understand the observation,
+forecast and sidecar JSON. The guarantees apply to cooperating versions of Runner and the
+extension that use the lock and receipt.
+
+A forecast request captures the target, observation fingerprint, applicable location
+generation and cache epochs. Its final transaction checks this identity and the API
+publication timestamp under the same lock. A fresh location fix or confirmed permission
+loss fences earlier forecast work before another observation arrives. Display can still use
+its last eligible cache. Home selection alone has no effect on native catalog membership.
+
+`WidgetPublicationAuthorization` is a per-operation monotonic deadline and revocation
+handle. Network awaits stay outside storage and authorization locks. After validating
+identity and ordering, a synchronous writer acquires the authorization lock and checks its
+deadline just before mutating the publication. This admission is the linearization point
+against revocation. Admitted transactions can finish before revocation returns. Responses
+that arrive after timeout or cancellation have no new admission, even when their transport
+ignores cancellation. A future coordinator can share in-flight transport while supplying
+each target with its own authorization and identity at commit.
 
 Settings go through the typed `SettingsStore` facade
 (`core/settings/settings_store.dart`), keyed by a `SettingKey<T>` from the
