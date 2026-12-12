@@ -155,7 +155,23 @@ object WidgetRefreshScheduler {
      * that no longer shows it.
      */
     fun cancelSource(context: Context, address: WidgetAddress) {
-        WorkManager.getInstance(context).cancelUniqueWork(sourceWorkName(address))
+        val manager = WorkManager.getInstance(context)
+        manager.cancelUniqueWork(sourceWorkName(address))
+        manager.cancelAllWorkByTag(retryTag(address))
+    }
+
+    private fun retryTag(address: WidgetAddress) = "widget-retry-" + address.sourceIdentifier
+
+    internal fun retry(context: Context, address: WidgetAddress, product: Int, delay: Long) {
+        val tag = retryTag(address)
+        val request = OneTimeWorkRequestBuilder<WeatherWidgetRefreshWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setInputData(Data.Builder()
+                .putString(WeatherWidgetRefreshWorker.KEY_SOURCE, address.sourceIdentifier)
+                .putInt(WeatherWidgetRefreshWorker.KEY_RETRY, product).build())
+            .setInitialDelay(delay.coerceAtMost(TimeUnit.DAYS.toMillis(1)), TimeUnit.MILLISECONDS)
+            .addTag(tag).addTag(workTag).build()
+        WorkManager.getInstance(context).enqueueUniqueWork("$tag-$product", ExistingWorkPolicy.REPLACE, request)
     }
 
     /**

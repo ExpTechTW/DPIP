@@ -46,7 +46,7 @@ object WidgetApi {
 }
 
 /** A transport or decode failure. The caller keeps its previous snapshot. */
-class WidgetHttpException(message: String) : Exception(message)
+class WidgetHttpException(message: String, val retryAfter: Long = 0) : Exception(message)
 
 /**
  * The two HTTP calls the refresh makes, over `HttpURLConnection`.
@@ -125,10 +125,25 @@ object WidgetHttp {
         return RemoteForecast(updateTime, decoded)
     }
 
-    private fun get(url: String): String {
+    internal fun retryAfter(value: String?, serverDate: Long?): Long {
+        val header = value?.trim() ?: return 0
+        header.toLongOrNull()?.let { return it.coerceIn(0, Long.MAX_VALUE / 1000) * 1000 }
+        if (serverDate == null) return 0
+        return runCatching {
+            val instant = java.time.ZonedDateTime.parse(header, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME)
+            (instant.toInstant().toEpochMilli() - serverDate).coerceAtLeast(0)
+        }.getOrDefault(0L)
+    }
+
+    private val flights = WidgetHttpFlights()
+
+    private fun get(url: String): String = flights.get(url) { download(url) }
+
+    private fun download(url: String): String {
         var connection: HttpURLConnection? = null
         try {
             connection = URL(url).openConnection() as HttpURLConnection
+            connection.useCaches = false
             connection.requestMethod = "GET"
             connection.connectTimeout = requestTimeoutMilliseconds
             connection.readTimeout = requestTimeoutMilliseconds
@@ -136,7 +151,8 @@ object WidgetHttp {
 
             val status = connection.responseCode
             if (status != HttpURLConnection.HTTP_OK) {
-                throw WidgetHttpException("http status $status")
+                val date = connection.date.takeIf { it > 0 } ?: WidgetClock.calibratedNowMilliseconds()
+                throw WidgetHttpException("http status $status", retryAfter(connection.getHeaderField("Retry-After"), date))
             }
 
             val stream: InputStream = connection.inputStream
@@ -153,9 +169,13 @@ object WidgetHttp {
     /** Reads at most the ceiling plus one byte, so an oversize body is provable. */
     private fun readBounded(stream: InputStream): String {
         val buffer = ByteArray(8 * 1024)
+        val started = android.os.SystemClock.elapsedRealtime()
         val output = java.io.ByteArrayOutputStream()
         var total = 0
         while (true) {
+            if (android.os.SystemClock.elapsedRealtime() - started > requestTimeoutMilliseconds) {
+                throw WidgetHttpException("response deadline")
+            }
             val read = stream.read(buffer)
             if (read < 0) break
             total += read
@@ -200,4 +220,24 @@ fun currentApparentTemperature(
         Math.exp(17.27 * temperature / (237.7 + temperature))
     val apparent = 1.04 * temperature + 0.2 * vapourPressure - 0.65 * windSpeed - 2.7
     return if (apparent.isFinite()) apparent else null
+}
+
+/** Only identical in-flight GETs share bytes. Location resolution, deadlines,
+ * backoff, authorization and commits are always local to each consumer. */
+internal class WidgetHttpFlights {
+    private val active = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.FutureTask<String>>()
+
+    fun get(url: String, fetch: () -> String): String {
+        val candidate = java.util.concurrent.FutureTask(fetch)
+        val running = active.putIfAbsent(url, candidate)
+        val task = running ?: candidate
+        try {
+            if (running == null) task.run()
+            return task.get()
+        } catch (error: java.util.concurrent.ExecutionException) {
+            throw error.cause ?: error
+        } finally {
+            if (running == null) active.remove(url, candidate)
+        }
+    }
 }

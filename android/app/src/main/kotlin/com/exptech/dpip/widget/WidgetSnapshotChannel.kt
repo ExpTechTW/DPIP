@@ -204,16 +204,16 @@ class WidgetSnapshotChannel(private val context: Context) : MethodChannel.Method
                 // rather than recording a deadline it cannot vouch for.
                 val receivedCalibrated = WidgetClock.calibratedNowMilliseconds()
                     ?: return error("write_failed", "clock unavailable")
+                val version = store.readForecastDemandVersion(address)
                 val token = store.beginForecastWrite(address)
                     ?: return error("write_failed", "begin forecast")
                 val expiresAt = WidgetDeadlines.forecastExpiry(
                     updateTimeMilliseconds = forecast.updateTime,
                     receivedCalibratedMilliseconds = receivedCalibrated,
                 )
-                when (store.commitForecast(token, forecast, receivedCalibrated, expiresAt, now)) {
+                when (store.commitForecast(token, forecast, receivedCalibrated, expiresAt, now, version)) {
                     WidgetWriteResult.Written -> {
                         WidgetUpdater.updateAddress(context, address)
-                        store.setForecastDemand(address, demand = false, updatedAt = now)
                         WeatherWidgetRefreshWorker.scheduleNextLocalRerender(context)
                     }
                     WidgetWriteResult.Superseded -> WidgetLog.info(

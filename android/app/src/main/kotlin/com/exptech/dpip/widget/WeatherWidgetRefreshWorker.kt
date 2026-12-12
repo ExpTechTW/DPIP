@@ -26,6 +26,18 @@ class WeatherWidgetRefreshWorker(
         val source = inputData.getString(KEY_SOURCE)
         val ticket = inputData.getString(KEY_TICKET)
         val legacyManual = inputData.getBoolean(KEY_MANUAL, false)
+        val retry = inputData.getInt(KEY_RETRY, 0)
+        if (!localOnly && retry != 0) {
+            val address = WidgetAddress.fromSourceIdentifier(source) ?: return Result.success()
+            val store = WidgetStore.open(applicationContext)
+            if (!store.hasInstanceFor(address)) return Result.success()
+            val now = RetryTime.now(applicationContext)
+            val hold = store.retry(address, retry, now) ?: return Result.success()
+            val remaining = hold.remaining(now)
+            if (remaining > 0) WidgetRefreshScheduler.retry(applicationContext, address, retry, remaining)
+            else WidgetRefreshScheduler.request(applicationContext, address, retry)
+            return Result.success()
+        }
         if (localOnly) {
             // main's local_only WorkSpecs have no boundary. They must never
             // inherit network permission during an application upgrade.
@@ -109,8 +121,32 @@ class WeatherWidgetRefreshWorker(
                         null
                     }
                     val result = try {
-                        refresher(applicationContext, address, includeForecast, demandVersion) {
-                            isStopped
+                        val injected = refresher
+                        if (injected != null) {
+                            injected(applicationContext, address, includeForecast, demandVersion) { isStopped }
+                        } else {
+                            val results = WidgetRefreshService.create(applicationContext).refreshProducts(
+                                address, includeForecast && WidgetUpdater.needsForecast(applicationContext, address),
+                                demandVersion, claim?.products ?: WidgetDemand.BOTH, manualId != null,
+                                isCancelled = { isStopped },
+                                targetValid = {
+                                    store.hasInstanceFor(address) &&
+                                        (claim == null || store.demand(address)?.ticket == claim.ticket)
+                                },
+                                eligible = { product ->
+                                    val now = RetryTime.now(applicationContext)
+                                    (store.retry(address, product, now)?.remaining(now) ?: 0) == 0L
+                                },
+                                failed = { product, delay ->
+                                    val hold = store.recordFailure(address, product, RetryTime.now(applicationContext), delay)
+                                    if (hold.failures <= maximumAttempts) {
+                                        WidgetRefreshScheduler.retry(applicationContext, address, product, hold.delay)
+                                    }
+                                },
+                            )
+                            // HTTP failures already own a product-specific retry.
+                            // A manual tap reports the actual observation result.
+                            results.current
                         }
                     } catch (error: Exception) {
                         WidgetLog.error(
@@ -120,11 +156,11 @@ class WeatherWidgetRefreshWorker(
                         )
                         WidgetRefreshResult.Failed
                     }
-                    if (result == WidgetRefreshResult.Failed) transientFailure = true
+                    if (refresher != null && result == WidgetRefreshResult.Failed) transientFailure = true
                     if (manualId != null && !isStopped && result != WidgetRefreshResult.Cancelled) {
                         store.writeRefreshFeedback(
                             address, manualId,
-                            if (result == WidgetRefreshResult.Refreshed) WidgetRefreshFeedback.Updated
+                            if (result == WidgetRefreshResult.Refreshed || result == WidgetRefreshResult.Unchanged) WidgetRefreshFeedback.Updated
                             else WidgetRefreshFeedback.Failed,
                             System.currentTimeMillis(),
                         )
@@ -172,6 +208,7 @@ class WeatherWidgetRefreshWorker(
      * still relies on the periodic redraw and reports untrusted freshness.
      */
     companion object {
+        internal const val KEY_RETRY = "retry_product"
         internal const val KEY_TICKET = "ticket"
         internal const val KEY_BOUNDARY = "boundary_since"
         const val KEY_LOCAL_ONLY = "local_only"
@@ -232,22 +269,10 @@ class WeatherWidgetRefreshWorker(
          * replaces it.
          */
         internal var refresher:
-            (Context, WidgetAddress, Boolean, Long?, () -> Boolean) -> WidgetRefreshResult = {
-                context,
-                address,
-                includeForecast,
-                demandVersion,
-                isCancelled,
-            ->
-            WidgetRefreshService.create(context)
-                .refresh(address, includeForecast, demandVersion, isCancelled)
-        }
+            ((Context, WidgetAddress, Boolean, Long?, () -> Boolean) -> WidgetRefreshResult)? = null
 
         internal fun resetRefresher() {
-            refresher = { context, address, includeForecast, demandVersion, isCancelled ->
-                WidgetRefreshService.create(context)
-                    .refresh(address, includeForecast, demandVersion, isCancelled)
-            }
+            refresher = null
         }
 
         /**
