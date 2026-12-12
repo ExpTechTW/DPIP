@@ -2476,6 +2476,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get dataSourceJma => '気象庁 (JMA)';
 
   @override
+  String get dataSourceHimawari =>
+      'Data: JMA Himawari-9 melalui NOAA Open Data, ExpTech Studio (exptech.dev)';
+
+  @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';
 
   @override

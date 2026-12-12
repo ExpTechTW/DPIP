@@ -420,6 +420,7 @@ class _DataSourceAttributions extends StatelessWidget {
       l10n.dataSourceTremNet,
       l10n.dataSourceCwa,
       l10n.dataSourceJma,
+      l10n.dataSourceHimawari,
       l10n.dataSourceNcdr,
       l10n.dataSourceEcmwf,
       l10n.dataSourceNoaaGfs,

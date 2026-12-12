@@ -1,0 +1,6 @@
+"satellite.title" = "衛星雲画像";
+"satellite.stale" = "過去の画像";
+"satellite.unavailable" = "画像を取得できません";
+"satellite.source" = "データ出典：気象庁 ひまわり9号（NOAA Open Data 経由）、ExpTech Studio（exptech.dev）";
+"satellite.observed" = "観測時刻、%@ %@、台湾時間";
+"satellite.preview" = "合成プレビュー";

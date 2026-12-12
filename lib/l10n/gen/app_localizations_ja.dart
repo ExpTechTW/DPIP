@@ -2414,6 +2414,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dataSourceJma => '気象庁 (JMA)';
 
   @override
+  String get dataSourceHimawari =>
+      'データ出典：気象庁 ひまわり9号（NOAA Open Data 経由）、ExpTech Studio（exptech.dev）';
+
+  @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';
 
   @override

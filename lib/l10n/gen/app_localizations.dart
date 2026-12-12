@@ -4587,6 +4587,12 @@ abstract class AppLocalizations {
   /// **'気象庁 (JMA)'**
   String get dataSourceJma;
 
+  /// No description provided for @dataSourceHimawari.
+  ///
+  /// In en, this message translates to:
+  /// **'Data: JMA Himawari-9 via NOAA Open Data, ExpTech Studio (exptech.dev)'**
+  String get dataSourceHimawari;
+
   /// No description provided for @dataSourceNcdr.
   ///
   /// In en, this message translates to:

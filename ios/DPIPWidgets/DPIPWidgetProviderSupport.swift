@@ -509,7 +509,7 @@ enum DPIPWidgetProviderRuntime {
         )
 
         let weatherClient = CurrentWeatherClient()
-        let serverClock = WidgetServerClock()
+        let serverClock = WidgetServerClock.shared
         let writer = containerURL.map {
             CurrentWeatherWidgetSnapshotWriter(containerURL: $0)
         }

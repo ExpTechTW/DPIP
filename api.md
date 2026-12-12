@@ -369,6 +369,34 @@ App 的圖層選擇器為每個 channel 註冊一個獨立圖層（`satellite` �
 | `FrameTileApi.getFrames` | `/api/v2/tiles/satellite/{channel}/list` | `coreExclusiveApi` | `api.core-tnn1.exptech.dev` |
 | `FrameTileApi.tileUrl` | `/api/v2/tiles/satellite/{channel}/{style}/{sec}/{z}/{x}/{y}.webp` | `coreStaticExclusive` | `static.core-tnn1.exptech.dev` |
 
+#### iOS 衛星小工具
+
+小工具直接向 ExpTech 臺南節點取得 Himawari-9 AHI B13 Normal 圖磚，在裝置上
+拼接、裁切和繪製。完整衛星資料署名可在 App「更多 → 資料來源」查閱，
+小工具有觀測資料時也會透過輔助使用描述讀出署名。裝置內快取依圖磚文件的應用程式
+快取說明使用。上游資料由日本氣象廳產製，經 NOAA Open Data 提供，經 ExpTech
+產製圖磚。不得暗示任何一方背書，或將加工結果標成原始資料。
+[衛星圖磚與署名](https://exptech.dev/docs/api/tiles/satellite/#資料授權) ·
+[NOAA 資料登錄](https://registry.opendata.aws/noaa-himawari/) ·
+[ExpTech 圖磚快取](https://exptech.dev/en/docs/api/tiles/#caching)
+
+直接取用與再散布各有條件。將 ExpTech 歷史圖磚或拼接影像隨程式或原始碼公開
+散布前，須取得 ExpTech 同意並遵守上游條款。Xcode Debug 預覽使用程式產生的
+合成雲圖，標記為預覽。[ExpTech 使用規範](https://exptech.dev/en/docs/api/start/hello/#relaying-or-redistributing-data)
+
+小工具的三張地理遮罩取自 Natural Earth 1:10m Land 5.1.1（公有領域）與
+內政部國土測繪中心《直轄市、縣市界線(TWD97經緯度)》1140318 版（政府資料開放授權
+條款第 1 版）。完整顯名收錄在 [Attribution.txt](ios/DPIPWidgets/SatelliteAssets/Attribution.txt)，
+也可在 iOS App 的「更多 → 開放原始碼授權」查閱。
+[Natural Earth 下載與版次](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/) ·
+[國土測繪中心下載與授權](https://data.gov.tw/dataset/7442)
+
+[烘製程式](tool/gen/satellite_masks.py)接受上述兩個 ZIP 與輸出目錄，並核對原始封存
+雜湊。使用 Python 3.12、pyshp 2.3.1、Shapely 2.1.2、Pillow 12.0.0。以國土測繪中心
+多邊形補足臺灣及離島，Natural Earth 提供周邊陸地。合併陸地外框作岸線，共享的
+縣市內界畫在獨立遮罩。三張 PNG 保持 XYZ z6 x52–54、y26–28 的 1536 × 1536
+Web Mercator 畫布，繪製時只保留 8-bit alpha 通道。
+
 ### 風場 Wind（v2 / v1）—— `core-tnn1`
 
 風場 overlay：XYZ WebP 圖層 + 低 zoom 的 **`.bin` 向量風場**（`WND1` 格式，
