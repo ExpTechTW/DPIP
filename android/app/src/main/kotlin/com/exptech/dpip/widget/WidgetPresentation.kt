@@ -369,8 +369,7 @@ object WidgetPresenter {
         // established. Claiming freshness would be a guess; claiming staleness
         // is the safe direction and is what the badge says.
         val calibratedNow = calibratedNowMilliseconds
-        val isStale = calibratedNow == null ||
-            calibratedNow >= WidgetDeadlines.staleness(snapshot)
+        val isStale = WidgetDeadlines.observationDue(snapshot, calibratedNow)
         val transition = WidgetDeadlines.dayNight(snapshot)?.takeIf { it > 0 }
         val transitionPassed = calibratedNow != null && transition != null && calibratedNow >= transition
         // The cached crossing describes one event, not a recurring clock time.

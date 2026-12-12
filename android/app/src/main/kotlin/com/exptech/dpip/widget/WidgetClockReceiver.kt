@@ -34,7 +34,7 @@ class WidgetClockReceiver : BroadcastReceiver() {
                 // home screen with no Widget would wake a worker to do nothing.
                 if (WidgetUpdater.addresses(context).isNotEmpty()) {
                     WidgetRefreshScheduler.scheduleLocalRerender(context, 0,
-                        if (intent.action == Intent.ACTION_TIME_CHANGED) 0L else null)
+                        WidgetStore.open(context).redrawWindow()?.first)
                 }
             }
         }

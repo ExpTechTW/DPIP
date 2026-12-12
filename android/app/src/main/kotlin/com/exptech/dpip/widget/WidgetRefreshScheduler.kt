@@ -93,6 +93,7 @@ object WidgetRefreshScheduler {
     @Synchronized
     internal fun request(context: Context, address: WidgetAddress, products: Int, manual: Boolean = false) {
         if (WidgetAddress.fromSourceIdentifier(address.sourceIdentifier) != address || products == 0) return
+        if (!WidgetStore.open(context).hasInstanceFor(address)) return
         val id = java.util.UUID.randomUUID().toString()
         val demand = WidgetStore.open(context).submitDemand(address, id, manual, products)
         if (demand == null) {
@@ -101,14 +102,21 @@ object WidgetRefreshScheduler {
         }
         // Only the creator of a durable ticket can append. KEEP repairs the
         // persistence/enqueue gap without replacing or extending an offline job.
-        val created = demand.ticket == id
-        enqueue(context, address, demand, if (created) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP)
+        val policy = when {
+            demand.replacesRetired -> ExistingWorkPolicy.REPLACE
+            demand.ticket == id -> ExistingWorkPolicy.APPEND_OR_REPLACE
+            else -> ExistingWorkPolicy.KEEP
+        }
+        enqueue(context, address, demand, policy)
         if (manual) WeatherWidgetRefreshWorker.scheduleNextLocalRerender(context)
     }
 
     @Synchronized
-    internal fun finish(context: Context, address: WidgetAddress, claim: WidgetDemand) {
-        val next = WidgetStore.open(context).finishDemand(address, claim) ?: return
+    internal fun finish(
+        context: Context, address: WidgetAddress, claim: WidgetDemand,
+        feedback: WidgetRefreshFeedback? = null,
+    ) {
+        val next = WidgetStore.open(context).finishDemand(address, claim, feedback) ?: return
         enqueue(context, address, next, ExistingWorkPolicy.APPEND_OR_REPLACE)
     }
 
@@ -121,23 +129,27 @@ object WidgetRefreshScheduler {
                 .putString(WeatherWidgetRefreshWorker.KEY_TICKET, demand?.ticket)
                 .build())
             .addTag(workTag)
-        if (demand != null && policy == ExistingWorkPolicy.APPEND_OR_REPLACE) {
+        if (demand != null && policy != ExistingWorkPolicy.KEEP) {
             builder.setId(java.util.UUID.fromString(demand.ticket))
         }
         try {
             val operation = WorkManager.getInstance(context).enqueueUniqueWork(
                 address?.let(::sourceWorkName) ?: allSourcesWorkName, policy, builder.build(),
             )
-            operation.result.addListener({
-                try {
-                    operation.result.get()
-                } catch (_: Exception) {
-                    recover(context)
-                }
-            }, androidx.core.content.ContextCompat.getMainExecutor(context))
+            observe(context, operation)
         } catch (_: RuntimeException) {
             recover(context)
         }
+    }
+
+    private fun observe(context: Context, operation: androidx.work.Operation) {
+        operation.result.addListener({
+            try {
+                operation.result.get()
+            } catch (_: Exception) {
+                recover(context)
+            }
+        }, androidx.core.content.ContextCompat.getMainExecutor(context))
     }
 
     private fun recover(context: Context) {
@@ -154,6 +166,7 @@ object WidgetRefreshScheduler {
      * request already in the queue would still run, and fetch for a home screen
      * that no longer shows it.
      */
+    @Synchronized
     fun cancelSource(context: Context, address: WidgetAddress) {
         val manager = WorkManager.getInstance(context)
         manager.cancelUniqueWork(sourceWorkName(address))
@@ -162,7 +175,9 @@ object WidgetRefreshScheduler {
 
     private fun retryTag(address: WidgetAddress) = "widget-retry-" + address.sourceIdentifier
 
+    @Synchronized
     internal fun retry(context: Context, address: WidgetAddress, product: Int, delay: Long) {
+        if (!WidgetStore.open(context).hasInstanceFor(address)) return
         val tag = retryTag(address)
         val request = OneTimeWorkRequestBuilder<WeatherWidgetRefreshWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
@@ -171,7 +186,12 @@ object WidgetRefreshScheduler {
                 .putInt(WeatherWidgetRefreshWorker.KEY_RETRY, product).build())
             .setInitialDelay(delay.coerceAtMost(TimeUnit.DAYS.toMillis(1)), TimeUnit.MILLISECONDS)
             .addTag(tag).addTag(workTag).build()
-        WorkManager.getInstance(context).enqueueUniqueWork("$tag-$product", ExistingWorkPolicy.REPLACE, request)
+        try {
+            observe(context, WorkManager.getInstance(context).enqueueUniqueWork(
+                "$tag-$product", ExistingWorkPolicy.REPLACE, request))
+        } catch (_: RuntimeException) {
+            recover(context)
+        }
     }
 
     /**
@@ -213,6 +233,7 @@ object WidgetRefreshScheduler {
      * cancelled by tag because its names are addresses, and enumerating them
      * afterwards is impossible — the instance rows that named them are gone.
      */
+    @Synchronized
     fun cancelAll(context: Context) {
         val workManager = WorkManager.getInstance(context)
         workManager.cancelUniqueWork(periodicWorkName)

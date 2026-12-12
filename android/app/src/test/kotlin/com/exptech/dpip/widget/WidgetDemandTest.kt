@@ -117,4 +117,143 @@ class WidgetDemandTest {
         assertNull(store.claimDemand(a, id))
         assertNull(store.readRefreshFeedback(a, System.currentTimeMillis()))
     }
+
+    @Test fun offlineReconfigurationCannotAppendObsoleteChains() {
+        store.deleteInstance(13)
+        store.deleteInstance(12)
+        repeat(512) { i ->
+            val address = if (i % 2 == 0) a else b
+            store.writeInstance(11, address, address.regionCode, i.toLong())
+            WidgetRefreshScheduler.scheduleOneTime(context, address)
+        }
+        val work = jobs()
+        println("PHASE33 changes=512 unfinished=${work.size} blocked=${work.count { it.state == WorkInfo.State.BLOCKED }}")
+        assertTrue(work.size <= 2)
+        assertNull(store.demand(a))
+        assertNotNull(store.demand(b))
+    }
+
+    @Test fun restartedPredecessorRecoversUnenqueuedSuccessor() {
+        WidgetRefreshScheduler.scheduleRecovery(context, a)
+        val first = store.claimDemand(a, store.demand(a)!!.ticket)!!
+        WidgetRefreshScheduler.scheduleOneTime(context, a, true)
+        val successor = store.finishDemand(a, first)!!
+        WidgetStore.resetForTest()
+        WidgetRefreshScheduler.scheduleRecovery(context, a)
+        assertEquals(first.ticket, jobs().single().id.toString())
+        var calls = 0
+        WeatherWidgetRefreshWorker.refresher = { _, _, _, _, _ -> calls++; WidgetRefreshResult.Refreshed }
+        drain(a, first.ticket)
+        assertEquals(1, calls)
+        assertNull(store.demand(a))
+        val feedback = store.readRefreshFeedback(a, System.currentTimeMillis())!!
+        assertNotNull(successor.manual)
+        assertEquals(WidgetRefreshFeedback.Updated, feedback.state)
+    }
+
+    @Test fun realWorkerRetainsTicketWhenReservationFails() {
+        WeatherWidgetRefreshWorker.resetRefresher()
+        WidgetRefreshScheduler.scheduleRecovery(context, a)
+        val ticket = store.demand(a)!!.ticket
+        context.openOrCreateDatabase(WidgetStore.DATABASE_NAME, 0, null).use {
+            it.execSQL("ALTER TABLE widget_ordering RENAME TO temporarily_missing")
+            try {
+                assertTrue(drain(a, ticket) is androidx.work.ListenableWorker.Result.Retry)
+                assertEquals(ticket, store.demand(a)?.ticket)
+            } finally {
+                it.execSQL("ALTER TABLE temporarily_missing RENAME TO widget_ordering")
+            }
+        }
+    }
+
+    @Test fun coalescedTapAndTerminalFeedbackHaveOneOwner() {
+        WidgetRefreshScheduler.scheduleOneTime(context, a, true)
+        val claim = store.claimDemand(a)!!
+        store.writeRefreshFeedback(a, claim.manual!!, WidgetRefreshFeedback.Running, System.currentTimeMillis())
+        WidgetRefreshScheduler.scheduleOneTime(context, a, true)
+        WidgetRefreshScheduler.finish(context, a, claim, WidgetRefreshFeedback.Updated)
+        val next = store.demand(a)!!
+        assertNull(next.manual)
+        assertEquals(WidgetRefreshFeedback.Updated, store.readRefreshFeedback(a, System.currentTimeMillis())?.state)
+        WidgetRefreshScheduler.scheduleOneTime(context, a, true)
+        assertEquals(next.ticket, store.demand(a)?.manual)
+        assertEquals(WidgetRefreshFeedback.Queued, store.readRefreshFeedback(a, System.currentTimeMillis())?.state)
+    }
+
+    @Test fun controlledSqliteContentionAndRedraw() {
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(2)
+        val start = java.util.concurrent.CountDownLatch(1)
+        val latencies = try {
+            listOf(a, b).map { address ->
+                pool.submit<List<Long>> {
+                    start.await()
+                    List(128) {
+                        val begin = System.nanoTime()
+                        checkNotNull(store.beginCurrentWeatherWrite(address))
+                        (System.nanoTime() - begin) / 1000
+                    }
+                }
+            }.also { start.countDown() }.flatMap { it.get(10, java.util.concurrent.TimeUnit.SECONDS) }
+        } finally {
+            pool.shutdownNow()
+        }.sorted()
+        store.writeCatalog(listOf(
+            WidgetCatalogLocation.create("407", "西屯區", "臺中市", 24.181, 120.645)!!,
+            WidgetCatalogLocation.create("100", "中正區", "臺北市", 25.032, 121.518)!!,
+        ), 1)
+        val shadow = org.robolectric.Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(context))
+        for (id in 11..13) {
+            shadow.addBoundWidget(id, android.appwidget.AppWidgetProviderInfo().apply {
+                provider = android.content.ComponentName(context, WeatherWidgetProvider::class.java)
+            })
+        }
+        assertEquals(3, WidgetUpdater.liveAppWidgetIds(context).size)
+        val redraw = List(20) {
+            val begin = System.nanoTime()
+            WidgetUpdater.updateAll(context)
+            (System.nanoTime() - begin) / 1000
+        }.sorted()
+        for (id in 11..13) assertNotNull(shadow.getViewFor(id))
+        println("PHASE33 sqlite=256 threads=2 p50us=${latencies[127]} p95us=${latencies[243]} " +
+            "redrawNoData=20 p50us=${redraw[9]} p95us=${redraw[18]}")
+    }
+
+    @Test fun workManagerDeliversTheActualDrainWhenNetworkReturns() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(context, androidx.work.Configuration.Builder()
+            .setExecutor(androidx.work.testing.SynchronousExecutor()).build())
+        val calls = mutableListOf<WidgetAddress>()
+        WeatherWidgetRefreshWorker.refresher = { _, address, _, _, _ ->
+            calls.add(address)
+            WidgetRefreshResult.Refreshed
+        }
+        WidgetRefreshScheduler.scheduleOneTime(context, a, true)
+        repeat(24) { WidgetRefreshScheduler.scheduleRecovery(context, if (it % 2 == 0) b else a) }
+        val work = jobs()
+        assertEquals(2, work.size)
+        val driver = checkNotNull(WorkManagerTestInitHelper.getTestDriver(context))
+        val start = System.nanoTime()
+        for (request in work) driver.setAllConstraintsMet(request.id)
+        assertEquals(listOf(a, b).toSet(), calls.toSet())
+        assertEquals(2, calls.size)
+        assertEquals(0, jobs().size)
+        assertEquals(WidgetRefreshFeedback.Updated, store.readRefreshFeedback(a, System.currentTimeMillis())?.state)
+        println("PHASE33 TestDriver=2 drained=${calls.size} elapsedMs=${(System.nanoTime() - start) / 1e6}")
+    }
+
+    @Test fun missingWakeDuringHoldIsRepairedAndDeletionWins() {
+        val product = WidgetDemand.CURRENT
+        store.recordFailure(a, product, RetryTime.now(context), 90_000)
+        WidgetRefreshScheduler.request(context, a, product)
+        val ticket = store.demand(a)!!.ticket
+        drain(a, ticket)
+        val retry = jobs().single { it.tags.contains("widget-retry-region:407") }
+        assertTrue(retry.initialDelayMillis in 1..90_000)
+        store.deleteInstance(11)
+        store.deleteInstance(13)
+        WidgetRefreshScheduler.cancelSource(context, a)
+        WidgetRefreshScheduler.request(context, a, product)
+        WidgetRefreshScheduler.retry(context, a, product, 1000)
+        assertNull(store.demand(a))
+        assertTrue(jobs().isEmpty())
+    }
 }

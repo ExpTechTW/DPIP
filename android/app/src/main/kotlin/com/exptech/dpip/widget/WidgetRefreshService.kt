@@ -72,7 +72,7 @@ class WidgetRefreshService(
         isCancelled: () -> Boolean = { false },
         targetValid: () -> Boolean = { true },
         eligible: (Int) -> Boolean = { true },
-        failed: (Int, Long) -> Unit = { _, _ -> },
+        failed: (Int, Long, WidgetWriteToken) -> Unit = { _, _, _ -> },
     ): WidgetProductResults {
         val current = products and WidgetDemand.CURRENT != 0
         val forecast = includeForecast && products and WidgetDemand.FORECAST != 0
@@ -91,8 +91,15 @@ class WidgetRefreshService(
         // Both reservations precede the first network or location wait. No
         // transaction spans either wait. A replacement must revalidate inside
         // that transaction even if it was stopped waiting for the store lock.
-        val tokens = store.beginRefreshWrites(address, allowForecast, ::valid)
+        // Resolving Current Location may invalidate both products. Reserve
+        // before the fix, but widen the requested mask only after an actual move.
+        val mobile = address == WidgetAddress.CurrentLocation
+        val tokens = store.beginRefreshWrites(address, allowForecast || (mobile && includeForecast), ::valid)
             ?: return unavailable(if (valid()) WidgetRefreshResult.Failed else rejected())
+        fun failure(product: Int, delay: Long) {
+            val token = if (product == WidgetDemand.CURRENT) tokens.currentWeather else checkNotNull(tokens.forecast)
+            failed(product, delay, token)
+        }
         val cached = store.readCurrentWeather(address)?.snapshot
         val cachedForecast = if (allowForecast) store.readForecast(address) else null
         val before = calibratedNowMilliseconds()
@@ -109,8 +116,8 @@ class WidgetRefreshService(
                     nowMilliseconds(), ::valid, tokens.currentWeather)
                 if (resolution.degradation != WidgetLocationDegradation.Permission &&
                     resolution.degradation != WidgetLocationDegradation.Disabled) {
-                    if (allowCurrent) failed(WidgetDemand.CURRENT, 0)
-                    if (allowForecast) failed(WidgetDemand.FORECAST, 0)
+                    if (allowCurrent) failure(WidgetDemand.CURRENT, 0)
+                    if (allowForecast) failure(WidgetDemand.FORECAST, 0)
                 }
                 return unavailable(WidgetRefreshResult.Unavailable)
             }
@@ -120,6 +127,8 @@ class WidgetRefreshService(
         WidgetLog.info(context, "position resolved source=${address.sourceIdentifier} region=${location.regionCode}")
         val now = if (trusted) calibratedNowMilliseconds() else null
         val sameRegion = cached?.regionCode == location.regionCode
+        val moved = mobile && !sameRegion
+        if (mobile && sameRegion) store.confirmLocation(tokens.currentWeather, location.regionCode, ::valid)
         fun fetch(product: Int, operation: () -> WidgetRefreshResult): WidgetRefreshResult {
             if (!valid()) return rejected()
             val result = try {
@@ -128,18 +137,18 @@ class WidgetRefreshService(
                 // Keep the server's hold even if WorkManager stopped the request
                 // while a non-cooperative transport was returning the headers.
                 val delay = (error as? WidgetHttpException)?.retryAfter ?: 0L
-                if (delay > 0 || valid()) failed(product, delay)
+                if (delay > 0 || valid()) failure(product, delay)
                 WidgetLog.warning(context, "product=$product failed error=${error.logName()}")
                 return if (valid()) WidgetRefreshResult.Failed else rejected()
             }
             if (valid() && result in listOf(WidgetRefreshResult.Failed, WidgetRefreshResult.NoObservation,
-                    WidgetRefreshResult.Unavailable)) failed(product, 0)
+                    WidgetRefreshResult.Unavailable)) failure(product, 0)
             return result
         }
 
         val observation = when {
-            !current -> WidgetRefreshResult.NotRequested
-            !allowCurrent -> WidgetRefreshResult.Ineligible
+            !current && !moved -> WidgetRefreshResult.NotRequested
+            !(if (current) allowCurrent else eligible(WidgetDemand.CURRENT)) -> WidgetRefreshResult.Ineligible
             !manual && sameRegion && !WidgetDeadlines.observationDue(cached, now) &&
                 store.readLocationState(address) == null -> WidgetRefreshResult.Cached
             else -> fetch(WidgetDemand.CURRENT) {
@@ -170,11 +179,13 @@ class WidgetRefreshService(
             }
         }
         val hourly = when {
-            !forecast -> WidgetRefreshResult.NotRequested
-            !allowForecast -> WidgetRefreshResult.Ineligible
+            !forecast && !(moved && includeForecast) -> WidgetRefreshResult.NotRequested
+            !(if (forecast) allowForecast else eligible(WidgetDemand.FORECAST)) -> WidgetRefreshResult.Ineligible
+            moved && observation != WidgetRefreshResult.Refreshed && cached != null ->
+                WidgetRefreshResult.Invalidated
             !valid() -> rejected()
             !trusted || calibratedNowMilliseconds() == null -> {
-                failed(WidgetDemand.FORECAST, 0)
+                failure(WidgetDemand.FORECAST, 0)
                 WidgetRefreshResult.Unavailable
             }
             else -> fetch(WidgetDemand.FORECAST) {
@@ -213,9 +224,10 @@ class WidgetRefreshService(
         }
         // Replaying the same publication across a Taipei hour cannot extend
         // the original receipt's validity.
-        if (cached?.regionCode == location.regionCode && remote.updateTime == cached.forecast.updateTime) {
-            return WidgetRefreshResult.Unchanged
-        }
+        // The API may still serve the same publication just after the hour.
+        // A genuine new response can revalidate its points, but only until
+        // publication + 30 minutes. Never extend a cached receipt on redraw.
+        val unchanged = cached?.regionCode == location.regionCode && remote.updateTime == cached.forecast.updateTime
         val wall = nowMilliseconds()
         val snapshot = ForecastSnapshot(
             schemaVersion = WidgetSnapshotDecoder.forecastSchemaVersion,
@@ -225,7 +237,8 @@ class WidgetRefreshService(
             receivedAt = wall,
             points = remote.points,
         )
-        return store.commitForecast(token, snapshot, received, expires, wall, demand, valid).outcome()
+        val result = store.commitForecast(token, snapshot, received, expires, wall, demand, valid)
+        return if (unchanged && result == WidgetWriteResult.Written) WidgetRefreshResult.Unchanged else result.outcome()
     }
 
     fun snapshot(

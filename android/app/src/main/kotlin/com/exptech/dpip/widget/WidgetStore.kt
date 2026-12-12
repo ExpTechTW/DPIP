@@ -131,6 +131,23 @@ class WidgetStore private constructor(
         }
     }
 
+    // The single global WorkSpec may be replaced before Android delivers it.
+    // Only a worker that actually processed its interval can acknowledge it.
+    internal fun redrawWindow(): Pair<Long, Long>? = quietly("redraw.read") {
+        helper.readableDatabase.rawQuery("SELECT since_ms, due_ms FROM widget_redraw_v1", null).use {
+            if (it.moveToFirst()) it.getLong(0) to it.getLong(1) else null
+        }
+    }
+
+    internal fun planRedraw(since: Long, due: Long) = quietly("redraw.plan") {
+        helper.writableDatabase.execSQL("INSERT OR REPLACE INTO widget_redraw_v1 VALUES (1, ?, ?)",
+            arrayOf<Any>(since, due))
+    }
+
+    internal fun acknowledgeRedraw(since: Long) = quietly("redraw.ack") {
+        helper.writableDatabase.delete("widget_redraw_v1", "since_ms=?", arrayOf(since.toString()))
+    }
+
     internal fun clearAnchor() = quietly("clock.clear") {
         helper.writableDatabase.delete("widget_clock_v1", null, null)
     }
@@ -146,7 +163,10 @@ class WidgetStore private constructor(
      * removal is the only way that cannot interleave.
      */
     @Synchronized
-    fun writeCatalog(locations: List<WidgetCatalogLocation>, writtenAt: Long): Boolean {
+    fun writeCatalog(
+        locations: List<WidgetCatalogLocation>, writtenAt: Long,
+        movedSources: MutableSet<WidgetAddress>? = null,
+    ): Boolean {
         return attempt("catalog.write", null) {
             inTransaction { database ->
                 val previous = readCatalogCodes(database)
@@ -179,8 +199,17 @@ class WidgetStore private constructor(
                     SQLiteDatabase.CONFLICT_REPLACE,
                 )
 
-                for (removed in (previous - next) + moved) {
-                    retireSource(database, "region:$removed")
+                for (code in (previous - next) + moved) {
+                    val address = WidgetAddress.Saved(code)
+                    database.delete(TABLE_SNAPSHOTS, "source_identifier=?", arrayOf(address.sourceIdentifier))
+                    database.execSQL("UPDATE $TABLE_ORDERING SET snapshot_generation=NULL, location_generation=NULL," +
+                        " value_time=NULL, region_code=NULL WHERE kind=? AND source_identifier=?",
+                        arrayOf(WidgetSnapshotKind.CurrentWeather.wire, address.sourceIdentifier))
+                    retireSource(database, address.sourceIdentifier)
+                }
+                for (code in (next - previous) + moved) {
+                    val address = WidgetAddress.Saved(code)
+                    if (anyInstanceUses(database, address)) movedSources?.add(address)
                 }
                 true
             }
@@ -267,15 +296,22 @@ class WidgetStore private constructor(
         }
 
     @Synchronized
-    internal fun recordFailure(address: WidgetAddress, product: Int, now: RetryTime, serverDelay: Long): WidgetRetry =
-        inTransaction { db ->
-            val source = address.sourceIdentifier
-            val old = WidgetRetry.read(db, source, product)
-            val failures = ((old?.failures ?: 0) + 1).coerceAtMost(7)
-            val backoff = (30_000L shl (failures - 1)).coerceAtMost(20 * 60_000L)
-            val delay = maxOf(backoff, serverDelay, old?.remaining(now) ?: 0L)
-            WidgetRetry(now, delay, failures).also { WidgetRetry.write(db, source, product, it) }
+    internal fun recordFailure(
+        address: WidgetAddress, product: Int, now: RetryTime, serverDelay: Long,
+        token: WidgetWriteToken? = null, stillOwned: () -> Boolean = { true },
+    ): WidgetRetry? = inTransaction { db ->
+        // A real server hold survives cancellation. Ordinary failures of
+        // a superseded point must not throttle the replacement.
+        if (serverDelay <= 0 && (!stillOwned() || (token != null && !validToken(db, token)))) {
+            return@inTransaction null
         }
+        val source = address.sourceIdentifier
+        val old = WidgetRetry.read(db, source, product)
+        val failures = ((old?.failures ?: 0) + 1).coerceAtMost(7)
+        val backoff = (30_000L shl (failures - 1)).coerceAtMost(20 * 60_000L)
+        val delay = maxOf(backoff, serverDelay, old?.remaining(now) ?: 0L)
+        WidgetRetry(now, delay, failures).also { WidgetRetry.write(db, source, product, it) }
+    }
 
     private fun clearRetry(db: SQLiteDatabase, source: String, product: Int) {
         // An app publication is not permission to bypass a server hold.
@@ -304,15 +340,26 @@ class WidgetStore private constructor(
         WidgetDemandQueue.read(helper.readableDatabase, address.sourceIdentifier)
 
     @Synchronized
-    internal fun claimDemand(address: WidgetAddress, ticket: String): WidgetDemand? =
-        inTransaction { WidgetDemandQueue.claim(it, address.sourceIdentifier, ticket) }
+    internal fun claimDemand(address: WidgetAddress, ticket: String? = null): WidgetDemand? =
+        inTransaction { db ->
+            val source = address.sourceIdentifier
+            val owner = ticket ?: WidgetDemandQueue.read(db, source)?.ticket ?: return@inTransaction null
+            WidgetDemandQueue.claim(db, source, owner)
+        }
 
     @Synchronized
-    internal fun finishDemand(address: WidgetAddress, claim: WidgetDemand): WidgetDemand? =
-        inTransaction { WidgetDemandQueue.finish(it, address.sourceIdentifier, claim) }
+    internal fun finishDemand(
+        address: WidgetAddress, claim: WidgetDemand, feedback: WidgetRefreshFeedback? = null,
+    ): WidgetDemand? = inTransaction { db ->
+        if (WidgetDemandQueue.read(db, address.sourceIdentifier)?.ticket != claim.ticket) return@inTransaction null
+        if (claim.manual != null && feedback != null) {
+            writeRefreshFeedback(address, claim.manual, feedback, System.currentTimeMillis())
+        }
+        WidgetDemandQueue.finish(db, address.sourceIdentifier, claim)
+    }
 
     private fun retireSource(database: SQLiteDatabase, source: String) {
-        WidgetDemandQueue.remove(database, source)
+        WidgetDemandQueue.retire(database, source)
         database.delete(TABLE_REFRESH_FEEDBACK, "source_identifier=?", arrayOf(source))
         fence(database, WidgetSnapshotKind.CurrentWeather, source)
         fence(database, WidgetSnapshotKind.WeatherForecast, source)
@@ -538,6 +585,32 @@ class WidgetStore private constructor(
     // ── Current weather ─────────────────────────────────────────────────────
 
     @Synchronized
+    internal fun confirmLocation(token: WidgetWriteToken, region: String, valid: () -> Boolean) {
+        commit("location.confirm", token, valid) { db ->
+            val old = readOrdering(db, token.kind, token.sourceIdentifier)
+            if (old == null || old.regionCode != region || old.locationGeneration >= token.generation) {
+                return@commit WidgetWriteResult.Superseded
+            }
+            writeOrdering(db, token.kind, token.sourceIdentifier, old.copy(locationGeneration = token.generation))
+            db.execSQL("UPDATE $TABLE_SNAPSHOTS SET location_generation=? WHERE source_identifier=?",
+                arrayOf<Any>(token.generation, token.sourceIdentifier))
+            WidgetWriteResult.Written
+        }
+    }
+
+    // Recheck in the deleting transaction. An independently committed
+    // replacement must survive a concurrent read of the invalid row.
+    @Synchronized
+    internal fun quarantineFutureObservations(now: Long) = quietly("clock.repair") {
+        inTransaction { db ->
+            val limit = now / 1_000 + 120
+            db.execSQL("UPDATE $TABLE_ORDERING SET value_time=0 WHERE kind=? AND value_time>?",
+                arrayOf<Any>(WidgetSnapshotKind.CurrentWeather.wire, limit))
+            db.delete(TABLE_SNAPSHOTS, "observation_time>?", arrayOf(limit.toString()))
+        }
+    }
+
+    @Synchronized
     fun beginCurrentWeatherWrite(address: WidgetAddress): WidgetWriteToken? =
         beginWrite(WidgetSnapshotKind.CurrentWeather, address.sourceIdentifier)
 
@@ -568,11 +641,16 @@ class WidgetStore private constructor(
     ): WidgetWriteResult {
         return commit("currentWeather", token, isStillValid) { database ->
             val guard = catalogGuard(database, token.sourceIdentifier)
+            val now = WidgetClock.calibratedNowMilliseconds()
+            if (WidgetDeadlines.inFuture(snapshot.observationTime, now)) return@commit WidgetWriteResult.Superseded
+            // An uncalibrated observation is provisional. Once calibrated,
+            // preserve location and generation fences but never let a bogus
+            // future timestamp prevent a correct, earlier station reading.
             val existing = readOrdering(
                 database,
                 WidgetSnapshotKind.CurrentWeather,
                 token.sourceIdentifier,
-            )
+            )?.let { if (WidgetDeadlines.inFuture(it.valueTime, now)) it.copy(valueTime = 0) else it }
             val candidate = SnapshotOrderingMetadata(
                 snapshotGeneration = token.generation,
                 locationGeneration = token.generation,
@@ -667,6 +745,11 @@ class WidgetStore private constructor(
             ).use { cursor ->
                 if (!cursor.moveToFirst()) return@quietly null
 
+                val now = WidgetClock.calibratedNowMilliseconds()
+                if (now != null && WidgetDeadlines.inFuture(cursor.getLong(3), now)) {
+                    quarantineFutureObservations(now)
+                    return@quietly null
+                }
                 val snapshot = CurrentWeatherSnapshot(
                     schemaVersion = cursor.getInt(0),
                     sourceIdentifier = address.sourceIdentifier,
@@ -759,6 +842,7 @@ class WidgetStore private constructor(
     ): WidgetWriteResult {
         return commit("forecast", token, isStillValid) { database ->
             val guard = catalogGuard(database, token.sourceIdentifier)
+            if (forecast.updateTime > receivedCalibratedMilliseconds + 120_000) return@commit WidgetWriteResult.Superseded
             if (guard == null || forecast.sourceIdentifier != token.sourceIdentifier ||
                 (guard.regionCode != null && guard.regionCode != forecast.regionCode)) {
                 return@commit WidgetWriteResult.Superseded
@@ -1505,8 +1589,19 @@ class WidgetStore private constructor(
         // clock metadata. Keep user_version so older readers ignore these tables
         // instead of rebuilding their entire cache on downgrade.
         override fun onOpen(database: SQLiteDatabase) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS widget_redraw_v1 (" +
+                "id INTEGER PRIMARY KEY, since_ms INTEGER NOT NULL, due_ms INTEGER NOT NULL)")
             WidgetDemandQueue.create(database)
             WidgetRetry.create(database)
+            // Original v4 admitted forecasts published after their trusted
+            // receipt. Keep the ordering fences while retiring invalid rows.
+            val invalid = "SELECT source_identifier FROM $TABLE_FORECASTS WHERE update_time > received_calibrated + 120000"
+            database.transaction {
+                execSQL("UPDATE $TABLE_ORDERING SET value_time=0 WHERE kind=? AND source_identifier IN ($invalid)",
+                    arrayOf(WidgetSnapshotKind.WeatherForecast.wire))
+                execSQL("DELETE FROM $TABLE_FORECAST_POINTS WHERE source_identifier IN ($invalid)")
+                execSQL("DELETE FROM $TABLE_FORECASTS WHERE update_time > received_calibrated + 120000")
+            }
             database.execSQL("CREATE TABLE IF NOT EXISTS widget_clock_v1 (" +
                 "id INTEGER PRIMARY KEY, boot INTEGER NOT NULL, server INTEGER NOT NULL, elapsed INTEGER NOT NULL)")
         }

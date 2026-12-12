@@ -248,6 +248,48 @@ void main() {
   );
 
   group('AndroidWidgetSnapshotWriter', () {
+    test(
+      'reservations follow asynchronous publications in reverse order',
+      () async {
+        final writer = AndroidWidgetSnapshotWriter(
+          channel: channel,
+          isSupportedPlatform: true,
+        );
+        var number = 0;
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'reserveCurrentWeather') {
+            return [++number, number + 3];
+          }
+          calls.add(call);
+          return null;
+        });
+        Future<void> publish(String source, int value) async {
+          await Future<void>.value();
+          await writer.write(
+            kind: WidgetSnapshotKind.currentWeather,
+            json: '{}',
+            sourceIdentifier: source,
+          );
+        }
+
+        final first = await writer.reserveCurrentWeather(
+          'current-location',
+          publish,
+        );
+        final second = await writer.reserveCurrentWeather(
+          'region:407',
+          publish,
+        );
+        await second!('region:407', 1);
+        await first!('current-location', 2);
+        await first('region:407', 3);
+        expect(calls.map((call) => (call.arguments as Map)['generation']), [
+          [2, 5],
+          [1, 4],
+        ]);
+      },
+    );
+
     test('speaks the same protocol as the iOS writer', () async {
       final writer = AndroidWidgetSnapshotWriter(
         channel: channel,

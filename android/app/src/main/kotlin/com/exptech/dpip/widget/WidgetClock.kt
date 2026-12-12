@@ -187,6 +187,7 @@ object WidgetClock {
             }
             store = database
         }
+        clock.calibratedNowMilliseconds()?.let(database::quarantineFutureObservations)
     }
 
     private fun accept(server: Long, elapsed: Long) {
@@ -194,6 +195,7 @@ object WidgetClock {
         if (anchor.age(SystemClock.elapsedRealtime()) == null) return
         val saved = boot?.let { store?.saveAnchor(it, anchor) } ?: anchor
         clock.installAt(saved.serverMilliseconds, saved.monotonicMilliseconds)
+        clock.calibratedNowMilliseconds()?.let { store?.quarantineFutureObservations(it) }
     }
 
     val hasSynchronized: Boolean get() = clock.hasAnchor

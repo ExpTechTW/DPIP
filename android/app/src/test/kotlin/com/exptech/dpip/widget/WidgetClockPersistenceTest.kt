@@ -83,4 +83,23 @@ class WidgetClockPersistenceTest {
         SQLiteDatabase.openDatabase(context.getDatabasePath(WidgetStore.DATABASE_NAME).path, null,
             SQLiteDatabase.OPEN_READONLY).use { assertEquals(4, it.version) }
     }
+
+    @Test fun poisonedV4ForecastCanBeReplaced() {
+        context.deleteDatabase(WidgetStore.DATABASE_NAME)
+        context.openOrCreateDatabase(WidgetStore.DATABASE_NAME, 0, null).use { db ->
+            javaClass.getResourceAsStream("/widget-v4.sql")!!.bufferedReader().useLines { lines ->
+                lines.forEach { db.execSQL(it) }
+            }
+            db.execSQL("UPDATE widget_forecasts SET update_time=900000")
+            db.execSQL("UPDATE widget_ordering SET value_time=900000 WHERE kind='weatherForecast'")
+            db.version = 4
+        }
+        val store = WidgetStore.openUncached(context)
+        val saved = WidgetAddress.Saved("407")
+        assertNull(store.readForecast(saved))
+        val forecast = ForecastSnapshot(1, saved.sourceIdentifier, "407", 5000, 5001,
+            listOf(ForecastPoint("12:00", 26.0, "晴", 100, 0)))
+        assertEquals(WidgetWriteResult.Written, store.commitForecast(
+            store.beginForecastWrite(saved)!!, forecast, 5002, 7000, 5003))
+    }
 }

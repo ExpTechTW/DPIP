@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dpip/core/error/failure.dart';
@@ -55,7 +56,14 @@ base class _MethodChannelWidgetSnapshotWriter implements WidgetSnapshotWriter {
     if (!_isSupportedPlatform) return _unavailable();
 
     try {
+      final ticket = Zone.current[AndroidWidgetSnapshotWriter._reservation];
+      final reserved =
+          this is AndroidWidgetSnapshotWriter &&
+          kind == WidgetSnapshotKind.currentWeather &&
+          ticket is (String, List<int>);
+      if (reserved && ticket.$1 != sourceIdentifier) return const Ok(null);
       await _channel.invokeMethod<void>('write', {
+        if (reserved) 'generation': ticket.$2,
         'kind': kind.name,
         'json': json,
         'sourceIdentifier': ?sourceIdentifier,
@@ -174,6 +182,35 @@ final class IosWidgetSnapshotWriter extends _MethodChannelWidgetSnapshotWriter {
 /// Android implementation. No database path or table name crosses this boundary.
 final class AndroidWidgetSnapshotWriter
     extends _MethodChannelWidgetSnapshotWriter {
+  // The callback may await clock synchronization. Scope its ticket to the
+  // async invocation so concurrent Home loads never borrow one another's
+  // generation, and iOS and legacy channel writes stay unchanged.
+  static final _reservation = Object();
+
+  Future<Future<void> Function(String, T)?> reserveCurrentWeather<T>(
+    String source,
+    Future<void> Function(String, T) publish,
+  ) async {
+    if (!_isSupportedPlatform) return publish;
+    try {
+      final generation = await _channel
+          .invokeListMethod<int>('reserveCurrentWeather', {
+            'sourceIdentifier': source,
+          })
+          .timeout(const Duration(seconds: 1));
+      if (generation == null || generation.length != 2) return null;
+      return (String code, T value) => runZoned(
+        () => publish(code, value),
+        zoneValues: {_reservation: (source, generation)},
+      );
+    } on Object {
+      // Home still loads. Publishing without its original reservation would
+      // let a delayed response overwrite a more recent location.
+      Log.warning('Could not reserve the Android weather widget publication');
+      return null;
+    }
+  }
+
   AndroidWidgetSnapshotWriter({
     MethodChannel? channel,
     bool? isSupportedPlatform,

@@ -497,4 +497,42 @@ class WidgetSnapshotChannelTest {
             writtenAt = 1L,
         )
     }
+
+    @Test fun homeRequestStartedBeforeWorkerCannotMoveTheWidgetBack() {
+        val source = "current-location"
+        val reserved = RecordingResult()
+        channel.onMethodCall(MethodCall("reserveCurrentWeather", mapOf("sourceIdentifier" to source)), reserved)
+        val generation = reserved.await().successValue
+        assertNotNull(generation)
+        val address = WidgetAddress.CurrentLocation
+        val b = WidgetSnapshotDecoder.decodeCurrentWeather(currentLocationPayload(900).replace("407", "100"))!!
+        assertEquals(WidgetWriteResult.Written, store.commitCurrentWeather(store.beginCurrentWeatherWrite(address)!!, b, 2))
+        val result = RecordingResult()
+        channel.onMethodCall(MethodCall("write", mapOf("sourceIdentifier" to source,
+            "generation" to generation, "json" to currentLocationPayload(1000), "kind" to "currentWeather")), result)
+        assertNull(result.await().errorCode)
+        assertEquals("100", store.readCurrentWeather(address)?.snapshot?.regionCode)
+    }
+
+    @Test fun earlierHomePublicationPreservesLaterWorkerForecastReservation() {
+        val address = WidgetAddress.CurrentLocation
+        fun snapshot(code: String) = WidgetSnapshotDecoder.decodeCurrentWeather(
+            currentLocationPayload(900).replace("407", code))!!
+        store.commitCurrentWeather(store.beginCurrentWeatherWrite(address)!!, snapshot("101"), 1)
+        val reserved = RecordingResult()
+        val source = address.sourceIdentifier
+        channel.onMethodCall(MethodCall("reserveCurrentWeather", mapOf("sourceIdentifier" to source)), reserved)
+        val pair = reserved.await().successValue
+        val later = store.beginRefreshWrites(address, true)!!
+        val result = RecordingResult()
+        channel.onMethodCall(MethodCall("write", mapOf("sourceIdentifier" to source,
+            "generation" to pair, "json" to currentLocationPayload(1000), "kind" to "currentWeather")), result)
+        assertNull(result.await().errorCode)
+        assertEquals("407", store.readCurrentWeather(address)?.snapshot?.regionCode)
+        assertEquals(WidgetWriteResult.Written, store.commitCurrentWeather(
+            later.currentWeather, snapshot("100"), 3, pairedForecast = later.forecast))
+        val forecast = ForecastSnapshot(1, source, "100", 5000, 5001,
+            listOf(ForecastPoint("12:00", 26.0, "晴", 100, 0)))
+        assertEquals(WidgetWriteResult.Written, store.commitForecast(later.forecast!!, forecast, 5002, 7000, 5003))
+    }
 }
