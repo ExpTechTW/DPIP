@@ -983,13 +983,22 @@ class AppLocalizationsFil extends AppLocalizations {
   String get reportSharePreview => 'Preview ng larawan ng lindol';
 
   @override
+  String get reportSharePreviewUpdating => 'Ina-update ang preview ng larawan';
+
+  @override
   String get reportShareFormat => 'Format';
 
   @override
-  String get reportShareMapMode => 'Estilo ng mapa';
+  String get reportShareMapMode => 'Mapa';
 
   @override
-  String get reportShareTheme => 'Tema';
+  String get reportShareTheme => 'Hitsura';
+
+  @override
+  String get reportShareFollowApp => 'Sundin ang app';
+
+  @override
+  String get reportShareNoMap => 'Walang mapa';
 
   @override
   String get reportShareCluster => 'Mga grupo';

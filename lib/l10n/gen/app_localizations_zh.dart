@@ -950,13 +950,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reportSharePreview => '地震分享圖預覽';
 
   @override
+  String get reportSharePreviewUpdating => '地震分享圖預覽更新中';
+
+  @override
   String get reportShareFormat => '格式';
 
   @override
-  String get reportShareMapMode => '地圖模式';
+  String get reportShareMapMode => '地圖';
 
   @override
-  String get reportShareTheme => '主題';
+  String get reportShareTheme => '外觀';
+
+  @override
+  String get reportShareFollowApp => '跟隨 App';
+
+  @override
+  String get reportShareNoMap => '無地圖';
 
   @override
   String get reportShareCluster => '群集';
@@ -5413,13 +5422,22 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get reportSharePreview => '地震分享图预览';
 
   @override
+  String get reportSharePreviewUpdating => '地震分享图预览更新中';
+
+  @override
   String get reportShareFormat => '格式';
 
   @override
-  String get reportShareMapMode => '地图模式';
+  String get reportShareMapMode => '地图';
 
   @override
-  String get reportShareTheme => '主题';
+  String get reportShareTheme => '外观';
+
+  @override
+  String get reportShareFollowApp => '跟随应用';
+
+  @override
+  String get reportShareNoMap => '无地图';
 
   @override
   String get reportShareCluster => '聚合';
@@ -9875,13 +9893,22 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get reportSharePreview => '地震分享圖預覽';
 
   @override
+  String get reportSharePreviewUpdating => '地震分享圖預覽更新中';
+
+  @override
   String get reportShareFormat => '格式';
 
   @override
-  String get reportShareMapMode => '地圖模式';
+  String get reportShareMapMode => '地圖';
 
   @override
-  String get reportShareTheme => '主題';
+  String get reportShareTheme => '外觀';
+
+  @override
+  String get reportShareFollowApp => '跟隨應用程式';
+
+  @override
+  String get reportShareNoMap => '無地圖';
 
   @override
   String get reportShareCluster => '群組';
@@ -14338,13 +14365,22 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get reportSharePreview => '地震分享圖預覽';
 
   @override
+  String get reportSharePreviewUpdating => '地震分享圖預覽更新中';
+
+  @override
   String get reportShareFormat => '格式';
 
   @override
-  String get reportShareMapMode => '地圖模式';
+  String get reportShareMapMode => '地圖';
 
   @override
-  String get reportShareTheme => '主題';
+  String get reportShareTheme => '外觀';
+
+  @override
+  String get reportShareFollowApp => '跟隨 App';
+
+  @override
+  String get reportShareNoMap => '無地圖';
 
   @override
   String get reportShareCluster => '群集';

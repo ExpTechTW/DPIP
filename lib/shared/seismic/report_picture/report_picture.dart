@@ -21,7 +21,7 @@ final class ReportPicture {
   ReportPicture._(
     this._render,
     this._release, {
-    required this.supportsProductionStory9By16,
+    required this.supportedShareFormats,
   });
 
   @visibleForTesting
@@ -29,8 +29,15 @@ final class ReportPicture {
     Future<Uint8List> Function(Uint8List, EqMapMode, EqTheme, EqShareFormat)
     render,
     this._release, {
-    this.supportsProductionStory9By16 = false,
-  }) : _render = ((_, input, mode, theme, format) =>
+    bool supportsProductionStory9By16 = false,
+    bool supportsLandscape16By9 = true,
+    bool supportsInformation4By5 = true,
+  }) : supportedShareFormats = Set.unmodifiable({
+         if (supportsLandscape16By9) EqShareFormat.landscape16By9,
+         if (supportsInformation4By5) EqShareFormat.information4By5,
+         if (supportsProductionStory9By16) EqShareFormat.story9By16,
+       }),
+       _render = ((_, input, mode, theme, format) =>
            render(input, mode, theme, format));
 
   static const libraryName = reportPictureStoryQa
@@ -88,8 +95,11 @@ final class ReportPicture {
   /// would hold 13.8 MB for the rest of the session to save a read.
   static bool _fontsVerified = false;
 
-  /// Formal Story support advertised by the loaded native renderer.
-  final bool supportsProductionStory9By16;
+  /// Formats advertised by the loaded renderer for the app's v3 share flow.
+  final Set<EqShareFormat> supportedShareFormats;
+
+  bool get supportsProductionStory9By16 =>
+      supportedShareFormats.contains(EqShareFormat.story9By16);
   Future<void> _pending = Future.value();
   Future<void>? _disposal;
 
@@ -141,9 +151,9 @@ final class ReportPicture {
           (schema, input, mode, theme, format) =>
               _renderInIsolate(address, schema, input, mode, theme, format),
           () => bindings.freeRenderer(address),
-          supportsProductionStory9By16:
-              schema == _ShareSchema.v3 &&
-              bindings.supportsProductionStory9By16,
+          supportedShareFormats: schema == _ShareSchema.v3
+              ? bindings.supportedShareFormats
+              : const {},
         ),
       );
     } catch (error) {

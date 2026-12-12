@@ -971,13 +971,22 @@ class AppLocalizationsTh extends AppLocalizations {
   String get reportSharePreview => 'ตัวอย่างภาพแผ่นดินไหว';
 
   @override
+  String get reportSharePreviewUpdating => 'กำลังอัปเดตตัวอย่างรูปภาพ';
+
+  @override
   String get reportShareFormat => 'รูปแบบ';
 
   @override
-  String get reportShareMapMode => 'รูปแบบแผนที่';
+  String get reportShareMapMode => 'แผนที่';
 
   @override
-  String get reportShareTheme => 'ธีม';
+  String get reportShareTheme => 'รูปลักษณ์';
+
+  @override
+  String get reportShareFollowApp => 'ตามแอป';
+
+  @override
+  String get reportShareNoMap => 'ไม่มีแผนที่';
 
   @override
   String get reportShareCluster => 'กลุ่ม';

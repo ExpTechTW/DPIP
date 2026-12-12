@@ -955,13 +955,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get reportSharePreview => '地震画像のプレビュー';
 
   @override
+  String get reportSharePreviewUpdating => '画像プレビューを更新中';
+
+  @override
   String get reportShareFormat => '形式';
 
   @override
-  String get reportShareMapMode => '地図の表示';
+  String get reportShareMapMode => '地図';
 
   @override
-  String get reportShareTheme => 'テーマ';
+  String get reportShareTheme => '外観';
+
+  @override
+  String get reportShareFollowApp => 'アプリに合わせる';
+
+  @override
+  String get reportShareNoMap => '地図なし';
 
   @override
   String get reportShareCluster => 'クラスタ';
