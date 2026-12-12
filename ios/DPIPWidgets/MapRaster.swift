@@ -190,10 +190,11 @@ final class MapRaster {
         let bounds = CGRect(origin: .zero, size: canvas)
         let map = MapViewport(size: canvas).drawRect(canvas: canvas)
         let palette: MapPalette = mode == .accented ? .accented : isDark ? .dark : .light
-        let key = "radar-\(width)x\(height)-\(density)-\(mode.rawValue)-\(isDark)"
+        let viewportKey = "radar-\(width)x\(height)-\(density)"
+        let appearanceKey = "\(viewportKey)-\(mode.rawValue)-\(isDark)"
 
-        func render(_ pass: String, draw: (CGContext) -> Void) -> CGImage? {
-            radarRenders.image(key: key + pass) {
+        func render(_ key: String, draw: (CGContext) -> Void) -> CGImage? {
+            radarRenders.image(key: key) {
                 guard let context = CGContext(
                     data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                     space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -212,14 +213,14 @@ final class MapRaster {
             context.restoreGState()
         }
 
-        let base = render("-base") { context in
+        let base = render("\(appearanceKey)-base") { context in
             context.setFillColor(palette.water)
             context.fill(bounds)
             context.interpolationQuality = .medium
             if let masks { apply(masks.land, color: palette.land, in: context) }
         }
         let outlines = masks.flatMap { masks in
-            render("-outlines") { context in
+            render("\(appearanceKey)-outlines") { context in
                 context.interpolationQuality = .medium
                 if isDark && mode == .fullColor {
                     context.saveGState()
@@ -233,9 +234,9 @@ final class MapRaster {
         }
         let echoes = entry.frame.flatMap { frame -> CGImage? in
             guard !frame.imagery.isEmpty else { return nil }
-            let observation = frame.observation
             let revision = frame.imagery.revision.base64EncodedString()
-            return render("-echoes-\(entry.freshness.rawValue)-\(observation.sourceNode.rawValue)-\(observation.observedAtUnixSeconds)-\(revision)") {
+            // The echo raster is identical across freshness and appearance.
+            return render("\(viewportKey)-echoes-\(revision)") {
                 $0.interpolationQuality = .none
                 $0.draw(frame.imagery.image, in: map)
             }
