@@ -296,6 +296,31 @@ final class WidgetServerClockTests: XCTestCase {
         XCTAssertNil(store.load(boot: boot, at: 1_001))
     }
 
+    func testSleepOrWallDiscontinuityCannotPersistAnOldResponse() async {
+        for elapsed: Int64 in [100, 3_600_000] {
+            let store = WidgetFileClockAnchorStore(containerURL: temporaryDirectory())
+            let wall = TestWallClock(milliseconds: 1_000)
+            let monotonic = TestMonotonicClock(milliseconds: 10, boot: UUID())
+            let source = GatedServerTimeSource()
+            func make() -> WidgetServerClock {
+                WidgetServerClock(deviceClock: wall, monotonicClock: monotonic,
+                    serverTimeSource: source, timeoutRunner: PassthroughServerClockTimeoutRunner(), anchorStore: store)
+            }
+            let clock = make()
+            let task = Task { await clock.synchronize() }
+            while await source.callCount == 0 { await Task.yield() }
+            monotonic.set(milliseconds: 10 + elapsed)
+            wall.set(milliseconds: 3_601_000)
+            await source.succeed(with: 2_000)
+            let accepted = await task.value
+            XCTAssertFalse(accepted)
+            for instance in [clock, make()] {
+                let sample = await instance.sample()
+                XCTAssertEqual(sample.source, .device)
+            }
+        }
+    }
+
     func testDelayedOlderCalibrationCannotReplaceNewerCalibration() async {
         let store = WidgetFileClockAnchorStore(containerURL: temporaryDirectory())
         let boot = UUID()

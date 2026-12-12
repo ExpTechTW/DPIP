@@ -31,6 +31,9 @@ struct WeatherWidgetProductRefresh: Sendable {
 
 struct WeatherWidgetRefreshReport: Sendable {
     var clock: WidgetClockSample
+    var targetRemoved = false
+    var forecastRemoved = false
+    var readIdentity: WeatherRefreshIdentity?
     fileprivate var resolvedLocation: WidgetResolvedWeatherLocation?
     var observation = WeatherWidgetProductRefresh()
     var forecast = WeatherWidgetProductRefresh()
@@ -44,13 +47,24 @@ private final class WeatherWidgetRefreshProgress: @unchecked Sendable {
 
     func synchronizeIfNeeded(_ clock: WidgetServerClock, authorization: WidgetPublicationAuthorization) async {
         guard authorization.isEligible, !(await clock.hasSynchronized) else { return }
+        // Leave room for validation and atomic publication after a slow fix.
+        let remaining = authorization.remainingNanoseconds
+        guard remaining > 500_000_000 else { return }
+        let budget = remaining - 500_000_000
         let attempt = lock.withLock {
             if let synchronization { return synchronization }
-            let task = Task { authorization.isEligible ? await clock.synchronize() : false }
+            let task = Task {
+                authorization.isEligible ? await clock.synchronize(maximumWait: Double(budget) / 1e9) : false
+            }
             synchronization = task
             return task
         }
-        _ = await attempt.value
+        // An earlier provider can own the shared synchronization. Its timeout
+        // must not consume this provider's remaining publication budget.
+        _ = await WidgetPublicationAuthorization.run(
+            budgetNanoseconds: budget, unavailable: false,
+            wait: { try await WidgetPublicationAuthorization.waitForDeadline($0) }
+        ) { _ in await attempt.value }
     }
 
     init(wantsForecast: Bool) {
@@ -85,7 +99,7 @@ private enum WeatherWidgetTransport: Sendable {
     case forecast(ForecastRemoteDTO)
     case failed(next: Int64)
     case backoff(remaining: Int64)
-    case cancelled
+    case cancelled, superseded
 }
 
 struct WeatherWidgetRefreshCoordinator: Sendable {
@@ -226,15 +240,15 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
         var locationToken: CurrentWeatherSnapshotWriteToken?
         var resolvedLocation = false
         if current {
-            let known = matching ? region.flatMap(dependencies.townForRegion) : nil
+            let known = (identity.locationRegion ?? region).flatMap(dependencies.townForRegion)
             let obsBlocked = obsEligibility.needsTransfer && known
                 .flatMap { try? CurrentWeatherClient().makeURL(latitude: $0.latitude, longitude: $0.longitude) }
                 .map { retry.remaining(for: $0, sample: sample) > 0 } == true
-            let fcBlocked = fcEligibility.needsTransfer && region
+            let fcBlocked = fcEligibility.needsTransfer && (known?.regionCode)
                 .flatMap { try? ForecastClient().makeURL(regionCode: $0) }
                 .map { retry.remaining(for: $0, sample: sample) > 0 } == true
             if (!obsEligibility.needsTransfer || obsBlocked) && (!fcEligibility.needsTransfer || fcBlocked),
-               let known {
+               let known, !retry.canRecheckLocation() {
                 location = known
             } else {
                 guard let token = scope.observationToken({
@@ -245,6 +259,7 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
                     resolve: dependencies.acquireLocation
                 )
                 guard authorization.isEligible else { return }
+                retry.noteLocationCheck()
                 if fix == .unavailable {
                     try? storage.recordCurrentLocation(nil, using: token, authorization: authorization)
                     return finish(.invalidated)
@@ -258,7 +273,7 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
                     location = resolved
                     resolvedLocation = true
                 } else {
-                    location = known
+                    location = matching ? known : nil
                 }
                 locationToken = token
             }
@@ -296,6 +311,9 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
 
         let currentToken = locationToken
         let canPublishObservation = !current || resolvedLocation
+        let observationHeld = sameRegion == nil && (try? CurrentWeatherClient().makeURL(
+            latitude: location.latitude, longitude: location.longitude
+        )).map { retry.remaining(for: $0, sample: sample) > 0 } == true
         let observationWork = Task {
             guard obs.needsTransfer else { return nil as CurrentWeatherSnapshotWriteToken? }
             return await refreshObservation(
@@ -305,9 +323,11 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
             )
         }
         await withTaskCancellationHandler {
-            if fc.needsTransfer {
+            if fc.needsTransfer, sameRegion == nil && (observationHeld || !canPublishObservation) {
+                progress.set(.init(eligibility: fc, outcome: observationHeld ? .backoff : .unavailable), forecast: true)
+            } else if fc.needsTransfer {
                 await refreshForecast(
-                    target, region: location.regionCode, eligibility: fc, identity: forecastIdentity,
+                    target, region: location.regionCode, eligibility: fc, identity: forecastIdentity, scope: scope,
                     observationWork: observationWork, authorization: authorization,
                     configured: isConfigured, progress: progress
                 )
@@ -316,6 +336,12 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
         } onCancel: {
             observationWork.cancel()
         }
+    }
+
+    func identity(for target: WidgetLocationTarget) -> WeatherRefreshIdentity? {
+        guard let source = target.sourceIdentifier,
+              let address = CurrentWeatherSnapshotAddress(sourceIdentifier: source) else { return nil }
+        return try? WeatherPublicationFence(containerURL: containerURL).refreshIdentity(for: address)
     }
 
     /// After the provider reloads the cache, project both products from one
@@ -327,13 +353,24 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
         let sample = await clock.sample()
         var report = result
         report.clock = sample
+        let latest = identity(for: target)
+        if let before = result.readIdentity {
+            report.targetRemoved = latest.map { !before.matchesTarget($0) } ?? true
+            report.forecastRemoved = latest?.forecastEpoch != before.forecastEpoch
+        }
         let location: WidgetResolvedWeatherLocation?
         switch target {
         case .saved:
-            if case .configured(let saved) = dependencies.resolveSaved(target) { location = saved }
-            else { location = nil }
+            switch dependencies.resolveSaved(target) {
+            case .configured(let saved): location = saved
+            case .removed:
+                location = nil
+                report.targetRemoved = true
+            case .unavailable: location = nil
+            }
         case .currentLocation:
-            location = (observation?.regionCode).flatMap(dependencies.townForRegion) ?? result.resolvedLocation
+            let region = latest?.locationRegion ?? result.resolvedLocation?.regionCode ?? observation?.regionCode
+            location = region.flatMap(dependencies.townForRegion) ?? result.resolvedLocation
         case .invalid:
             location = nil
         }
@@ -346,14 +383,18 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
             return max(cached ?? sample.device, sample.device.addingTimeInterval(Double(delay) / 1_000))
         }
 
-        report.observation.nextEligible = next(observationEligibility(observation, at: sample), url: location.flatMap {
+        let matching = !report.targetRemoved && (location == nil || observation?.regionCode == location?.regionCode)
+        report.observation.nextEligible = next(observationEligibility(matching ? observation : nil, at: sample), url: location.flatMap {
             try? CurrentWeatherClient().makeURL(latitude: $0.latitude, longitude: $0.longitude)
         })
         if report.forecast.eligibility != .notRequested {
-            let region = observation?.regionCode ?? location?.regionCode
-            report.forecast.nextEligible = next(forecastEligibility(forecast, at: sample), url: region.flatMap {
+            let region = location?.regionCode ?? observation?.regionCode
+            report.forecast.nextEligible = next(forecastEligibility(matching && !report.forecastRemoved ? forecast : nil, at: sample), url: region.flatMap {
                 try? ForecastClient().makeURL(regionCode: $0)
             })
+            if (!matching || observation == nil), let hold = report.observation.nextEligible {
+                report.forecast.nextEligible = max(hold, report.forecast.nextEligible ?? sample.device)
+            }
         }
         return report
     }
@@ -412,11 +453,32 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
     }
 
     private func transfer(
-        url: URL, authorization: WidgetPublicationAuthorization,
+        url: URL, address: CurrentWeatherSnapshotAddress, identity: WeatherRefreshIdentity,
+        scope: WeatherWidgetRefreshScope, forecast: Bool, configured: @escaping @Sendable () -> Bool,
+        authorization: WidgetPublicationAuthorization,
         fetch: @escaping @Sendable () async throws -> WeatherWidgetTransport
     ) async -> WeatherWidgetTransport? {
         guard authorization.isEligible else { return nil }
-        return await transfers.value(for: url, authorization: authorization, onTimeout: {
+        let epoch = forecast ? identity.forecastEpoch : nil
+        if let result = scope.completed(url, epoch: epoch) { return result }
+        let binding = WeatherWidgetTransferIdentity(source: address.sourceIdentifier, scope: scope.id,
+            observations: identity.observationEpoch, forecasts: forecast ? identity.forecastEpoch : nil)
+        let result = await transfers.value(for: url, authorization: authorization, binding: binding, canStart: {
+            if address == .currentLocation, !(await dependencies.locationAuthorized()) {
+                revokeLocation(address, identity: identity, authorization: authorization)
+                return false
+            }
+            guard authorization.isEligible, configured(),
+                  let latest = try? WeatherPublicationFence(containerURL: containerURL).refreshIdentity(for: address),
+                  identity.matchesTarget(latest), !forecast || identity.forecastEpoch == latest.forecastEpoch
+            else { return false }
+            return authorization.isEligible
+        }, onResult: { result, deadline in
+            switch result {
+            case .observation, .forecast: scope.retain(result, for: url, epoch: epoch, until: deadline)
+            default: break
+            }
+        }, onTimeout: {
             retry.failed(url)
         }) {
             guard !Task.isCancelled, authorization.remainingNanoseconds > 0 else { return .cancelled }
@@ -424,6 +486,7 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
             guard remaining == 0 else { return .backoff(remaining: remaining) }
             guard !Task.isCancelled, authorization.remainingNanoseconds > 0 else { return .cancelled }
             do {
+                if let completed = scope.completed(url, epoch: epoch) { return completed }
                 return try await fetch()
             } catch let instruction as WeatherWidgetRetryAfter {
                 return .failed(next: retry.failed(url, instruction: instruction, sample: await clock.sample()))
@@ -432,6 +495,14 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
                 return .failed(next: retry.failed(url))
             }
         }
+        // A queued transfer can lose its identity before a permit is
+        // available. Distinguish supersession from actual queue pressure.
+        if case nil = result, authorization.isEligible,
+           let latest = try? WeatherPublicationFence(containerURL: containerURL).refreshIdentity(for: address),
+           !identity.matchesTarget(latest) || (forecast && identity.forecastEpoch != latest.forecastEpoch) {
+            return .superseded
+        }
+        return result
     }
 
     private func transportOutcome(
@@ -447,6 +518,9 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
         case .failed(let remaining):
             outcome = .failed
             next = sample.device.addingTimeInterval(Double(remaining) / 1_000)
+        case .superseded:
+            outcome = .superseded
+            next = nil
         case .cancelled:
             outcome = .cancelled
             next = nil
@@ -488,7 +562,8 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
         guard let token else { finish(configured() ? .superseded : .invalidated); return nil }
 
         async let time: Void = progress.synchronizeIfNeeded(clock, authorization: authorization)
-        let result = await transfer(url: url, authorization: authorization) {
+        let result = await transfer(url: url, address: location.address, identity: identity, scope: scope,
+                                    forecast: false, configured: configured, authorization: authorization) {
             guard let response = try await dependencies.fetchObservation(location.latitude, location.longitude),
                   response.time > 0 else { throw CurrentWeatherClientError.invalidResponse }
             return .observation(response)
@@ -520,7 +595,8 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
         )
         do {
             let result = try CurrentWeatherWidgetSnapshotWriter(containerURL: containerURL).write(
-                snapshot, using: token, authorization: authorization, validateTarget: configured
+                snapshot, using: token, authorization: authorization,
+                trustedNow: received.source == .device ? nil : received.effective, validateTarget: configured
             )
             let outcome: WeatherWidgetProductOutcome
             let published = result == .written ? snapshot : dependencies.loadObservation(target)
@@ -549,7 +625,8 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
 
     private func refreshForecast(
         _ target: WidgetLocationTarget, region: String, eligibility: WeatherWidgetCacheEligibility,
-        identity: WeatherRefreshIdentity, observationWork: Task<CurrentWeatherSnapshotWriteToken?, Never>,
+        identity: WeatherRefreshIdentity, scope: WeatherWidgetRefreshScope,
+        observationWork: Task<CurrentWeatherSnapshotWriteToken?, Never>,
         authorization: WidgetPublicationAuthorization,
         configured: @escaping @Sendable () -> Bool, progress: WeatherWidgetRefreshProgress
     ) async {
@@ -563,7 +640,11 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
             return
         }
         let publication = try? forecasts.beginPublication(for: target, refreshIdentity: identity, validateTarget: configured)
-        let result = await transfer(url: url, authorization: authorization) {
+        guard let source = target.sourceIdentifier, let address = CurrentWeatherSnapshotAddress(sourceIdentifier: source)
+        else { finish(.invalidated); return }
+        async let time: Void = progress.synchronizeIfNeeded(clock, authorization: authorization)
+        let result = await transfer(url: url, address: address, identity: identity, scope: scope,
+                                    forecast: true, configured: configured, authorization: authorization) {
             let response = try await dependencies.fetchForecast(region)
             guard !response.points.isEmpty else { throw ForecastClientError.invalidResponse }
             return .forecast(response)
@@ -573,7 +654,7 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
                                           authorization: authorization), forecast: true)
             return
         }
-        await progress.synchronizeIfNeeded(clock, authorization: authorization)
+        _ = await time
         let received = await clock.sample()
         progress.sampled(received)
         let effective = received.effective
@@ -594,7 +675,7 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
                 revokeLocation(.currentLocation, identity: identity, authorization: authorization)
                 return false
             }
-            return (try? publication.commit(snapshot, authorization)) == true
+            return (try? publication.commit(snapshot, authorization, trustedNow: received.source == .device ? nil : effective)) == true
         }
 
         let freshFor = ForecastWidgetExpiry.staleDate(for: snapshot).timeIntervalSince(effective)
@@ -604,7 +685,7 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
             return
         }
         if let cached = forecasts.loadCandidate(for: target, regionCode: region),
-           cached.updateTime >= snapshot.updateTime {
+           cached.updateTime >= snapshot.updateTime, ForecastWidgetExpiry.isUsable(cached, at: effective) {
             finish(cached.updateTime == snapshot.updateTime ? .unchanged : .superseded, next: next)
             return
         }
@@ -624,9 +705,26 @@ struct WeatherWidgetRefreshCoordinator: Sendable {
 }
 
 private final class WeatherWidgetRefreshScope: @unchecked Sendable {
+    let id = UUID()
     let identity: WeatherRefreshIdentity
     let saved: WidgetResolvedWeatherLocation?
     private let lock = NSLock()
+    // A completed HTTP response can still be waiting for calibration or
+    // the paired observation. Keep it only within this live refresh scope.
+    private var responses: [URL: (WeatherWidgetTransport, UUID?, WidgetPublicationAuthorization)] = [:]
+
+    func retain(_ value: WeatherWidgetTransport, for url: URL, epoch: UUID?, until deadline: WidgetPublicationAuthorization) {
+        lock.withLock { responses[url] = (value, epoch, deadline) }
+    }
+
+    func completed(_ url: URL, epoch: UUID?) -> WeatherWidgetTransport? {
+        lock.withLock {
+            guard let (value, storedEpoch, deadline) = responses[url], storedEpoch == epoch,
+                  deadline.remainingNanoseconds > 0 else { return nil }
+            return value
+        }
+    }
+
     private var token: CurrentWeatherSnapshotWriteToken?
     private var resolving: Task<Void, Never>?
     private var resolved: WidgetCurrentLocationResult?
@@ -639,7 +737,8 @@ private final class WeatherWidgetRefreshScope: @unchecked Sendable {
 
     func matches(_ candidate: WeatherRefreshIdentity, saved: WidgetResolvedWeatherLocation?) -> Bool {
         lock.withLock {
-            self.saved == saved && identity.matchesTarget(candidate, allowingLocationGeneration: token?.generation)
+            self.saved == saved
+                && identity.matchesTarget(candidate, allowingLocationGeneration: token?.generation)
         }
     }
 
