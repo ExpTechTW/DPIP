@@ -14,7 +14,7 @@ import 'package:material_ui/material_ui.dart';
 /// One icon / label / value line.
 typedef AstroReading = (IconData icon, String label, String value);
 
-/// An inset rounded surface.
+/// An inset rounded surface with a subtle hairline frame.
 class AstroCard extends StatelessWidget {
   const AstroCard({super.key, required this.child, this.padding});
 
@@ -22,16 +22,26 @@ class AstroCard extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: AppRadius.medium,
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: isDark ? colors.surfaceContainer : colors.surfaceContainerLow,
+          borderRadius: AppRadius.large,
+          border: Border.all(
+            color: colors.outlineVariant.withValues(
+              alpha: isDark ? 0.34 : 0.52,
+            ),
+            width: 0.8,
+          ),
+        ),
+        child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
       ),
-      child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
-    ),
-  );
+    );
+  }
 }
 
 /// A card of readings, divided.
@@ -44,6 +54,7 @@ class AstroReadings extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
     return AstroCard(
       child: Column(
         children: [
@@ -51,8 +62,11 @@ class AstroReadings extends StatelessWidget {
             if (index > 0)
               Divider(
                 height: 1,
-                indent: AppSpacing.xxl + AppSpacing.md,
-                color: colors.outlineVariant,
+                indent: AppSpacing.lg + 32 + AppSpacing.md,
+                endIndent: AppSpacing.lg,
+                color: colors.outlineVariant.withValues(
+                  alpha: isDark ? 0.32 : 0.45,
+                ),
               ),
             Padding(
               padding: const EdgeInsets.symmetric(
@@ -61,14 +75,17 @@ class AstroReadings extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(icon, size: 20, color: colors.onSurfaceVariant),
+                  _AstroIconChip(icon: icon),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Text(label, style: theme.textTheme.bodyMedium),
                   ),
+                  const SizedBox(width: AppSpacing.sm),
                   Text(
                     value,
+                    textAlign: TextAlign.end,
                     style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -101,7 +118,6 @@ class AstroSpan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
@@ -109,17 +125,41 @@ class AstroSpan extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: colors.onSurfaceVariant),
+          _AstroIconChip(icon: icon),
           const SizedBox(width: AppSpacing.md),
           Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+          const SizedBox(width: AppSpacing.sm),
           Text(
             // l10n-ignore: an en dash between two already-localised times
             '$from – $to',
             style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AstroIconChip extends StatelessWidget {
+  const _AstroIconChip({required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
+    return SizedBox.square(
+      dimension: 32,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.primary.withValues(alpha: isDark ? 0.14 : 0.09),
+          borderRadius: AppRadius.small,
+        ),
+        child: Icon(icon, size: 17, color: colors.primary),
       ),
     );
   }

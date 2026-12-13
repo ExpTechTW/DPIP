@@ -9,15 +9,19 @@
 /// surge against — is coming.
 library;
 
+import 'dart:math' as math;
+
+import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
+import 'package:dpip/core/a11y/color_vision.dart';
 import 'package:dpip/core/astro/tidal_forcing.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/data/presentation/observer_place.dart';
 import 'package:dpip/features/data/presentation/widgets/astro_card.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 const Duration _taiwanOffset = Duration(hours: 8);
 
@@ -31,6 +35,8 @@ class TidePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
     final town = observerTown(context);
     final now = AppTime.utc;
     final today = AppTime.taipei(now);
@@ -57,6 +63,14 @@ class TidePage extends StatelessWidget {
       latitude: town.lat,
       longitude: town.lng,
     );
+    final curveMetres = List<double>.generate(25, (hour) {
+      final at = dayStart.add(Duration(hours: hour));
+      return TidalForcing.at(
+        at,
+        latitude: town.lat,
+        longitude: town.lng,
+      ).equilibriumMetres;
+    }, growable: false);
     final perigean = TidalForcing.nextPerigeanSpring(now);
 
     return Scaffold(
@@ -69,23 +83,64 @@ class TidePage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,
-              AppSpacing.md,
+              AppSpacing.sm,
               AppSpacing.lg,
-              0,
+              AppSpacing.md,
             ),
-            child: Text(
-              l10n.tideDisclaimer,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHigh.withValues(
+                  alpha: isDark ? 0.65 : 0.85,
+                ),
+                borderRadius: AppRadius.medium,
+                border: Border.all(
+                  color: colors.outlineVariant.withValues(
+                    alpha: isDark ? 0.30 : 0.45,
+                  ),
+                  width: 0.8,
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm + 2,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Icon(
+                        Icons.info_outline,
+                        size: 16,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        l10n.tideDisclaimer,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
+          ),
+          _TideCurveHero(
+            metres: curveMetres,
+            nowHourFraction: today.hour + today.minute / 60.0,
+            nowMetres: forcing.equilibriumMetres,
           ),
           SectionHeader(
             l10n.tideSectionNow,
             trailing: Text(
               town.fullName,
               style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: colors.onSurfaceVariant,
               ),
             ),
           ),
@@ -134,5 +189,186 @@ class TidePage extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Live 24-hour equilibrium tidal forcing wave hero card at the top of
+/// [TidePage].
+class _TideCurveHero extends StatelessWidget {
+  const _TideCurveHero({
+    required this.metres,
+    required this.nowHourFraction,
+    required this.nowMetres,
+  });
+
+  final List<double> metres;
+  final double nowHourFraction;
+  final double nowMetres;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
+    final tideAccent =
+        (isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E)).vision;
+
+    return AstroCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 98,
+            child: CustomPaint(
+              painter: _TideForcingWavePainter(
+                metres: metres,
+                nowHourFraction: nowHourFraction,
+                nowMetres: nowMetres,
+                accent: tideAccent,
+                midlineColor: colors.outlineVariant,
+                orbCenter: colors.surface,
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs + 2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final tick in const [
+                '00:00',
+                '06:00',
+                '12:00',
+                '18:00',
+                '24:00',
+              ])
+                Text(
+                  tick,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TideForcingWavePainter extends CustomPainter {
+  const _TideForcingWavePainter({
+    required this.metres,
+    required this.nowHourFraction,
+    required this.nowMetres,
+    required this.accent,
+    required this.midlineColor,
+    required this.orbCenter,
+  });
+
+  final List<double> metres;
+  final double nowHourFraction;
+  final double nowMetres;
+  final Color accent;
+  final Color midlineColor;
+  final Color orbCenter;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (metres.length < 2 || size.width <= 0 || size.height <= 0) return;
+
+    var maxAbs = 0.25;
+    for (final m in metres) {
+      if (m.abs() > maxAbs) maxAbs = m.abs();
+    }
+    const pad = 10.0;
+    final midY = size.height / 2;
+    final amp = size.height / 2 - pad;
+
+    double yFor(double v) => midY - (v / maxAbs).clamp(-1.0, 1.0) * amp;
+
+    // Dashed 0 m equilibrium line.
+    final dashPaint = Paint()
+      ..color = midlineColor
+      ..strokeWidth = 1.0;
+    for (var x = 0.0; x < size.width; x += 9.0) {
+      canvas.drawLine(
+        Offset(x, midY),
+        Offset(math.min(x + 5.0, size.width), midY),
+        dashPaint,
+      );
+    }
+
+    final stepX = size.width / (metres.length - 1);
+    final pts = [
+      for (var i = 0; i < metres.length; i++)
+        Offset(i * stepX, yFor(metres[i])),
+    ];
+    final path = _catmullRomPath(pts);
+
+    final fill = Path.from(path)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(
+      fill,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            accent.withValues(alpha: 0.30),
+            accent.withValues(alpha: 0.03),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round,
+    );
+
+    final nowX = (nowHourFraction.clamp(0.0, 24.0) / 24.0) * size.width;
+    final nowY = yFor(nowMetres);
+    canvas.drawCircle(
+      Offset(nowX, nowY),
+      9.5,
+      Paint()..color = accent.withValues(alpha: 0.24),
+    );
+    canvas.drawCircle(Offset(nowX, nowY), 5.0, Paint()..color = accent);
+    canvas.drawCircle(Offset(nowX, nowY), 2.2, Paint()..color = orbCenter);
+  }
+
+  @override
+  bool shouldRepaint(covariant _TideForcingWavePainter old) =>
+      old.metres != metres ||
+      old.nowHourFraction != nowHourFraction ||
+      old.nowMetres != nowMetres ||
+      old.accent != accent ||
+      old.midlineColor != midlineColor;
+
+  static Path _catmullRomPath(List<Offset> pts) {
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 0; i < pts.length - 1; i++) {
+      final p0 = i == 0 ? pts[i] : pts[i - 1];
+      final p1 = pts[i];
+      final p2 = pts[i + 1];
+      final p3 = i + 2 < pts.length ? pts[i + 2] : pts[i + 1];
+      final cp1 = Offset(
+        p1.dx + (p2.dx - p0.dx) / 6,
+        p1.dy + (p2.dy - p0.dy) / 6,
+      );
+      final cp2 = Offset(
+        p2.dx - (p3.dx - p1.dx) / 6,
+        p2.dy - (p3.dy - p1.dy) / 6,
+      );
+      path.cubicTo(cp1.dx, cp1.dy, cp2.dx, cp2.dy, p2.dx, p2.dy);
+    }
+    return path;
   }
 }
