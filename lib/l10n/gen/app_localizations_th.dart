@@ -2265,6 +2265,15 @@ class AppLocalizationsTh extends AppLocalizations {
   String get releaseHighlightsEmpty => 'ยังไม่มีเนื้อหา';
 
   @override
+  String get releaseHighlightsPrev => 'ก่อนหน้า';
+
+  @override
+  String get releaseHighlightsNext => 'ถัดไป';
+
+  @override
+  String get releaseHighlightsDone => 'เสร็จสิ้น';
+
+  @override
   String get releaseHighlightsSeeNotes => 'ดูบันทึกทั้งหมด';
 
   @override

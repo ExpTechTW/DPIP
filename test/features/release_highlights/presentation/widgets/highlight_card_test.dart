@@ -1,113 +1,193 @@
-/// A highlight tile is the only place a release card opens. An unknown icon
-/// that throws, or a body that stays hidden after expand, would drop a
-/// version note the user cannot read.
+/// Highlight slides render overview visual heroes, cover grids, and deep-dive
+/// technical specs cleanly without dropping fields or throwing on unknown icons.
 library;
 
+import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/features/release_highlights/domain/release_highlight.dart';
 import 'package:dpip/features/release_highlights/presentation/widgets/highlight_card.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/features/release_highlights/presentation/widgets/highlight_visuals.dart';
+import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
-  test('unknown icon names fall back to a question mark', () {
+  test('known icon names resolve and unknown ones fall back safely', () {
     expect(highlightIcon('bolt'), Icons.bolt_outlined);
+    expect(
+      highlightIcon('notifications_active'),
+      Icons.notifications_active_outlined,
+    );
     expect(highlightIcon('not-a-real-icon'), Icons.question_mark_outlined);
   });
 
-  testWidgets('expanding a card reveals the body and bullets', (tester) async {
+  test('every 27.1 overview card id has a bespoke visual hero', () {
+    const ids = [
+      'live_eew',
+      'home_weather_ui',
+      'events_v2',
+      'report_share',
+      'map_timeline',
+      'ai_seismometer',
+      'location_resilience',
+      'efficiency',
+    ];
+    for (final id in ids) {
+      final card = ReleaseHighlightCard(
+        id: id,
+        icon: 'bolt',
+        title: const {'en': 'Title'},
+      );
+      expect(
+        buildHighlightVisual(card: card, localeTag: 'en'),
+        isNotNull,
+        reason: '$id should have a visual hero',
+      );
+    }
+    expect(
+      buildHighlightVisual(
+        card: const ReleaseHighlightCard(
+          id: 'unknown-id',
+          icon: 'bolt',
+          title: {'en': 'Other'},
+        ),
+        localeTag: 'en',
+      ),
+      isNull,
+    );
+  });
+
+  testWidgets('overview cover renders grid and jumps when a topic is tapped', (
+    tester,
+  ) async {
+    int? selected;
+    const deck = HighlightDeck(
+      kind: HighlightKind.normal,
+      title: {'en': "What's new in 27.1"},
+      subtitle: {'en': 'Eight visual upgrades.'},
+      cards: [
+        ReleaseHighlightCard(
+          id: 'live_eew',
+          icon: 'notifications_active',
+          title: {'en': 'Live alerts'},
+        ),
+        ReleaseHighlightCard(
+          id: 'map_timeline',
+          icon: 'timeline',
+          title: {'en': 'Offline timeline'},
+        ),
+      ],
+    );
+
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('en'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: ReleaseHighlightGroup(
-            cards: const [
-              ReleaseHighlightCard(
-                id: 'maps',
-                icon: 'map',
-                title: {'en': 'Maps'},
-                headline: {'en': 'Faster tiles'},
-                stat: {'en': '2×'},
-                body: {'en': 'The map now caches tiles.'},
-                statLabel: {'en': 'versus last build'},
-                highlights: [
-                  {'en': 'Fewer blank tiles'},
-                ],
-              ),
-            ],
+          body: ReleaseHighlightCoverSlide(
+            deck: deck,
+            badgeLabel: 'For users',
+            onSelectCard: (index) => selected = index,
           ),
         ),
       ),
     );
-    expect(find.text('Maps'), findsOneWidget);
-    expect(find.text('Faster tiles'), findsOneWidget);
-    expect(find.text('2×'), findsOneWidget);
-    expect(find.text('The map now caches tiles.'), findsNothing);
 
-    await tester.tap(find.text('Maps'));
-    await tester.pumpAndSettle();
-    expect(find.text('The map now caches tiles.'), findsOneWidget);
-    expect(find.text('versus last build'), findsOneWidget);
-    expect(find.text('Fewer blank tiles'), findsOneWidget);
-    expect(find.byIcon(Icons.map_outlined), findsOneWidget);
+    expect(find.text("What's new in 27.1"), findsOneWidget);
+    expect(find.text('26.4 → 27.1'), findsOneWidget);
+    expect(find.text('Live alerts'), findsOneWidget);
+    expect(find.text('Offline timeline'), findsOneWidget);
+
+    await tester.tap(find.text('Offline timeline'));
+    await tester.pump();
+    expect(selected, 1);
   });
 
-  testWidgets('a technical card shows its details and its stat rows', (
+  testWidgets('overview slide renders bespoke visual, punchline, and chips', (
+    tester,
+  ) async {
+    var openedDeepDive = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ReleaseHighlightOverviewSlide(
+            step: 8,
+            totalSteps: 8,
+            deepDiveLabel: 'Deep dive',
+            onOpenDeepDive: () => openedDeepDive = true,
+            card: const ReleaseHighlightCard(
+              id: 'efficiency',
+              icon: 'battery_saver',
+              title: {'en': 'Half the streams'},
+              headline: {'en': 'One shared SSE stream'},
+              body: {'en': 'Upgraded to Flutter 3.50.3.'},
+              highlights: [
+                {'en': 'Cooler shaders'},
+              ],
+              stats: [
+                HighlightStat(
+                  value: {'en': '2 → 1'},
+                  label: {'en': 'Live SSE streams'},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('08 / 08'), findsOneWidget);
+    expect(find.text('Half the streams'), findsOneWidget);
+    expect(find.text('One shared SSE stream'), findsOneWidget);
+    expect(find.text('Live SSE streams'), findsOneWidget);
+    expect(find.text('2 → 1'), findsOneWidget);
+    expect(find.text('Cooler shaders'), findsOneWidget);
+
+    await tester.tap(find.text('Deep dive'));
+    await tester.pump();
+    expect(openedDeepDive, isTrue);
+  });
+
+  testWidgets('technical deep-dive slide shows details and verifiable stats', (
     tester,
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
         locale: Locale('en'),
         home: Scaffold(
-          body: TechnicalHighlightGroup(
-            cards: [
-              ReleaseHighlightCard(
-                id: 'cache',
-                icon: 'query_stats',
-                title: {'en': 'Cache'},
-                body: {'en': 'Tiles stay on disk.'},
-                details: [
-                  HighlightDetail(
-                    key: {'en': 'Store'},
-                    value: {'en': 'SQLite'},
-                  ),
-                  HighlightDetail(
-                    key: {'en': 'Budget'},
-                    value: {'en': '48 MB'},
-                  ),
-                ],
-                stats: [
-                  HighlightStat(value: {'en': '350'}, label: {'en': 'MiB'}),
-                  HighlightStat(value: {'en': '12'}, label: {'en': 'frames'}),
-                ],
-              ),
-              ReleaseHighlightCard(
-                id: 'numbers',
-                icon: 'query_stats',
-                title: {'en': 'Numbers only'},
-                stats: [
-                  HighlightStat(value: {'en': '2'}, label: {'en': 'radios'}),
-                ],
-              ),
-            ],
+          body: ReleaseHighlightTechSlide(
+            step: 2,
+            totalSteps: 4,
+            card: ReleaseHighlightCard(
+              id: 'cache',
+              icon: 'query_stats',
+              title: {'en': 'Cache'},
+              body: {'en': 'Tiles stay on disk.'},
+              details: [
+                HighlightDetail(key: {'en': 'Store'}, value: {'en': 'SQLite'}),
+                HighlightDetail(key: {'en': 'Budget'}, value: {'en': '48 MB'}),
+              ],
+              stats: [
+                HighlightStat(value: {'en': '350'}, label: {'en': 'MiB'}),
+                HighlightStat(value: {'en': '12'}, label: {'en': 'frames'}),
+              ],
+            ),
           ),
         ),
       ),
     );
 
-    // Collapsed tiles keep the rows out of the tree. Open both so the
-    // spacer between a body and its stats, and a stats-only card, both build.
-    await tester.tap(find.text('Cache'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Numbers only'));
-    await tester.pumpAndSettle();
-
+    expect(find.text('02 / 04'), findsOneWidget);
     expect(find.text('Tiles stay on disk.'), findsOneWidget);
     expect(find.text('SQLite'), findsOneWidget);
     expect(find.text('48 MB'), findsOneWidget);
     expect(find.text('350'), findsOneWidget);
     expect(find.text('MiB'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
     expect(find.text('frames'), findsOneWidget);
-    expect(find.text('radios'), findsOneWidget);
-    expect(find.byIcon(Icons.query_stats_outlined), findsWidgets);
+    expect(find.byIcon(Icons.query_stats_outlined), findsOneWidget);
   });
 }

@@ -15,6 +15,7 @@ import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/core/permissions/permission_health.dart';
 import 'package:dpip/core/settings/locale_controller.dart';
 import 'package:dpip/core/settings/onboarding_store.dart';
+import 'package:dpip/core/settings/release_highlights_store.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/notification/domain/notify_preset.dart';
@@ -91,6 +92,7 @@ void main() {
     });
     final server = _Server();
     final onboarding = OnboardingStore(settings);
+    final releaseHighlights = ReleaseHighlightsStore(settings);
     final notifications = NotificationService(settings);
     final location = LocationService(const TownDirectory({}));
     final router = GoRouter(
@@ -109,6 +111,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider.value(value: onboarding),
+          ChangeNotifierProvider.value(value: releaseHighlights),
           ChangeNotifierProvider(create: (_) => LocaleController(settings)),
           Provider.value(value: notifications),
           Provider<NotifyRepository>.value(value: server),
@@ -177,6 +180,7 @@ void main() {
 
     expect(NotifyPreset.matching(server.settings), NotifyPreset.recommended);
     expect(onboarding.isComplete, isTrue);
+    expect(releaseHighlights.isSeen, isTrue);
     expect(find.text('home-tab'), findsOneWidget);
   });
 }

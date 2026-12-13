@@ -1,10 +1,12 @@
-/// Release-highlight repository: the current version's Dart content decodes
+/// Release-highlight repository: the active version's Dart content decodes
 /// into valid decks — the data the app actually ships.
 library;
 
 import 'package:dpip/features/release_highlights/data/release_highlight_repository.dart';
 import 'package:dpip/features/release_highlights/domain/release_highlight.dart';
+import 'package:dpip/features/release_highlights/presentation/widgets/highlight_card.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   const repo = ReleaseHighlightRepositoryImpl();
@@ -33,13 +35,31 @@ void main() {
         }
       });
 
-      test('every card has an id, icon, and localized title', () {
+      test('every card has an id, mapped icon, and all shipped locales', () {
         expect(deck.cards, isNotEmpty);
 
         for (final card in deck.cards) {
           expect(card.id, isNotEmpty);
           expect(card.icon, isNotEmpty);
-          expect(card.title['zh_Hant'], isNotEmpty);
+          expect(
+            highlightIcon(card.icon),
+            isNot(Icons.question_mark_outlined),
+            reason: '${card.id} icon "${card.icon}" must map to a real glyph',
+          );
+          for (final t in shippedLocaleTags) {
+            expect(
+              card.title[t],
+              isNotEmpty,
+              reason: '${card.id}.title[$t] missing',
+            );
+            if (card.body != null) {
+              expect(
+                card.body![t],
+                isNotEmpty,
+                reason: '${card.id}.body[$t] missing',
+              );
+            }
+          }
         }
       });
 
@@ -55,32 +75,41 @@ void main() {
     });
   }
 
-  test('ships only implementation-backed user highlights', () {
+  test('ships only implementation-backed 27.1 user highlights', () {
     final deck = repo.load(HighlightKind.normal);
 
     expect(
       deck.cards.map((card) => card.id),
-      orderedEquals(['speed', 'data', 'map', 'time', 'privacy']),
+      orderedEquals([
+        'live_eew',
+        'home_weather_ui',
+        'events_v2',
+        'report_share',
+        'map_timeline',
+        'ai_seismometer',
+        'location_resilience',
+        'efficiency',
+      ]),
     );
   });
 
-  test('ships only implementation-backed technical highlights', () {
+  test('ships only implementation-backed 27.1 technical highlights', () {
     final deck = repo.load(HighlightKind.advanced);
 
     expect(
       deck.cards.map((card) => card.id),
       orderedEquals([
-        'etag_core',
-        'region_failover',
-        'sse_stream',
-        'dual_db',
-        'map_engine',
-        'app_time',
-        'logging',
+        'live_activity_update',
+        'sse_mux',
+        'rust_report_renderer',
+        'weather_sky_pipeline',
+        'seismometer_fft',
+        'track_timeline_ai',
+        'region_failover_map',
       ]),
     );
 
-    final appTime = deck.cards.singleWhere((card) => card.id == 'app_time');
-    expect(appTime.body!['en'], contains('core/realtime/ntp_time_source.dart'));
+    final sseMux = deck.cards.singleWhere((card) => card.id == 'sse_mux');
+    expect(sseMux.body!['en'], contains('core/network/sse_mux.dart'));
   });
 }

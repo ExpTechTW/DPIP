@@ -2205,6 +2205,15 @@ class AppLocalizationsYue extends AppLocalizations {
   String get releaseHighlightsEmpty => '而家冇內容。';
 
   @override
+  String get releaseHighlightsPrev => '上一頁';
+
+  @override
+  String get releaseHighlightsNext => '下一頁';
+
+  @override
+  String get releaseHighlightsDone => '完成';
+
+  @override
   String get releaseHighlightsSeeNotes => '查看完整更新日誌';
 
   @override

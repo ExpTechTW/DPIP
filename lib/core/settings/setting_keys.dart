@@ -41,6 +41,14 @@ abstract final class SettingKeys {
     'onboarding.complete',
   );
 
+  /// The release-highlights version already stepped through (`'27.1'`).
+  /// Returning users updating to a newer version see the full-page highlights
+  /// once before Home; replay remains in More → Version Notes. See
+  /// `ReleaseHighlightsStore`.
+  static const SettingKey<String> seenReleaseHighlights = SettingKey<String>._(
+    'releaseHighlights.seenVersion',
+  );
+
   /// Selected UI language override (locale tag; empty/absent = system). See
   /// `LocaleController`.
   static const SettingKey<String> locale = SettingKey<String>._('app.locale');

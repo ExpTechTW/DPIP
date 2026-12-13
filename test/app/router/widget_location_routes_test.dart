@@ -165,4 +165,46 @@ void main() {
       expect(order.last, 'map');
     },
   );
+
+  test(
+    'unseen release highlights inserts once before Home and keeps Widget tap',
+    () {
+      final routes = WidgetLocationRoutes();
+      expect(
+        routes.redirect(
+          onboardingComplete: true,
+          releaseHighlightsSeen: false,
+          uri: Uri.parse('dpip:///home?widgetLocation=region%3A407'),
+        ),
+        '/whats-new',
+      );
+      expect(
+        routes.redirect(
+          onboardingComplete: true,
+          releaseHighlightsSeen: false,
+          uri: Uri.parse('/home'),
+        ),
+        '/whats-new',
+      );
+      // Direct emergency destinations are never blocked by update highlights.
+      expect(
+        routes.redirect(
+          onboardingComplete: true,
+          releaseHighlightsSeen: false,
+          uri: Uri.parse('/map'),
+        ),
+        isNull,
+      );
+      // Finishing highlights releases /whats-new into /home and keeps the tap.
+      expect(
+        routes.redirect(
+          onboardingComplete: true,
+          releaseHighlightsSeen: true,
+          uri: Uri.parse('/whats-new'),
+        ),
+        '/home',
+      );
+      expect(routes.takePending()!.identifier, 'region:407');
+    },
+  );
 }

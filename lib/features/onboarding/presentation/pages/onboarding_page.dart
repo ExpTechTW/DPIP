@@ -4,6 +4,7 @@ library;
 
 import 'package:dpip/app/theme/app_motion.dart';
 import 'package:dpip/core/settings/onboarding_store.dart';
+import 'package:dpip/core/settings/release_highlights_store.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/features/onboarding/presentation/widgets/onboarding_intro.dart';
 import 'package:dpip/features/onboarding/presentation/widgets/onboarding_notify_presets.dart';
@@ -40,7 +41,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   Future<void> _finish() async {
-    await context.read<OnboardingStore>().complete();
+    final onboarding = context.read<OnboardingStore>();
+    ReleaseHighlightsStore? releaseHighlights;
+    try {
+      releaseHighlights = context.read<ReleaseHighlightsStore>();
+    } on ProviderNotFoundException {
+      // Minimal widget tests may mount OnboardingPage without core providers.
+    }
+    await onboarding.complete();
+    // Fresh installs go straight to Home rather than seeing "what changed
+    // since the previous release" right after finishing setup.
+    await releaseHighlights?.markSeen();
     if (mounted) context.goNamed(AppRoutes.home);
   }
 

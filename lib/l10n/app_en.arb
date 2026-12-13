@@ -2832,6 +2832,18 @@
   "releaseHighlightsTabNormal": "For users",
   "releaseHighlightsTabAdvanced": "Deep dive",
   "releaseHighlightsEmpty": "Nothing here yet.",
+  "releaseHighlightsPrev": "Previous",
+  "@releaseHighlightsPrev": {
+    "description": "Button that flips to the previous release-highlight card."
+  },
+  "releaseHighlightsNext": "Next",
+  "@releaseHighlightsNext": {
+    "description": "Button that flips to the next release-highlight card."
+  },
+  "releaseHighlightsDone": "Done",
+  "@releaseHighlightsDone": {
+    "description": "Button shown on the last release-highlight card to close the deck."
+  },
   "releaseHighlightsSeeNotes": "Full release notes",
   "moreVersionNotesEmpty": "No changelog for this build",
   "reportNotFound": "That earthquake report is no longer available",

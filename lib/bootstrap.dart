@@ -74,6 +74,7 @@ import 'package:dpip/core/settings/map_layer_order_controller.dart';
 import 'package:dpip/core/settings/map_layer_visibility_controller.dart';
 import 'package:dpip/core/settings/map_reference_outline_controller.dart';
 import 'package:dpip/core/settings/onboarding_store.dart';
+import 'package:dpip/core/settings/release_highlights_store.dart';
 import 'package:dpip/core/astro/tle_store.dart';
 import 'package:dpip/core/storage/ml_model_store.dart';
 import 'package:dpip/core/storage/trem_station_store.dart';
@@ -252,11 +253,14 @@ Future<void> bootstrap() async {
     'durable=${durableMs}ms settings=${Log.sinceStartMs - durableMs}ms',
   );
   final onboarding = OnboardingStore(settings);
+  final releaseHighlights = ReleaseHighlightsStore(settings);
   // A launch that could not open the database must not spend the whole session
   // pretending to be a first run: keep trying, and when the file opens, hand
   // it to the store so this session's writes persist — then re-announce
-  // onboarding so a redirect held on the welcome page re-runs.
-  if (durable == null) unawaited(_recoverDurable(settings, onboarding));
+  // onboarding and release highlights so redirects held before Home re-run.
+  if (durable == null) {
+    unawaited(_recoverDurable(settings, onboarding, releaseHighlights));
+  }
   // Persist the log as early as the database allows: everything after this
   // point survives a crash or a background kill, which is exactly the window
   // the in-memory history used to lose.
@@ -569,6 +573,7 @@ Future<void> bootstrap() async {
     locationMonitor: locationMonitor,
     permissionHealth: permissionHealth,
     onboarding: onboarding,
+    releaseHighlights: releaseHighlights,
     locale: locale,
     theme: theme,
     colorVision: colorVision,
@@ -742,6 +747,7 @@ Future<SqliteDatabase?> _openDurable() async {
 Future<void> _recoverDurable(
   SettingsStore settings,
   OnboardingStore onboarding,
+  ReleaseHighlightsStore releaseHighlights,
 ) async {
   const attempts = 10;
   const interval = Duration(seconds: 3);
@@ -760,10 +766,11 @@ Future<void> _recoverDurable(
         'durable database attached in the background'
         '${moved ? '; reconciled session-only writes' : ''}',
       );
-      // Rows adopted from disk (onboarding.complete among them) only matter
-      // once listeners re-read them: OnboardingStore's listeners re-read the
-      // store, and the router's redirect re-runs on the refresh signal.
+      // Rows adopted from disk (onboarding.complete and seenReleaseHighlights
+      // among them) only matter once listeners re-read them: the stores'
+      // listeners re-read, and the router's redirect re-runs on the refresh.
       onboarding.reload();
+      releaseHighlights.reload();
       onboardingRefresh.fire();
       return;
     } catch (error) {

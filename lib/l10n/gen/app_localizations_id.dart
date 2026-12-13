@@ -2278,6 +2278,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get releaseHighlightsEmpty => 'Belum ada konten.';
 
   @override
+  String get releaseHighlightsPrev => 'Sebelumnya';
+
+  @override
+  String get releaseHighlightsNext => 'Berikutnya';
+
+  @override
+  String get releaseHighlightsDone => 'Selesai';
+
+  @override
   String get releaseHighlightsSeeNotes => 'Catatan rilis lengkap';
 
   @override

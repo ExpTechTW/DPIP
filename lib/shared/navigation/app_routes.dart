@@ -103,6 +103,11 @@ abstract final class AppRoutes {
   static const String onboarding = 'onboarding';
   static const String onboardingPath = '/onboarding';
 
+  /// One-time full-page update highlights inserted once before Home after
+  /// updating to a new release cycle. Replay lives at [releaseHighlights].
+  static const String releaseHighlightsIntro = 'releaseHighlightsIntro';
+  static const String releaseHighlightsIntroPath = '/whats-new';
+
   // Full-screen routes pushed over the shell.
   static const String experimental = 'experimental';
   static const String experimentalPath = '/experimental';
