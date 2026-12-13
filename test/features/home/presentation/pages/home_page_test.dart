@@ -95,33 +95,40 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('current and saved areas with the same code refresh once', (
-      tester,
-    ) async {
-      final home = _WidgetHomeHarness(tester);
-      final requests = WidgetLocationRequests();
-      addTearDown(requests.dispose);
-      await tester.pumpWidget(home.app(requests));
-      for (final identifier in [
-        'region:407',
-        'current-location',
-        'region:407',
-        'current-location',
-      ]) {
-        final before = home.weather.codes.length;
-        requests.request(_link(identifier));
-        await _flush(tester);
-        expect(home.store.selectedCode, '407');
-        expect(
-          home.store.selected,
-          identifier == 'current-location'
-              ? isA<CurrentArea>()
-              : isA<SavedArea>(),
-        );
-        home.expectRequests(List.filled(before + 1, '407'));
-      }
-      await tester.pumpWidget(const SizedBox());
-    });
+    for (final publishesWidget in [false, true]) {
+      testWidgets(
+        'same-code widget taps refresh once (publisher=$publishesWidget)',
+        (tester) async {
+          final home = _WidgetHomeHarness(
+            tester,
+            onRealtimeLoaded: publishesWidget ? (_, _) async {} : null,
+          );
+          final requests = WidgetLocationRequests();
+          addTearDown(requests.dispose);
+          await tester.pumpWidget(home.app(requests));
+          for (final identifier in [
+            'region:407',
+            'current-location',
+            'current-location',
+            'region:407',
+            'current-location',
+          ]) {
+            final before = home.weather.codes.length;
+            requests.request(_link(identifier));
+            await _flush(tester);
+            expect(home.store.selectedCode, '407');
+            expect(
+              home.store.selected,
+              identifier == 'current-location'
+                  ? isA<CurrentArea>()
+                  : isA<SavedArea>(),
+            );
+            home.expectRequests(List.filled(before + 1, '407'));
+          }
+          await tester.pumpWidget(const SizedBox());
+        },
+      );
+    }
 
     testWidgets(
       'invalid and deleted targets leave selection and weather alone',
@@ -1160,6 +1167,7 @@ List<SingleChildWidget> _providers({
   SettingsStore? settings,
   MeteorWeatherRepository weather = const _Weather(),
   RainHourTrendRepository? hours,
+  RealtimeWeatherLoadedCallback? onRealtimeLoaded,
 }) {
   final events = _Events();
   final clock = _Clock();
@@ -1196,6 +1204,7 @@ List<SingleChildWidget> _providers({
         store,
         directory,
         gpsFix: () async => null,
+        onRealtimeLoaded: onRealtimeLoaded,
       ),
     ),
     ChangeNotifierProvider(
@@ -1226,7 +1235,10 @@ WidgetLocationLink _link(String identifier) => WidgetLocationLink.parse(
 )!;
 
 class _WidgetHomeHarness {
-  _WidgetHomeHarness(WidgetTester tester) {
+  _WidgetHomeHarness(
+    WidgetTester tester, {
+    RealtimeWeatherLoadedCallback? onRealtimeLoaded,
+  }) {
     tester.view.physicalSize = const Size(800, 600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -1269,6 +1281,7 @@ class _WidgetHomeHarness {
       }),
       weather: weather,
       hours: hours,
+      onRealtimeLoaded: onRealtimeLoaded,
     );
   }
 

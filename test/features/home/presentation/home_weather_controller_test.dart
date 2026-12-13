@@ -31,10 +31,16 @@ void main() {
           ..setCurrentCode('660')
           ..select(2);
         addTearDown(regions.dispose);
-        final gate = Completer<Result<WeatherRealtime?>>();
+        final requests = <Completer<Result<WeatherRealtime?>>>[];
         final events = <String>[];
         final controller = HomeWeatherController(
-          _FakeWeatherRepository(onRealtime: (_, _) => gate.future),
+          _FakeWeatherRepository(
+            onRealtime: (_, _) {
+              final request = Completer<Result<WeatherRealtime?>>();
+              requests.add(request);
+              return request.future;
+            },
+          ),
           const _FakeHourTrendRepository(),
           regions,
           _directory,
@@ -45,9 +51,17 @@ void main() {
         addTearDown(controller.dispose);
         regions.select(1);
         if (switchBack) regions.select(2);
-        gate.complete(Ok(_weather()));
+        expect(requests, hasLength(switchBack ? 3 : 2));
+        // A missing replacement must not let an older request publish,
+        // even when the final selection matches the original source.
+        requests.last.complete(const Ok(null));
         await _waitUntilSettled(controller);
-        expect(controller.weatherCode, '660');
+        for (final stale in requests.reversed.skip(1)) {
+          stale.complete(Ok(_weather()));
+        }
+        await pumpEventQueue();
+        expect(controller.weatherCode, isNull);
+        expect(controller.weather, isNull);
         expect(events, isEmpty);
       },
     );
@@ -488,6 +502,72 @@ void main() {
     expect(published, ['current-location:1', 'region:660:2']);
   });
 
+  test(
+    'same-township selection reuses the load without widget callbacks',
+    () async {
+      final regions = _savedRegions(['660'])
+        ..setCurrentCode('660')
+        ..select(2);
+      addTearDown(regions.dispose);
+      final gate = Completer<Result<WeatherRealtime?>>();
+      var calls = 0;
+      final controller = HomeWeatherController(
+        _FakeWeatherRepository(
+          onRealtime: (_, _) {
+            calls += 1;
+            return gate.future;
+          },
+        ),
+        const _FakeHourTrendRepository(),
+        regions,
+        _directory,
+      );
+      addTearDown(controller.dispose);
+      regions.select(1);
+      final observation = _weather();
+      gate.complete(Ok(observation));
+      await _waitUntilSettled(controller);
+      regions.select(2);
+      await pumpEventQueue();
+      expect(calls, 1);
+      expect(controller.weather, same(observation));
+      expect(controller.forecast, isNotNull);
+      expect(controller.hourTrend, isNotNull);
+    },
+  );
+
+  for (final code in [null, '999']) {
+    test(
+      'same-code source change cannot load an unavailable town ($code)',
+      () async {
+        final regions = _savedRegions([?code])
+          ..setCurrentCode(code)
+          ..select(code == null ? 0 : 2);
+        addTearDown(regions.dispose);
+        final controller = HomeWeatherController(
+          _FakeWeatherRepository(
+            onRealtime: (_, _) async => throw StateError('Unexpected load'),
+          ),
+          const _FakeHourTrendRepository(),
+          regions,
+          _directory,
+          reservePublication: (_, _) async =>
+              throw StateError('Unexpected reservation'),
+          onRealtimeLoaded: (_, _) async =>
+              throw StateError('Unexpected publication'),
+        );
+        addTearDown(controller.dispose);
+        regions.select(1);
+        await pumpEventQueue();
+        expect(controller.areaCode, code);
+        expect(controller.loading, isFalse);
+        expect(controller.weather, isNull);
+        expect(controller.forecast, isNull);
+        expect(controller.hourTrend, isNull);
+      },
+    );
+  }
+
   for (final dispose in [false, true]) {
     test(
       'late same-township reservation is fenced (dispose=$dispose)',
@@ -502,7 +582,7 @@ void main() {
           _FakeWeatherRepository(
             onRealtime: (_, _) async {
               events.add('load');
-              return Ok(_weather());
+              return Ok(_weather(id: 'replacement'));
             },
           ),
           const _FakeHourTrendRepository(),
@@ -511,7 +591,8 @@ void main() {
           reservePublication: (source, publish) async {
             events.add(source);
             if (source == 'region:660' || dispose) await pending.future;
-            return (code, value) async => events.add('publish:$source');
+            return (code, value) async =>
+                events.add('publish:$source:${value.id}');
           },
           onRealtimeLoaded: (_, _) async {},
         );
@@ -527,7 +608,7 @@ void main() {
         expect(events, [
           'region:660',
           'current-location',
-          if (!dispose) ...['load', 'publish:current-location'],
+          if (!dispose) ...['load', 'publish:current-location:replacement'],
         ]);
       },
     );

@@ -124,6 +124,10 @@ class HomeWeatherController extends ChangeNotifier {
   /// for 所在地 without a GPS fix.
   String? get areaCode => _regions.selectedCode;
 
+  /// Whether changing the widget source within one township starts a load.
+  bool get hasWidgetPublication =>
+      reservePublication != null || onRealtimeLoaded != null;
+
   /// Re-fetches the current area even though it has not changed — the
   /// pull-to-refresh / tab-reappear entry point.
   Future<void> refresh() async {
@@ -137,18 +141,18 @@ class HomeWeatherController extends ChangeNotifier {
     final previousWidgetGeneration = _widgetGeneration;
     final code = areaCode;
 
-    // The header can reuse an in-flight reading for the same township.
-    // Publishing it to a different widget source would rebind the request.
+    // A township reading can stay visible in Home across a source change.
+    // An in-flight request cannot publish it for a different widget source.
     final current = _regions.selected is CurrentArea;
     if (current != _wasCurrent) {
       _wasCurrent = current;
       _widgetGeneration++;
     }
     if (_hasSyncedRegion && code == _loadedCode) {
-      // Android reservations belong to one source. Start a new request
-      // without invalidating any township cache or reusing the old ticket.
-      if (reservePublication != null &&
-          previousWidgetGeneration != _widgetGeneration) {
+      // Both reserved and callback-only publication need a fresh observation
+      // for the selected source. Preserve the other widget snapshots.
+      final sourceChanged = previousWidgetGeneration != _widgetGeneration;
+      if (sourceChanged && hasWidgetPublication) {
         unawaited(refresh());
       }
       return;

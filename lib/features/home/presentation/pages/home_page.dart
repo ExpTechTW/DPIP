@@ -92,10 +92,14 @@ class _HomePageState extends State<HomePage> {
       final regions = context.read<RegionStore>();
       final weather = context.read<HomeWeatherController>();
       final previousCode = regions.selectedCode;
+      final wasCurrent = regions.selected is CurrentArea;
       final selected = request.select(regions, context.read<TownDirectory>());
-      // A changed code already loads through HomeWeatherController's listener.
-      // Same-code taps (including current ↔ saved) need an explicit refresh.
-      if (selected && previousCode == regions.selectedCode) {
+      final sourceChanged = wasCurrent != (regions.selected is CurrentArea);
+      // The controller already loads on a township change and on a widget
+      // source change when publication is enabled. Other taps refresh here.
+      if (selected &&
+          previousCode == regions.selectedCode &&
+          !(sourceChanged && weather.hasWidgetPublication)) {
         unawaited(weather.refresh());
       }
       Log.debug(
