@@ -48,22 +48,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 class _FakeWeatherRepository implements MeteorWeatherRepository {
+  const _FakeWeatherRepository({this.forecastValue});
+
+  final WeatherForecast? forecastValue;
+
   @override
   Future<Result<WeatherRealtime?>> realtime(double lat, double lng) async =>
       const Ok(null);
 
   @override
   Future<Result<WeatherForecast>> forecast(String code) async =>
-      Ok(WeatherForecast(updateTime: 0, forecast: const []));
+      Ok(forecastValue ?? WeatherForecast(updateTime: 0, forecast: const []));
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 class _FakeHourTrendRepository implements RainHourTrendRepository {
+  _FakeHourTrendRepository({this.dry = false});
+
+  final bool dry;
+
   @override
-  Future<Result<RainHourTrend>> hourTrend(String code) async =>
-      Ok(RainHourTrend(startSecond: 1786362600, mm: List.filled(60, 0.5)));
+  Future<Result<RainHourTrend>> hourTrend(String code) async => Ok(
+    dry
+        ? RainHourTrend.dry(startUtc: DateTime.utc(2026, 8, 11))
+        : RainHourTrend(startSecond: 1786362600, mm: List.filled(60, 0.5)),
+  );
 }
 
 class _FakeEventRepository implements EventRepository {
@@ -135,8 +146,10 @@ Widget _wrap(
   ScrollController? scrollController,
   bool sized = false,
   ThemeData? theme,
+  bool dryHour = false,
+  WeatherForecast? forecast,
+  TownDirectory directory = const TownDirectory(<String, Town>{}),
 }) {
-  const directory = TownDirectory(<String, Town>{});
   final events = _FakeEventRepository();
   final Widget sheet = HomeSheet(
     scrollController: scrollController ?? ScrollController(),
@@ -157,8 +170,8 @@ Widget _wrap(
         Provider<EventRepository>.value(value: events),
         ChangeNotifierProvider<HomeWeatherController>(
           create: (_) => HomeWeatherController(
-            _FakeWeatherRepository(),
-            _FakeHourTrendRepository(),
+            _FakeWeatherRepository(forecastValue: forecast),
+            _FakeHourTrendRepository(dry: dryHour),
             store,
             directory,
           ),
@@ -916,6 +929,219 @@ void main() {
     expect(rebuilt[RawImage], isNull);
     expect(_shade(tester).decoration, heroShade(scrim: _fogScrim));
   });
+
+  testWidgets(
+    'repeatedly dragging the sheet open through the reveal window keeps the '
+    'hero forecast card at its compact resting height',
+    (tester) async {
+      final extent = HomeSheetExtent();
+      const point = WeatherForecastPoint(
+        time: '14:00',
+        temperature: 26,
+        apparentTemp: 25,
+        humidity: 97,
+        weather: 'Cloudy',
+        weatherCode: 102,
+        pop: 20,
+        wind: ForecastWind(direction: 'SE', speed: 2, beaufort: 2),
+      );
+      await tester.pumpWidget(
+        _wrap(
+          await _locatedStore(),
+          extent,
+          sized: true,
+          dryHour: true,
+          forecast: const WeatherForecast(
+            updateTime: 0,
+            forecast: [point, point, point],
+          ),
+          directory: const TownDirectory({
+            '100': Town(
+              code: '100',
+              city: 'Test',
+              town: 'North',
+              lat: 25.0,
+              lng: 121.5,
+              cityLevel: 'City',
+              townLevel: 'District',
+            ),
+          }),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Simulate repeated full & partial drags across the 0.85 reveal threshold
+      // and the 0.98 expanded threshold.
+      for (final sequence in const [
+        [0.6, 0.88, 0.94, 0.97, 1.0],
+        [0.92, 0.96, 1.0],
+        [0.45, 0.90, 0.95, 1.0],
+      ]) {
+        for (final value in sequence) {
+          extent.value = value;
+          await tester.pump();
+        }
+        await tester.pump();
+        final section = tester.widget<HomeForecastSection>(
+          find.byType(HomeForecastSection),
+        );
+        expect(section.expansion, 0, reason: 'after sequence $sequence');
+        expect(
+          find.descendant(
+            of: find.byType(HomeForecastSection),
+            matching: find.text('Feels like 25°'),
+          ),
+          findsNothing,
+        );
+      }
+    },
+  );
+
+  // End-to-end with a real `DraggableScrollableSheet(snap: true)` wired the
+  // same way `HomePage` wires it: repeated flings and drags between rest and
+  // full must always settle at the exact same compact forecast card height.
+  testWidgets(
+    'real DraggableScrollableSheet repeated expand/collapse settles at the '
+    'compact forecast card height every time',
+    (tester) async {
+      tester.view.physicalSize = const Size(1179, 2556); // 393 × 852 at 3×
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final extent = HomeSheetExtent();
+      final store = await _locatedStore();
+      const directory = TownDirectory({
+        '100': Town(
+          code: '100',
+          city: 'Test',
+          town: 'North',
+          lat: 25.0,
+          lng: 121.5,
+          cityLevel: 'City',
+          townLevel: 'District',
+        ),
+      });
+      const point = WeatherForecastPoint(
+        time: '14:00',
+        temperature: 26,
+        apparentTemp: 25,
+        humidity: 97,
+        weather: 'Cloudy',
+        weatherCode: 102,
+        pop: 20,
+        wind: ForecastWind(direction: 'SE', speed: 2, beaufort: 2),
+      );
+      final events = _FakeEventRepository();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: MultiProvider(
+            providers: [
+              ChangeNotifierProvider<RegionStore>.value(value: store),
+              ChangeNotifierProvider<HomeSheetExtent>.value(value: extent),
+              Provider<TownDirectory>.value(value: directory),
+              Provider<EventRepository>.value(value: events),
+              ChangeNotifierProvider<HomeWeatherController>(
+                create: (_) => HomeWeatherController(
+                  const _FakeWeatherRepository(
+                    forecastValue: WeatherForecast(
+                      updateTime: 0,
+                      forecast: [point, point, point],
+                    ),
+                  ),
+                  _FakeHourTrendRepository(dry: true),
+                  store,
+                  directory,
+                ),
+              ),
+              ChangeNotifierProvider<HomeActiveEventsController>(
+                create: (_) => HomeActiveEventsController(events, store),
+              ),
+              ChangeNotifierProvider<RealtimeNotifier<List<Eew>>>(
+                create: (_) => RealtimeNotifier<List<Eew>>(
+                  RealtimeChannel<List<Eew>>(
+                    source: _StaticEewSource(const []),
+                    clock: _FakeClock(),
+                    elapsed: _FakeElapsed(),
+                    ticker: _FakeTicker(),
+                    config: RealtimeConfig.eew,
+                    label: 'test-eew',
+                  ),
+                ),
+              ),
+            ],
+            child: Scaffold(
+              body: NotificationListener<DraggableScrollableNotification>(
+                onNotification: (n) {
+                  extent.value = n.extent;
+                  return false;
+                },
+                child: DraggableScrollableSheet(
+                  snap: true,
+                  initialChildSize: HomeSheet.restExtent,
+                  minChildSize: HomeSheet.restExtent,
+                  maxChildSize: HomeSheet.maxExtent,
+                  builder: (context, scrollController) => HomeSheet(
+                    scrollController: scrollController,
+                    extent: extent,
+                    weatherMode: WeatherMode.rain,
+                    skyTimeMode: SkyTimeMode.night,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      double? expectedHeight;
+      for (var round = 0; round < 3; round++) {
+        // Fling upward from rest so `snap: true` finishes the trip to 1.0.
+        await tester.fling(
+          find.byType(HomeContent),
+          const Offset(0, -180),
+          1400,
+        );
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+
+        expect(extent.value, closeTo(HomeSheetExtent.max, 1e-3));
+        expect(_listPosition(tester).pixels, 0);
+        final section = tester.widget<HomeForecastSection>(
+          find.byType(HomeForecastSection),
+        );
+        expect(section.expansion, 0, reason: 'round $round expansion');
+        expect(
+          find.descendant(
+            of: find.byType(HomeForecastSection),
+            matching: find.text('Feels like 25°'),
+          ),
+          findsNothing,
+          reason: 'round $round detail band',
+        );
+        final height = tester.getSize(find.byType(HomeForecastSection)).height;
+        expectedHeight ??= height;
+        expect(height, closeTo(expectedHeight, 0.5), reason: 'round $round');
+
+        // Fling back down to rest for the next cycle.
+        await tester.fling(
+          find.byType(HomeContent),
+          const Offset(0, 220),
+          1400,
+        );
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        expect(extent.value, closeTo(HomeSheetExtent.rest, 1e-3));
+      }
+    },
+  );
 }
 
 /// Gives the effects' shaders the real time they load on. Each one that
