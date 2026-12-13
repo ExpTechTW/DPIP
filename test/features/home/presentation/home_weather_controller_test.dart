@@ -396,32 +396,139 @@ void main() {
     },
   );
 
-  for (final switchBack in [false, true]) {
+  for (final selections in [
+    [2, 1],
+    [1, 2],
+    [2, 1, 2],
+    [1, 2, 1],
+  ]) {
     test(
-      'in-flight Home responses cannot change widget sources in the same township (return=$switchBack)',
+      'only the last same-township reservation publishes $selections',
+      () async {
+        final regions = _savedRegions(['660'])
+          ..setCurrentCode('660')
+          ..select(selections.first);
+        addTearDown(regions.dispose);
+        final requests = <Completer<Result<WeatherRealtime?>>>[];
+        final reservations = <String>[];
+        final publications = <String>[];
+        final controller = HomeWeatherController(
+          _FakeWeatherRepository(
+            onRealtime: (_, _) {
+              final request = Completer<Result<WeatherRealtime?>>();
+              requests.add(request);
+              return request.future;
+            },
+          ),
+          const _FakeHourTrendRepository(),
+          regions,
+          _directory,
+          reservePublication: (source, publish) async {
+            final ticket = reservations.length;
+            reservations.add(source);
+            return (String code, WeatherRealtime weather) async {
+              publications.add('$ticket:$source:$code:${weather.id}');
+              await publish(code, weather);
+            };
+          },
+          onRealtimeLoaded: (_, _) async {},
+        );
+        addTearDown(controller.dispose);
+        await pumpEventQueue();
+        for (final selection in selections.skip(1)) {
+          regions.select(selection);
+          await pumpEventQueue();
+        }
+        regions.addSaved('100');
+        await pumpEventQueue();
+        expect(reservations, [
+          for (final index in selections)
+            index == 1 ? 'current-location' : 'region:660',
+        ]);
+        expect(requests, hasLength(selections.length));
+        requests.last.complete(Ok(_weather(id: 'final')));
+        await _waitUntilSettled(controller);
+        for (final old in requests.take(requests.length - 1)) {
+          old.complete(Ok(_weather(id: 'old')));
+        }
+        await pumpEventQueue();
+        expect(controller.weatherCode, '660');
+        expect(controller.weather?.id, 'final');
+        expect(controller.forecast, isNotNull);
+        expect(controller.hourTrend, isNotNull);
+        expect(publications, [
+          '${selections.length - 1}:${reservations.last}:660:final',
+        ]);
+      },
+    );
+  }
+
+  test('a completed load does not satisfy the next widget source', () async {
+    final regions = _savedRegions(['660'])
+      ..setCurrentCode('660')
+      ..select(1);
+    addTearDown(regions.dispose);
+    final published = <String>[];
+    var calls = 0;
+    final controller = HomeWeatherController(
+      _FakeWeatherRepository(
+        onRealtime: (_, _) async => Ok(_weather(id: '${++calls}')),
+      ),
+      const _FakeHourTrendRepository(),
+      regions,
+      _directory,
+      reservePublication: (source, publish) async =>
+          (code, value) async => published.add('$source:${value.id}'),
+      onRealtimeLoaded: (_, _) async {},
+    );
+    addTearDown(controller.dispose);
+    await _waitUntilSettled(controller);
+    regions.select(2);
+    await _waitUntilSettled(controller);
+    expect(published, ['current-location:1', 'region:660:2']);
+  });
+
+  for (final dispose in [false, true]) {
+    test(
+      'late same-township reservation is fenced (dispose=$dispose)',
       () async {
         final regions = _savedRegions(['660'])
           ..setCurrentCode('660')
           ..select(2);
         addTearDown(regions.dispose);
-        final gate = Completer<Result<WeatherRealtime?>>();
+        final pending = Completer<void>();
         final events = <String>[];
         final controller = HomeWeatherController(
-          _FakeWeatherRepository(onRealtime: (_, _) => gate.future),
+          _FakeWeatherRepository(
+            onRealtime: (_, _) async {
+              events.add('load');
+              return Ok(_weather());
+            },
+          ),
           const _FakeHourTrendRepository(),
           regions,
           _directory,
-          onRealtimeLoaded: (code, _) async {
-            events.add(code);
+          reservePublication: (source, publish) async {
+            events.add(source);
+            if (source == 'region:660' || dispose) await pending.future;
+            return (code, value) async => events.add('publish:$source');
           },
+          onRealtimeLoaded: (_, _) async {},
         );
-        addTearDown(controller.dispose);
         regions.select(1);
-        if (switchBack) regions.select(2);
-        gate.complete(Ok(_weather()));
-        await _waitUntilSettled(controller);
-        expect(controller.weatherCode, '660');
-        expect(events, isEmpty);
+        if (dispose) {
+          controller.dispose();
+        } else {
+          addTearDown(controller.dispose);
+          await pumpEventQueue();
+        }
+        pending.complete();
+        await pumpEventQueue();
+        expect(events, [
+          'region:660',
+          'current-location',
+          if (!dispose) ...['load', 'publish:current-location'],
+        ]);
       },
     );
   }

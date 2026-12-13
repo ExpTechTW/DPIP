@@ -134,6 +134,7 @@ class HomeWeatherController extends ChangeNotifier {
   }
 
   void _sync() {
+    final previousWidgetGeneration = _widgetGeneration;
     final code = areaCode;
 
     // The header can reuse an in-flight reading for the same township.
@@ -144,6 +145,12 @@ class HomeWeatherController extends ChangeNotifier {
       _widgetGeneration++;
     }
     if (_hasSyncedRegion && code == _loadedCode) {
+      // Android reservations belong to one source. Start a new request
+      // without invalidating any township cache or reusing the old ticket.
+      if (reservePublication != null &&
+          previousWidgetGeneration != _widgetGeneration) {
+        unawaited(refresh());
+      }
       return;
     }
 
