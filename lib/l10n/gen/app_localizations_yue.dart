@@ -4492,4 +4492,295 @@ class AppLocalizationsYue extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return '$level 級';
   }
+
+  @override
+  String yearReviewTitle(int year) {
+    return '你嘅 $year 年度回顧';
+  }
+
+  @override
+  String get yearReviewBannerSubtitle => '睇吓呢一年你同 DPIP 一齊行過嘅路';
+
+  @override
+  String get yearReviewClose => '閂';
+
+  @override
+  String yearReviewIntroHeadline(int year) {
+    return '你嘅 $year 年度回顧';
+  }
+
+  @override
+  String get yearReviewIntroBody => '呢一年，DPIP 陪住你睇實每次地震同天氣變化。';
+
+  @override
+  String get yearReviewTapHint => '撳一下繼續';
+
+  @override
+  String get yearReviewPrivacyNote => '本機資料唔會上載到伺服器。';
+
+  @override
+  String get yearReviewUsageTitle => '使用回顧';
+
+  @override
+  String get yearReviewUsageEmpty => '仲未有使用紀錄，明年見。';
+
+  @override
+  String yearReviewUsageEmptyDate(String date) {
+    return '由 $date 開始記錄，明年見。';
+  }
+
+  @override
+  String get yearReviewUsageOpens => '開啟次數';
+
+  @override
+  String get yearReviewUsageActiveDays => '使用日數';
+
+  @override
+  String get yearReviewUsageMinutes => '使用時間';
+
+  @override
+  String get yearReviewUsageBusiestHour => '最常開啟嘅時段';
+
+  @override
+  String yearReviewUsageHour(int hour) {
+    return '$hour:00';
+  }
+
+  @override
+  String get yearReviewUsageTopScreen => '最常睇嘅畫面';
+
+  @override
+  String yearReviewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 日',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 分鐘',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackTitle => '行過嘅地方';
+
+  @override
+  String get yearReviewTrackEmpty => '開咗背景定位先會記錄足跡';
+
+  @override
+  String get yearReviewTrackKmLabel => '移動距離（公里）';
+
+  @override
+  String yearReviewTrackLoop(String laps) {
+    return '等於環島 $laps 圈';
+  }
+
+  @override
+  String get yearReviewTrackPlaces => '去過嘅地點';
+
+  @override
+  String yearReviewPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackFixes => '定位點';
+
+  @override
+  String yearReviewFixes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackBusiestMonth => '最常出門嘅月份';
+
+  @override
+  String yearReviewTrackMonth(int month) {
+    return '$month 月';
+  }
+
+  @override
+  String get yearReviewTrackNorth => '最北';
+
+  @override
+  String get yearReviewTrackSouth => '最南';
+
+  @override
+  String get yearReviewTrackEast => '最東';
+
+  @override
+  String get yearReviewTrackWest => '最西';
+
+  @override
+  String yearReviewCoordinate(String lat, String lng) {
+    return '$lat°N $lng°E';
+  }
+
+  @override
+  String get yearReviewQuakesTitle => '有感地震';
+
+  @override
+  String get yearReviewQuakesEmpty => '設定所在地之後就可以睇';
+
+  @override
+  String get yearReviewQuakesFelt => '震度 1 以上嘅次數';
+
+  @override
+  String get yearReviewQuakesNone => '呢一年冇感地震紀錄';
+
+  @override
+  String get yearReviewQuakesMaxIntensity => '最大震度';
+
+  @override
+  String get yearReviewQuakesStrongest => '最強嘅一次';
+
+  @override
+  String get yearReviewQuakesMagnitudeLabel => '規模';
+
+  @override
+  String yearReviewQuakesCity(String city) {
+    return '以 $city 計算';
+  }
+
+  @override
+  String yearReviewSummaryTitle(int year) {
+    return '你嘅 $year 同 DPIP';
+  }
+
+  @override
+  String get yearReviewSummaryOpens => '開啟次數';
+
+  @override
+  String get yearReviewSummaryDistance => '移動距離';
+
+  @override
+  String get yearReviewSummaryQuakes => '有感地震';
+
+  @override
+  String get yearReviewSummaryNoData => '仲未有資料';
+
+  @override
+  String yearReviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 次',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewTrackKm(String km) {
+    return '$km 公里';
+  }
+
+  @override
+  String get yearReviewShare => '分享';
+
+  @override
+  String get yearReviewShareFailed => '分享唔到，請再試一次';
+
+  @override
+  String yearReviewShareSubject(int year) {
+    return '我嘅 $year 年度回顧';
+  }
+
+  @override
+  String get yearReviewPlacesTitle => '待過嘅地方';
+
+  @override
+  String get yearReviewPlacesCounties => '個縣市';
+
+  @override
+  String get yearReviewPlacesTowns => '去過嘅鄉鎮市區';
+
+  @override
+  String get yearReviewPlacesTopTitle => '待最耐嘅地方';
+
+  @override
+  String yearReviewPlacesHours(String hours) {
+    return '$hours 個鐘';
+  }
+
+  @override
+  String yearReviewPlacesRow(String town, String city) {
+    return '$town（$city）';
+  }
+
+  @override
+  String get yearReviewPlacesOvernight => '最常過夜';
+
+  @override
+  String get yearReviewPlacesEmpty => '開咗背景定位先會記錄去過嘅地方';
+
+  @override
+  String get yearReviewWeatherTitle => '所在地嘅天氣';
+
+  @override
+  String get yearReviewWeatherHottest => '最熱';
+
+  @override
+  String get yearReviewWeatherColdest => '最凍';
+
+  @override
+  String get yearReviewWeatherWettest => '最大時雨量（mm）';
+
+  @override
+  String get yearReviewWeatherDays => '記錄日數';
+
+  @override
+  String get yearReviewWeatherEmpty => '仲未有天氣紀錄';
+
+  @override
+  String yearReviewWeatherEmptyDate(String date) {
+    return '由 $date 開始記錄，明年見';
+  }
+
+  @override
+  String get yearReviewQuakeMonthsTitle => '每月有感地震';
+
+  @override
+  String get yearReviewQuakeMonthsByMonth => '各月次數';
+
+  @override
+  String get yearReviewQuakeDistribution => '震度分布';
+
+  @override
+  String get yearReviewQuakeLatest => '最近一次';
+
+  @override
+  String yearReviewMonthNumber(int month) {
+    return '$month';
+  }
+
+  @override
+  String get yearReviewSummaryCounties => '去過嘅縣市';
+
+  @override
+  String yearReviewCounties(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個縣市',
+    );
+    return '$_temp0';
+  }
 }

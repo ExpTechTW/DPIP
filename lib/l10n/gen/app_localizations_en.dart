@@ -4644,4 +4644,306 @@ class AppLocalizationsEn extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return 'Force $level';
   }
+
+  @override
+  String yearReviewTitle(int year) {
+    return 'Your $year in Review';
+  }
+
+  @override
+  String get yearReviewBannerSubtitle => 'See the year you spent with DPIP';
+
+  @override
+  String get yearReviewClose => 'Close';
+
+  @override
+  String yearReviewIntroHeadline(int year) {
+    return 'Your $year in review';
+  }
+
+  @override
+  String get yearReviewIntroBody =>
+      'A year of earthquakes, weather and everything DPIP watched with you.';
+
+  @override
+  String get yearReviewTapHint => 'Tap to continue';
+
+  @override
+  String get yearReviewPrivacyNote =>
+      'Your local data is never uploaded to a server.';
+
+  @override
+  String get yearReviewUsageTitle => 'How you used the app';
+
+  @override
+  String get yearReviewUsageEmpty =>
+      'Nothing recorded yet — see you next year.';
+
+  @override
+  String yearReviewUsageEmptyDate(String date) {
+    return 'Recording since $date — see you next year.';
+  }
+
+  @override
+  String get yearReviewUsageOpens => 'App opens';
+
+  @override
+  String get yearReviewUsageActiveDays => 'Active days';
+
+  @override
+  String get yearReviewUsageMinutes => 'Time in the app';
+
+  @override
+  String get yearReviewUsageBusiestHour => 'Busiest hour';
+
+  @override
+  String yearReviewUsageHour(int hour) {
+    return '$hour:00';
+  }
+
+  @override
+  String get yearReviewUsageTopScreen => 'Most opened screen';
+
+  @override
+  String yearReviewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackTitle => 'Where you went';
+
+  @override
+  String get yearReviewTrackEmpty =>
+      'Your track is recorded once background location is on.';
+
+  @override
+  String get yearReviewTrackKmLabel => 'Distance (km)';
+
+  @override
+  String yearReviewTrackLoop(String laps) {
+    return '$laps laps around Taiwan';
+  }
+
+  @override
+  String get yearReviewTrackPlaces => 'Places visited';
+
+  @override
+  String yearReviewPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places',
+      one: '1 place',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackFixes => 'Location fixes';
+
+  @override
+  String yearReviewFixes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fixes',
+      one: '1 fix',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackBusiestMonth => 'Busiest month';
+
+  @override
+  String yearReviewTrackMonth(int month) {
+    return 'Month $month';
+  }
+
+  @override
+  String get yearReviewTrackNorth => 'Northernmost';
+
+  @override
+  String get yearReviewTrackSouth => 'Southernmost';
+
+  @override
+  String get yearReviewTrackEast => 'Easternmost';
+
+  @override
+  String get yearReviewTrackWest => 'Westernmost';
+
+  @override
+  String yearReviewCoordinate(String lat, String lng) {
+    return '$lat°N $lng°E';
+  }
+
+  @override
+  String get yearReviewQuakesTitle => 'Felt earthquakes';
+
+  @override
+  String get yearReviewQuakesEmpty => 'Set your location to see this.';
+
+  @override
+  String get yearReviewQuakesFelt => 'Times at intensity 1 or above';
+
+  @override
+  String get yearReviewQuakesNone => 'No felt earthquakes this year';
+
+  @override
+  String get yearReviewQuakesMaxIntensity => 'Strongest intensity';
+
+  @override
+  String get yearReviewQuakesStrongest => 'The strongest one';
+
+  @override
+  String get yearReviewQuakesMagnitudeLabel => 'Magnitude';
+
+  @override
+  String yearReviewQuakesCity(String city) {
+    return 'Counted for $city';
+  }
+
+  @override
+  String yearReviewSummaryTitle(int year) {
+    return 'Your $year with DPIP';
+  }
+
+  @override
+  String get yearReviewSummaryOpens => 'App opens';
+
+  @override
+  String get yearReviewSummaryDistance => 'Distance';
+
+  @override
+  String get yearReviewSummaryQuakes => 'Felt earthquakes';
+
+  @override
+  String get yearReviewSummaryNoData => 'No data yet';
+
+  @override
+  String yearReviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times',
+      one: '1 time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewTrackKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String get yearReviewShare => 'Share';
+
+  @override
+  String get yearReviewShareFailed => 'Couldn\'t share. Please try again.';
+
+  @override
+  String yearReviewShareSubject(int year) {
+    return 'My $year in review';
+  }
+
+  @override
+  String get yearReviewPlacesTitle => 'Where you stayed';
+
+  @override
+  String get yearReviewPlacesCounties => 'counties';
+
+  @override
+  String get yearReviewPlacesTowns => 'Townships visited';
+
+  @override
+  String get yearReviewPlacesTopTitle => 'Longest stays';
+
+  @override
+  String yearReviewPlacesHours(String hours) {
+    return '$hours h';
+  }
+
+  @override
+  String yearReviewPlacesRow(String town, String city) {
+    return '$town ($city)';
+  }
+
+  @override
+  String get yearReviewPlacesOvernight => 'Most nights';
+
+  @override
+  String get yearReviewPlacesEmpty =>
+      'Your stops are recorded once background location is on.';
+
+  @override
+  String get yearReviewWeatherTitle => 'Your local weather';
+
+  @override
+  String get yearReviewWeatherHottest => 'Hottest';
+
+  @override
+  String get yearReviewWeatherColdest => 'Coldest';
+
+  @override
+  String get yearReviewWeatherWettest => 'Wettest hour (mm)';
+
+  @override
+  String get yearReviewWeatherDays => 'Days recorded';
+
+  @override
+  String get yearReviewWeatherEmpty => 'No weather recorded yet';
+
+  @override
+  String yearReviewWeatherEmptyDate(String date) {
+    return 'Recording since $date — see you next year.';
+  }
+
+  @override
+  String get yearReviewQuakeMonthsTitle => 'Felt earthquakes by month';
+
+  @override
+  String get yearReviewQuakeMonthsByMonth => 'Count per month';
+
+  @override
+  String get yearReviewQuakeDistribution => 'By intensity';
+
+  @override
+  String get yearReviewQuakeLatest => 'Most recent';
+
+  @override
+  String yearReviewMonthNumber(int month) {
+    return '$month';
+  }
+
+  @override
+  String get yearReviewSummaryCounties => 'Counties visited';
+
+  @override
+  String yearReviewCounties(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count counties',
+      one: '1 county',
+    );
+    return '$_temp0';
+  }
 }

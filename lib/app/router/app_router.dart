@@ -56,6 +56,7 @@ import 'package:dpip/features/bug_tracker/presentation/pages/bug_list_page.dart'
 import 'package:dpip/features/bug_tracker/presentation/pages/bug_thread_page.dart';
 import 'package:dpip/features/weather/domain/weather_ranking.dart';
 import 'package:dpip/features/weather/presentation/pages/weather_ranking_page.dart';
+import 'package:dpip/features/year_review/presentation/pages/year_review_page.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
 import 'package:go_router/go_router.dart';
@@ -479,6 +480,14 @@ final GoRouter appRouter = GoRouter(
       name: AppRoutes.sponsor,
       pageBuilder: (_, state) =>
           MaterialPage<void>(key: state.pageKey, child: const SponsorPage()),
+    ),
+    GoRoute(
+      path: AppRoutes.yearReviewPath,
+      name: AppRoutes.yearReview,
+      pageBuilder: (_, state) => MaterialPage<void>(
+        key: state.pageKey,
+        child: YearReviewPage(year: yearReviewYearOf(state)),
+      ),
     ),
     GoRoute(
       path: AppRoutes.bugTrackerPath,
