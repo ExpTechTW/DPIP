@@ -347,32 +347,25 @@ void main() {
   testWidgets('the beta and partners groups sit under 取得 App', (tester) async {
     await _pump(tester, _router([]));
     final l10n = AppLocalizations.of(tester.element(find.byType(MorePage)));
-    // Both beta channels plus both partners are rows.
-    expect(find.widgetWithText(ListTile, l10n.moreAndroidBeta), findsOneWidget);
-    expect(find.widgetWithText(ListTile, l10n.moreTestFlight), findsOneWidget);
-    expect(
-      find.widgetWithText(ListTile, l10n.morePartnerGeoscience),
-      findsOneWidget,
-    );
-    expect(find.widgetWithText(ListTile, l10n.morePartnerTwds), findsOneWidget);
-    expect(
-      find.widgetWithText(ListTile, l10n.morePartnerThinktron),
-      findsOneWidget,
-    );
-    expect(
-      find.widgetWithText(ListTile, l10n.morePartnerJimsun),
-      findsOneWidget,
-    );
-    // And they land below the store rows, in the 取得 App order.
-    final play = tester.getTopLeft(
-      find.widgetWithText(ListTile, 'Google Play'),
-    );
-    final beta = tester.getTopLeft(
-      find.widgetWithText(ListTile, l10n.moreAndroidBeta),
-    );
-    final partner = tester.getTopLeft(
-      find.widgetWithText(ListTile, l10n.morePartnerGeoscience),
-    );
+    // Both stores, both beta channels, and all four partners render as
+    // two-column destination cards.
+    expect(find.text(l10n.moreGooglePlay), findsOneWidget);
+    expect(find.text(l10n.moreAppStore), findsOneWidget);
+    expect(find.text(l10n.moreAndroidBeta), findsOneWidget);
+    expect(find.text(l10n.moreTestFlight), findsOneWidget);
+    expect(find.text(l10n.morePartnerGeoscience), findsOneWidget);
+    expect(find.text(l10n.morePartnerTwds), findsOneWidget);
+    expect(find.text(l10n.morePartnerThinktron), findsOneWidget);
+    expect(find.text(l10n.morePartnerJimsun), findsOneWidget);
+    // Stores and beta channels each pair side-by-side on one row, and each
+    // section lands below the previous one in the 取得 App order.
+    final play = tester.getTopLeft(find.text(l10n.moreGooglePlay));
+    final appStore = tester.getTopLeft(find.text(l10n.moreAppStore));
+    final beta = tester.getTopLeft(find.text(l10n.moreAndroidBeta));
+    final testFlight = tester.getTopLeft(find.text(l10n.moreTestFlight));
+    final partner = tester.getTopLeft(find.text(l10n.morePartnerGeoscience));
+    expect(play.dy, appStore.dy);
+    expect(beta.dy, testFlight.dy);
     expect(play.dy, lessThan(beta.dy));
     expect(beta.dy, lessThan(partner.dy));
   });
@@ -1083,6 +1076,15 @@ void main() {
     await tester.tap(find.text('Discord community'));
     await tester.pump();
     expect(find.text("Couldn't open the link"), findsOneWidget);
+  });
+
+  testWidgets('lays out cleanly on a narrow phone across the full scroll', (
+    tester,
+  ) async {
+    await _pump(tester, _router([]), size: const Size(320, 640));
+    await tester.fling(find.byType(ListView), const Offset(0, -6000), 4000);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 }
 
