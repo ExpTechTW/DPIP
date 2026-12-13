@@ -17,6 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -993,16 +994,99 @@ class WidgetRefreshServiceTest {
         assertNull(store.readCurrentWeather(address))
     }
 
-    @Test fun newReceiptAfterTheHourCanOnlyRevalidateWithinPublicationLifetime() {
-        val publication = atTaipei(5, 41)
-        val received = atTaipei(6, 0)
+    @Test fun appCommitDuringWorkerFetchOwnsTheReceiptRegardlessOfTicketOrder() {
+        val published = atTaipei(10, 40)
+        val received = atTaipei(10, 50)
+        val now = atTaipei(11, 1)
         store.commitCurrentWeather(store.beginCurrentWeatherWrite(currentLocation)!!,
-            currentSnapshot("407", received / 1000 - 120), 1)
-        seedForecast("407", publication, received)
-        val result = service(snapshotTime = { WidgetSnapshotTime(received, 0) },
-            fetchForecast = { forecastUpdate(publication) })
-            .refreshProducts(currentLocation, true, products = WidgetDemand.FORECAST)
-        assertEquals(WidgetRefreshResult.Unchanged, result.forecast)
-        assertEquals(atTaipei(6, 11), store.readForecast(currentLocation)?.expiresAtMilliseconds)
+            currentSnapshot("407", received / 1000), 1)
+        val app = ForecastSnapshot(1, currentLocation.sourceIdentifier, "407", published, received - 1,
+            forecastUpdate().points)
+        for (appFirst in listOf(true, false)) {
+            assertTrue(store.clearForecast())
+            val early = if (appFirst) store.beginForecastWrite(currentLocation)!! else null
+            val fetching = CountDownLatch(1)
+            val resume = CountDownLatch(1)
+            val failures = AtomicInteger()
+            val worker = FutureTask {
+                service(calibratedNow = { now }, fetchForecast = {
+                    fetching.countDown()
+                    check(resume.await(5, TimeUnit.SECONDS))
+                    forecastUpdate(published)
+                }).refreshProducts(currentLocation, true, products = WidgetDemand.FORECAST,
+                    failed = { _, _, _ -> failures.incrementAndGet() }).forecast
+            }
+            Thread(worker).start()
+            try {
+                assertTrue(fetching.await(5, TimeUnit.SECONDS))
+                val token = early ?: store.beginForecastWrite(currentLocation)!!
+                assertEquals(WidgetWriteResult.Written, store.commitForecast(
+                    token, app, received, atTaipei(11, 0), received))
+                store.setForecastDemand(currentLocation, true, now)
+            } finally {
+                resume.countDown()
+            }
+            val expected = if (appFirst) WidgetRefreshResult.Failed else WidgetRefreshResult.Superseded
+            assertEquals(expected, worker.get(5, TimeUnit.SECONDS))
+            assertEquals(if (appFirst) 1 else 0, failures.get())
+            assertEquals(StoredForecast(app, received, atTaipei(11, 0)), store.readForecast(currentLocation))
+            assertTrue(store.hasForecastDemand(currentLocation))
+        }
+    }
+
+    @Test fun repeatedPublicationStaysExpiredAndBacksOffUntilNewDataArrives() {
+        var now = atTaipei(10, 50)
+        var publication = atTaipei(10, 40)
+        var fetches = 0
+        val product = WidgetDemand.FORECAST
+        store.commitCurrentWeather(store.beginCurrentWeatherWrite(currentLocation)!!,
+            currentSnapshot("407", now / 1000), 1)
+        val service = service(calibratedNow = { now }, now = { now + 500 },
+            fetchForecast = { fetches++; forecastUpdate(publication) })
+        fun clock() = RetryTime("boot", now, now)
+        fun refresh() = service.refreshProducts(currentLocation, true,
+            store.readForecastDemandVersion(currentLocation), products = product,
+            eligible = { (store.retry(currentLocation, it, clock())?.remaining(clock()) ?: 0L) == 0L },
+            failed = { kind, delay, token ->
+                assertEquals(product, kind)
+                store.recordFailure(currentLocation, kind, clock(), delay, token)
+            }).forecast
+        fun visible() = WidgetPresenter.present(
+            sizeClass = WidgetSizeClass.Medium, strings = WidgetUpdater.strings(context),
+            address = currentLocation, locationName = "西屯區", stored = store.readCurrentWeather(currentLocation),
+            forecast = store.readForecast(currentLocation), locationDegradation = null, isCatalogMember = true,
+            calibratedNowMilliseconds = now, latitude = 24.181, longitude = 120.645, availableHeightDp = 250,
+        ).forecast.isNotEmpty()
+
+        assertEquals(WidgetRefreshResult.Refreshed, refresh())
+        val first = store.readForecast(currentLocation)!!
+        assertEquals(now + 500, first.forecast.receivedAt)
+        assertEquals(now, first.receivedCalibratedMilliseconds)
+        assertEquals(atTaipei(11, 0), first.expiresAtMilliseconds)
+        assertTrue(visible())
+        now = atTaipei(10, 59)
+        assertEquals(WidgetRefreshResult.Cached, refresh())
+        assertEquals(1, fetches)
+        store.setForecastDemand(currentLocation, true, now)
+        for (minute in 0..1) {
+            now = atTaipei(11, minute)
+            val result = refresh()
+            assertEquals(first, store.readForecast(currentLocation))
+            assertFalse(visible())
+            assertEquals(WidgetRefreshResult.Failed, result)
+            assertTrue(store.hasForecastDemand(currentLocation))
+            assertEquals(30_000L shl minute, store.retry(currentLocation, product, clock())!!.remaining(clock()))
+            assertEquals(WidgetRefreshResult.Ineligible, refresh())
+            assertEquals(2 + minute, fetches)
+        }
+        now = atTaipei(11, 2)
+        publication = atTaipei(11, 1)
+        assertEquals(WidgetRefreshResult.Refreshed, refresh())
+        val next = store.readForecast(currentLocation)!!
+        assertEquals(now + 500, next.forecast.receivedAt)
+        assertEquals(now, next.receivedCalibratedMilliseconds)
+        assertEquals(atTaipei(11, 31), next.expiresAtMilliseconds)
+        assertFalse(store.hasForecastDemand(currentLocation))
+        assertTrue(visible())
     }
 }

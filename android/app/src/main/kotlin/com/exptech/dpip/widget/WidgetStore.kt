@@ -24,7 +24,7 @@ data class WidgetWriteToken(
  * into one `Rejected` made a broken database indistinguishable from a healthy
  * one that lost a race, and the channel reported success for both.
  */
-enum class WidgetWriteResult { Written, Superseded, Failed }
+enum class WidgetWriteResult { Written, Unchanged, Expired, Superseded, Failed }
 
 /** An authority read must not turn an unavailable database into an empty store. */
 sealed interface WidgetInstanceReadResult {
@@ -879,6 +879,19 @@ class WidgetStore private constructor(
                 return@commit WidgetWriteResult.Superseded
             }
 
+            // A worker and the app can both start with a cache miss. Only the
+            // row inside this transaction identifies the first accepted receipt.
+            // A newer ticket may update points, never renew their publication.
+            val original = readForecastHeader(database, token.sourceIdentifier)?.takeIf {
+                it.schemaVersion == WidgetSnapshotDecoder.forecastSchemaVersion &&
+                    it.regionCode == forecast.regionCode && it.updateTime == forecast.updateTime
+            }
+            val deadline = original?.expiresAt ?: expiresAtMilliseconds
+            if (receivedCalibratedMilliseconds >= deadline) {
+                // No demand was answered. Leave any existing retry in force.
+                return@commit WidgetWriteResult.Expired
+            }
+
             clearRetry(database, token.sourceIdentifier, WidgetDemand.FORECAST)
             database.insertWithOnConflict(
                 TABLE_FORECASTS,
@@ -888,9 +901,9 @@ class WidgetStore private constructor(
                     "schema_version" to forecast.schemaVersion,
                     "region_code" to forecast.regionCode,
                     "update_time" to forecast.updateTime,
-                    "received_at" to forecast.receivedAt,
-                    "received_calibrated" to receivedCalibratedMilliseconds,
-                    "expires_at" to expiresAtMilliseconds,
+                    "received_at" to (original?.receivedAt ?: forecast.receivedAt),
+                    "received_calibrated" to (original?.receivedCalibrated ?: receivedCalibratedMilliseconds),
+                    "expires_at" to deadline,
                     "write_generation" to token.generation,
                     "written_at" to writtenAt,
                 ),
@@ -935,29 +948,14 @@ class WidgetStore private constructor(
                     )
                 }
             }
-            WidgetWriteResult.Written
+            if (original == null) WidgetWriteResult.Written else WidgetWriteResult.Unchanged
         }
     }
 
     @Synchronized
     fun readForecast(address: WidgetAddress): StoredForecast? = quietly("forecast.read") {
         val database = helper.readableDatabase
-        val header = database.rawQuery(
-            "SELECT schema_version, region_code, update_time, received_at," +
-                " received_calibrated, expires_at" +
-                " FROM $TABLE_FORECASTS WHERE source_identifier = ?",
-            arrayOf(address.sourceIdentifier),
-        ).use { cursor ->
-            if (!cursor.moveToFirst()) return@quietly null
-            ForecastHeader(
-                schemaVersion = cursor.getInt(0),
-                regionCode = cursor.getString(1),
-                updateTime = cursor.getLong(2),
-                receivedAt = cursor.getLong(3),
-                receivedCalibrated = cursor.getLong(4),
-                expiresAt = cursor.getLong(5),
-            )
-        }
+        val header = readForecastHeader(database, address.sourceIdentifier) ?: return@quietly null
         if (header.schemaVersion != WidgetSnapshotDecoder.forecastSchemaVersion) return@quietly null
 
         val points = ArrayList<ForecastPoint>()
@@ -1192,6 +1190,25 @@ class WidgetStore private constructor(
     }
 
     // ── Shared machinery ────────────────────────────────────────────────────
+
+    private fun readForecastHeader(database: SQLiteDatabase, source: String): ForecastHeader? {
+        return database.rawQuery(
+            "SELECT schema_version, region_code, update_time, received_at," +
+                " received_calibrated, expires_at" +
+                " FROM $TABLE_FORECASTS WHERE source_identifier = ?",
+            arrayOf(source),
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) return null
+            ForecastHeader(
+                schemaVersion = cursor.getInt(0),
+                regionCode = cursor.getString(1),
+                updateTime = cursor.getLong(2),
+                receivedAt = cursor.getLong(3),
+                receivedCalibrated = cursor.getLong(4),
+                expiresAt = cursor.getLong(5),
+            )
+        }
+    }
 
     private data class ForecastHeader(
         val schemaVersion: Int,

@@ -163,6 +163,38 @@ class WidgetStoreTest {
         writtenAt = 1L,
     )
 
+    @Test fun identicalPublicationKeepsItsReceiptWithinOneSourceAndTownship() {
+        store.writeCatalog(catalog("407"), 1)
+        val mobile = WidgetAddress.CurrentLocation
+        fun publish(token: WidgetWriteToken, received: Long, region: String = "407",
+                    publication: Long = 1000, valid: Boolean = true) =
+            store.commitForecast(token, forecast(region, publication).copy(
+                sourceIdentifier = token.sourceIdentifier, receivedAt = received + 10),
+                received, received + 4000, received, answeredDemandVersion = 1, isStillValid = { valid })
+
+        assertEquals(WidgetWriteResult.Written, publish(store.beginForecastWrite(saved)!!, 5000))
+        val first = store.readForecast(saved)!!
+        store.setForecastDemand(saved, true, 1)
+        val late = store.beginForecastWrite(saved)!!
+        assertEquals(WidgetWriteResult.Superseded, publish(store.beginForecastWrite(saved)!!, 6000, valid = false))
+        assertTrue(store.hasForecastDemand(saved))
+        store.setForecastDemand(saved, true, 2)
+        assertEquals(WidgetWriteResult.Unchanged, publish(store.beginForecastWrite(saved)!!, 7000))
+        assertEquals(first, store.readForecast(saved))
+        assertTrue(store.hasForecastDemand(saved))
+        assertEquals(WidgetWriteResult.Superseded, publish(late, 8000))
+        for (invalid in listOf(999L, 128001L)) {
+            assertEquals(WidgetWriteResult.Superseded,
+                publish(store.beginForecastWrite(saved)!!, 8000, publication = invalid))
+        }
+        assertEquals(first, store.readForecast(saved))
+        assertEquals(WidgetWriteResult.Written, publish(store.beginForecastWrite(mobile)!!, 8500))
+        assertEquals(8500L, store.readForecast(mobile)!!.receivedCalibratedMilliseconds)
+        assertEquals(WidgetWriteResult.Written, publish(store.beginForecastWrite(mobile)!!, 9000, "100"))
+        assertEquals(9000L, store.readForecast(mobile)!!.receivedCalibratedMilliseconds)
+        assertEquals(first, store.readForecast(saved))
+    }
+
     private fun catalog(vararg codes: String) = codes.map {
         WidgetCatalogLocation.create(it, "第${it}區", "縣", 24.0, 120.0)!!
     }

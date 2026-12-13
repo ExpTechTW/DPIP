@@ -197,7 +197,8 @@ class WidgetRefreshService(
 
     private fun WidgetWriteResult.outcome() = when (this) {
         WidgetWriteResult.Written -> WidgetRefreshResult.Refreshed
-        WidgetWriteResult.Failed -> WidgetRefreshResult.Failed
+        WidgetWriteResult.Unchanged -> WidgetRefreshResult.Unchanged
+        WidgetWriteResult.Expired, WidgetWriteResult.Failed -> WidgetRefreshResult.Failed
         WidgetWriteResult.Superseded -> WidgetRefreshResult.Superseded
     }
 
@@ -222,12 +223,6 @@ class WidgetRefreshService(
         if (remote.points.isEmpty() || remote.updateTime > received + 120_000 || expires <= received) {
             return WidgetRefreshResult.Failed
         }
-        // Replaying the same publication across a Taipei hour cannot extend
-        // the original receipt's validity.
-        // The API may still serve the same publication just after the hour.
-        // A genuine new response can revalidate its points, but only until
-        // publication + 30 minutes. Never extend a cached receipt on redraw.
-        val unchanged = cached?.regionCode == location.regionCode && remote.updateTime == cached.forecast.updateTime
         val wall = nowMilliseconds()
         val snapshot = ForecastSnapshot(
             schemaVersion = WidgetSnapshotDecoder.forecastSchemaVersion,
@@ -237,8 +232,7 @@ class WidgetRefreshService(
             receivedAt = wall,
             points = remote.points,
         )
-        val result = store.commitForecast(token, snapshot, received, expires, wall, demand, valid)
-        return if (unchanged && result == WidgetWriteResult.Written) WidgetRefreshResult.Unchanged else result.outcome()
+        return store.commitForecast(token, snapshot, received, expires, wall, demand, valid).outcome()
     }
 
     fun snapshot(

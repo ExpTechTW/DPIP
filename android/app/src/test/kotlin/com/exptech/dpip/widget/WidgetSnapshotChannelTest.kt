@@ -478,6 +478,32 @@ class WidgetSnapshotChannelTest {
          "apparentTemperature":30.2}
         """.trimIndent()
 
+    @Test fun appCannotRenewTheWorkerReceiptOrAnswerDemandWithExpiredData() {
+        val address = WidgetAddress.Saved("407")
+        val publication = atTaipei(10, 40)
+        val received = atTaipei(10, 50)
+        val worker = ForecastSnapshot(1, address.sourceIdentifier, "407", publication, received - 1,
+            listOf(ForecastPoint("15:00", 27.0, "多雲", 200, 20)))
+        val token = store.beginForecastWrite(address)!!
+        assertEquals(WidgetWriteResult.Written,
+            store.commitForecast(token, worker, received, atTaipei(11, 0), received))
+        val first = store.readForecast(address)!!
+        for (now in listOf(atTaipei(10, 59), atTaipei(11, 0), atTaipei(11, 1))) {
+            store.setForecastDemand(address, true, now)
+            WidgetClock.installForTest(now, SystemClock.elapsedRealtime())
+            val payload = """
+                {"schemaVersion":1,"sourceIdentifier":"region:407","regionCode":"407",
+                 "updateTime":$publication,"receivedAt":$now,
+                 "points":[{"time":"15:00","temperature":27,"weather":"多雲","weatherCode":200,"pop":20}]}
+            """.trimIndent()
+            assertEquals("invalid_payload", write("weatherForecast", payload, "current-location").errorCode)
+            assertTrue(store.hasForecastDemand(address))
+            assertNull(write("weatherForecast", payload, address.sourceIdentifier).errorCode)
+            assertEquals(first, store.readForecast(address))
+            assertEquals(now >= first.expiresAtMilliseconds, store.hasForecastDemand(address))
+        }
+    }
+
     /** Seeds a committed forecast directly, the way a refresh leaves one. */
     private fun seedForecast(address: WidgetAddress) {
         val regionCode = (address as WidgetAddress.Saved).regionCode
