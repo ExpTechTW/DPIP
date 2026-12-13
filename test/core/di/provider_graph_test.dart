@@ -19,6 +19,10 @@ import 'package:dpip/core/geo/location_status.dart';
 import 'package:dpip/core/geo/town_boundaries.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/astro/tle_store.dart';
+import 'package:dpip/core/storage/usage_store.dart';
+import 'package:dpip/core/storage/weather_day_store.dart';
+import 'package:dpip/core/usage/usage_recorder.dart';
+import 'package:dpip/core/weather/weather_day_recorder.dart';
 import 'package:dpip/core/meshtastic/data/dpip_mesh_gateway_impl.dart';
 import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
 import 'package:dpip/core/meshtastic/mesh_alerts.dart';
@@ -236,6 +240,10 @@ SharedDeps _deps() {
     settings: settings,
     database: const AppDatabase(durable: null, cache: null),
     tleStore: const TleStore(null),
+    usageStore: const UsageStore(null),
+    usageRecorder: UsageRecorder(const UsageStore(null)),
+    weatherDayStore: const WeatherDayStore(null),
+    weatherDayRecorder: WeatherDayRecorder(const WeatherDayStore(null)),
     apiClient: ApiClient(Dio(), regions),
     regions: regions,
     experimental: ExperimentalSettings(settings),
