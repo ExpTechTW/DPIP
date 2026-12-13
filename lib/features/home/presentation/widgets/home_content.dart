@@ -371,13 +371,13 @@ class HomeContent extends StatelessWidget {
                     // change, so the raw controller's per-pixel notifications
                     // (60–120 Hz through every drag and fling settle) used to
                     // rebuild the whole panel for identical output. While the sheet
-                    // is collapsed and unrevealed (`!expanded && reveal == 0`), no
-                    // ramp depends on scroll offset at all, so saturation is 0 and
-                    // scroll ticks never rebuild the panel. Keep this the max of
-                    // the ramp extents if a longer ramp is ever added.
-                    saturation: expanded || reveal > 0
-                        ? _forecastExpandExtent
-                        : 0,
+                    // is collapsed (`!expanded`), the hero block and its scroll
+                    // ramps are absent and the list only drags the sheet itself;
+                    // keeping saturation at 0 until `expanded` flips true avoids
+                    // sampling the collapsed list's zero `maxScrollExtent` while
+                    // the drag crosses `reveal > 0` on the way up. Keep this the
+                    // max of the ramp extents if a longer ramp is ever added.
+                    saturation: expanded ? _forecastExpandExtent : 0,
                     builder: (context, reading) {
                       final offset = reading.offset;
                       // Rain on the cards fades out as the list scrolls and
@@ -853,19 +853,39 @@ class _SaturatingOffsetBuilder extends StatefulWidget {
 }
 
 class _SaturatingOffsetBuilderState extends State<_SaturatingOffsetBuilder> {
-  late final ValueNotifier<_ScrollReading> _reading = ValueNotifier(_read());
+  late final ValueNotifier<_ScrollReading> _reading;
 
-  /// [ScrollPosition] announces a changed *offset* to its listeners, but a
-  /// changed content extent only as a `ScrollMetricsNotification`, which
-  /// bubbles up past this builder (it is a child of the list). Re-reading the
-  /// reach on every scroll tick is what keeps it current instead: any content
-  /// change the user has not yet scrolled through leaves the offset at 0,
-  /// where the reach does not affect a single ramp.
+  /// True between a newly active [widget.saturation] (`initState` or a
+  /// collapsed → expanded transition in `didUpdateWidget`) and the post-frame
+  /// callback after that frame's layout pass. While true, the controller's
+  /// `maxScrollExtent` still reflects the previous collapsed (or outgoing area)
+  /// layout — typically 0 — so [_read] reports [widget.saturation] instead of
+  /// popping the forecast card open on the expand frame.
+  bool _awaitingExpandLayout = false;
+
+  /// Deduplicates post-frame re-reads when multiple metrics or activity
+  /// notifications arrive in the same frame.
+  bool _syncScheduled = false;
+
+  /// Metrics signal from [_DashboardList]'s `NotificationListener` so content
+  /// height changes (expanding the sheet, loading cards, switching areas) are
+  /// reflected even when the scroll offset never leaves 0.
+  Listenable? _metrics;
+
+  /// Computes the clamped offset, normalised reach, and parked flag.
   ///
-  /// Before first layout there is no position to read. The reach is reported
-  /// as the full [HomeContent._forecastExpandExtent] rather than 0 for that
-  /// frame — 0 means "cannot scroll", and answering that before the list has
-  /// ever been measured would pop the forecast card open on the first frame.
+  /// Before first layout — or on the expand frame before the newly mounted
+  /// hero/detail children have been laid out — `maxScrollExtent` is unset or
+  /// still carries the collapsed list's 0. Reporting [widget.saturation] until
+  /// layout settles prevents `_forecastExpansion(0, 0)` from popping the
+  /// forecast card open at rest.
+  ///
+  /// When `offset == 0` and `maxScrollExtent > 0`, `reach` is normalised to
+  /// [widget.saturation] (and otherwise clamped to `[0, saturation]`) because
+  /// `_forecastExpansion` cannot distinguish any positive reach at `offset == 0`
+  /// or any reach above [widget.saturation] while scrolled — keeping small
+  /// viewport-height jitter during the sheet's final expand pixels from
+  /// rebuilding the dashboard.
   _ScrollReading _read() {
     if (widget.saturation <= 0) {
       return (offset: 0.0, reach: 0.0, parked: false);
@@ -878,13 +898,19 @@ class _SaturatingOffsetBuilderState extends State<_SaturatingOffsetBuilder> {
     final offset = position.hasPixels
         ? position.pixels.clamp(0.0, widget.saturation)
         : 0.0;
+    // Both are still unset while this builds inside the list's very first
+    // layout, and reading either one there throws.
+    final rawReach = !_awaitingExpandLayout && position.hasContentDimensions
+        ? position.maxScrollExtent
+        : widget.saturation;
+    final reach = rawReach <= 0
+        ? 0.0
+        : (offset <= 0
+              ? widget.saturation
+              : rawReach.clamp(0.0, widget.saturation));
     return (
       offset: offset,
-      // Both are still unset while this builds inside the list's very first
-      // layout, and reading either one there throws.
-      reach: position.hasContentDimensions
-          ? position.maxScrollExtent
-          : widget.saturation,
+      reach: reach,
       parked:
           HomeScrollFocus.isScrolled(offset) &&
           !position.isScrollingNotifier.value,
@@ -913,35 +939,84 @@ class _SaturatingOffsetBuilderState extends State<_SaturatingOffsetBuilder> {
 
   void _onScroll() => _reading.value = _read();
 
+  void _scheduleSync() {
+    if (_syncScheduled) return;
+    _syncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncScheduled = false;
+      if (!mounted) return;
+      _awaitingExpandLayout = false;
+      _onScroll();
+    });
+  }
+
   void _onActivity() {
     // A position re-evaluates a running fling when its content changes size,
     // which happens inside layout — and a reading that changes there would
     // mark the panel for a rebuild in the middle of the frame it is being
     // laid out in, which the framework refuses. Take it after the frame.
-    final binding = WidgetsBinding.instance;
-    if (binding.schedulerPhase == SchedulerPhase.persistentCallbacks) {
-      binding.addPostFrameCallback((_) {
-        if (mounted) _onScroll();
-      });
+    if (WidgetsBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      _scheduleSync();
       return;
     }
+    _onScroll();
+  }
+
+  void _onMetrics() {
+    if (widget.saturation <= 0) return;
+    if (WidgetsBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      _scheduleSync();
+      return;
+    }
+    _awaitingExpandLayout = false;
     _onScroll();
   }
 
   @override
   void initState() {
     super.initState();
+    _awaitingExpandLayout = widget.saturation > 0;
+    _reading = ValueNotifier(_read());
     widget.controller.addListener(_onScroll);
+    if (_awaitingExpandLayout) {
+      _scheduleSync();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final metrics = _ScrollMetricsScope.maybeOf(context);
+    if (!identical(metrics, _metrics)) {
+      _metrics?.removeListener(_onMetrics);
+      _metrics = metrics;
+      metrics?.addListener(_onMetrics);
+    }
   }
 
   @override
   void didUpdateWidget(_SaturatingOffsetBuilder oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.controller, widget.controller)) {
+    final controllerChanged = !identical(
+      oldWidget.controller,
+      widget.controller,
+    );
+    if (controllerChanged) {
       oldWidget.controller.removeListener(_onScroll);
       widget.controller.addListener(_onScroll);
+    }
+    if (oldWidget.saturation <= 0 && widget.saturation > 0) {
+      _awaitingExpandLayout = true;
       _onScroll();
-    } else if (oldWidget.saturation != widget.saturation) {
+      _scheduleSync();
+    } else if (widget.saturation <= 0) {
+      _awaitingExpandLayout = false;
+      if (controllerChanged || oldWidget.saturation != widget.saturation) {
+        _onScroll();
+      }
+    } else if (controllerChanged || oldWidget.saturation != widget.saturation) {
       _onScroll();
     }
   }
@@ -949,6 +1024,7 @@ class _SaturatingOffsetBuilderState extends State<_SaturatingOffsetBuilder> {
   @override
   void dispose() {
     widget.controller.removeListener(_onScroll);
+    _metrics?.removeListener(_onMetrics);
     _reading.dispose();
     // Safe on a position that is already gone: removing a listener from a
     // disposed notifier is allowed, for exactly this ordering.
@@ -1010,12 +1086,33 @@ class _SheetViewportState extends State<_SheetViewport> {
   }
 }
 
+/// Relays outer-list `ScrollMetricsNotification`s from [_DashboardList] down to
+/// [_SaturatingOffsetBuilder] (which sits inside the `ListView`, below the
+/// notification's upward bubble path).
+class _ScrollMetricsSignal extends ChangeNotifier {
+  void notify() => notifyListeners();
+}
+
+class _ScrollMetricsScope extends InheritedWidget {
+  const _ScrollMetricsScope({required this.metrics, required super.child});
+
+  final Listenable metrics;
+
+  static Listenable? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<_ScrollMetricsScope>()
+      ?.metrics;
+
+  @override
+  bool updateShouldNotify(_ScrollMetricsScope oldWidget) =>
+      !identical(metrics, oldWidget.metrics);
+}
+
 /// The dashboard's list, with a top padding that follows [topInsetFactor].
 ///
 /// Only the list's own shell is rebuilt when the factor moves. [children] is
 /// handed over as the same list each time, and a list view that is given the
 /// very list it already has does not rebuild what is in it.
-class _DashboardList extends StatelessWidget {
+class _DashboardList extends StatefulWidget {
   const _DashboardList({
     required this.controller,
     required this.topInset,
@@ -1031,19 +1128,48 @@ class _DashboardList extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<double>(
-    valueListenable: topInsetFactor,
-    builder: (context, factor, _) => ListView(
-      controller: controller,
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        topInset * factor,
-        AppSpacing.lg,
-        bottomInset,
-      ),
-      children: children,
-    ),
-  );
+  State<_DashboardList> createState() => _DashboardListState();
+}
+
+class _DashboardListState extends State<_DashboardList> {
+  final _ScrollMetricsSignal _metrics = _ScrollMetricsSignal();
+
+  bool _onMetrics(ScrollMetricsNotification notification) {
+    // Only the outer dashboard ListView's metrics matter — ignore nested
+    // horizontal scrollables such as the 24h forecast chip strip.
+    if (notification.depth == 0) {
+      _metrics.notify();
+    }
+    return false;
+  }
+
+  @override
+  void dispose() {
+    _metrics.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollMetricsNotification>(
+        onNotification: _onMetrics,
+        child: _ScrollMetricsScope(
+          metrics: _metrics,
+          child: ValueListenableBuilder<double>(
+            valueListenable: widget.topInsetFactor,
+            builder: (context, factor, _) => ListView(
+              controller: widget.controller,
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                widget.topInset * factor,
+                AppSpacing.lg,
+                widget.bottomInset,
+              ),
+              children: widget.children,
+            ),
+          ),
+        ),
+      );
 }
 
 /// Holds the hero block to at least the height of the sheet's viewport below

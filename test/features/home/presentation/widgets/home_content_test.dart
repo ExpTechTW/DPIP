@@ -163,6 +163,8 @@ Future<RealtimeNotifier<List<Eew>>> _liveEew() async {
 Widget _wrap(
   RegionStore store, {
   bool expanded = false,
+  double reveal = 0,
+  ValueNotifier<({bool expanded, double reveal})>? posture,
   RealtimeNotifier<List<Eew>>? eew,
   double topInset = 0,
   double textScale = 1,
@@ -172,6 +174,7 @@ Widget _wrap(
   TownDirectory directory = const TownDirectory(<String, Town>{}),
 }) {
   final events = _FakeEventRepository();
+  final resolvedController = controller ?? ScrollController();
   return MaterialApp(
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
@@ -228,11 +231,22 @@ Widget _wrap(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(textScale)),
           child: Scaffold(
-            body: HomeContent(
-              scrollController: controller ?? ScrollController(),
-              expanded: expanded,
-              topInset: topInset,
-            ),
+            body: posture == null
+                ? HomeContent(
+                    scrollController: resolvedController,
+                    expanded: expanded,
+                    reveal: reveal,
+                    topInset: topInset,
+                  )
+                : ValueListenableBuilder<({bool expanded, double reveal})>(
+                    valueListenable: posture,
+                    builder: (context, p, _) => HomeContent(
+                      scrollController: resolvedController,
+                      expanded: p.expanded,
+                      reveal: p.reveal,
+                      topInset: topInset,
+                    ),
+                  ),
           ),
         ),
       ),
@@ -761,4 +775,228 @@ void main() {
     expect(find.byType(HomeForecastSection), findsNothing);
     expect(find.byType(HomeActiveEventsSection), findsOneWidget);
   });
+
+  // Regression: dragging up crosses `reveal > 0` before `expanded` flips true.
+  // While collapsed the list has `maxScrollExtent == 0`; caching that stale 0
+  // reach left `_forecastExpansion(0, 0) == 1` once the hero mounted, popping
+  // the 24h forecast card open to its full height at rest — especially on
+  // repeated open/close drags.
+  testWidgets(
+    'repeatedly expanding through reveal keeps the hero forecast card compact at rest',
+    (tester) async {
+      tester.view.physicalSize = const Size(1179, 2556); // 393 × 852 at 3×
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final store = await _store();
+      store
+        ..select(1)
+        ..setCurrentCode('100');
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      final posture = ValueNotifier<({bool expanded, double reveal})>((
+        expanded: false,
+        reveal: 0,
+      ));
+      addTearDown(posture.dispose);
+      const point = WeatherForecastPoint(
+        time: '14:00',
+        temperature: 30,
+        apparentTemp: 33,
+        humidity: 70,
+        weather: 'Clear',
+        weatherCode: 100,
+        pop: 0,
+        wind: ForecastWind(direction: 'NE', speed: 2, beaufort: 2),
+      );
+      await tester.pumpWidget(
+        _wrap(
+          store,
+          posture: posture,
+          topInset: 88,
+          controller: controller,
+          hourTrend: _FakeHourTrendRepository(dry: true),
+          forecast: const WeatherForecast(
+            updateTime: 0,
+            forecast: [point, point, point],
+          ),
+          directory: const TownDirectory({
+            '100': Town(
+              code: '100',
+              city: 'Test',
+              town: 'North',
+              lat: 25.0,
+              lng: 121.5,
+              cityLevel: 'City',
+              townLevel: 'District',
+            ),
+          }),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.position.maxScrollExtent, 0);
+
+      for (var round = 0; round < 3; round++) {
+        // Cross into the reveal range while still collapsed (0.85..0.97).
+        posture.value = (expanded: false, reveal: 0.5);
+        await tester.pump();
+        expect(controller.position.maxScrollExtent, 0);
+
+        // Complete the expand — card must start compact on the very first frame
+        // (no flash) and remain compact once settled.
+        posture.value = (expanded: true, reveal: 1);
+        await tester.pump();
+        expect(
+          tester
+              .widget<HomeForecastSection>(find.byType(HomeForecastSection))
+              .expansion,
+          0,
+          reason: 'expand frame on round $round',
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<HomeForecastSection>(find.byType(HomeForecastSection))
+              .expansion,
+          0,
+          reason: 'settled expand on round $round',
+        );
+        expect(
+          find.descendant(
+            of: find.byType(HomeForecastSection),
+            matching: find.text('Feels like 33°'),
+          ),
+          findsNothing,
+        );
+        expect(controller.position.maxScrollExtent, greaterThan(200));
+
+        // Partial collapse (still in reveal > 0) and immediate re-expand.
+        posture.value = (expanded: false, reveal: 0.6);
+        await tester.pumpAndSettle();
+        expect(controller.position.maxScrollExtent, 0);
+        posture.value = (expanded: true, reveal: 1);
+        await tester.pump();
+        expect(
+          tester
+              .widget<HomeForecastSection>(find.byType(HomeForecastSection))
+              .expansion,
+          0,
+          reason: 'partial re-expand frame on round $round',
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<HomeForecastSection>(find.byType(HomeForecastSection))
+              .expansion,
+          0,
+          reason: 'settled partial re-expand on round $round',
+        );
+
+        // Full collapse before the next round.
+        posture.value = (expanded: false, reveal: 0);
+        await tester.pumpAndSettle();
+      }
+
+      // Final expand + actual scroll still opens the card smoothly.
+      posture.value = (expanded: true, reveal: 1);
+      await tester.pumpAndSettle();
+      controller.jumpTo(200);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<HomeForecastSection>(find.byType(HomeForecastSection))
+            .expansion,
+        1,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(HomeForecastSection),
+          matching: find.text('Feels like 33°'),
+        ),
+        findsOneWidget,
+      );
+
+      controller.jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<HomeForecastSection>(find.byType(HomeForecastSection))
+            .expansion,
+        0,
+      );
+    },
+  );
+
+  testWidgets(
+    'switching from 全國 (zero scroll extent) to a dry township while expanded keeps forecast compact',
+    (tester) async {
+      tester.view.physicalSize = const Size(1179, 2556);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final store = await _store();
+      store
+        ..setCurrentCode('100')
+        ..select(0); // 全國: no hero, maxScrollExtent == 0.
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      const point = WeatherForecastPoint(
+        time: '14:00',
+        temperature: 30,
+        apparentTemp: 33,
+        humidity: 70,
+        weather: 'Clear',
+        weatherCode: 100,
+        pop: 0,
+        wind: ForecastWind(direction: 'NE', speed: 2, beaufort: 2),
+      );
+      await tester.pumpWidget(
+        _wrap(
+          store,
+          expanded: true,
+          reveal: 1,
+          topInset: 88,
+          controller: controller,
+          hourTrend: _FakeHourTrendRepository(dry: true),
+          forecast: const WeatherForecast(
+            updateTime: 0,
+            forecast: [point, point, point],
+          ),
+          directory: const TownDirectory({
+            '100': Town(
+              code: '100',
+              city: 'Test',
+              town: 'North',
+              lat: 25.0,
+              lng: 121.5,
+              cityLevel: 'City',
+              townLevel: 'District',
+            ),
+          }),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.position.maxScrollExtent, 0);
+
+      // Slide to the located dry-hour township while still expanded.
+      store.select(1);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<HomeForecastSection>(find.byType(HomeForecastSection))
+            .expansion,
+        0,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(HomeForecastSection),
+          matching: find.text('Feels like 33°'),
+        ),
+        findsNothing,
+      );
+    },
+  );
 }
