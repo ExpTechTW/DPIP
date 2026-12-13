@@ -54,10 +54,26 @@ class MorePage extends StatelessWidget {
           // pad the bottom by the obscured height (reported via MediaQuery) so the
           // last rows can scroll clear of it.
           padding: EdgeInsets.only(
-            top: AppSpacing.sm,
+            top: AppSpacing.md,
             bottom: AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
+            // Editorial top header matching the Data hub's voice.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.xs,
+                AppSpacing.lg,
+                AppSpacing.md,
+              ),
+              child: Text(
+                l10n.navMore,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                ),
+              ),
+            ),
             // The four cards above the menu, one block: version fills the left
             // half of the line, support takes the top half of the right column,
             // and Discord and announcements split the bottom half of it.
@@ -237,21 +253,21 @@ class MorePage extends StatelessWidget {
               ],
             ),
             SectionHeader(l10n.moreSectionLinks),
-            _MoreGroup(
-              children: [
-                _MoreLinkTile(
+            _MoreLinkGrid(
+              items: [
+                (
                   icon: Icons.crisis_alert_outlined,
                   title: l10n.moreCwaEew,
                   host: 'eew.exptech.dev',
                   url: 'https://eew.exptech.dev/',
                 ),
-                _MoreLinkTile(
+                (
                   icon: Icons.sensors_outlined,
                   title: l10n.moreTremReport,
                   host: 'report.exptech.dev',
                   url: 'https://report.exptech.dev/',
                 ),
-                _MoreLinkTile(
+                (
                   icon: Icons.smart_display_outlined,
                   title: l10n.moreYoutube,
                   host: 'youtube.com/@exptechtw',
@@ -262,31 +278,31 @@ class MorePage extends StatelessWidget {
                 // no Threads or Instagram glyph (and the house rule is built-in
                 // Icons only), so the @ stands in for the handle and the camera
                 // for the photo feed.
-                _MoreLinkTile(
+                (
                   icon: Icons.alternate_email_outlined,
                   title: l10n.moreThreads,
                   host: 'threads.com/@dpip_tw',
                   url: 'https://www.threads.com/@dpip_tw',
                 ),
-                _MoreLinkTile(
+                (
                   icon: Icons.photo_camera_outlined,
                   title: l10n.moreInstagram,
                   host: 'instagram.com/dpip_tw',
                   url: 'https://www.instagram.com/dpip_tw/',
                 ),
-                _MoreLinkTile(
+                (
                   icon: Icons.facebook_outlined,
                   title: l10n.moreFacebook,
                   host: 'exptech.com.tw/dpip_tw_FB',
                   url: 'https://exptech.com.tw/dpip_tw_FB',
                 ),
-                _MoreLinkTile(
+                (
                   icon: Icons.groups_outlined,
                   title: l10n.moreGithub,
                   host: 'github.com/ExpTechTW',
                   url: 'https://github.com/ExpTechTW',
                 ),
-                _MoreLinkTile(
+                (
                   icon: Icons.code_outlined,
                   title: l10n.moreSourceCode,
                   host: 'github.com/ExpTechTW/DPIP',
@@ -296,15 +312,15 @@ class MorePage extends StatelessWidget {
             ),
             // Both stores shown side by side — DPIP is cross-platform.
             SectionHeader(l10n.moreSectionApp),
-            _MoreGroup(
-              children: [
-                _MoreLinkTile(
+            _MoreLinkGrid(
+              items: [
+                (
                   icon: Icons.android,
                   title: l10n.moreGooglePlay,
                   host: 'play.google.com',
                   url: 'https://play.google.com/store/apps/details?id=com.exptech.dpip',
                 ),
-                _MoreLinkTile(
+                (
                   icon: Icons.apple,
                   title: l10n.moreAppStore,
                   host: 'apps.apple.com',
@@ -314,15 +330,15 @@ class MorePage extends StatelessWidget {
             ),
             // The bleeding-edge builds, one per store, each with its own opt-in.
             SectionHeader(l10n.moreSectionBeta),
-            _MoreGroup(
-              children: [
-                _MoreLinkTile(
+            _MoreLinkGrid(
+              items: [
+                (
                   icon: Icons.android,
                   title: l10n.moreAndroidBeta,
                   host: 'play.google.com',
                   url: 'https://play.google.com/apps/testing/com.exptech.dpip',
                 ),
-                _MoreLinkTile(
+                (
                   icon: Icons.apple,
                   title: l10n.moreTestFlight,
                   host: 'testflight.apple.com',
@@ -346,27 +362,27 @@ class MorePage extends StatelessWidget {
                 ),
               ),
             ),
-            _MoreGroup(
-              children: [
-                _MoreLinkTile(
+            _MoreLinkGrid(
+              items: [
+                (
                   icon: Icons.business_outlined,
                   title: l10n.morePartnerGeoscience,
                   host: 'geoscience.com.tw',
                   url: 'https://www.geoscience.com.tw/',
                 ),
-                _MoreLinkTile(
+                (
                   icon: Icons.cloud_outlined,
                   title: l10n.morePartnerTwds,
                   host: 'twds.com.tw',
                   url: 'https://www.twds.com.tw/',
                 ),
-                _MoreLinkTile(
+                (
                   icon: Icons.public_outlined,
                   title: l10n.morePartnerThinktron,
                   host: 'thinktronltd.com',
                   url: 'https://www.thinktronltd.com/',
                 ),
-                _MoreLinkTile(
+                (
                   icon: Icons.memory_outlined,
                   title: l10n.morePartnerJimsun,
                   host: 'jimsun-embedded.blogspot.com',
@@ -386,6 +402,7 @@ class MorePage extends StatelessWidget {
                 _MoreTile(
                   icon: Icons.inventory_2_outlined,
                   title: l10n.openSourceLicenses,
+                  accent: false,
                   // Flutter's built-in license viewer — no third-party package.
                   onTap: () => showLicensePage(
                     context: context,
@@ -430,7 +447,7 @@ class _DataSourceAttributions extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
-        AppSpacing.xs,
+        AppSpacing.md,
         AppSpacing.lg,
         0,
       ),
@@ -477,6 +494,63 @@ class _DataSourceAttributions extends StatelessWidget {
   }
 }
 
+Color _cardSurface(ColorScheme colors) => colors.brightness == Brightness.dark
+    ? colors.surfaceContainer
+    : colors.surfaceContainerLow;
+
+BorderSide _cardBorderSide(ColorScheme colors) => BorderSide(
+  color: colors.outlineVariant.withValues(
+    alpha: colors.brightness == Brightness.dark ? 0.34 : 0.52,
+  ),
+  width: 0.8,
+);
+
+ShapeBorder _cardShape(ColorScheme colors, {Color? borderColor}) =>
+    RoundedRectangleBorder(
+      borderRadius: AppRadius.large,
+      side: borderColor == null
+          ? _cardBorderSide(colors)
+          : BorderSide(color: borderColor, width: 0.8),
+    );
+
+/// Calm single-accent squircle backing for settings and link row icons.
+///
+/// In-app destinations use a subtle primary wash (matching the Data hub and
+/// astronomy readings); external links pass `accent: false` for a quieter
+/// neutral surface so the two tiers separate without introducing extra hues.
+class _MoreIconChip extends StatelessWidget {
+  const _MoreIconChip({
+    required this.icon,
+    this.accent = true,
+    this.size = 34,
+    this.iconSize = 18,
+  });
+
+  final IconData icon;
+  final bool accent;
+  final double size;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
+    final fill = accent
+        ? colors.primary.withValues(alpha: isDark ? 0.14 : 0.09)
+        : colors.surfaceContainerHighest.withValues(
+            alpha: isDark ? 0.62 : 0.72,
+          );
+    final fg = accent ? colors.primary : colors.onSurfaceVariant;
+    return SizedBox.square(
+      dimension: size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: fill, borderRadius: AppRadius.small),
+        child: Icon(icon, size: iconSize, color: fg),
+      ),
+    );
+  }
+}
+
 class _MoreGroup extends StatelessWidget {
   const _MoreGroup({required this.children});
 
@@ -484,15 +558,20 @@ class _MoreGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i++) {
       if (i > 0) {
         rows.add(
           Divider(
             height: 1,
-            thickness: 1,
-            color: theme.colorScheme.outlineVariant,
+            thickness: 0.8,
+            indent: AppSpacing.lg + 34 + AppSpacing.md,
+            endIndent: AppSpacing.lg,
+            color: colors.outlineVariant.withValues(
+              alpha: isDark ? 0.30 : 0.45,
+            ),
           ),
         );
       }
@@ -512,10 +591,122 @@ class _MoreGroup extends StatelessWidget {
         AppSpacing.sm,
       ),
       child: Material(
-        color: theme.colorScheme.surfaceContainer,
-        borderRadius: AppRadius.medium,
+        color: _cardSurface(colors),
+        shape: _cardShape(colors),
         clipBehavior: Clip.antiAlias,
         child: Column(children: rows),
+      ),
+    );
+  }
+}
+
+/// Data for one compact external link card in [_MoreLinkGrid].
+typedef _LinkEntry = ({IconData icon, String title, String host, String url});
+
+/// Two-column Bento grid of external destination cards.
+///
+/// Uses [IntrinsicHeight] per pair rather than a fixed-extent [GridView] so
+/// cards stay equal height in each row while growing naturally at larger text
+/// scales without clipping or overflow.
+class _MoreLinkGrid extends StatelessWidget {
+  const _MoreLinkGrid({required this.items});
+
+  final List<_LinkEntry> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < items.length; i += 2) {
+      if (i > 0) rows.add(const SizedBox(height: AppSpacing.sm));
+      final first = items[i];
+      final second = i + 1 < items.length ? items[i + 1] : null;
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: _MoreLinkCard(entry: first)),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: second == null
+                    ? const SizedBox.shrink()
+                    : _MoreLinkCard(entry: second),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        AppSpacing.sm,
+      ),
+      child: Column(children: rows),
+    );
+  }
+}
+
+class _MoreLinkCard extends StatelessWidget {
+  const _MoreLinkCard({required this.entry});
+
+  final _LinkEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Material(
+      color: _cardSurface(colors),
+      shape: _cardShape(colors),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => openExternalLink(context, entry.url),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  _MoreIconChip(
+                    icon: entry.icon,
+                    accent: false,
+                    size: 32,
+                    iconSize: 17,
+                  ),
+                  const Spacer(),
+                  Icon(
+                    Icons.open_in_new,
+                    size: 14,
+                    color: colors.onSurfaceVariant.withValues(alpha: 0.55),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm + 2),
+              Text(
+                entry.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  height: 1.25,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                entry.host,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant.withValues(alpha: 0.8),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -538,6 +729,7 @@ class _ManualLocationWarning extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final ink = AppCaution.onContainer(context);
+    final isDark = theme.colorScheme.brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -547,7 +739,10 @@ class _ManualLocationWarning extends StatelessWidget {
       ),
       child: Material(
         color: AppCaution.container(context),
-        borderRadius: AppRadius.large,
+        shape: _cardShape(
+          theme.colorScheme,
+          borderColor: ink.withValues(alpha: isDark ? 0.28 : 0.22),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.pushNamed(AppRoutes.locationMode),
@@ -626,6 +821,7 @@ class _MoreTile extends StatelessWidget {
     this.subtitle,
     this.alert = false,
     this.caution = false,
+    this.accent = true,
     this.trailing,
     required this.onTap,
   });
@@ -642,6 +838,11 @@ class _MoreTile extends StatelessWidget {
   /// should act on. Off for every row that is merely a destination.
   final bool alert;
 
+  /// Uses the subtle primary squircle wash by default; set false for quieter
+  /// metadata rows (such as legal/license links) so they pair with external
+  /// rows inside the same group.
+  final bool accent;
+
   /// Replaces the chevron. A row that *does* something rather than going
   /// somewhere passes its own — a chevron on it promises a page that never
   /// opens.
@@ -651,6 +852,9 @@ class _MoreTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final chip = _MoreIconChip(icon: icon, accent: accent);
     final Widget leading;
     if (caution) {
       leading = Badge(
@@ -663,16 +867,37 @@ class _MoreTile extends StatelessWidget {
             color: AppCaution.onContainer(context),
           ),
         ),
-        child: Icon(icon),
+        child: chip,
       );
     } else {
-      leading = alert ? Badge(child: Icon(icon)) : Icon(icon);
+      leading = alert ? Badge(child: chip) : chip;
     }
     return ListTile(
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: 2,
+      ),
+      horizontalTitleGap: AppSpacing.md,
       leading: leading,
-      title: Text(title),
-      subtitle: subtitle == null ? null : Text(subtitle!),
-      trailing: trailing ?? const Icon(Icons.chevron_right),
+      title: Text(
+        title,
+        style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+      ),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+              subtitle!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+      trailing:
+          trailing ??
+          Icon(
+            Icons.chevron_right,
+            size: 20,
+            color: colors.onSurfaceVariant.withValues(alpha: 0.65),
+          ),
       onTap: onTap,
     );
   }
@@ -700,12 +925,23 @@ class _SavedRegionsTileState extends State<_SavedRegionsTile> {
     return Column(
       children: [
         ListTile(
-          leading: const Icon(Icons.pin_drop_outlined),
-          title: Text(l10n.regionManageTitle),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: 2,
+          ),
+          horizontalTitleGap: AppSpacing.md,
+          leading: const _MoreIconChip(icon: Icons.pin_drop_outlined),
+          title: Text(
+            l10n.regionManageTitle,
+            style: Theme.of(context).textTheme.bodyLarge
+                ?.copyWith(fontWeight: FontWeight.w500),
+          ),
           trailing: Icon(
             _expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+            size: 20,
+            color: colors.onSurfaceVariant.withValues(alpha: 0.65),
           ),
-          shape: const RoundedRectangleBorder(borderRadius: AppRadius.medium),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
           onTap: () => setState(() => _expanded = !_expanded),
         ),
         AnimatedCrossFade(
@@ -851,21 +1087,33 @@ class _SaveNote extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm + 2,
+        AppSpacing.lg,
+        AppSpacing.md,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.location_on_outlined, size: 18, color: colors.primary),
-          const SizedBox(width: AppSpacing.sm),
+          SizedBox(
+            width: 34,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(
+                Icons.location_on_outlined,
+                size: 18,
+                color: colors.primary,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(
               l10n.regionSaveNote,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.primary,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 height: 1.5,
               ),
             ),
@@ -919,6 +1167,7 @@ class _WebsiteCallout extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final colors = theme.colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -928,7 +1177,10 @@ class _WebsiteCallout extends StatelessWidget {
       ),
       child: Material(
         color: colors.primaryContainer,
-        borderRadius: AppRadius.medium,
+        shape: _cardShape(
+          colors,
+          borderColor: colors.primary.withValues(alpha: isDark ? 0.28 : 0.20),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => openExternalLink(context, 'https://exptech.dev/'),
@@ -939,7 +1191,22 @@ class _WebsiteCallout extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(Icons.language_outlined, color: colors.onPrimaryContainer),
+                SizedBox.square(
+                  dimension: 34,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.onPrimaryContainer.withValues(
+                        alpha: isDark ? 0.14 : 0.10,
+                      ),
+                      borderRadius: AppRadius.small,
+                    ),
+                    child: Icon(
+                      Icons.language_outlined,
+                      size: 19,
+                      color: colors.onPrimaryContainer,
+                    ),
+                  ),
+                ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
@@ -952,7 +1219,7 @@ class _WebsiteCallout extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.xs),
+                      const SizedBox(height: 2),
                       Text(
                         'exptech.dev',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -966,8 +1233,8 @@ class _WebsiteCallout extends StatelessWidget {
                 ),
                 Icon(
                   Icons.open_in_new,
-                  size: 18,
-                  color: colors.onPrimaryContainer,
+                  size: 16,
+                  color: colors.onPrimaryContainer.withValues(alpha: 0.72),
                 ),
               ],
             ),
@@ -996,11 +1263,30 @@ class _MoreLinkTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return ListTile(
-      leading: Icon(icon),
-      title: Text(title),
-      subtitle: Text(host),
-      trailing: const Icon(Icons.open_in_new, size: 18),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: 2,
+      ),
+      horizontalTitleGap: AppSpacing.md,
+      leading: _MoreIconChip(icon: icon, accent: false),
+      title: Text(
+        title,
+        style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+      ),
+      subtitle: Text(
+        host,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
+      ),
+      trailing: Icon(
+        Icons.open_in_new,
+        size: 16,
+        color: colors.onSurfaceVariant.withValues(alpha: 0.65),
+      ),
       onTap: () => _open(context),
     );
   }
@@ -1109,8 +1395,8 @@ class _DeveloperNoteCard extends StatelessWidget {
         AppSpacing.md,
       ),
       child: Material(
-        color: colors.surfaceContainerHigh,
-        borderRadius: AppRadius.large,
+        color: _cardSurface(colors),
+        shape: _cardShape(colors),
         clipBehavior: Clip.antiAlias,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
@@ -1275,9 +1561,13 @@ class _DiscordCallout extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
     return Material(
       color: colors.secondaryContainer,
-      borderRadius: AppRadius.large,
+      shape: _cardShape(
+        colors,
+        borderColor: colors.secondary.withValues(alpha: isDark ? 0.28 : 0.20),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => openExternalLink(context, _url),
@@ -1338,8 +1628,8 @@ class _AnnouncementCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Material(
-      color: colors.surfaceContainerHigh,
-      borderRadius: AppRadius.large,
+      color: _cardSurface(colors),
+      shape: _cardShape(colors),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => openExternalLink(context, _url),
@@ -1455,8 +1745,8 @@ class _StatusCard extends StatelessWidget {
     );
     final alert = unreachable || reported;
     return Material(
-      color: colors.surfaceContainerHigh,
-      borderRadius: AppRadius.large,
+      color: _cardSurface(colors),
+      shape: _cardShape(colors),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => openExternalLink(
@@ -1654,8 +1944,8 @@ class _VersionCardState extends State<_VersionCard> {
     final typeColor = stable ? _stableColor : _snapshotColor;
     final train = AppBuild.train;
     return Material(
-      color: colors.surfaceContainer,
-      borderRadius: AppRadius.large,
+      color: _cardSurface(colors),
+      shape: _cardShape(colors),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         borderRadius: AppRadius.large,
@@ -1712,20 +2002,26 @@ class _VersionCardState extends State<_VersionCard> {
               const Spacer(),
               // Gradient number, not a plain rect fill: the one stroke of
               // colour the flat card permits. White under srcIn — the gradient
-              // takes over the glyphs entirely.
-              ShaderMask(
-                shaderCallback: (rect) => LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: _hashGradient(train, theme.brightness),
-                ).createShader(rect),
-                child: Text(
-                  train,
-                  style: theme.textTheme.displayMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    height: 1,
+              // takes over the glyphs entirely. FittedBox keeps it on one line
+              // on narrow phones so the fixed-height card never overflows.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: ShaderMask(
+                  shaderCallback: (rect) => LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: _hashGradient(train, theme.brightness),
+                  ).createShader(rect),
+                  child: Text(
+                    train,
+                    maxLines: 1,
+                    style: theme.textTheme.displayMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      height: 1,
+                    ),
                   ),
                 ),
               ),
@@ -1736,6 +2032,8 @@ class _VersionCardState extends State<_VersionCard> {
               const SizedBox(height: 2),
               Text(
                 stable ? (AppBuild.platformVersion ?? train) : label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   color: colors.onSurface,
                   fontWeight: FontWeight.w600,
@@ -1759,26 +2057,30 @@ class _VersionCardState extends State<_VersionCard> {
               // is followed by the day the build was cut.
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: typeColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                      border: Border.all(
-                        color: typeColor.withValues(alpha: 0.45),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: 2,
                       ),
-                    ),
-                    child: Text(
-                      stable
-                          ? l10n.moreVersionStable
-                          : l10n.moreVersionSnapshot,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: typeColor,
-                        letterSpacing: 0.2,
+                      decoration: BoxDecoration(
+                        color: typeColor.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                        border: Border.all(
+                          color: typeColor.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Text(
+                        stable
+                            ? l10n.moreVersionStable
+                            : l10n.moreVersionSnapshot,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: typeColor,
+                          letterSpacing: 0.2,
+                        ),
                       ),
                     ),
                   ),
@@ -1833,7 +2135,7 @@ class _AvatarSkeleton extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: fill,
-                  border: Border.all(color: colors.surfaceContainer, width: 2),
+                  border: Border.all(color: _cardSurface(colors), width: 2),
                 ),
               ),
             ),
@@ -1954,7 +2256,7 @@ class _VersionAvatarState extends State<_VersionAvatar> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: colors.surfaceContainerHighest,
-            border: Border.all(color: colors.surfaceContainer, width: 2),
+            border: Border.all(color: _cardSurface(colors), width: 2),
           ),
           child: CircleAvatar(
             radius: _ContributorStack._size / 2 - 2,
@@ -1995,7 +2297,7 @@ class _MoreChip extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: colors.surfaceContainerHighest,
-        border: Border.all(color: colors.surfaceContainer, width: 2),
+        border: Border.all(color: _cardSurface(colors), width: 2),
       ),
       child: Text(
         '+$count',
