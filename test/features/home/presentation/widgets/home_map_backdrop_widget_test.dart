@@ -182,6 +182,206 @@ void main() {
     gate.complete();
     await tester.pump();
   });
+
+  // The page reports that its sheet has settled over the whole map. What that
+  // costs to act on is the backdrop's business: on Android it leaves the frame
+  // and stops drawing — once it has drawn whatever last changed.
+  group('occluded', () {
+    late RegionStore store;
+    late ValueNotifier<bool> occluded;
+
+    /// A backdrop framed on a township, whose `occluded` the test flips the
+    /// way the page does — by rebuilding it in place.
+    Future<void> mount(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      store = RegionStore(SettingsStore.inMemory())
+        ..addSaved('6300100')
+        ..addSaved('1000200')
+        ..select(2);
+      occluded = ValueNotifier<bool>(false);
+      addTearDown(occluded.dispose);
+      await tester.pumpWidget(
+        _host(
+          store: store,
+          reset: HomeResetSignal(),
+          handoff: MapCameraHandoff(),
+          location: LocationService(
+            const TownDirectory({}),
+            isAvailable: () async => false,
+            fix: () async => null,
+            lastKnown: () async => null,
+            status: () async => LocationStatus.denied,
+          ),
+          boundaries: Future<TownBoundaries>.value(_boundaries()),
+          radar: _Radar(),
+          child: SizedBox(
+            width: 800,
+            height: 600,
+            child: ValueListenableBuilder<bool>(
+              valueListenable: occluded,
+              builder: (_, value, _) => HomeMapBackdrop(occluded: value),
+            ),
+          ),
+        ),
+      );
+      await _flush(tester);
+      expect(platform.moves, greaterThan(0), reason: 'framed on mount');
+    }
+
+    /// Lets the catch-up window after the last change to the map run out.
+    Future<void> settle(WidgetTester tester) =>
+        tester.pump(const Duration(seconds: 5));
+
+    Future<void> unmount(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+    }
+
+    testWidgets('a covered backdrop leaves the frame and stops drawing', (
+      tester,
+    ) async {
+      await mount(tester);
+      await settle(tester);
+      expect(_inFrame(tester), isTrue);
+      expect(platform.paused, isEmpty);
+      final state = tester.state(find.byType(HomeMapBackdrop));
+
+      occluded.value = true;
+      await tester.pump();
+      expect(_inFrame(tester), isFalse);
+      expect(platform.paused, [true]);
+      // Off stage, not gone: the same element, the same native view.
+      expect(find.byKey(_nativeView), findsNothing);
+      expect(find.byKey(_nativeView, skipOffstage: false), findsOneWidget);
+
+      occluded.value = false;
+      await tester.pump();
+      expect(_inFrame(tester), isTrue);
+      expect(platform.paused, [true, false]);
+      expect(tester.state(find.byType(HomeMapBackdrop)), same(state));
+
+      await unmount(tester);
+    });
+
+    testWidgets('a change while covered is drawn before the renderer stops', (
+      tester,
+    ) async {
+      await mount(tester);
+      await settle(tester);
+      occluded.value = true;
+      await tester.pump();
+      expect(platform.paused, [true]);
+
+      // Swiping to another area under a fully open sheet moves the camera of a
+      // map that is not drawing. It comes back showing its last frame, so the
+      // renderer has to run long enough for that frame to be the new area.
+      final moves = platform.moves;
+      store.select(3);
+      await _flush(tester);
+      expect(platform.moves, greaterThan(moves));
+      expect(platform.paused, [true, false], reason: 'woken to draw it');
+      expect(_inFrame(tester), isFalse, reason: 'and still out of the frame');
+
+      await settle(tester);
+      expect(platform.paused, [true, false, true], reason: 'then stopped');
+      expect(_inFrame(tester), isFalse);
+
+      await unmount(tester);
+    });
+
+    testWidgets('covering a map that just changed waits for it to draw', (
+      tester,
+    ) async {
+      await mount(tester);
+
+      // Framed a moment ago, tiles possibly still arriving: out of the frame at
+      // once, but not stopped mid-load.
+      occluded.value = true;
+      await tester.pump();
+      expect(_inFrame(tester), isFalse);
+      expect(platform.paused, isEmpty);
+
+      await settle(tester);
+      expect(platform.paused, [true]);
+
+      await unmount(tester);
+    });
+
+    testWidgets('a covered map draws once more when the app returns', (
+      tester,
+    ) async {
+      await mount(tester);
+      await settle(tester);
+      occluded.value = true;
+      await tester.pump();
+      expect(platform.paused, [true]);
+
+      // A trip to the background can cost the native view its surface. The
+      // sheet must not uncover one that was never drawn into.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(platform.paused, [true, false]);
+      expect(_inFrame(tester), isFalse);
+
+      await settle(tester);
+      expect(platform.paused, [true, false, true]);
+
+      await unmount(tester);
+    });
+
+    testWidgets('uncovering mid catch-up neither pauses nor resumes', (
+      tester,
+    ) async {
+      await mount(tester);
+
+      occluded.value = true;
+      await tester.pump();
+      occluded.value = false;
+      await tester.pump();
+      await settle(tester);
+
+      expect(_inFrame(tester), isTrue);
+      expect(platform.paused, isEmpty, reason: 'the renderer never stopped');
+
+      await unmount(tester);
+    });
+
+    testWidgets('iOS keeps a covered backdrop in the frame and drawing', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        await mount(tester);
+        await settle(tester);
+
+        occluded.value = true;
+        await tester.pump();
+        await settle(tester);
+        expect(_inFrame(tester), isTrue);
+        expect(platform.paused, isEmpty);
+
+        await unmount(tester);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  });
+}
+
+/// The stand-in for the native map view.
+const _nativeView = ValueKey<String>('native-map-view');
+
+/// Whether the native view's layer is in the frame just composited — what a
+/// platform-view layer being in or out of the layer tree comes down to.
+bool _inFrame(WidgetTester tester) {
+  final view = tester.renderObject(
+    find.byKey(_nativeView, skipOffstage: false),
+  );
+  return view.debugLayer?.attached ?? false;
 }
 
 Future<void> _flush(WidgetTester tester) async {
@@ -338,11 +538,16 @@ class _Platform extends MapLibrePlatform {
       _viewCreated = true;
       onPlatformViewCreated(1);
     }
-    return const SizedBox.shrink();
+    // A repaint boundary has a layer of its own, as the native view does, so a
+    // test can ask whether that layer made it into the frame.
+    return const RepaintBoundary(key: _nativeView, child: SizedBox.shrink());
   }
 
+  /// Every pause and resume the map was sent, in order.
+  final paused = <bool>[];
+
   @override
-  Future<void> setRenderPaused(bool paused) async {}
+  Future<void> setRenderPaused(bool paused) async => this.paused.add(paused);
 
   @override
   Future<CameraPosition?> updateMapOptions(

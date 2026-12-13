@@ -4663,4 +4663,18 @@ class AppLocalizationsFil extends AppLocalizations {
   String notifyOptionWithVolume(String option, String volume) {
     return '$option · $volume';
   }
+
+  @override
+  String get homeDetailDewPoint => 'Punto ng hamog';
+
+  @override
+  String get homeDetailRainChance => 'Tyansa ng ulan';
+
+  @override
+  String get homeDetailElevation => 'Taas';
+
+  @override
+  String homeDetailBeaufort(String level) {
+    return 'Antas $level';
+  }
 }

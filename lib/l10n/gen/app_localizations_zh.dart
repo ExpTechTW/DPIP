@@ -4477,6 +4477,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String notifyOptionWithVolume(String option, String volume) {
     return '$option · $volume';
   }
+
+  @override
+  String get homeDetailDewPoint => '露點';
+
+  @override
+  String get homeDetailRainChance => '降雨機率';
+
+  @override
+  String get homeDetailElevation => '海拔';
+
+  @override
+  String homeDetailBeaufort(String level) {
+    return '$level 級';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -8947,6 +8961,20 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String notifyOptionWithVolume(String option, String volume) {
     return '$option · $volume';
+  }
+
+  @override
+  String get homeDetailDewPoint => '露点';
+
+  @override
+  String get homeDetailRainChance => '降雨概率';
+
+  @override
+  String get homeDetailElevation => '海拔';
+
+  @override
+  String homeDetailBeaufort(String level) {
+    return '$level 级';
   }
 }
 
@@ -13420,6 +13448,20 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String notifyOptionWithVolume(String option, String volume) {
     return '$option · $volume';
   }
+
+  @override
+  String get homeDetailDewPoint => '露點';
+
+  @override
+  String get homeDetailRainChance => '降雨機率';
+
+  @override
+  String get homeDetailElevation => '海拔';
+
+  @override
+  String homeDetailBeaufort(String level) {
+    return '$level 級';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -17891,5 +17933,19 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String notifyOptionWithVolume(String option, String volume) {
     return '$option · $volume';
+  }
+
+  @override
+  String get homeDetailDewPoint => '露點';
+
+  @override
+  String get homeDetailRainChance => '降雨機率';
+
+  @override
+  String get homeDetailElevation => '海拔';
+
+  @override
+  String homeDetailBeaufort(String level) {
+    return '$level 級';
   }
 }

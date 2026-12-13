@@ -30,6 +30,26 @@ class HomeChrome {
   /// up and fades out over the remaining travel to full.
   static const double _regionDismissFrom = 0.93;
 
+  /// How far under the full detent [sheetCovers] still holds.
+  ///
+  /// Not a visual tolerance — at this slack the exposed strip is a few
+  /// thousandths of a physical pixel on the tallest phone. It only absorbs
+  /// arithmetic: a fling reaches the top as a sum of per-tick deltas, and the
+  /// sheet can come to rest an ulp or two short of `1.0`.
+  static const double _coverSlack = 1e-6;
+
+  /// How long the sheet has to rest at a covering extent before the map behind
+  /// it is parked (taken out of the frame and its renderer stopped).
+  ///
+  /// This is the whole hysteresis, and it is in time because it cannot be in
+  /// space: the way out has no slack to give (see [sheetCovers]), so the map is
+  /// restored on the first tick that leaves full. The dwell is what keeps a
+  /// pass through the top — a drag that touches full and comes back, a finger
+  /// resting there and wobbling a pixel — from stopping and restarting a native
+  /// renderer each time. It also keeps the park off the frame the sheet lands
+  /// on, where the sky is finishing its own reveal.
+  static const Duration coverSettle = Duration(milliseconds: 500);
+
   /// Weather backdrop reveal, `0` (hidden) → `1` (full).
   static double weatherReveal(double extent) => _ramp(extent, _weatherFrom, 1);
 
@@ -43,6 +63,32 @@ class HomeChrome {
   /// takes over.
   static double mapDim(double extent) =>
       _ramp(extent, HomeSheetExtent.rest, _weatherFrom);
+
+  /// Whether the sheet hides the **whole** map backdrop at [extent] — so that
+  /// nothing drawn under it can reach the screen.
+  ///
+  /// True at the full detent only. Three things would each let the map through
+  /// below it, and all three end exactly there rather than a little before:
+  ///
+  ///  - **Geometry.** The sheet and the map fill the same `Stack`; the sheet is
+  ///    bottom-aligned and `extent` of its height, so `1 - extent` of the map
+  ///    stands clear above its top edge.
+  ///  - **Corners.** The sheet's top corners stay rounded until its flush ramp
+  ///    reaches 1, which is at full.
+  ///  - **Paint.** Under the sky the sheet draws one surface-coloured box whose
+  ///    alpha climbs linearly from its resting translucency to 1 over the whole
+  ///    travel. It is opaque at full and at no extent below it; the sky above
+  ///    it is revealed by an opacity that also tops out at full.
+  ///
+  /// So this is not [HomeSheetExtent.isAtTop]: that one is a snap tolerance of
+  /// 2 % of the screen for chrome that may flip a little early, and 2 % of a
+  /// phone is a 17 px band of map.
+  ///
+  /// Anything keyed on this may stop drawing what is beneath the sheet. It must
+  /// be re-derived if the sheet ever stops painting an opaque full-size box at
+  /// full extent.
+  static bool sheetCovers(double extent) =>
+      extent >= HomeSheetExtent.max - _coverSlack;
 
   /// Bottom-nav dismissal, `0` (shown) → `1` (slid away) — the first to clear.
   static double navDismiss(double extent) => _ramp(extent, _navFrom, _navTo);

@@ -48,34 +48,52 @@ change available to the look.
 
 ## Layer stack (paint order)
 
-The `WeatherSkyPainter` draws eight layers; rain and snow are **sprite
-particles** (`PrecipitationField`), not shaders:
+The `WeatherSkyPainter` draws these layers; rain and snow are **sprite
+particles** (`PrecipitationField`), not shaders, and a meteor is a stroke:
 
 ```
 sky         CPU-baked gradient from the LUT column  → SkyLutCache (gradient)
 night       stars + Milky Way band + moon            → weather/night.frag
+meteor      one streak now and then, clear nights    → sky_meteor.dart (no shader)
 clouds      lit sprites, drawn per instance          → cloud/clouds.frag
+fog / sand  drifting banks; a low ochre wall         → weather/fog.frag, sand.frag
 rain        multi-depth streak curtain (particles)   → PrecipitationField
-snow        multi-depth octagonal flakes (particles) → PrecipitationField
+snow        one flake at three depths of focus       → PrecipitationField
 lightning   bolt + full-screen flash                 → weather/lightning.frag
 sun_flare   disc + rays + ghosts + ring              → weather/sun_flare.frag
-rainbow     spectral primary + secondary bow         → weather/rainbow.frag
+rainbow     primary + faint secondary, screen-blended → weather/rainbow.frag
 ```
+
+Clouds and haze are painted together into the `SkyDeck`, which is cached at
+0.4× and re-rendered at 12 fps: both are soft and slow, so neither is worth a
+full-resolution pass every frame. The rainbow appears only when rain or a
+thunderstorm gives way to a sunlit sky, and fades on its own.
+
+The snow atlas is built at load from the one shipped flake
+(`PrecipitationField.buildSnowAtlas`): the flake as is, blurred, and blurred
+wide and faint. Depth picks the cell, so the nearest flakes are large soft
+discs and the far ones small and crisp.
 
 Two more shaders run *off the backdrop*, as effects on the cards themselves:
 
 | shader | role |
 |---|---|
 | `weather/rain_on_glass.frag` | droplets clinging to a card face, refracted via `RenderEffect` (`rain_on_glass.dart`) |
-| `weather/card_water.frag` | water pooled on the panel edge, composited by `rain_on_card.dart` |
+| `weather/card_film.frag` | water standing on a card's top edge: one thin band, its height worked out per fragment (`rain_on_card.dart`) |
+
+The beads thrown off that edge are not a shader. `CardSplashField` steps a few
+dozen ballistic sprites on the CPU and draws them in one atlas call; the film
+is fed the same hits, so a bead leaves from the swell it made. Nothing on
+either card effect is rasterised offscreen.
 
 ## Which shaders actually load
 
-`pubspec.yaml` lists 11 fragment shaders; the runtime loads **9** of them
-(transmittance, sky_lut, night, clouds, lightning, sun_flare, rainbow,
-rain_on_glass, card_water — assets resolved in
-`weather_sky_background.dart` / `weather_sky_painter.dart`). The two leftovers
-are deliberate: `sky_view.frag` is the superseded screen pass kept as the
+`pubspec.yaml` lists 15 fragment shaders; the runtime loads **13** of them
+(transmittance, sky_lut, night, night_field, clouds, fog, sand, lightning,
+sun_flare, rainbow, rain_on_glass, card_film, and moon_display on the moon
+page — assets resolved in `weather_sky_background.dart` /
+`weather_sky_painter.dart` / `rain_on_glass.dart` / `rain_on_card.dart`). The
+two leftovers are deliberate: `sky_view.frag` is the superseded screen pass kept as the
 preview reference, and `galaxy.frag` was removed from production (the dedicated
 galaxy layer never loaded; `night.frag` carries its own galaxy tint at 0.92).
 
@@ -107,10 +125,24 @@ Lighting is the environment-light model: cloud colour is not authored, it is
 the colour of the sky near the horizon, its lit top the sky near the sun —
 which is why the clouds agree with the sky at every hour with no palette.
 
+The probes are positions along a **fixed** frustum (camera yaw 0), not along
+the one the sky itself is drawn with: `resolveCloudLights` in `sky_clouds.dart`.
+Probing the keyframe's own frustum puts an overcast deck's base probe above
+the visible sky and turns the whole deck dark blue. What does vary per
+keyframe is the rig (`CloudRig` in `sky_keyframe.dart`): each light's
+intensity, its lift along the LUT, and the three light directions. Near
+sunrise and sunset the lit side is pulled toward a warm tint
+(`cloudWarmth`), which is what colours a dawn cloud.
+
+The rim of every sprite is eroded by a slow value noise so a cloud's edge is
+wispy rather than the clean outline of its sprite.
+
 ## Flutter constraints worth knowing
 
-- Fragment-shader samplers bind as **NEAREST** with no way to request linear,
-  so every LUT read does bilinear filtering by hand. Without it the sky bands.
+- A fragment-shader sampler binds as **NEAREST** unless the caller asks
+  otherwise: `setImageSampler(index, image, filterQuality: FilterQuality.low)`
+  gives hardware bilinear. The clouds use it — one `texture()` per read instead
+  of four. The LUT bakes still filter by hand, and without it the sky bands.
 - Shader output is **premultiplied** — `vec4(rgb * a, a)`.
 - `FlutterFragCoord()` is local to the canvas transform, so a translated rect
   gets coordinates from its own origin.
@@ -122,7 +154,7 @@ which is why the clouds agree with the sky at every hour with no palette.
 
 ```
 tool/gen/cloud_sprites.py      # cloud sprites   -> assets/weather/clouds/
-tool/gen/particle_sprites.py   # rain/snow/drop  -> assets/weather/particles/
+tool/gen/particle_sprites.py   # rain/snow       -> assets/weather/particles/
 tool/gen/sky_textures.py       # starmap, flare  -> assets/weather/sky/
 ```
 

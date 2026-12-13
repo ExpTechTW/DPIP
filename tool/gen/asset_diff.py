@@ -34,8 +34,6 @@ from PIL import Image, ImageDraw
 # coverage and normal map say far more than its flat RGBA does.
 LAYOUT = {
     "clouds": dict(panels="cloud", scale=1.0),  # matched by folder name
-    "particle_blurred": dict(panels="alpha", scale=4.0),
-    "drop_normal": dict(panels="rgb", scale=2.0),
     "snow_flake": dict(panels="alpha", scale=6.0),
     "rain_drop": dict(panels="alpha", scale=3.0),
     "starmap": dict(panels="crop", scale=1.0),

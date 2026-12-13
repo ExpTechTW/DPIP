@@ -100,7 +100,7 @@ class _EewSectionBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // No section header outside the card: the space between the sheet's cards
-    // is the scroll-dimmed weather sky (`_ScrollBlurredWeather`), not a
+    // is the scroll-dimmed weather sky (`_SheetSky`), not a
     // surface, and it is dimmed precisely so the solid plates carry the
     // reading. Bare theme-ink text there is unreadable in the light theme —
     // near-black `onSurface` on a 45 %-dimmed sky. The title lives inside the

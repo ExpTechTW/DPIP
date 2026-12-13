@@ -62,6 +62,7 @@ class BaseMap extends StatefulWidget {
     this.minZoomPreference = defaultMinZoom,
     this.maxZoomPreference = maxZoom,
     this.tabIndex,
+    this.occluded = false,
     this.recreateOnReturn = false,
     this.onMapInvalidated,
   });
@@ -177,6 +178,21 @@ class BaseMap extends StatefulWidget {
   /// `null` belongs to no branch (a full-screen route or external preview).
   final int? tabIndex;
 
+  /// Whether something opaque on the surface's own page covers all of it — the
+  /// home sheet dragged fully open over its backdrop.
+  ///
+  /// A third reason to stop the native render loop, beside "another tab is
+  /// selected" and "the app is in the background", and deliberately fed into
+  /// the same switch as those two: one `_renderPaused`, one `setRenderPaused`
+  /// per real transition, whichever reasons come and go underneath. A second
+  /// mechanism beside it could only ever disagree with it about what the
+  /// platform was last told.
+  ///
+  /// The owner decides *when* this is true and owns everything visual about it
+  /// (whether the view is still painted, when it has to be back). This widget
+  /// only stops and starts the renderer.
+  final bool occluded;
+
   /// Recreates the iOS platform view if its native resume cannot render a frame.
   ///
   /// Flutter keeps an `IndexedStack` branch (and therefore its `UiKitView`)
@@ -221,8 +237,8 @@ class _BaseMapState extends State<BaseMap> with WidgetsBindingObserver {
   /// native render lifecycle is safe to drive from Dart.
   bool _foreground = true;
 
-  /// Last effective visibility, including both shell and app lifecycle. This
-  /// lets the native-view workaround run once on a hidden -> visible edge.
+  /// Last effective visibility: shell, app lifecycle and [BaseMap.occluded].
+  /// This lets the native-view workaround run once on a hidden -> visible edge.
   bool _wasOnScreen = true;
 
   /// Bumped to remount the map's platform view after a failed first attempt
@@ -285,8 +301,12 @@ class _BaseMapState extends State<BaseMap> with WidgetsBindingObserver {
     _trace(
       () =>
           'widget-update tab=${oldWidget.tabIndex}->${widget.tabIndex} '
-          'interactive=${oldWidget.interactive}->${widget.interactive}',
+          'interactive=${oldWidget.interactive}->${widget.interactive} '
+          'occluded=${oldWidget.occluded}->${widget.occluded}',
     );
+    if (oldWidget.occluded != widget.occluded) {
+      _syncVisibility(trigger: 'occluded');
+    }
   }
 
   @override
@@ -309,23 +329,24 @@ class _BaseMapState extends State<BaseMap> with WidgetsBindingObserver {
   }
 
   /// A surface is worth drawing only while the app is in the foreground *and*
-  /// the surface is in front of the user — its branch selected and nothing
-  /// pushed over the shell ([VisibleTab.isOnScreen]). No scope at all means the
-  /// map lives outside the shell (a full-screen route, a preview), where the
-  /// only thing that can hide it is the app leaving the foreground.
+  /// the surface is in front of the user — its branch selected, nothing
+  /// pushed over the shell ([VisibleTab.isOnScreen]), and nothing on its own
+  /// page covering it ([BaseMap.occluded]). No scope at all means the map
+  /// lives outside the shell (a full-screen route, a preview), where only the
+  /// app leaving the foreground, or its own page, can hide it.
   ///
   /// The controller may not exist yet — the state is kept and applied when the
   /// platform view reports in ([_onMapCreated]), so `_renderPaused` only records
   /// states that actually reached the platform.
   void _syncRender() {
     final onScreen = _visibleTab?.isOnScreen(widget.tabIndex) ?? true;
-    final pause = !(_foreground && onScreen);
+    final pause = !(_foreground && onScreen && !widget.occluded);
     final controller = _controller;
     _trace(
       () =>
           'render-sync selected=${_visibleTab?.value} '
           'shellOnTop=${_visibleTab?.shellOnTop} onScreen=$onScreen '
-          'foreground=$_foreground '
+          'foreground=$_foreground occluded=${widget.occluded} '
           'desiredPause=$pause appliedPause=$_renderPaused '
           'controller=${mapTraceObject(controller)}',
     );
@@ -401,7 +422,9 @@ class _BaseMapState extends State<BaseMap> with WidgetsBindingObserver {
   }
 
   bool get _isOnScreen =>
-      _foreground && (_visibleTab?.isOnScreen(widget.tabIndex) ?? true);
+      _foreground &&
+      !widget.occluded &&
+      (_visibleTab?.isOnScreen(widget.tabIndex) ?? true);
 
   /// Applies the ordinary render lifecycle. A failed verified iOS resume falls
   /// back to [_recreateNativeView] from [_syncRender].

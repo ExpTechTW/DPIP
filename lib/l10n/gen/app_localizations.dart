@@ -8516,6 +8516,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{option} · {volume}'**
   String notifyOptionWithVolume(String option, String volume);
+
+  /// Label for dew point temperature on the expanded Home weather dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Dew point'**
+  String get homeDetailDewPoint;
+
+  /// Label for 24-hour peak precipitation probability on the expanded Home weather dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain chance'**
+  String get homeDetailRainChance;
+
+  /// Label for weather station elevation above sea level on the expanded Home weather dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Elevation'**
+  String get homeDetailElevation;
+
+  /// Beaufort wind force number without direction on the expanded Home weather dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Force {level}'**
+  String homeDetailBeaufort(String level);
 }
 
 class _AppLocalizationsDelegate

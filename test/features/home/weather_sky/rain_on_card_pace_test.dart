@@ -73,15 +73,14 @@ void main() {
 
         expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
         // The pulse has not asked for the next frame yet.
-        await tester.binding.delayed(
-          kSkyRainInterval - kSkyPaceLead - const Duration(milliseconds: 1),
-        );
+        final wait = skyPaceWait(kSkyRainInterval, skyDisplayRefreshRate());
+        await tester.binding.delayed(wait - const Duration(milliseconds: 1));
         expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
 
         // By the interval the early wake has scheduled exactly one frame.
         // A card whose shader is still loading schedules nothing here.
         await tester.binding.delayed(
-          kSkyPaceLead + const Duration(milliseconds: 1),
+          kSkyRainInterval - wait + const Duration(milliseconds: 1),
         );
         if (SchedulerBinding.instance.hasScheduledFrame) break;
       }

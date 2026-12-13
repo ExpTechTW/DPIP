@@ -1,144 +1,39 @@
-import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:dpip/core/logging/log.dart';
-import 'package:dpip/features/home/presentation/widgets/weather_sky/card_water_field.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_frame_pace.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/weather_raster.dart';
 import 'package:dpip/shared/fragment_shader_floats.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Edge of the droplet-coverage bake, in pixels. The refract pass samples
-/// this instead of rebuilding the field at the card's resolution.
-const int kRainOnGlassFieldEdge = 256;
-
-/// Writes coverage (R) and the one-step neighbour (G) for [shader] into a
-/// [kRainOnGlassFieldEdge] square. [shader] must be `rain_on_glass.frag`
-/// with `uMode` driven to the bake path. [dummy] satisfies the two samplers
-/// the bake does not read.
+/// The clock the droplets step on, in seconds.
 ///
-/// Synchronous, for the field test. The running effect uses
-/// [bakeRainOnGlassFieldAsync] so a frame does not flush the GPU.
-ui.Image bakeRainOnGlassField({
-  required ui.FragmentShader shader,
-  required ui.Image dummy,
-  required double time,
-  required double opacity,
-  required double staticSize,
-  required double staticAmount,
-  required double staticSpeed,
-  required double runningSize,
-  required double runningAmount,
-  required double runningSpeed,
-}) {
-  final picture = _recordGlassField(
-    shader: shader,
-    dummy: dummy,
-    time: time,
-    opacity: opacity,
-    staticSize: staticSize,
-    staticAmount: staticAmount,
-    staticSpeed: staticSpeed,
-    runningSize: runningSize,
-    runningAmount: runningAmount,
-    runningSpeed: runningSpeed,
-  );
-  final image = rasterizePictureSync(
-    picture,
-    kRainOnGlassFieldEdge,
-    kRainOnGlassFieldEdge,
-  );
-  picture.dispose();
-  return image;
-}
-
-/// [bakeRainOnGlassField] without the UI-thread flush. The picture is recorded
-/// here and rasterized on the raster thread.
-Future<ui.Image> bakeRainOnGlassFieldAsync({
-  required ui.FragmentShader shader,
-  required ui.Image dummy,
-  required double time,
-  required double opacity,
-  required double staticSize,
-  required double staticAmount,
-  required double staticSpeed,
-  required double runningSize,
-  required double runningAmount,
-  required double runningSpeed,
-}) {
-  final picture = _recordGlassField(
-    shader: shader,
-    dummy: dummy,
-    time: time,
-    opacity: opacity,
-    staticSize: staticSize,
-    staticAmount: staticAmount,
-    staticSpeed: staticSpeed,
-    runningSize: runningSize,
-    runningAmount: runningAmount,
-    runningSpeed: runningSpeed,
-  );
-  final future = rasterizePicture(
-    picture,
-    kRainOnGlassFieldEdge,
-    kRainOnGlassFieldEdge,
-  );
-  picture.dispose();
-  return future;
-}
-
-final Paint _glassFieldPaint = Paint();
-
-ui.Picture _recordGlassField({
-  required ui.FragmentShader shader,
-  required ui.Image dummy,
-  required double time,
-  required double opacity,
-  required double staticSize,
-  required double staticAmount,
-  required double staticSpeed,
-  required double runningSize,
-  required double runningAmount,
-  required double runningSpeed,
-}) {
-  final edge = kRainOnGlassFieldEdge.toDouble();
-  var i = 0;
-  void set(double v) => shader.setFloatAt(i++, v);
-  set(edge);
-  set(edge);
-  set(1080);
-  set(1080);
-  set(time);
-  set(staticSize);
-  set(staticAmount);
-  set(staticSpeed);
-  set(runningSize);
-  set(runningAmount);
-  set(runningSpeed);
-  set(opacity);
-  set(1);
-  shader
-    ..setImageSampler(0, dummy)
-    ..setImageSampler(1, dummy);
-  _glassFieldPaint.shader = shader;
-  final recorder = ui.PictureRecorder();
-  ui.Canvas(recorder)
-      .drawRect(Rect.fromLTWH(0, 0, edge, edge), _glassFieldPaint);
-  return recorder.endRecording();
-}
+/// The droplet field is a pure function of time, so holding `uTime` on this
+/// quantum is what lets one [ui.ImageFilter] survive the frames in between: a
+/// frame that lands inside a step is handed the filter it already has, and
+/// the card under it is not composited again. 30 Hz is the reference's own
+/// cap — it throttles this effect to one frame per 30 ms — and the beads move
+/// slowly enough that nothing is gained above it.
+const double kRainOnGlassStep = 1 / 30;
 
 /// Puts rain on the *content*: droplets cling to [child] and bend its pixels
 /// through each bead.
 ///
-/// This is a distinct system from the falling rain behind it. The reference applies
-/// The reference shader as an Android `RenderEffect` on the card View,
-/// so the card's own pixels refract — which is why text visibly warps behind
-/// the beads rather than having droplets drawn flat on top.
+/// This is a distinct system from the falling rain behind it. The reference
+/// applies its shader as an Android `RenderEffect` on the card View, so the
+/// card's own pixels refract — which is why text visibly warps behind the
+/// beads rather than having droplets drawn flat on top.
 ///
 /// Flutter's equivalent is `ui.ImageFilter.shader`, whose contract matches
 /// Android's: the first uniform is a `vec2` the engine fills with the input
 /// texture size, and the first sampler receives the filtered content.
+///
+/// **One pass, nothing offscreen.** The shader works every bead out per
+/// fragment from the time alone, so all this widget owns is a clock. Each
+/// [kRainOnGlassStep] it writes the new time into a fresh filter and hands
+/// that to the layer already in the tree; no image is baked on the way, and
+/// a frame between two steps changes nothing at all.
 ///
 /// **Impeller only.** `ImageFilter.shader` throws on the Skia backend, so the
 /// filter is dropped and [child] renders untouched — the effect is decoration,
@@ -173,8 +68,10 @@ class RainOnGlass extends StatefulWidget {
   /// unsupported.
   ///
   /// A widget-test backend reports them unsupported, which would otherwise
-  /// leave the ticker stopped. The filter still fails to build, and that
-  /// failure stops the ticker once a field image is shown.
+  /// leave the ticker stopped. No filter is built on such a backend — the
+  /// attempt throws, and that would stop the ticker on its first tick — so
+  /// the run draws nothing. It is there for a test to watch the clock: how
+  /// it is paced and how it steps.
   @visibleForTesting
   static bool debugRunTickerWithoutShaderFilter = false;
 }
@@ -183,37 +80,60 @@ class _RainOnGlassState extends State<RainOnGlass>
     with SingleTickerProviderStateMixin {
   static const String _asset = 'shaders/weather/rain_on_glass.frag';
 
-  /// Same clock as the card-water solver. The bead field is a function of
-  /// time, so holding [uTime] on this quantum is what lets one [ImageFilter]
-  /// survive the frames in between.
-  static const double _step = CardWaterField.emitterTick;
+  /// The quantum `uTime` is held on. See [kRainOnGlassStep].
+  static const double _step = kRainOnGlassStep;
 
-  late final SkyPacedTicker _ticker = SkyPacedTicker(this, _onTick);
+  /// How far short of a whole quantum the carried time may be and still take
+  /// the step, in seconds.
+  ///
+  /// The ticker is paced to one tick per quantum, so the carry sits on the
+  /// boundary by construction, and which side it lands on is down to the
+  /// frame clock's last digit. Two 60 Hz vsyncs are 33 333 or 33 334 µs
+  /// against a quantum of 33 333.3: a bare floor read those as 0, 2, 1, 0,
+  /// 2, 1 … steps, and the beads juddered at a steady frame rate. Four
+  /// 120 Hz vsyncs and three 90 Hz ones are the same sum.
+  ///
+  /// The carry still holds the exact time, so the rate is unchanged. Only the
+  /// phase moves: the clock may read up to this much ahead of the frame that
+  /// carried it. It is well under the shortest refresh period, so a tick one
+  /// whole vsync early is still early.
+  static const double _stepSlack = 0.002;
+
+  /// The frame and the screen the reference fixes its droplets to: 1080
+  /// device pixels across a 411 dp-wide, 2.625x display. See [_frame].
+  static const double _referenceFrame = 1080;
+  static const double _referenceRatio = 2.625;
+
+  /// Paced to the clock, one frame per step. A shorter interval would only
+  /// wake frames in which the time had not moved, and those have nothing new
+  /// to draw.
+  late final SkyPacedTicker _ticker = SkyPacedTicker(
+    this,
+    _onTick,
+    interval: const Duration(milliseconds: 33),
+  );
   Duration _last = Duration.zero;
   double _carry = 0;
   double _simTime = 0;
 
   ui.FragmentShader? _shader;
-  ui.FragmentShader? _fieldShader;
-  ui.Image? _field;
-  ui.Image? _retireField;
-  ui.Image? _dummy;
-
-  /// Finished field waiting for the next tick. Publishing it as it lands
-  /// would ask for a frame of its own between two paced ticks.
-  ui.Image? _readyField;
-  double _readyTime = 0;
-  _GlassGrade? _readyGrade;
 
   ui.ImageFilter? _cachedFilter;
   double _cachedOpacity = -1;
   _GlassGrade? _cachedGrade;
-  double _displayedTime = -1;
-  _GlassGrade? _bakedGrade;
 
-  bool _bakeInFlight = false;
-  bool _bakeAgain = false;
-  double _pendingTime = 0;
+  /// The `uTime` of the filter on screen: [_simTime] as of the last publish.
+  double _displayedTime = 0;
+
+  /// The shader's `uResolution`, both components: the square frame the
+  /// droplet lattices are laid out in, in device pixels.
+  ///
+  /// The reference holds it at 1080, which is its own screen. Scaling that by
+  /// the device pixel ratio keeps a bead the same size in *logical* pixels on
+  /// every device; left at 1080, the beads would come out a third larger on a
+  /// 2x screen and a quarter smaller on a 3.5x one.
+  double _frame = _referenceFrame;
+
   bool _closed = false;
 
   /// Set once `ImageFilter.shader` has been seen to fail, so the throw is not
@@ -232,7 +152,6 @@ class _RainOnGlassState extends State<RainOnGlass>
       if (!mounted) return;
       setState(() {
         _shader = program.fragmentShader();
-        _fieldShader = program.fragmentShader();
       });
       _syncRunning();
     } catch (error, stackTrace) {
@@ -274,150 +193,67 @@ class _RainOnGlassState extends State<RainOnGlass>
       _ticker.stop();
       return;
     }
-    _publishReady();
     final dt = _last == Duration.zero
         ? 0.0
         : (elapsed - _last).inMicroseconds / 1e6;
     _last = elapsed;
-    // The first callback has no dt. Seed a still field so the glass is not
-    // blank until the first step; it is not itself a solver step.
+    // The first callback has no dt. Publish the time the clock already holds
+    // so the glass is not blank until the first step; it is not itself a
+    // step. A filter that is still cached is already that time on screen.
     if (dt <= 0) {
-      if (_field == null) _requestBake(0, fromTick: false);
+      if (_cachedFilter == null) _publish();
       return;
     }
     final elapsedDt = dt > 0.1 ? 0.1 : dt;
     _carry += elapsedDt;
-    final steps = _carry ~/ _step;
+    // The slack leaves the carry slightly negative after a step that was
+    // taken early, which is the time it is owed. See [_stepSlack].
+    final steps = (_carry + _stepSlack) ~/ _step;
     if (steps <= 0) return;
     _carry -= steps * _step;
     _simTime += steps * _step;
     noteWeatherSolverSteps(steps);
-    _requestBake(_simTime, fromTick: true);
+    _publish();
   }
 
-  /// Starts one coverage raster, unless one is already running — then the
-  /// newest time waits, and the picture on screen stays the previous one.
-  void _requestBake(double time, {required bool fromTick}) {
-    if (_closed || _filterUnsupported) return;
-    if (_bakeInFlight) {
-      _bakeAgain = true;
-      _pendingTime = time;
-      return;
-    }
-    final shader = _fieldShader;
-    if (shader == null) return;
-    final grade = _GlassGrade.forIntensity(widget.intensity);
-    if (_field != null && time == _displayedTime && grade == _bakedGrade) {
-      return;
-    }
-    _bakeInFlight = true;
-    if (fromTick) noteWeatherTickRaster();
-    unawaited(_bake(shader, grade, time));
-  }
-
-  void _publishReady() {
-    final image = _readyField;
-    if (image == null || !mounted) return;
-    _readyField = null;
-    // The filter still on screen samples [_retireField] until this frame
-    // replaces it, so the image one generation back stays alive.
-    _retireField?.dispose();
-    _retireField = _field;
-    _field = image;
-    _displayedTime = _readyTime;
-    _bakedGrade = _readyGrade;
+  /// Puts [_simTime] on screen.
+  void _publish() {
+    if (!mounted) return;
+    _displayedTime = _simTime;
     _cachedFilter = null;
-    // The new field is published by writing the filter onto the render
+    // The new time is published by writing the filter onto the render
     // object already in the tree. The widget is not rebuilt, so an ancestor
     // [LayoutBuilder] is not laid out again for this frame.
     final render = context.findRenderObject();
     if (render is RenderRainGlassFiltered) render.filter = _activeFilter();
   }
 
-  Future<void> _bake(
-    ui.FragmentShader shader,
-    _GlassGrade grade,
-    double time,
-  ) async {
-    ui.Image? image;
-    try {
-      final dummy = await _ensureDummy();
-      if (dummy != null) {
-        image = await bakeRainOnGlassFieldAsync(
-          shader: shader,
-          dummy: dummy,
-          time: time,
-          opacity: widget.opacity,
-          staticSize: grade.staticSize,
-          staticAmount: grade.staticAmount,
-          staticSpeed: grade.staticSpeed,
-          runningSize: grade.runningSize,
-          runningAmount: grade.runningAmount,
-          runningSpeed: grade.runningSpeed,
-        );
-      }
-    } catch (error, stackTrace) {
-      Log.handle(error, stackTrace, 'rain-on-glass raster failed');
-    } finally {
-      _bakeInFlight = false;
-    }
-    if (_closed || !mounted || image == null) {
-      image?.dispose();
-    } else {
-      _readyField?.dispose();
-      _readyField = image;
-      _readyTime = time;
-      _readyGrade = grade;
-      if (!_ticker.isActive) _publishReady();
-    }
-    if (!_closed && _bakeAgain) {
-      _bakeAgain = false;
-      _requestBake(_pendingTime, fromTick: false);
-    }
-  }
-
-  Future<ui.Image?> _ensureDummy() async {
-    final existing = _dummy;
-    if (existing != null) return existing;
-    final recorder = ui.PictureRecorder();
-    ui.Canvas(recorder).drawRect(
-      const Rect.fromLTWH(0, 0, 1, 1),
-      Paint()..color = const Color(0x00000000),
-    );
-    final picture = recorder.endRecording();
-    try {
-      final image = await rasterizePicture(picture, 1, 1);
-      picture.dispose();
-      if (_closed) {
-        image.dispose();
-        return null;
-      }
-      return _dummy = image;
-    } catch (error, stackTrace) {
-      picture.dispose();
-      Log.handle(error, stackTrace, 'rain-on-glass raster failed');
+  /// The droplet filter for [_displayedTime]. The same instance is handed
+  /// back while time, frame, grade and opacity are unchanged, so the card
+  /// snapshot under [RainGlassFiltered] is not recomposited on a frame that
+  /// lands between two steps.
+  ui.ImageFilter? _filterFor(double intensity, double opacity) {
+    final shader = _shader;
+    if (shader == null || _filterUnsupported) {
       return null;
     }
-  }
-
-  /// The droplet filter for the current field image. The same instance is
-  /// handed back while time, grade and opacity are unchanged, so the card
-  /// snapshot under [RainGlassFiltered] is not recomposited on an idle frame.
-  ui.ImageFilter? _filterFor(double intensity, double opacity) {
-    final field = _field;
-    final shader = _shader;
-    if (field == null || shader == null || _filterUnsupported) {
+    // A backend with no shader image filter gets this far only when a test
+    // has asked for the ticker anyway. Composing there throws, which would
+    // end the run on its first tick, before the clock it is there to show
+    // had stepped once — so that run goes on with no filter.
+    if (RainOnGlass.debugRunTickerWithoutShaderFilter &&
+        !ui.ImageFilter.isShaderFilterSupported) {
       return null;
     }
     final grade = _GlassGrade.forIntensity(intensity);
-    // [_cachedFilter] is cleared whenever the field image or its time changes,
-    // so a non-null cache is already the filter for [_displayedTime].
+    // [_cachedFilter] is cleared whenever the time or the frame changes, so a
+    // non-null cache is already the filter for [_displayedTime] and [_frame].
     if (_cachedFilter != null &&
         _cachedOpacity == opacity &&
         _cachedGrade == grade) {
       return _cachedFilter;
     }
-    final filter = _compose(shader, grade, opacity, field);
+    final filter = _compose(shader, grade, opacity);
     if (filter == null) return null;
     _cachedFilter = filter;
     _cachedOpacity = opacity;
@@ -429,7 +265,6 @@ class _RainOnGlassState extends State<RainOnGlass>
     ui.FragmentShader shader,
     _GlassGrade grade,
     double opacity,
-    ui.Image field,
   ) {
     var i = 0;
     void set(double v) => shader.setFloatAt(i++, v);
@@ -437,10 +272,10 @@ class _RainOnGlassState extends State<RainOnGlass>
     // exist for `ImageFilter.shader` to accept the shader.
     set(0);
     set(0);
-    // The reference's fixed frame — uResolution is 1080×1080 once at creation
-    // and never per-view, so bead size is absolute, not card-relative.
-    set(1080);
-    set(1080);
+    // One square frame for every card, never the filtered view's own size, so
+    // bead size is absolute, not card-relative.
+    set(_frame);
+    set(_frame);
     set(_displayedTime);
     set(grade.staticSize);
     set(grade.staticAmount);
@@ -448,11 +283,9 @@ class _RainOnGlassState extends State<RainOnGlass>
     set(grade.runningSize);
     set(grade.runningAmount);
     set(grade.runningSpeed);
-    // `uAlpha` is the effect's own strength, not the rain amount. The coverage
-    // bake does not read it, so an opacity change rebuilds the filter only.
+    // `uAlpha` is the effect's own strength, not the rain amount.
     set(opacity);
-    set(0);
-    shader.setImageSampler(1, field);
+    // The one sampler is the filtered content, and the engine binds it.
     try {
       return ui.ImageFilter.shader(shader);
     } catch (error, stackTrace) {
@@ -481,10 +314,11 @@ class _RainOnGlassState extends State<RainOnGlass>
         (oldWidget.opacity > 0.004) != (widget.opacity > 0.004)) {
       _syncRunning();
     }
-    final oldGrade = _GlassGrade.forIntensity(oldWidget.intensity);
-    final grade = _GlassGrade.forIntensity(widget.intensity);
-    if (oldGrade != grade && _ticker.isActive) {
-      _requestBake(_simTime, fromTick: false);
+    // A new grade is a new set of uniforms at the same time. The build that
+    // follows composes it; nothing waits for the next step.
+    if (_GlassGrade.forIntensity(oldWidget.intensity) !=
+        _GlassGrade.forIntensity(widget.intensity)) {
+      _cachedFilter = null;
     }
   }
 
@@ -493,11 +327,6 @@ class _RainOnGlassState extends State<RainOnGlass>
     _closed = true;
     _ticker.dispose();
     _shader?.dispose();
-    _fieldShader?.dispose();
-    _field?.dispose();
-    _retireField?.dispose();
-    _readyField?.dispose();
-    _dummy?.dispose();
     super.dispose();
   }
 
@@ -512,6 +341,16 @@ class _RainOnGlassState extends State<RainOnGlass>
 
   @override
   Widget build(BuildContext context) {
+    // A window moved to a screen of another density changes the frame the
+    // beads are laid out in, and with it every filter composed so far.
+    final frame =
+        _referenceFrame *
+        MediaQuery.devicePixelRatioOf(context) /
+        _referenceRatio;
+    if (frame != _frame) {
+      _frame = frame;
+      _cachedFilter = null;
+    }
     // The widget tree's SHAPE must not depend on the intensity. `intensity`
     // is scaled by the sheet's expansion, so it crosses the on/off threshold
     // *while the user is dragging* — and swapping between a wrapped and an
@@ -521,8 +360,8 @@ class _RainOnGlassState extends State<RainOnGlass>
     //
     // So the structure is fixed: [RainGlassFiltered] is always there, and
     // only its filter changes. A null filter leaves the child unfiltered.
-    // The filter object itself is reused until a 20 ms step's raster lands
-    // or the opacity / grade actually change.
+    // The filter object itself is reused until the clock steps or the
+    // opacity / grade / frame actually change.
     return RainGlassFiltered(filter: _activeFilter(), child: widget.child);
   }
 }
@@ -633,12 +472,8 @@ class _GlassGrade {
     runningSpeed: 0.4,
   );
 
-  /// Moderate rain.
-  ///
-  /// Unreachable today: [WeatherMode] has only `rain` and `thunderstorm` for
-  /// wet weather, which sit on the light and storm rungs. Kept because it is
-  /// the ladder's own middle rung, and the moment a heavy-rain mode exists it
-  /// is the set it needs — inventing one then would just be guessing again.
+  /// Moderate rain — what a card shows under plain rain. A thunderstorm goes
+  /// on to [downpour]; [drizzle] is left for a caller that asks for less.
   static const _GlassGrade steady = _GlassGrade(
     staticSize: 0.8,
     staticAmount: 0.8,

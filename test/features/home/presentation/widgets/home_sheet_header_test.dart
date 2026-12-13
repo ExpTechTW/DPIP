@@ -8,6 +8,9 @@ import 'package:dpip/core/settings/locale_config.dart';
 
 import 'dart:async';
 
+import 'package:dpip/app/theme/app_glass.dart';
+import 'package:dpip/app/theme/app_motion.dart';
+import 'package:dpip/app/theme/app_theme.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/town.dart';
 import 'package:dpip/core/geo/location_mode.dart';
@@ -16,6 +19,7 @@ import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
+import 'package:dpip/features/home/presentation/widgets/home_content.dart';
 import 'package:dpip/features/home/presentation/widgets/home_sheet_header.dart';
 import 'package:dpip/features/weather/domain/meteor_weather_repository.dart';
 import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
@@ -24,6 +28,7 @@ import 'package:dpip/features/weather/domain/weather_forecast.dart';
 import 'package:dpip/features/weather/domain/weather_realtime.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/map/map_station_handoff.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -113,6 +118,14 @@ Future<RegionStore> _store() async {
   );
 }
 
+/// WCAG contrast of [ink] laid over an opaque [ground].
+double _contrast(Color ink, Color ground) {
+  final a = Color.alphaBlend(ink, ground).computeLuminance();
+  final b = ground.computeLuminance();
+  final (hi, lo) = a > b ? (a, b) : (b, a);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 /// Pumps the header with a router (the view-on-map link navigates by name) and
 /// the home weather providers it reads. The controller is built over [repo],
 /// whose realtime results the test completes by hand. [gpsFix] is optional —
@@ -125,7 +138,16 @@ Widget _wrap(
   bool expanded = false,
   double textScale = 1,
   LocationMode? mode,
+  ValueListenable<Color?>? sky,
+  double reveal = 0,
+  ValueListenable<double>? revealOf,
+  ValueListenable<double>? dimOf,
+  ThemeData? theme,
 }) {
+  // A test that changes the sky, the reveal or the scroll dim under a mounted
+  // header passes a listenable for it: pumping a second `_wrap` would build a
+  // second router, and the header under it would be a new one.
+  final inputs = Listenable.merge([sky, revealOf, dimOf]);
   final router = GoRouter(
     initialLocation: '/',
     routes: [
@@ -154,7 +176,15 @@ Widget _wrap(
                   .copyWith(textScaler: TextScaler.linear(textScale)),
               child: Scaffold(
                 body: SingleChildScrollView(
-                  child: HomeSheetHeader(expanded: expanded),
+                  child: ListenableBuilder(
+                    listenable: inputs,
+                    builder: (_, _) => HomeSheetHeader(
+                      expanded: expanded,
+                      reveal: revealOf?.value ?? reveal,
+                      dim: dimOf?.value ?? 0,
+                      sky: sky?.value,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -175,6 +205,7 @@ Widget _wrap(
     ],
   );
   return MaterialApp.router(
+    theme: theme,
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: const Locale('zh', 'TW'),
@@ -208,6 +239,354 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.textContaining('28.7'), findsOneWidget);
+  });
+
+  testWidgets(
+    'collapsed: metrics sit side by side and fit a narrow phone at 2x text',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final store = await _store()
+        ..select(2); // '100'
+      final repo = _GatedWeatherRepository();
+      final handoff = MapStationHandoff();
+      await tester.pumpWidget(_wrap(store, repo, handoff, textScale: 2));
+
+      repo.complete(25.0, 121.5, _realtime('信義', 28.7));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final l10n = await AppLocalizations.delegate.load(
+        const Locale('zh', 'TW'),
+      );
+      final rainTop = tester.getTopLeft(find.text(l10n.weatherPrecipitation));
+      final humidityTop = tester.getTopLeft(find.text(l10n.weatherHumidity));
+      expect(humidityTop.dy, closeTo(rainTop.dy, 1.0));
+      expect(humidityTop.dx, greaterThan(rainTop.dx));
+    },
+  );
+
+  // The name used to ease to a new ink through its own animated style while
+  // everything else in the header changed at once.
+  testWidgets('when the sky flips the ink, every ink crosses on one tween', (
+    tester,
+  ) async {
+    final store = await _store()
+      ..select(2); // '100'
+    final repo = _GatedWeatherRepository();
+    // A clear night behind the header, then a sky bright enough for dark ink.
+    final sky = ValueNotifier<Color?>(const Color(0xFF181B39));
+    addTearDown(sky.dispose);
+    await tester.pumpWidget(
+      _wrap(
+        store,
+        repo,
+        MapStationHandoff(),
+        expanded: true,
+        sky: sky,
+        reveal: 1,
+      ),
+    );
+    repo.complete(25.0, 121.5, _realtime('信義', 28.7));
+    await tester.pumpAndSettle();
+
+    final l10n = await AppLocalizations.delegate.load(const Locale('zh', 'TW'));
+    Color name() => tester
+        .widget<Text>(find.text(_directory.byCode('100')!.fullName))
+        .style!
+        .color!;
+    Color reading() {
+      final text = tester.widget<Text>(find.textContaining('28.7'));
+      return (text.textSpan! as TextSpan).children!.first.style!.color!;
+    }
+
+    Color label() =>
+        tester.widget<Text>(find.text(l10n.weatherHumidity)).style!.color!;
+    Color link() =>
+        tester.widget<Text>(find.text(l10n.homeViewOnMap)).style!.color!;
+
+    expect(name().toARGB32(), 0xFFFFFFFF);
+    expect(reading(), name());
+    expect(link(), name());
+    final labelOnDark = label();
+    expect(labelOnDark.a, closeTo(0.88, 1e-6));
+
+    sky.value = const Color(0xFFCFD8E7);
+    await tester.pump();
+    // Nothing has jumped: the frame the sky changes on is still the old ink.
+    expect(name().toARGB32(), 0xFFFFFFFF);
+    expect(label(), labelOnDark);
+
+    await tester.pump(const Duration(milliseconds: 60));
+    // Part of the way across, all of them the same part of the way.
+    final mid = name();
+    expect(mid.computeLuminance(), inExclusiveRange(0.05, 0.95));
+    expect(reading(), mid);
+    expect(link(), mid);
+    expect(label().a, inExclusiveRange(0.80, 0.88));
+    expect(label().withValues(alpha: 1), mid);
+
+    await tester.pumpAndSettle();
+    expect(name().toARGB32(), 0xFF121212);
+    expect(reading(), name());
+    expect(link(), name());
+    expect(label().a, closeTo(0.80, 1e-6));
+  });
+
+  // Scrolling used to wind the header's reveal back with the cards', so in
+  // light theme its ink sank toward the theme's near-black while the sky
+  // behind it only got darker: 1.0 to 1.7 : 1 on a clear noon, rain and night.
+  testWidgets('light theme, list scrolled: the ink stays white on the dimmed '
+      'sky', (tester) async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('zh', 'TW'));
+    for (final hero in const [
+      Color(0xFF3B5DA3), // clear noon
+      Color(0xFF374869), // rain, mid-afternoon
+      Color(0xFF181B39), // clear night
+    ]) {
+      final store = await _store()
+        ..select(2); // '100'
+      final repo = _GatedWeatherRepository();
+      final sky = ValueNotifier<Color?>(hero);
+      final dim = ValueNotifier<double>(0);
+      await tester.pumpWidget(
+        _wrap(
+          store,
+          repo,
+          MapStationHandoff(),
+          expanded: true,
+          sky: sky,
+          dimOf: dim,
+          reveal: 1,
+          theme: AppTheme.light,
+        ),
+      );
+      repo.complete(25.0, 121.5, _realtime('信義', 28.7));
+      await tester.pumpAndSettle();
+
+      Color name() => tester
+          .widget<Text>(find.text(_directory.byCode('100')!.fullName))
+          .style!
+          .color!;
+      Color label() =>
+          tester.widget<Text>(find.text(l10n.weatherHumidity)).style!.color!;
+
+      expect(name().toARGB32(), 0xFFFFFFFF, reason: '$hero at rest');
+      final atRest = label();
+
+      // Every step of the scroll's dim, to its deepest.
+      for (final step in [0.25, 0.5, 0.75, 1.0]) {
+        dim.value = HomeScrollFocus.maxDim * step;
+        await tester.pump();
+        expect(name().toARGB32(), 0xFFFFFFFF, reason: '$hero at $step');
+        expect(label(), atRest, reason: '$hero at $step');
+        // On the sky as it is drawn there, that is small-type contrast.
+        final ground = heroBackdrop(hero, dim: dim.value);
+        expect(
+          _contrast(name(), ground),
+          greaterThan(7.0),
+          reason: '$hero at $step',
+        );
+        expect(
+          _contrast(label(), ground),
+          greaterThan(4.5),
+          reason: '$hero at $step',
+        );
+      }
+      // Nothing was left animating: the ink never moved.
+      expect(tester.hasRunningAnimations, isFalse);
+
+      await tester.pumpWidget(const SizedBox());
+      sky.dispose();
+      dim.dispose();
+    }
+  });
+
+  testWidgets('a sky bright enough for dark ink goes white under the scroll '
+      'dim, on the one tween', (tester) async {
+    final store = await _store()
+      ..select(2); // '100'
+    final repo = _GatedWeatherRepository();
+    const bright = Color(0xFFCFD8E7);
+    final sky = ValueNotifier<Color?>(bright);
+    final dim = ValueNotifier<double>(0);
+    addTearDown(sky.dispose);
+    addTearDown(dim.dispose);
+    await tester.pumpWidget(
+      _wrap(
+        store,
+        repo,
+        MapStationHandoff(),
+        expanded: true,
+        sky: sky,
+        dimOf: dim,
+        reveal: 1,
+        theme: AppTheme.light,
+      ),
+    );
+    repo.complete(25.0, 121.5, _realtime('信義', 28.7));
+    await tester.pumpAndSettle();
+    Color name() => tester
+        .widget<Text>(find.text(_directory.byCode('100')!.fullName))
+        .style!
+        .color!;
+    expect(name().toARGB32(), 0xFF121212);
+
+    // A quarter of the dim leaves it a light sky; all of it does not.
+    dim.value = HomeScrollFocus.maxDim * 0.25;
+    await tester.pumpAndSettle();
+    expect(name().toARGB32(), 0xFF121212);
+
+    dim.value = HomeScrollFocus.maxDim;
+    await tester.pump();
+    expect(name().toARGB32(), 0xFF121212);
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(name().computeLuminance(), inExclusiveRange(0.05, 0.95));
+    await tester.pumpAndSettle();
+    expect(name().toARGB32(), 0xFFFFFFFF);
+    expect(
+      _contrast(name(), heroBackdrop(bright, dim: dim.value)),
+      greaterThan(4.5),
+    );
+  });
+
+  // A light theme under a dark sky: the two inks are of opposite polarity,
+  // and a fade by the reveal took the ink through the same mid-grey its
+  // ground was passing through.
+  testWidgets('a half-open sheet holds the theme ink, then hands over to the '
+      "sky's in ${AppMotion.fast.inMilliseconds} ms", (tester) async {
+    final store = await _store()
+      ..select(2); // '100'
+    final repo = _GatedWeatherRepository();
+    const night = Color(0xFF181B39);
+    final sky = ValueNotifier<Color?>(night);
+    final reveal = ValueNotifier<double>(0);
+    addTearDown(sky.dispose);
+    addTearDown(reveal.dispose);
+    final theme = AppTheme.light;
+    final colors = theme.colorScheme;
+    await tester.pumpWidget(
+      _wrap(
+        store,
+        repo,
+        MapStationHandoff(),
+        expanded: true,
+        sky: sky,
+        revealOf: reveal,
+        theme: theme,
+      ),
+    );
+    repo.complete(25.0, 121.5, _realtime('信義', 28.7));
+    await tester.pumpAndSettle();
+
+    final l10n = await AppLocalizations.delegate.load(const Locale('zh', 'TW'));
+    Color name() => tester
+        .widget<Text>(find.text(_directory.byCode('100')!.fullName))
+        .style!
+        .color!;
+    Color label() =>
+        tester.widget<Text>(find.text(l10n.weatherHumidity)).style!.color!;
+    Color link() =>
+        tester.widget<Text>(find.text(l10n.homeViewOnMap)).style!.color!;
+    Color ground() => Color.lerp(colors.surface, night, reveal.value)!;
+
+    expect(name(), colors.onSurface);
+
+    // Every step of the reveal the sheet can hand down, both ways. Settled
+    // at each: what is asserted is the ink a paused drag rests on.
+    var worst = double.infinity;
+    var switches = 0;
+    var onSky = false;
+    for (final i in [
+      for (var i = 0; i <= 64; i++) i,
+      for (var i = 63; i >= 0; i--) i,
+    ]) {
+      reveal.value = i / 64;
+      await tester.pumpAndSettle();
+      final ink = name();
+      expect(
+        ink.toARGB32(),
+        anyOf(colors.onSurface.toARGB32(), 0xFFFFFFFF),
+        reason: 'reveal ${reveal.value}',
+      );
+      if ((ink.toARGB32() == 0xFFFFFFFF) != onSky) {
+        onSky = !onSky;
+        switches++;
+      }
+      expect(link(), ink);
+      final contrast = _contrast(ink, ground());
+      if (contrast < worst) worst = contrast;
+      expect(
+        _contrast(label(), ground()),
+        greaterThan(3.6),
+        reason: 'label at ${reveal.value}',
+      );
+    }
+    expect(worst, greaterThan(3.7));
+    expect(switches, 2); // over on the way up, back on the way down
+
+    // The hand-over itself: a step in the reveal, eased over time.
+    reveal.value = 0.5;
+    await tester.pumpAndSettle();
+    expect(name(), colors.onSurface);
+    reveal.value = 0.7;
+    await tester.pump();
+    expect(name(), colors.onSurface);
+    await tester.pump(const Duration(milliseconds: 60));
+    final mid = name();
+    expect(mid, isNot(colors.onSurface));
+    expect(mid.toARGB32(), isNot(0xFFFFFFFF));
+    expect(link(), mid);
+    await tester.pump(AppMotion.fast - const Duration(milliseconds: 60));
+    expect(name().toARGB32(), 0xFFFFFFFF);
+    expect(link(), name());
+    expect(label().a, closeTo(0.88, 1e-6));
+    // The frame after its last, the tween has let go of the ticker.
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  // Dark theme under the same sky has nothing to hand over: both inks are
+  // light, and the fade by the reveal is kept.
+  testWidgets('same polarity: the ink still fades with the reveal', (
+    tester,
+  ) async {
+    final store = await _store()
+      ..select(2); // '100'
+    final repo = _GatedWeatherRepository();
+    final sky = ValueNotifier<Color?>(const Color(0xFF181B39));
+    final reveal = ValueNotifier<double>(0);
+    addTearDown(sky.dispose);
+    addTearDown(reveal.dispose);
+    final theme = AppTheme.dark;
+    final colors = theme.colorScheme;
+    await tester.pumpWidget(
+      _wrap(
+        store,
+        repo,
+        MapStationHandoff(),
+        expanded: true,
+        sky: sky,
+        revealOf: reveal,
+        theme: theme,
+      ),
+    );
+    repo.complete(25.0, 121.5, _realtime('信義', 28.7));
+    await tester.pumpAndSettle();
+    Color name() => tester
+        .widget<Text>(find.text(_directory.byCode('100')!.fullName))
+        .style!
+        .color!;
+
+    for (final value in [0.0, 0.25, 0.5, 0.75, 1.0]) {
+      reveal.value = value;
+      await tester.pump();
+      // On the very frame: no tween stands between the reveal and the ink.
+      expect(name(), Color.lerp(colors.onSurface, Colors.white, value));
+    }
   });
 
   testWidgets('collapsed: station data time shows, view-on-map link does not', (

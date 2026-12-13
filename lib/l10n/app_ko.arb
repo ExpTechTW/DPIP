@@ -2402,5 +2402,9 @@
   "notifyVolumeChoiceByLevel": "경보 등급에 따라",
   "notifyVolumeChoiceByLevelDetail": "중대 경보는 알람 음량, 나머지는 알림 음량",
   "notifyVolumeChoiceDefault": "{volume} (기본)",
-  "notifyOptionWithVolume": "{option} · {volume}"
+  "notifyOptionWithVolume": "{option} · {volume}",
+  "homeDetailDewPoint": "이슬점",
+  "homeDetailRainChance": "강수 확률",
+  "homeDetailElevation": "고도",
+  "homeDetailBeaufort": "{level}급"
 }

@@ -1,21 +1,81 @@
 import 'dart:ui' show lerpDouble;
 
+import 'package:dpip/app/theme/app_glass.dart' show heroBackdrop;
 import 'package:dpip/app/theme/app_motion.dart';
+import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
+import 'package:dpip/features/home/presentation/home_weather_palette.dart';
 import 'package:dpip/features/home/presentation/widgets/home_active_events_section.dart';
 import 'package:dpip/features/home/presentation/widgets/home_eew_section.dart';
 import 'package:dpip/features/home/presentation/widgets/home_forecast_section.dart';
 import 'package:dpip/features/home/presentation/widgets/home_rain_trend_section.dart';
 import 'package:dpip/features/home/presentation/widgets/home_sheet_header.dart';
+import 'package:dpip/features/home/presentation/widgets/home_weather_detail_grid.dart';
 import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/rain_on_card.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_lut_cache.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
+/// How far the sheet's list has scrolled away from its hero, and the one
+/// answer to whether the sheet counts as scrolled.
+///
+/// Everything that changes when the list scrolls reads the same ramp: the
+/// cards solidify out of their sky-glass and their rain fades on [dial], and
+/// the backdrop behind them blurs and dims on [step]. They used to keep a
+/// threshold each. The sky froze at the first pixel and stayed sharp for
+/// another 17, so its rain hung still in plain view; the rain on the cards
+/// knew nothing of either, and went on stepping over a held sky for as long
+/// as the list sat anywhere in its first 64 or 140 px.
+class HomeScrollFocus {
+  const HomeScrollFocus._();
+
+  /// Scroll distance the ramp runs over. Short on purpose: the trend card is
+  /// most of a screen's scroll away, and a ramp that long would leave the
+  /// blur disconnected from the gesture that caused it. This one finishes
+  /// within the first small swipe.
+  static const double rampExtent = 140;
+
+  /// How many steps the backdrop takes across [rampExtent].
+  static const int steps = 4;
+
+  /// The focus dial for scroll [offset], `0` (resting) → `1` (scrolled past
+  /// the hero).
+  static double dial(double offset) => (offset / rampExtent).clamp(0.0, 1.0);
+
+  /// [dial] on its ladder — `0, 0.25, 0.5, 0.75, 1` — which is what the
+  /// backdrop's blur and dim move on, so a full-screen filter changes on a
+  /// few crossings instead of every scrolled pixel.
+  static double step(double offset) => (dial(offset) * steps).round() / steps;
+
+  /// Whether the sheet counts as scrolled at [offset]: the backdrop has
+  /// taken its first step of blur.
+  ///
+  /// This is the moment the sky freezes, and it has to be this one and no
+  /// earlier — a frozen sky is only acceptable under the blur that hides the
+  /// hold.
+  static bool isScrolled(double offset) => step(offset) > 0;
+
+  /// Peak black the backdrop takes on the same ramp as its blur — enough to
+  /// drop the sky out of competition with the cards once the list is
+  /// actually moving, without turning the whole backdrop into a black hole
+  /// at the top of the gesture.
+  static const double maxDim = 0.45;
+
+  /// The black over the backdrop at scroll [offset], as an alpha: [maxDim]
+  /// on [step]'s ladder.
+  ///
+  /// Here, beside the answer to "scrolled", because two things have to agree
+  /// on it: the sheet that paints it over the sky, and the header whose ink
+  /// stands on that sky and has to be read against what is left of it.
+  static double dim(double offset) => maxDim * step(offset);
+}
 
 /// The scrollable home dashboard shown inside the draggable sheet — the surface
 /// that fills the screen when the sheet is pulled up.
@@ -27,7 +87,7 @@ import 'package:provider/provider.dart';
 ///
 /// Below the header: **active events** while collapsed. Once flush full-screen
 /// on a township, the header and the **rain trend** card share one block sized
-/// to exactly fill the visible sheet ([_heroHeight]) — the header stays at the
+/// to exactly fill the visible sheet ([_heroFloor]) — the header stays at the
 /// top, the trend card sits flush against the bottom edge, and the open sky
 /// animates in the gap between them instead of being crowded out by cards. The
 /// **24h forecast** and active events sit below that block, off-screen until
@@ -43,6 +103,7 @@ class HomeContent extends StatelessWidget {
     this.handleOpacity = 1,
     this.reveal = 0,
     this.topInset = 0,
+    this.topInsetFactor,
     this.expanded = false,
     this.weatherMode = WeatherMode.auto,
   });
@@ -61,6 +122,15 @@ class HomeContent extends StatelessWidget {
   /// Extra top padding that clears the region-bar overlay as the sheet reaches
   /// full, so the content isn't hidden behind it.
   final double topInset;
+
+  /// How much of [topInset] applies, `0`→`1`, or null for all of it.
+  ///
+  /// The inset grows with every pixel of the sheet's last stretch to full.
+  /// As a plain number that was a new [HomeContent] — and every card in it —
+  /// on each of those pixels. As a listenable it is read where it is used:
+  /// the list's padding and the hero block's floor follow it, and nothing
+  /// else is rebuilt.
+  final ValueListenable<double>? topInsetFactor;
 
   /// Sheet is flush full-screen — header typography/layout step up (chart-sheet
   /// pattern); rain trend + 24h forecast appear above the active-events block
@@ -82,6 +152,18 @@ class HomeContent extends StatelessWidget {
     final hourTrend = context.select<HomeWeatherController, RainHourTrend?>(
       (controller) => controller.hourTrend,
     );
+    // What the header prints from the station, or null while it prints none:
+    // a reading for another township is held while the new one loads, and the
+    // header does not show that one either. Only whether it has changed
+    // matters here. A new reading is new glyphs in a box of the same size,
+    // which is the one change the header's rain outline cannot notice by
+    // itself (see [RainOnCard.silhouetteToken]). The page above rebuilds this
+    // dashboard for the same change already, so watching it costs no build.
+    final headerReading = context.select<HomeWeatherController, Object?>(
+      (controller) => controller.weatherCode == controller.areaCode
+          ? controller.weather?.data
+          : null,
+    );
     // 所在地 with no township (GPS off, or outside Taiwan) has nothing to
     // report on. The header already says so; showing cards below it would only
     // be rows of dashes and empty feeds pretending to be readings for a place
@@ -101,9 +183,9 @@ class HomeContent extends StatelessWidget {
     // reveal/focus dial lives one level down, on the panel's own listenable,
     // so a scroll tick rebuilds the cards it changes instead of the whole list.
     return ListenableBuilder(
-      listenable: SkyLutCache.panelAmbient,
+      listenable: SkyLutCache.ambients,
       builder: (context, _) {
-        final sky = SkyLutCache.panelAmbient.value;
+        final sky = SkyLutCache.cardAmbient.value;
         return _build(
           context,
           areaIndex,
@@ -112,21 +194,11 @@ class HomeContent extends StatelessWidget {
           sky,
           hourTrend,
           bottomSafeArea,
+          headerReading,
         );
       },
     );
   }
-
-  /// Scroll distance over which the sheet's cards solidify out of their
-  /// sky-glass panes back into solid plates — matched to
-  /// `HomeSheet._ScrollBlurredWeather`'s own ramp so the backdrop dims and the
-  /// cards turn opaque in the same swipe.
-  static const double _focusRampExtent = 140;
-
-  /// Focus dial for the content, `0` (resting) → `1` (scrolled past the hero).
-  /// See [_focusRampExtent].
-  static double _focus(double offset) =>
-      (offset / _focusRampExtent).clamp(0.0, 1.0);
 
   /// Resting-state breathing room between the trend card's own bottom edge
   /// and the safe area below it, on top of the safe area itself, so the card
@@ -135,7 +207,7 @@ class HomeContent extends StatelessWidget {
 
   /// Scroll distance over which the hero block's *entire* trailing reserve —
   /// [_restBottomGap] and the safe area alike — collapses to 0. Short on
-  /// purpose, same reasoning as `HomeSheet._ScrollBlurredWeather`'s own ramp:
+  /// purpose, same reasoning as the scrolled sky's own ramp (`_SheetSky`):
   /// both are a resting-state concern, not something to keep paying for once
   /// the sheet is actually moving.
   ///
@@ -203,13 +275,15 @@ class HomeContent extends StatelessWidget {
   /// These are positions on the reference's own weather-type ladder, not a free dial.
   /// Both effects switch whole parameter sets by the weather-type enum,
   /// and the ladder is counter-intuitive: **lighter rain means smaller, denser
-  /// beads and sparser edge water**. DPIP's plain rain backdrop is the
-  /// light-rain end of that ladder — which is what the shipped light-rain
-  /// capture shows — and only thunderstorm reaches the downpour band. Sitting
-  /// rain in the middle, as an earlier version did, gave it beads the reference keeps
-  /// for a storm and an edge-water band the reference never shows at that grade.
+  /// beads and sparser edge water**. Below 0.35 is the drizzle rung, 0.35 to
+  /// 0.7 steady rain, and from there up the downpour only thunderstorm
+  /// reaches.
+  ///
+  /// Plain rain sits in the middle. It was at 0.3 for a while, and that is
+  /// drizzle: an edge tapped now and then, with separate puddles on it. An
+  /// ordinary rainy day read as barely raining.
   static double _cardRain(WeatherMode mode) => switch (mode) {
-    WeatherMode.rain => 0.3,
+    WeatherMode.rain => 0.5,
     WeatherMode.thunderstorm => 0.85,
     _ => 0.0,
   };
@@ -222,6 +296,7 @@ class HomeContent extends StatelessWidget {
     Color? sky,
     RainHourTrend? hourTrend,
     double bottomSafeArea,
+    Object? headerReading,
   ) {
     // A dry hour (empty `[]` response, or an all-zero series) hides the
     // rain-trend card entirely; the hero block's bottom slot is taken over by
@@ -231,285 +306,379 @@ class HomeContent extends StatelessWidget {
     final dryTrend = trendSummary?.grade == RainHourTrendGrade.none;
     // The hero block needs the sheet's own live pixel height, which only a
     // LayoutBuilder can give — MediaQuery reports the *screen*, not the
-    // sheet's current size mid-expand. Null outside the hero layout
-    // (collapsed, or nothing to anchor a hero to) doubles as the switch
-    // between the header's two homes below, and as a fallback if the incoming
-    // height is ever unbounded (nothing upstream does that today, but an
-    // infinite SizedBox is a hard crash, not a bad-looking frame).
+    // sheet's current size mid-expand. That height changes on every frame of
+    // a drag, though, and a LayoutBuilder that builds the dashboard runs the
+    // whole of this again for each one — every card, to move one number.
+    // [_SheetViewport] measures the same height and hands it down as a
+    // listenable instead, and the one widget that needs it ([_HeroFloor])
+    // is the one widget that follows it.
     //
-    // heroHeight itself always fills the *entire* viewport (topInset to its
-    // bottom edge) rather than stopping short of the safe area — the safe
-    // area is reserved *inside* the block instead (see the Padding around
-    // the hero Column below). Stopping short here, as an earlier version of
-    // this did, left the block's declared bottom edge short of the screen's
-    // own bottom edge, and whatever the *next* list item happened to be —
-    // the AppSpacing.lg spacer before the forecast section, or the forecast
-    // card itself once the spacer was too short to cover the gap — was free
-    // to paint into that leftover strip. Filling the whole viewport here
+    // The floor always fills the *entire* viewport (topInset to its bottom
+    // edge) rather than stopping short of the safe area — the safe area is
+    // reserved *inside* the block instead (see the Padding around the hero
+    // Column below). Stopping short here, as an earlier version of this did,
+    // left the block's declared bottom edge short of the screen's own bottom
+    // edge, and whatever the *next* list item happened to be — the
+    // AppSpacing.lg spacer before the forecast section, or the forecast card
+    // itself once the spacer was too short to cover the gap — was free to
+    // paint into that leftover strip. Filling the whole viewport here
     // guarantees nothing after the hero block is ever visible at rest,
     // regardless of how the safe area compares to that spacer's size.
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final rawHeight = constraints.maxHeight;
-        final heroHeight = expanded && showWeather && rawHeight.isFinite
-            ? _heroHeight(rawHeight)
-            : null;
-        return ListView(
-          controller: scrollController,
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            topInset,
-            AppSpacing.lg,
-            AppSpacing.lg + bottomSafeArea,
-          ),
+    final insetFactor =
+        topInsetFactor ?? const AlwaysStoppedAnimation<double>(1);
+    final statusBarTop = MediaQuery.paddingOf(context).top;
+    final heroSky = SkyLutCache.heroAmbient.value ?? sky;
+    final topMaskColor = heroSky == null
+        ? HomeWeatherPalette.resolve(
+            Theme.of(context).colorScheme,
+            reveal: reveal,
+            sky: sky,
+            weatherMode: weatherMode,
+          ).topBarMask
+        : Color.lerp(
+            Theme.of(context).colorScheme.surface,
+            heroBackdrop(heroSky, dim: HomeScrollFocus.maxDim),
+            reveal,
+          )!;
+    return _SheetViewport(
+      builder: (context, viewport) {
+        // Collapsed, or nothing to anchor a hero to: no floor, and an empty
+        // tail after the header instead of the trend/forecast card.
+        final hero = expanded && showWeather;
+        return Stack(
+          fit: StackFit.expand,
           children: [
-            HomeSheetHandle(opacity: handleOpacity),
-            // The grab handle above stays put; only the per-area panel slides.
-            _AreaSlide(
-              index: areaIndex,
-              // The scroll focus dial drives every card's reveal and the hero
-              // block's trailing reserve — one listenable, one builder — so a
-              // scroll tick rebuilds this panel's cards rather than the whole
-              // ListView shell around it (which rebuilds only when the sky
-              // re-bakes, in [build]).
-              child: _SaturatingOffsetBuilder(
-                controller: scrollController,
-                // Every dial below is a pure clamp of the offset, and the
-                // longest ramp saturates at [_forecastExpandExtent] — past it,
-                // and on any repeated offset, nothing in this panel can
-                // change, so the raw controller's per-pixel notifications
-                // (60–120 Hz through every drag and fling settle) used to
-                // rebuild the whole panel for identical output. While the sheet
-                // is collapsed and unrevealed (`!expanded && reveal == 0`), no
-                // ramp depends on scroll offset at all, so saturation is 0 and
-                // scroll ticks never rebuild the panel. Keep this the max of
-                // the ramp extents if a longer ramp is ever added.
-                saturation: expanded || reveal > 0 ? _forecastExpandExtent : 0,
-                builder: (context, reading) {
-                  final offset = reading.offset;
-                  // The cards read as a pane of the sky only while the sky is
-                  // the point (hero showing). Once the list scrolls, they
-                  // solidify back into solid plates and their ink back onto
-                  // the theme surface — a transparent 20 % sky-pane with
-                  // sky-tuned ink is exactly what makes scrolled content hard
-                  // to read, no matter how dimmed the backdrop behind it is.
-                  final reveal = this.reveal * (1 - _focus(offset));
-                  final forecastExpansion = _forecastExpansion(
-                    offset,
-                    reading.reach,
-                  );
-                  final heroLayoutHeight = heroHeight == null
-                      ? null
-                      : heroHeight < _minimumWeatherHeroHeight
-                      ? _minimumWeatherHeroHeight
-                      : heroHeight;
-                  return Column(
-                    key: ValueKey(areaIndex),
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Unconditional shape, only conditional values — see
-                      // the crash note above _HomeContentState. `heroHeight`
-                      // being null just means a null SizedBox height (no
-                      // constraint, shrinks to content) and an empty tail
-                      // after the header instead of the trend/forecast card;
-                      // HomeSheetHeader's own ancestor chain (this
-                      // SizedBox > Padding > Column > RainOnCard) never
-                      // changes shape, so it never needs to be torn down and
-                      // rebuilt when the sheet opens or closes.
-                      // A floor, not a fixed height: the block is
-                      // [heroLayoutHeight] tall whenever its own content fits
-                      // in that, and taller when it does not. At the largest
-                      // text step the header and the fully opened forecast
-                      // card together want ~60 px more than the viewport, and
-                      // a fixed height turned that into a RenderFlex overflow
-                      // — the bottom of the card, silently cut. Growing
-                      // instead hands the surplus to the list as scroll
-                      // distance, which is where a block taller than the
-                      // screen belongs.
-                      //
-                      // The floor is a `minHeight` and the column below sizes
-                      // to its children (`MainAxisSize.min`), which is why the
-                      // gap between header and card is `spaceBetween` rather
-                      // than the [Expanded] it used to be: a flex reads its
-                      // *constrained* size, so it still fills the floor and
-                      // still parks the card against the bottom edge, but it
-                      // is now free to exceed it instead of overflowing. An
-                      // [IntrinsicHeight] would express the same thing and
-                      // cannot be used — the header holds a [LayoutBuilder],
-                      // which refuses to answer intrinsic queries.
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: heroLayoutHeight ?? 0,
-                        ),
-                        // Only the trailing gap depends on scroll offset, so
-                        // that is all this block's Padding re-reads per tick.
-                        child: Padding(
-                          // Deflates the block height so the gap between
-                          // header and trend card shrinks by exactly
-                          // this much and heroHeight itself — and with it the
-                          // forecast/events fold below — never moves. Collapses
-                          // to 0 as the sheet scrolls — see
-                          // [_bottomGapRampExtent] on why that includes the
-                          // safe area, not just the nicety gap on top of it.
-                          padding: EdgeInsets.only(
-                            bottom: heroHeight == null
-                                ? 0
-                                : _heroBottomGap(offset, bottomSafeArea),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              RainOnCard(
-                                // Text and icons, not a solid card face — a
-                                // flat top-edge collision would pool water in
-                                // every gap between glyphs. Silhouette
-                                // rasterises the header itself and catches drops
-                                // on its actual outline instead.
-                                //
-                                // Not gated — see [RainOnCard.gated]. The gate
-                                // closes once the card has risen [_gateCloseDistance]
-                                // above where it settled, which is exactly what
-                                // pulling the sheet up does to this header: it
-                                // starts most of a screen down (rest detent) and
-                                // rides up with the drag. Gating it there would
-                                // cut the header's water off the moment the sheet
-                                // is dragged, and the low-water mark ([_restTopY])
-                                // pins it shut afterwards. The surrounding scroll
-                                // view culls its paint once it truly scrolls out.
-                                intensity: _cardRain(weatherMode),
-                                opacity: reveal,
-                                glass: false,
-                                silhouette: true,
-                                gated: false,
-                                child: HomeSheetHeader(
-                                  reveal: reveal,
-                                  expanded: expanded,
-                                  weatherMode: weatherMode,
-                                  sky: sky,
-                                ),
+            _DashboardList(
+              controller: scrollController,
+              topInset: topInset,
+              topInsetFactor: insetFactor,
+              bottomInset: AppSpacing.lg + bottomSafeArea,
+              children: [
+                HomeSheetHandle(opacity: handleOpacity),
+                // The grab handle above stays put; only the per-area panel slides.
+                _AreaSlide(
+                  index: areaIndex,
+                  // The scroll focus dial drives every card's reveal and the hero
+                  // block's trailing reserve — one listenable, one builder — so a
+                  // scroll tick rebuilds this panel's cards rather than the whole
+                  // ListView shell around it (which rebuilds only when the sky
+                  // re-bakes, in [build]).
+                  child: _SaturatingOffsetBuilder(
+                    controller: scrollController,
+                    // Every dial below is a pure clamp of the offset, and the
+                    // longest ramp saturates at [_forecastExpandExtent] — past it,
+                    // and on any repeated offset, nothing in this panel can
+                    // change, so the raw controller's per-pixel notifications
+                    // (60–120 Hz through every drag and fling settle) used to
+                    // rebuild the whole panel for identical output. While the sheet
+                    // is collapsed and unrevealed (`!expanded && reveal == 0`), no
+                    // ramp depends on scroll offset at all, so saturation is 0 and
+                    // scroll ticks never rebuild the panel. Keep this the max of
+                    // the ramp extents if a longer ramp is ever added.
+                    saturation: expanded || reveal > 0
+                        ? _forecastExpandExtent
+                        : 0,
+                    builder: (context, reading) {
+                      final offset = reading.offset;
+                      // Rain on the cards fades out as the list scrolls and
+                      // the sky freezes under the blur, while the cards keep
+                      // their sky-adaptive palette instead of snapping back
+                      // to the app's generic theme surface.
+                      final rainOpacity =
+                          reveal * (1 - HomeScrollFocus.dial(offset));
+                      final cardReveal = reveal;
+                      final forecastExpansion = _forecastExpansion(
+                        offset,
+                        reading.reach,
+                      );
+                      // Whether the water on the cards steps. It follows the
+                      // same answer the sky freezes on, with one difference the
+                      // sky does not need: the sky is hidden under the blur by
+                      // then, and the cards are not. Their water is still at
+                      // seven eighths of its strength when the backdrop takes
+                      // its first step, and fades over the rest of the ramp. So
+                      // while the list is moving it keeps stepping — the frame
+                      // is being drawn anyway, and water that stopped dead under
+                      // a moving finger is the defect this replaces. What it
+                      // must not do is keep the display awake by itself: once
+                      // the list comes to rest scrolled, nothing else on the
+                      // page is animating, and the water holds.
+                      final rainActive = !reading.parked;
+                      return Column(
+                        key: ValueKey(areaIndex),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Unconditional shape, only conditional values — see
+                          // the crash note above _HomeContentState. No hero just
+                          // means a floor of 0 (no constraint, shrinks to
+                          // content) and an empty tail after the header instead
+                          // of the trend/forecast card; HomeSheetHeader's own
+                          // ancestor chain (this floor > Padding > Column >
+                          // RainOnCard) never changes shape, so it never needs to
+                          // be torn down and rebuilt when the sheet opens or
+                          // closes.
+                          // A floor, not a fixed height: the block is as tall as
+                          // the viewport whenever its own content fits in that,
+                          // and taller when it does not. At the largest
+                          // text step the header and the fully opened forecast
+                          // card together want ~60 px more than the viewport, and
+                          // a fixed height turned that into a RenderFlex overflow
+                          // — the bottom of the card, silently cut. Growing
+                          // instead hands the surplus to the list as scroll
+                          // distance, which is where a block taller than the
+                          // screen belongs.
+                          //
+                          // The floor is a `minHeight` and the column below sizes
+                          // to its children (`MainAxisSize.min`), which is why the
+                          // gap between header and card is `spaceBetween` rather
+                          // than the [Expanded] it used to be: a flex reads its
+                          // *constrained* size, so it still fills the floor and
+                          // still parks the card against the bottom edge, but it
+                          // is now free to exceed it instead of overflowing. An
+                          // [IntrinsicHeight] would express the same thing and
+                          // cannot be used — the header holds a [LayoutBuilder],
+                          // which refuses to answer intrinsic queries.
+                          _HeroFloor(
+                            viewport: hero ? viewport : null,
+                            topInset: topInset,
+                            topInsetFactor: insetFactor,
+                            // Only the trailing gap depends on scroll offset, so
+                            // that is all this block's Padding re-reads per tick.
+                            child: Padding(
+                              // Deflates the block height so the gap between
+                              // header and trend card shrinks by exactly
+                              // this much and the floor itself — and with it the
+                              // forecast/events fold below — never moves. Collapses
+                              // to 0 as the sheet scrolls — see
+                              // [_bottomGapRampExtent] on why that includes the
+                              // safe area, not just the nicety gap on top of it.
+                              padding: EdgeInsets.only(
+                                bottom: hero
+                                    ? _heroBottomGap(offset, bottomSafeArea)
+                                    : 0,
                               ),
-                              if (heroHeight != null) ...[
-                                // The gap between this card and the header —
-                                // the column's `spaceBetween` — is the point:
-                                // open sky between the two fixed edges, not a
-                                // forgotten card. `HomeSheet` blurs it back in
-                                // once the scroll below carries the trend card
-                                // past the top.
-                                if (dryTrend)
-                                  // A dry hour has no rain chart, so the forecast
-                                  // card itself takes the hero slot — a one-glance
-                                  // summary (title + hour chips) at rest that
-                                  // grows into the full card as the sheet is
-                                  // pulled up, and rains on the card like the
-                                  // trend card does.
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
                                   RainOnCard(
+                                    // Text and icons, not a solid card face — a
+                                    // flat top-edge collision would pool water in
+                                    // every gap between glyphs. Silhouette
+                                    // rasterises the header itself and catches drops
+                                    // on its actual outline instead.
+                                    //
+                                    // Not gated — see [RainOnCard.gated]. The gate
+                                    // closes once the card has risen [_gateCloseDistance]
+                                    // above where it settled, which is exactly what
+                                    // pulling the sheet up does to this header: it
+                                    // starts most of a screen down (rest detent) and
+                                    // rides up with the drag. Gating it there would
+                                    // cut the header's water off the moment the sheet
+                                    // is dragged, and the low-water mark ([_restTopY])
+                                    // pins it shut afterwards. The surrounding scroll
+                                    // view culls its paint once it truly scrolls out.
                                     intensity: _cardRain(weatherMode),
-                                    opacity: reveal,
-                                    child: HomeForecastSection(
-                                      key: ValueKey('forecast-hero-$areaIndex'),
-                                      expansion: forecastExpansion,
+                                    opacity: rainOpacity,
+                                    active: rainActive,
+                                    glass: false,
+                                    silhouette: true,
+                                    // The outline is a picture of the header, and
+                                    // the header changes without changing size:
+                                    // a new reading is new digits in the same
+                                    // box, and opening the sheet restyles the
+                                    // type over a few frames.
+                                    silhouetteToken: (expanded, headerReading),
+                                    gated: false,
+                                    child: HomeSheetHeader(
+                                      // The sheet's reveal, not the one the
+                                      // scroll has wound back for the cards. A
+                                      // card turns back into a plate of the
+                                      // theme as the list scrolls, and its ink
+                                      // goes back to the theme with it; the
+                                      // header has no plate. What is behind it
+                                      // is still the sky, only darker, so its
+                                      // ink stays the sky's and is told how
+                                      // much darker. Handing it the wound-back
+                                      // reveal put the light theme's dark ink
+                                      // on a sky dimmed by half: 1.0 to 1.7 : 1
+                                      // with the readings still on screen.
                                       reveal: reveal,
-                                      sky: sky,
+                                      dim: HomeScrollFocus.dim(offset),
+                                      expanded: expanded,
                                       weatherMode: weatherMode,
+                                      sky: SkyLutCache.heroAmbient.value,
                                     ),
-                                  )
-                                else
-                                  HomeRainTrendSection(
-                                    key: ValueKey('rain-$areaIndex'),
-                                    summary: trendSummary,
-                                    reveal: reveal,
-                                    sky: sky,
-                                    weatherMode: weatherMode,
-                                    // Only this card gets wet. The reference rains
-                                    // on the card, not the page, and the effect
-                                    // belongs on the one block that is *about*
-                                    // rain. The grade is the weather's; [reveal]
-                                    // gates visibility separately inside the
-                                    // section, the way the engine's scene alpha
-                                    // does — multiplying them together washed the
-                                    // water down to a third of its opacity.
-                                    rain: _cardRain(weatherMode),
                                   ),
-                              ],
-                            ],
+                                  if (hero) ...[
+                                    // The gap between this card and the header —
+                                    // the column's `spaceBetween` — is the point:
+                                    // open sky between the two fixed edges, not a
+                                    // forgotten card. `HomeSheet` blurs it back in
+                                    // once the scroll below carries the trend card
+                                    // past the top.
+                                    if (dryTrend)
+                                      // A dry hour has no rain chart, so the forecast
+                                      // card itself takes the hero slot — a one-glance
+                                      // summary (title + hour chips) at rest that
+                                      // grows into the full card as the sheet is
+                                      // pulled up, and rains on the card like the
+                                      // trend card does.
+                                      RainOnCard(
+                                        intensity: _cardRain(weatherMode),
+                                        opacity: rainOpacity,
+                                        active: rainActive,
+                                        cornerRadius: AppRadius.lg,
+                                        // The fill the section below gives its
+                                        // card, for the water standing on it —
+                                        // see [RainOnCard.surface].
+                                        surface: HomeWeatherPalette.resolve(
+                                          Theme.of(context).colorScheme,
+                                          reveal: cardReveal,
+                                          sky: sky,
+                                          weatherMode: weatherMode,
+                                        ).cardFill,
+                                        child: HomeForecastSection(
+                                          key: ValueKey(
+                                            'forecast-hero-$areaIndex',
+                                          ),
+                                          expansion: forecastExpansion,
+                                          reveal: cardReveal,
+                                          sky: sky,
+                                          weatherMode: weatherMode,
+                                        ),
+                                      )
+                                    else
+                                      HomeRainTrendSection(
+                                        key: ValueKey('rain-$areaIndex'),
+                                        summary: trendSummary,
+                                        reveal: cardReveal,
+                                        sky: sky,
+                                        weatherMode: weatherMode,
+                                        // Only this card gets wet. The reference rains
+                                        // on the card, not the page, and the effect
+                                        // belongs on the one block that is *about*
+                                        // rain. The grade is the weather's; [reveal]
+                                        // gates visibility separately inside the
+                                        // section, the way the engine's scene alpha
+                                        // does — multiplying them together washed the
+                                        // water down to a third of its opacity.
+                                        rain: _cardRain(weatherMode),
+                                        rainOpacity: rainOpacity,
+                                        rainActive: rainActive,
+                                      ),
+                                  ],
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      // A live EEW alert rides above every card — it is the one
-                      // thing on the dashboard that matters in the seconds it
-                      // exists. Nothing renders when calm, so the sheet's
-                      // ordinary layout is untouched outside an earthquake.
-                      //
-                      // Full-screen only: while the sheet rests half-open,
-                      // `HomeMonitorBanner` is still on screen carrying the same
-                      // alert (it only slides away as the sheet rises), and two
-                      // copies of one warning in one view is one too many. The
-                      // card takes over exactly where the banner leaves off.
-                      if (expanded) ...[
-                        const HomeEewSection(),
-                        // The section renders nothing when calm — only reserve
-                        // the gap below it while an alert (or the notice that
-                        // the feed is down) is actually showing,
-                        // or a calm dashboard gains an extra empty lg here on
-                        // top of the one already before this section.
-                        if (HomeEewSection.isActive(context))
-                          const SizedBox(height: AppSpacing.lg),
-                      ],
-                      // Collapsed, or nothing to anchor a hero to: active events
-                      // only. Full-screen township: the hero above, then forecast
-                      // → events reached by scrolling past it. 全國: events only
-                      // (no point weather). A dry hour carries its one forecast
-                      // card in the hero itself, so nothing repeats below the fold.
-                      if (heroHeight != null && !dryTrend) ...[
-                        HomeForecastSection(
-                          key: ValueKey('forecast-$areaIndex'),
-                          reveal: reveal,
-                          sky: sky,
-                          weatherMode: weatherMode,
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                      ],
-                      if (located)
-                        HomeActiveEventsSection(
-                          key: ValueKey('active-$areaIndex'),
-                          reveal: reveal,
-                          expanded: expanded,
-                          sky: sky,
-                          weatherMode: weatherMode,
-                        ),
-                    ],
-                  );
-                },
-              ),
+                          SizedBox(
+                            height: expanded ? AppSpacing.lg : AppSpacing.md,
+                          ),
+                          // A live EEW alert rides above every card — it is the one
+                          // thing on the dashboard that matters in the seconds it
+                          // exists. Nothing renders when calm, so the sheet's
+                          // ordinary layout is untouched outside an earthquake.
+                          //
+                          // Full-screen only: while the sheet rests half-open,
+                          // `HomeMonitorBanner` is still on screen carrying the same
+                          // alert (it only slides away as the sheet rises), and two
+                          // copies of one warning in one view is one too many. The
+                          // card takes over exactly where the banner leaves off.
+                          if (expanded) ...[
+                            const HomeEewSection(),
+                            // The section renders nothing when calm — only reserve
+                            // the gap below it while an alert (or the notice that
+                            // the feed is down) is actually showing,
+                            // or a calm dashboard gains an extra empty lg here on
+                            // top of the one already before this section.
+                            if (HomeEewSection.isActive(context))
+                              const SizedBox(height: AppSpacing.lg),
+                          ],
+                          // Collapsed, or nothing to anchor a hero to: active events
+                          // only. Full-screen township: the hero above, then forecast
+                          // → events reached by scrolling past it. 全國: events only
+                          // (no point weather). A dry hour carries its one forecast
+                          // card in the hero itself, so nothing repeats below the fold.
+                          if (hero && !dryTrend) ...[
+                            HomeForecastSection(
+                              key: ValueKey('forecast-$areaIndex'),
+                              reveal: cardReveal,
+                              sky: sky,
+                              weatherMode: weatherMode,
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                          ],
+                          if (located)
+                            HomeActiveEventsSection(
+                              key: ValueKey('active-$areaIndex'),
+                              reveal: cardReveal,
+                              expanded: expanded,
+                              sky: sky,
+                              weatherMode: weatherMode,
+                            ),
+                          if (hero) ...[
+                            const SizedBox(height: AppSpacing.lg),
+                            HomeWeatherDetailGrid(
+                              key: ValueKey('detail-$areaIndex'),
+                              reveal: cardReveal,
+                              sky: sky,
+                              weatherMode: weatherMode,
+                            ),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
+            // Smooth top status-bar scrim that fades in as the expanded list
+            // scrolls, so scrolled text never clashes behind the clock or
+            // Dynamic Island.
+            if (expanded && statusBarTop > 0)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: _StatusBarScrollMask(
+                    controller: scrollController,
+                    statusBarHeight: statusBarTop,
+                    maskColor: topMaskColor,
+                  ),
+                ),
+              ),
           ],
         );
       },
     );
   }
 
-  /// Height of the hero block (header + open sky + rain trend card): the
-  /// entire viewport below [topInset]. [viewportHeight] is the sheet's live
-  /// pixel height from the [LayoutBuilder] in [_build], not derived from
-  /// [MediaQuery] — the sheet is mid-expand (not yet at the screen's full
-  /// height) for the first several frames after [expanded] turns true, and
-  /// this has to track that, not the eventual rest state.
+  /// Least height of the hero block (header + open sky + rain trend card):
+  /// the entire viewport below [topInset], and never less than
+  /// [_minimumWeatherHeroHeight]. [viewportHeight] is the sheet's live pixel
+  /// height as [_SheetViewport] measured it, not derived from [MediaQuery] —
+  /// the sheet is mid-expand (not yet at the screen's full height) for the
+  /// first several frames after [expanded] turns true, and this has to track
+  /// that, not the eventual rest state.
   ///
   /// Deliberately fills the whole viewport rather than stopping short of the
   /// safe area — see [_build]'s comment on why the safe area is reserved
   /// *inside* the block instead of by shrinking this.
   ///
-  /// Floored at 0 only as a degenerate-constraint guard. On every device this
-  /// app ships to, the header and trend card together are a fraction of a
-  /// screen's height, so the clamp never actually decides the block's size —
-  /// it exists so a pathological constraint shrinks the gap to nothing rather
-  /// than handing [SizedBox] a negative height.
-  double _heroHeight(double viewportHeight) {
+  /// A height that is not finite gives no floor at all. Nothing upstream
+  /// hands the sheet one today, but an infinite constraint is a hard crash,
+  /// not a bad-looking frame — and it is also what [_SheetViewport] reports
+  /// until its first layout.
+  static double _heroFloor(double viewportHeight, double topInset) {
+    if (!viewportHeight.isFinite) return 0;
     final height = viewportHeight - topInset;
-    return height < 0 ? 0 : height;
+    return height < _minimumWeatherHeroHeight
+        ? _minimumWeatherHeroHeight
+        : height;
   }
 }
 
@@ -652,11 +821,15 @@ class HomeSheetHandle extends StatelessWidget {
 
 /// How far the list is scrolled and how far it *can* be scrolled: the offset
 /// clamped to `[0, saturation]`, and the position's own max scroll extent.
-typedef _ScrollReading = ({double offset, double reach});
+///
+/// `parked` is the list at rest somewhere scrolled ([HomeScrollFocus.isScrolled])
+/// — no finger on it and no fling running. It is where the water on the cards
+/// holds: see the note on `rainActive` in [HomeContent].
+typedef _ScrollReading = ({double offset, double reach, bool parked});
 
 /// Rebuilds [builder] only when the scroll reading — offset clamped to
-/// `[0, saturation]`, plus the reach the ramps are measured against —
-/// actually changes.
+/// `[0, saturation]`, the reach the ramps are measured against, and whether
+/// the list has come to rest scrolled — actually changes.
 ///
 /// A [ScrollController] notifies on every scrolled pixel. The panel this
 /// drives derives everything from clamping ramps that saturate early, so most
@@ -695,25 +868,65 @@ class _SaturatingOffsetBuilderState extends State<_SaturatingOffsetBuilder> {
   /// ever been measured would pop the forecast card open on the first frame.
   _ScrollReading _read() {
     if (widget.saturation <= 0) {
-      return (offset: 0.0, reach: 0.0);
+      return (offset: 0.0, reach: 0.0, parked: false);
     }
     if (!widget.controller.hasClients) {
-      return (offset: 0.0, reach: widget.saturation);
+      return (offset: 0.0, reach: widget.saturation, parked: false);
     }
     final position = widget.controller.position;
+    _watch(position);
+    final offset = position.hasPixels
+        ? position.pixels.clamp(0.0, widget.saturation)
+        : 0.0;
     return (
-      offset: position.hasPixels
-          ? position.pixels.clamp(0.0, widget.saturation)
-          : 0.0,
+      offset: offset,
       // Both are still unset while this builds inside the list's very first
       // layout, and reading either one there throws.
       reach: position.hasContentDimensions
           ? position.maxScrollExtent
           : widget.saturation,
+      parked:
+          HomeScrollFocus.isScrolled(offset) &&
+          !position.isScrollingNotifier.value,
     );
   }
 
+  /// The position whose scroll activity is being followed.
+  ///
+  /// A controller says when the offset moves, and a list comes to rest
+  /// without moving: the last tick of a fling carries the final offset while
+  /// the fling is still the running activity, and nothing is announced when
+  /// it ends. The position's own notifier is the only one that says so.
+  ///
+  /// Followed from [_read] rather than once at the start, because the
+  /// position is the scroll view's to replace — it makes a new one when its
+  /// physics or the display's density change — and every reading needs the
+  /// current one anyway.
+  ScrollPosition? _watched;
+
+  void _watch(ScrollPosition position) {
+    if (identical(position, _watched)) return;
+    _watched?.isScrollingNotifier.removeListener(_onActivity);
+    _watched = position;
+    position.isScrollingNotifier.addListener(_onActivity);
+  }
+
   void _onScroll() => _reading.value = _read();
+
+  void _onActivity() {
+    // A position re-evaluates a running fling when its content changes size,
+    // which happens inside layout — and a reading that changes there would
+    // mark the panel for a rebuild in the middle of the frame it is being
+    // laid out in, which the framework refuses. Take it after the frame.
+    final binding = WidgetsBinding.instance;
+    if (binding.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      binding.addPostFrameCallback((_) {
+        if (mounted) _onScroll();
+      });
+      return;
+    }
+    _onScroll();
+  }
 
   @override
   void initState() {
@@ -737,6 +950,9 @@ class _SaturatingOffsetBuilderState extends State<_SaturatingOffsetBuilder> {
   void dispose() {
     widget.controller.removeListener(_onScroll);
     _reading.dispose();
+    // Safe on a position that is already gone: removing a listener from a
+    // disposed notifier is allowed, for exactly this ordering.
+    _watched?.isScrollingNotifier.removeListener(_onActivity);
     super.dispose();
   }
 
@@ -745,4 +961,217 @@ class _SaturatingOffsetBuilderState extends State<_SaturatingOffsetBuilder> {
     valueListenable: _reading,
     builder: (context, reading, _) => widget.builder(context, reading),
   );
+}
+
+/// Measures the height the sheet gives the dashboard and hands it to
+/// [builder] as a listenable, so the dashboard is not rebuilt to learn it.
+///
+/// A [LayoutBuilder] is still what reads the height — nothing else knows the
+/// sheet's size in the middle of a drag — but its builder runs again whenever
+/// that size changes, and the sheet's size changes on every frame of a drag.
+/// Building the dashboard in there rebuilt every card for each of them. Here
+/// the dashboard is built once per build of *this* widget and held; the
+/// layout pass only writes the new height into the notifier and hands the
+/// same widget back, which the framework recognises and leaves alone.
+///
+/// The notifier is written during layout. That is allowed for exactly the
+/// listeners it has: widgets below the [LayoutBuilder], which it is in the
+/// middle of building anyway.
+class _SheetViewport extends StatefulWidget {
+  const _SheetViewport({required this.builder});
+
+  /// Builds the dashboard. `height` is the sheet's own height in logical
+  /// pixels, and infinite until the first layout has measured it.
+  final Widget Function(BuildContext context, ValueListenable<double> height)
+  builder;
+
+  @override
+  State<_SheetViewport> createState() => _SheetViewportState();
+}
+
+class _SheetViewportState extends State<_SheetViewport> {
+  final ValueNotifier<double> _height = ValueNotifier(double.infinity);
+
+  @override
+  void dispose() {
+    _height.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final child = widget.builder(context, _height);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _height.value = constraints.maxHeight;
+        return child;
+      },
+    );
+  }
+}
+
+/// The dashboard's list, with a top padding that follows [topInsetFactor].
+///
+/// Only the list's own shell is rebuilt when the factor moves. [children] is
+/// handed over as the same list each time, and a list view that is given the
+/// very list it already has does not rebuild what is in it.
+class _DashboardList extends StatelessWidget {
+  const _DashboardList({
+    required this.controller,
+    required this.topInset,
+    required this.topInsetFactor,
+    required this.bottomInset,
+    required this.children,
+  });
+
+  final ScrollController controller;
+  final double topInset;
+  final ValueListenable<double> topInsetFactor;
+  final double bottomInset;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<double>(
+    valueListenable: topInsetFactor,
+    builder: (context, factor, _) => ListView(
+      controller: controller,
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        topInset * factor,
+        AppSpacing.lg,
+        bottomInset,
+      ),
+      children: children,
+    ),
+  );
+}
+
+/// Holds the hero block to at least the height of the sheet's viewport below
+/// the top inset — see [HomeContent._heroFloor].
+///
+/// The two things that height is made of both move while the sheet is
+/// dragged, so this is the one place that listens to them, and [child] — the
+/// whole hero block — is passed through untouched.
+///
+/// A null [viewport] is no hero and no floor. The widget keeps its shape
+/// either way, which is what lets the header inside keep its state when the
+/// sheet opens and closes.
+class _HeroFloor extends StatelessWidget {
+  const _HeroFloor({
+    required this.viewport,
+    required this.topInset,
+    required this.topInsetFactor,
+    required this.child,
+  });
+
+  final ValueListenable<double>? viewport;
+  final double topInset;
+  final ValueListenable<double> topInsetFactor;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final viewport = this.viewport;
+    return ListenableBuilder(
+      listenable: viewport == null
+          ? const AlwaysStoppedAnimation<double>(0)
+          : Listenable.merge([viewport, topInsetFactor]),
+      builder: (context, child) => ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: viewport == null
+              ? 0
+              : HomeContent._heroFloor(
+                  viewport.value,
+                  topInset * topInsetFactor.value,
+                ),
+        ),
+        child: child,
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Soft vertical fade over the status bar that appears only while the expanded
+/// dashboard is scrolled, preventing scrolled lines from colliding visually
+/// with the system clock or Dynamic Island.
+class _StatusBarScrollMask extends StatefulWidget {
+  const _StatusBarScrollMask({
+    required this.controller,
+    required this.statusBarHeight,
+    required this.maskColor,
+  });
+
+  final ScrollController controller;
+  final double statusBarHeight;
+  final Color maskColor;
+
+  @override
+  State<_StatusBarScrollMask> createState() => _StatusBarScrollMaskState();
+}
+
+class _StatusBarScrollMaskState extends State<_StatusBarScrollMask> {
+  static const double _fadeDistance = 40;
+  double _alpha = 0;
+
+  double _readAlpha() {
+    final c = widget.controller;
+    if (!c.hasClients) return 0;
+    final offset = c.position.pixels;
+    if (offset <= 0) return 0;
+    return (offset / _fadeDistance).clamp(0.0, 1.0);
+  }
+
+  void _sync() {
+    final next = _readAlpha();
+    if ((next - _alpha).abs() < 0.02 && (next != 0 && next != 1)) return;
+    if (next == _alpha) return;
+    setState(() => _alpha = next);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _alpha = _readAlpha();
+    widget.controller.addListener(_sync);
+  }
+
+  @override
+  void didUpdateWidget(_StatusBarScrollMask oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_sync);
+      widget.controller.addListener(_sync);
+      _alpha = _readAlpha();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_sync);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_alpha <= 0) return const SizedBox.shrink();
+    final base = widget.maskColor;
+    return SizedBox(
+      height: widget.statusBarHeight + 28,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              base.withValues(alpha: 0.94 * _alpha),
+              base.withValues(alpha: 0.72 * _alpha),
+              base.withValues(alpha: 0),
+            ],
+            stops: const [0, 0.62, 1],
+          ),
+        ),
+      ),
+    );
+  }
 }

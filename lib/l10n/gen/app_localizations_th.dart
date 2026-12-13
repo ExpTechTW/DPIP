@@ -4621,4 +4621,18 @@ class AppLocalizationsTh extends AppLocalizations {
   String notifyOptionWithVolume(String option, String volume) {
     return '$option · $volume';
   }
+
+  @override
+  String get homeDetailDewPoint => 'จุดน้ำค้าง';
+
+  @override
+  String get homeDetailRainChance => 'โอกาสฝนตก';
+
+  @override
+  String get homeDetailElevation => 'ระดับความสูง';
+
+  @override
+  String homeDetailBeaufort(String level) {
+    return 'ระดับ $level';
+  }
 }

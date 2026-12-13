@@ -18,6 +18,7 @@ import 'package:dpip/shared/map/map_camera_handoff.dart';
 import 'package:dpip/shared/map/map_style.dart';
 import 'package:dpip/shared/map/raster_frame_source.dart';
 import 'package:dpip/shared/widgets/region_bar.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:provider/provider.dart';
@@ -56,7 +57,67 @@ List<AdminBoundary> backdropBoundaries(String? code) => [
 
 /// wedging.
 class HomeMapBackdrop extends StatefulWidget {
-  const HomeMapBackdrop({super.key});
+  const HomeMapBackdrop({super.key, this.occluded = false});
+
+  /// Whether the sheet has settled over the whole map, so that no pixel of it
+  /// can reach the screen (`HomeChrome.sheetCovers`, held for
+  /// `HomeChrome.coverSettle`). The page decides this; what it costs to act on
+  /// it is decided here — see [parkWhenOccluded].
+  final bool occluded;
+
+  /// Whether an [occluded] backdrop is **parked**: taken out of the painted
+  /// tree and its native render loop stopped. `false` is the kill switch — the
+  /// map is then painted in every frame and paused only with its tab, exactly
+  /// as before this existed.
+  ///
+  /// Why it is worth doing. A map that is merely covered is still a platform
+  /// view in every Flutter frame, and on Android that is not free. Under HCPP
+  /// (`AndroidExternalViewEmbedder2`) a frame with a platform view in it
+  /// renders and submits a second, full-screen overlay surface for everything
+  /// drawn above the view — here the entire sheet — and re-positions the
+  /// native view on the platform thread, which is a `setLayoutParams` and two
+  /// `bringToFront`s: a measure-and-layout pass of the Android hierarchy per
+  /// Flutter frame, at whatever rate the sky animates. Measured on a Pixel 9
+  /// with the sheet fully open, that was about a quarter of the app's CPU time
+  /// spent on a map nobody could see. On the virtual-display path the map is a
+  /// texture, and every frame it produces schedules a Flutter frame.
+  ///
+  /// What parking does not remove: under HCPP every Flutter frame is presented
+  /// through a draw of the Android view hierarchy whether or not it holds a
+  /// platform view (`PlatformViewsController2.onEndFrame` invalidates the
+  /// `FlutterView` unconditionally), so one `draw-VRI` per frame remains. The
+  /// overlay surface and the measure-and-layout pass are what go.
+  ///
+  /// Why it is safe to undo. [Offstage] only stops painting: the element, the
+  /// platform view and the native map keep their state, and layout still runs.
+  /// It is also not a new thing to do to this view — go_router wraps every
+  /// inactive shell branch in an `Offstage`, so this same map already leaves
+  /// the layer tree, and is paused through the same `BaseMap` switch, on every
+  /// tab change. With the layer gone the engine hides the native view
+  /// (`PlatformViewsController2.hidePlatformView` sets its wrapper `GONE`)
+  /// rather than destroying it, and a hidden `SurfaceView` keeps the buffer it
+  /// was last given — so the frame that brings the layer back should show that
+  /// buffer at once, with the renderer's first new frame a moment behind it.
+  /// [_catchUp] is what makes that last buffer a current one. The return is
+  /// the part read from source rather than seen on a device; if the top edge
+  /// ever flashes the page colour as the sheet starts down, this is the
+  /// constant to turn off.
+  ///
+  /// Android only. On iOS a platform view that leaves the layer tree is removed
+  /// from its superview, an `MLNMapView` without a window stops its display
+  /// link, and the plugin's resume is a watchdog that can time out — its own
+  /// notes record a retained view Flutter kept compositing from its last
+  /// framebuffer, and `BaseMap`'s only recovery (`recreateOnReturn`) reloads
+  /// the style and is off for this backdrop. A tab change hides all of that
+  /// behind a whole-screen switch; a sheet sliding down a pixel at a time would
+  /// not. iOS still stops blurring and dimming under the covered sheet, which
+  /// is a pure saving (`HomePage`).
+  static const bool parkWhenOccluded = true;
+
+  /// [parkWhenOccluded], on a platform where parking is known to come back
+  /// clean. `defaultTargetPlatform`, not `dart:io`, so a test can override it.
+  static bool get _parks =>
+      parkWhenOccluded && defaultTargetPlatform == TargetPlatform.android;
 
   @override
   State<HomeMapBackdrop> createState() => _HomeMapBackdropState();
@@ -117,7 +178,13 @@ class _HomeMapBackdropState extends State<HomeMapBackdrop>
   /// surrounding context instead of edge-to-edge. Fitting the (expanded) bounds
   /// keeps the zoom device-independent (MapLibre derives it from the box and the
   /// viewport). Raise for a looser frame.
-  static const double _frameExpansion = 1;
+  static const double _frameExpansion = 0.5;
+
+  /// Margin (logical px) kept around the framed box inside the visible map band
+  /// between the top chrome and the resting sheet. Tighter than
+  /// [boundsFitCamera]'s 24 px default because the taller resting sheet already
+  /// narrows the band.
+  static const double _fitPadding = 12;
 
   /// Half-width (degrees) of the GPS-centred frame for 所在地 — the current
   /// fix sits at the centre of a small span that [_frameExpansion] then pushes
@@ -161,6 +228,31 @@ class _HomeMapBackdropState extends State<HomeMapBackdrop>
   /// MediaQuery for that one frame.
   Size? _mapViewSize;
 
+  /// How long the renderer keeps running after the map last changed, parked or
+  /// not.
+  ///
+  /// A parked map is brought back showing the last frame it drew, so that
+  /// frame has to be a current one. Anything that changes the map while the
+  /// sheet covers it — a swipe to another area, a radar refresh, a theme flip
+  /// reloading the style — is applied to a native map that is not drawing, and
+  /// would otherwise first be drawn *after* the sheet has started to uncover
+  /// it: the previous township for a frame, then tiles arriving in view. So a
+  /// change keeps the render loop alive for this long, still out of the painted
+  /// tree, and only then lets it stop.
+  ///
+  /// A fixed window, not the map's idle callback: an idle from the frame before
+  /// the last queued call can arrive after that call returns, and would stop
+  /// the renderer with the call undrawn. A slow network can outlast the window;
+  /// the map then finishes loading in view, as it would have at rest.
+  static const Duration _catchUp = Duration(seconds: 4);
+
+  /// Whether the map changed within the last [_catchUp].
+  bool _catchingUp = false;
+  Timer? _catchUpTimer;
+
+  /// Whether the map is out of the painted tree right now.
+  bool get _parked => widget.occluded && HomeMapBackdrop._parks;
+
   @override
   void initState() {
     super.initState();
@@ -185,7 +277,29 @@ class _HomeMapBackdropState extends State<HomeMapBackdrop>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refreshRadar();
+    if (state != AppLifecycleState.resumed) return;
+    // A trip to the background can cost the native view its surface, and a map
+    // that is parked across it is not restarted by the activity coming back
+    // (the plugin keeps a Dart-paused map paused). Left alone, the surface it
+    // returns with has never been drawn into, and that is what the sheet would
+    // uncover. Draw into it now, while it is still covered.
+    _mapChanged();
+    _refreshRadar();
+  }
+
+  /// Records that the map has something new to draw — see [_catchUp].
+  void _mapChanged() {
+    if (!mounted) return;
+    _catchUpTimer?.cancel();
+    _catchUpTimer = Timer(_catchUp, () {
+      _catchUpTimer = null;
+      _catchingUp = false;
+      // Only a parked map's renderer hangs on this flag.
+      if (_parked) setState(() {});
+    });
+    if (_catchingUp) return;
+    _catchingUp = true;
+    if (_parked) setState(() {});
   }
 
   void _onSelectionChanged() => _applySelection();
@@ -201,6 +315,7 @@ class _HomeMapBackdropState extends State<HomeMapBackdrop>
     // in-flight op is discarded and the (epoch-mismatched) guards below force a
     // fresh re-add of the selection + radar.
     _styleEpoch++;
+    _mapChanged();
     _applySelection();
     _refreshRadar();
   }
@@ -297,6 +412,7 @@ class _HomeMapBackdropState extends State<HomeMapBackdrop>
         viewport: size,
         topInset: topInset,
         bottomInset: bottomInset,
+        padding: _fitPadding,
       );
       if (fit != null) {
         await controller.moveCamera(
@@ -463,9 +579,15 @@ class _HomeMapBackdropState extends State<HomeMapBackdrop>
   /// Appends [op] to the serial controller-op chain, logging any failure — a
   /// failed map op degrades the backdrop, it never throws into the tree.
   void _queue(Future<void> Function() op) {
-    _ops = _ops.then((_) => op()).catchError((Object e, StackTrace st) {
-      Log.handle(e, st, 'Home map op failed');
-    });
+    // Before and after: the renderer has to be running while the calls land,
+    // and for [_catchUp] past the last of them.
+    _mapChanged();
+    _ops = _ops
+        .then((_) => op())
+        .catchError((Object e, StackTrace st) {
+          Log.handle(e, st, 'Home map op failed');
+        })
+        .whenComplete(_mapChanged);
   }
 
   @override
@@ -473,11 +595,13 @@ class _HomeMapBackdropState extends State<HomeMapBackdrop>
     WidgetsBinding.instance.removeObserver(this);
     _regions?.removeListener(_onSelectionChanged);
     _resetSignal?.removeListener(_refreshRadar);
+    _catchUpTimer?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final parked = _parked;
     // Display-only: gestures are disabled on the map and the whole subtree is
     // ignored for hit-testing, so the page's tap (open map) and horizontal swipe
     // (switch area) pass straight through.
@@ -498,13 +622,25 @@ class _HomeMapBackdropState extends State<HomeMapBackdrop>
               _applySelection();
             });
           }
-          return BaseMap(
-            interactive: false,
-            // The backdrop sits in the home tab — pause its native render loop
-            // when the user is elsewhere (indexedStack keeps it mounted).
-            tabIndex: HomePage.tabIndex,
-            onMapCreated: _onMapCreated,
-            onStyleLoaded: _onStyleLoaded,
+          // Always an Offstage, parked or not: the map's element never moves in
+          // the tree, so parking cannot remount the platform view. Offstage
+          // skips paint (no platform-view layer, so the engine hides the native
+          // view) and still lays the child out, which is what keeps the view's
+          // size, and the camera fit derived from it, valid for its return.
+          return Offstage(
+            offstage: parked,
+            child: BaseMap(
+              interactive: false,
+              // The backdrop sits in the home tab — pause its native render
+              // loop when the user is elsewhere (indexedStack keeps it
+              // mounted).
+              tabIndex: HomePage.tabIndex,
+              // And when the sheet covers it, once it has drawn whatever last
+              // changed — see [_catchUp].
+              occluded: parked && !_catchingUp,
+              onMapCreated: _onMapCreated,
+              onStyleLoaded: _onStyleLoaded,
+            ),
           );
         },
       ),

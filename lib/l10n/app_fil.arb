@@ -2402,5 +2402,9 @@
   "notifyVolumeChoiceByLevel": "Ayon sa antas ng alerto",
   "notifyVolumeChoiceByLevelDetail": "Volume ng alarm para sa malalaking alerto, volume ng notification para sa iba",
   "notifyVolumeChoiceDefault": "{volume} (default)",
-  "notifyOptionWithVolume": "{option} · {volume}"
+  "notifyOptionWithVolume": "{option} · {volume}",
+  "homeDetailDewPoint": "Punto ng hamog",
+  "homeDetailRainChance": "Tyansa ng ulan",
+  "homeDetailElevation": "Taas",
+  "homeDetailBeaufort": "Antas {level}"
 }

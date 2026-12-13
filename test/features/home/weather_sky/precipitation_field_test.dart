@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:dpip/features/home/presentation/widgets/weather_sky/precipitation_field.dart';
@@ -21,37 +22,42 @@ void main() {
         seed: 3,
       );
 
-  /// Runs the field and returns the mean y translation of its sprites.
-  double meanY(
-    PrecipitationField f, {
-    required int frames,
-    double intensity = 1.0,
-    double wind = 0.0,
-  }) {
-    var last = 0.0;
-    for (var i = 0; i < frames; i++) {
+  test('particles fall downward', () {
+    // A properly recycling field keeps its mean y near mid-screen across
+    // frames, so test per-particle downward displacement directly over a short
+    // step where almost no particle wraps past the bottom.
+    final f = field(capacity: 200);
+    List<double> ys() {
       final batch = f.step(
         size: size,
         dt: 1 / 60,
-        intensity: intensity,
+        intensity: 1.0,
         fallSpeed: 1.0,
-        wind: wind,
+        wind: 0.0,
         opacity: 1.0,
         tint: const Color(0xFFFFFFFF),
         sizeMin: 0.013,
         sizeMax: 0.042,
-        // Far longer than the run, so respawning cannot confound the
-        // measurement — the real field uses the reference's constant 3.0 s.
         life: 500,
       );
-      var sum = 0.0;
-      for (var p = 0; p < batch.count; p++) {
-        sum += batch.transforms[p * 4 + 3];
-      }
-      last = batch.count == 0 ? 0.0 : sum / batch.count;
+      return [
+        for (var p = 0; p < batch.count; p++) batch.transforms[p * 4 + 3],
+      ];
     }
-    return last;
-  }
+
+    final before = ys();
+    final after = ys();
+    expect(after.length, before.length);
+    var downward = 0;
+    for (var i = 0; i < before.length; i++) {
+      if (after[i] > before[i]) downward++;
+    }
+    expect(
+      downward / before.length,
+      greaterThan(0.95),
+      reason: 'almost every non-wrapping drop must advance downward',
+    );
+  });
 
   test('the high rain pool is one rung under the storm count', () {
     expect(PrecipitationField.highRainCapacity, 1472);
@@ -61,14 +67,150 @@ void main() {
     expect(PrecipitationField.lowSnowCapacity, 640);
   });
 
-  test('particles fall downward', () {
-    final f = field();
-    final before = meanY(f, frames: 2);
-    final after = meanY(f, frames: 30);
+  test('particles recycle on bottom exit instead of piling up off-screen', () {
+    final f = field(capacity: 600);
+    late ({
+      Float32List transforms,
+      Float32List rects,
+      Int32List colors,
+      int count,
+    })
+    batch;
+    // Step 5 seconds (> 3 s life) at full rain fall speed.
+    for (var i = 0; i < 300; i++) {
+      batch = f.step(
+        size: size,
+        dt: 1 / 60,
+        intensity: 1.0,
+        fallSpeed: 2.4,
+        wind: 0.0,
+        opacity: 0.30,
+        tint: const Color(0xFFFFFFFF),
+        sizeMin: 0.018,
+        sizeMax: 0.050,
+        life: 3.0,
+      );
+    }
+    var onScreen = 0;
+    for (var p = 0; p < batch.count; p++) {
+      final y = batch.transforms[p * 4 + 3];
+      if (y >= -60 && y <= size.height + 60) onScreen++;
+    }
     expect(
-      after,
-      greaterThan(before),
-      reason: 'mean y went $before → $after; it must increase (downward)',
+      onScreen / batch.count,
+      greaterThan(0.95),
+      reason: 'exited drops should recycle to the top instead of drifting off',
+    );
+  });
+
+  test(
+    'stationary pre-warm matches steady-state density without a drop-off',
+    () {
+      final f = field(capacity: 1472);
+      int onScreenCount(
+        ({
+          Float32List transforms,
+          Float32List rects,
+          Int32List colors,
+          int count,
+        })
+        b,
+      ) {
+        var n = 0;
+        for (var p = 0; p < b.count; p++) {
+          final y = b.transforms[p * 4 + 3];
+          if (y >= -40 && y <= size.height + 40) n++;
+        }
+        return n;
+      }
+
+      final opening = onScreenCount(
+        f.step(
+          size: size,
+          dt: 1 / 60,
+          intensity: 0.35,
+          fallSpeed: 2.25,
+          wind: 0.0,
+          opacity: 0.30,
+          tint: const Color(0xFFFFFFFF),
+          sizeMin: 0.018,
+          sizeMax: 0.037,
+          life: 3.0,
+        ),
+      );
+      var steadyMin = 1 << 20;
+      var steadySum = 0;
+      var samples = 0;
+      for (var i = 1; i <= 360; i++) {
+        final b = f.step(
+          size: size,
+          dt: 1 / 60,
+          intensity: 0.35,
+          fallSpeed: 2.25,
+          wind: 0.0,
+          opacity: 0.30,
+          tint: const Color(0xFFFFFFFF),
+          sizeMin: 0.018,
+          sizeMax: 0.037,
+          life: 3.0,
+        );
+        if (i >= 120) {
+          final c = onScreenCount(b);
+          if (c < steadyMin) steadyMin = c;
+          steadySum += c;
+          samples++;
+        }
+      }
+      final steadyMean = steadySum / samples;
+      expect(
+        (opening - steadyMean).abs() / steadyMean,
+        lessThan(0.15),
+        reason:
+            'opening count ($opening) should match steady state ($steadyMean)',
+      );
+      expect(
+        steadyMin / steadyMean,
+        greaterThan(0.85),
+        reason: 'on-screen count should stay steady without intermittent dips',
+      );
+    },
+  );
+
+  test('viewport expansion rescales particles across the full sky', () {
+    final f = field(capacity: 400);
+    // Seed at collapsed sheet height, then expand to full height.
+    f.step(
+      size: const Size(360, 260),
+      dt: 0,
+      intensity: 1.0,
+      fallSpeed: 2.25,
+      wind: 0.0,
+      opacity: 1.0,
+      tint: const Color(0xFFFFFFFF),
+      sizeMin: 0.018,
+      sizeMax: 0.042,
+      life: 3.0,
+    );
+    final expanded = f.step(
+      size: const Size(360, 620),
+      dt: 1 / 60,
+      intensity: 1.0,
+      fallSpeed: 2.25,
+      wind: 0.0,
+      opacity: 1.0,
+      tint: const Color(0xFFFFFFFF),
+      sizeMin: 0.018,
+      sizeMax: 0.042,
+      life: 3.0,
+    );
+    var lowerHalf = 0;
+    for (var p = 0; p < expanded.count; p++) {
+      if (expanded.transforms[p * 4 + 3] > 310) lowerHalf++;
+    }
+    expect(
+      lowerHalf,
+      greaterThan(expanded.count * 0.25),
+      reason: 'expanding the viewport must not leave the bottom half empty',
     );
   });
 
@@ -152,6 +294,92 @@ void main() {
       expect(small / batch.count, greaterThan(0.75));
     },
   );
+
+  test('the snow atlas is three cells, and nearer flakes are softer', () async {
+    // A solid disc stands in for the shipped flake.
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder).drawCircle(
+      const Offset(20, 20),
+      13,
+      Paint()..color = const Color(0xFFFFFFFF),
+    );
+    final flake = recorder.endRecording().toImageSync(40, 40);
+    final atlas = PrecipitationField.buildSnowAtlas(flake);
+    addTearDown(flake.dispose);
+    addTearDown(atlas.dispose);
+
+    const cell = PrecipitationField.snowCell;
+    expect(atlas.width, cell * PrecipitationField.snowVariants);
+    expect(atlas.height, cell);
+
+    final bytes = (await atlas.toByteData())!;
+    int alphaAt(int index, double dx) {
+      final x = (index * cell + cell / 2 + dx).floor();
+      final y = (cell / 2).floor();
+      return bytes.getUint8((y * atlas.width + x) * 4 + 3);
+    }
+
+    // Peak alpha falls with nearness: a flake against the lens is a faint
+    // disc, never a solid one.
+    expect(alphaAt(0, 0), greaterThan(240));
+    expect(alphaAt(1, 0), lessThan(alphaAt(0, 0)));
+    expect(alphaAt(2, 0), lessThan(alphaAt(1, 0)));
+    expect(alphaAt(2, 0), inInclusiveRange(60, 140));
+    // And every cell is clear at its edge, so neighbours cannot bleed.
+    for (var i = 0; i < PrecipitationField.snowVariants; i++) {
+      expect(alphaAt(i, cell / 2 - 1), lessThan(8), reason: 'cell $i edge');
+    }
+  });
+
+  test('a variant scale enlarges only the cells it names', () {
+    PrecipitationField snow(List<double>? scale) => PrecipitationField(
+      atlas: _stubAtlas(),
+      capacity: 600,
+      variants: 3,
+      variantScale: scale,
+      cell: const Size.square(48),
+      seed: 5,
+    );
+
+    ({Float32List transforms, Float32List rects, int count}) run(
+      PrecipitationField f,
+    ) {
+      final batch = f.step(
+        size: size,
+        dt: 1 / 60,
+        intensity: 1.0,
+        fallSpeed: 0.2,
+        wind: 0.0,
+        opacity: 1.0,
+        tint: const Color(0xFFFFFFFF),
+        sizeMin: 0.004,
+        sizeMax: 0.016,
+        life: 500,
+      );
+      return (
+        transforms: batch.transforms,
+        rects: batch.rects,
+        count: batch.count,
+      );
+    }
+
+    final plain = run(snow(null));
+    final scaled = run(snow(PrecipitationField.snowVariantScale));
+    expect(scaled.count, plain.count);
+    expect(scaled.count, greaterThan(100));
+
+    final seen = <int>{};
+    for (var p = 0; p < scaled.count; p++) {
+      final variant = (scaled.rects[p * 4] / 48).round();
+      seen.add(variant);
+      expect(
+        scaled.transforms[p * 4] / plain.transforms[p * 4],
+        closeTo(PrecipitationField.snowVariantScale[variant], 1e-4),
+        reason: 'particle $p in cell $variant',
+      );
+    }
+    expect(seen, {0, 1, 2});
+  });
 
   test('a long stall does not teleport the field', () {
     // The widget clamps dt, but the field must also behave if handed a large

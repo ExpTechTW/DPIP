@@ -4646,4 +4646,18 @@ class AppLocalizationsId extends AppLocalizations {
   String notifyOptionWithVolume(String option, String volume) {
     return '$option · $volume';
   }
+
+  @override
+  String get homeDetailDewPoint => 'Titik embun';
+
+  @override
+  String get homeDetailRainChance => 'Peluang hujan';
+
+  @override
+  String get homeDetailElevation => 'Ketinggian';
+
+  @override
+  String homeDetailBeaufort(String level) {
+    return 'Skala $level';
+  }
 }

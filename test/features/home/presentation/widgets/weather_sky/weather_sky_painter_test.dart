@@ -48,10 +48,14 @@ void main() {
     tester,
   ) async {
     final ambient = SkyLutCache.panelAmbient.value;
-    final light = SkyLutCache.panelAmbientIsLight.value;
+    final hero = SkyLutCache.heroAmbient.value;
+    final card = SkyLutCache.cardAmbient.value;
+    final light = SkyLutCache.heroAmbientIsLight.value;
     addTearDown(() {
       SkyLutCache.panelAmbient.value = ambient;
-      SkyLutCache.panelAmbientIsLight.value = light;
+      SkyLutCache.heroAmbient.value = hero;
+      SkyLutCache.cardAmbient.value = card;
+      SkyLutCache.heroAmbientIsLight.value = light;
     });
 
     final shaders = await _shaders();
