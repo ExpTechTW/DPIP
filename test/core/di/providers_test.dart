@@ -9,6 +9,10 @@ library;
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dio/dio.dart';
 import 'package:dpip/core/astro/tle_store.dart';
+import 'package:dpip/core/storage/usage_store.dart';
+import 'package:dpip/core/storage/weather_day_store.dart';
+import 'package:dpip/core/usage/usage_recorder.dart';
+import 'package:dpip/core/weather/weather_day_recorder.dart';
 import 'package:dpip/core/di/core_providers.dart';
 import 'package:dpip/core/di/shared_deps.dart';
 import 'package:dpip/core/error/result.dart';
@@ -198,6 +202,10 @@ SharedDeps _deps() {
     settings: settings,
     database: const AppDatabase(durable: null, cache: null),
     tleStore: const TleStore(null),
+    usageStore: const UsageStore(null),
+    usageRecorder: UsageRecorder(const UsageStore(null)),
+    weatherDayStore: const WeatherDayStore(null),
+    weatherDayRecorder: WeatherDayRecorder(const WeatherDayStore(null)),
     apiClient: ApiClient(Dio(), RegionSelection(settings)),
     regions: RegionSelection(settings),
     experimental: ExperimentalSettings(settings),

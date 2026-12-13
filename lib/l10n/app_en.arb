@@ -5928,5 +5928,408 @@
         "type": "String"
       }
     }
+  },
+  "yearReviewTitle": "Your {year} in Review",
+  "@yearReviewTitle": {
+    "description": "Title of the More tab's year-in-review banner, with the year it reviews",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "yearReviewBannerSubtitle": "See the year you spent with DPIP",
+  "@yearReviewBannerSubtitle": {
+    "description": "Subtitle of the More tab's year-in-review banner"
+  },
+  "yearReviewClose": "Close",
+  "@yearReviewClose": {
+    "description": "Tooltip of the close button on the year-in-review story"
+  },
+  "yearReviewIntroHeadline": "Your {year} in review",
+  "@yearReviewIntroHeadline": {
+    "description": "First card of the year-in-review story: the year being reviewed",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "yearReviewIntroBody": "A year of earthquakes, weather and everything DPIP watched with you.",
+  "@yearReviewIntroBody": {
+    "description": "First card of the year-in-review story: one line about what the year held"
+  },
+  "yearReviewTapHint": "Tap to continue",
+  "@yearReviewTapHint": {
+    "description": "Hint on the first card: tap to move to the next card"
+  },
+  "yearReviewPrivacyNote": "Your local data is never uploaded to a server.",
+  "@yearReviewPrivacyNote": {
+    "description": "Footer of the first card: the numbers were computed on this device and never uploaded"
+  },
+  "yearReviewUsageTitle": "How you used the app",
+  "@yearReviewUsageTitle": {
+    "description": "Usage card: title"
+  },
+  "yearReviewUsageEmpty": "Nothing recorded yet — see you next year.",
+  "@yearReviewUsageEmpty": {
+    "description": "Usage card: empty state when the device has no usage history at all"
+  },
+  "yearReviewUsageEmptyDate": "Recording since {date} — see you next year.",
+  "@yearReviewUsageEmptyDate": {
+    "description": "Usage card: empty state when recording has started but this year has no opens",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "yearReviewUsageOpens": "App opens",
+  "@yearReviewUsageOpens": {
+    "description": "Usage card: caption under the number of times the app was opened"
+  },
+  "yearReviewUsageActiveDays": "Active days",
+  "@yearReviewUsageActiveDays": {
+    "description": "Usage card: days the app was opened at least once"
+  },
+  "yearReviewUsageMinutes": "Time in the app",
+  "@yearReviewUsageMinutes": {
+    "description": "Usage card: minutes spent in the app"
+  },
+  "yearReviewUsageBusiestHour": "Busiest hour",
+  "@yearReviewUsageBusiestHour": {
+    "description": "Usage card: the hour of the day the app was opened most often"
+  },
+  "yearReviewUsageHour": "{hour}:00",
+  "@yearReviewUsageHour": {
+    "description": "An hour of the day as a clock time, e.g. 9:00",
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      }
+    }
+  },
+  "yearReviewUsageTopScreen": "Most opened screen",
+  "@yearReviewUsageTopScreen": {
+    "description": "Usage card: the screen that was opened most often"
+  },
+  "yearReviewDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@yearReviewDays": {
+    "description": "A number of days, used on its own",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yearReviewMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@yearReviewMinutes": {
+    "description": "A number of minutes, used on its own",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yearReviewTrackTitle": "Where you went",
+  "@yearReviewTrackTitle": {
+    "description": "GPS card: title"
+  },
+  "yearReviewTrackEmpty": "Your track is recorded once background location is on.",
+  "@yearReviewTrackEmpty": {
+    "description": "GPS card: empty state when no movement track was recorded"
+  },
+  "yearReviewTrackKmLabel": "Distance (km)",
+  "@yearReviewTrackKmLabel": {
+    "description": "GPS card: caption under the distance in kilometres"
+  },
+  "yearReviewTrackLoop": "{laps} laps around Taiwan",
+  "@yearReviewTrackLoop": {
+    "description": "GPS card: the distance compared with one lap around Taiwan (~1,200 km)",
+    "placeholders": {
+      "laps": {
+        "type": "String"
+      }
+    }
+  },
+  "yearReviewTrackPlaces": "Places visited",
+  "@yearReviewTrackPlaces": {
+    "description": "GPS card: distinct ~1 km grid cells visited"
+  },
+  "yearReviewPlaces": "{count, plural, =1{1 place} other{{count} places}}",
+  "@yearReviewPlaces": {
+    "description": "A number of places, used on its own",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yearReviewTrackFixes": "Location fixes",
+  "@yearReviewTrackFixes": {
+    "description": "GPS card: recorded location fixes"
+  },
+  "yearReviewFixes": "{count, plural, =1{1 fix} other{{count} fixes}}",
+  "@yearReviewFixes": {
+    "description": "A number of location fixes, used on its own",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yearReviewTrackBusiestMonth": "Busiest month",
+  "@yearReviewTrackBusiestMonth": {
+    "description": "GPS card: the month with the most distance travelled"
+  },
+  "yearReviewTrackMonth": "Month {month}",
+  "@yearReviewTrackMonth": {
+    "description": "A month of the year, e.g. 3 for March",
+    "placeholders": {
+      "month": {
+        "type": "int"
+      }
+    }
+  },
+  "yearReviewTrackNorth": "Northernmost",
+  "@yearReviewTrackNorth": {
+    "description": "GPS card: the northernmost point visited"
+  },
+  "yearReviewTrackSouth": "Southernmost",
+  "@yearReviewTrackSouth": {
+    "description": "GPS card: the southernmost point visited"
+  },
+  "yearReviewTrackEast": "Easternmost",
+  "@yearReviewTrackEast": {
+    "description": "GPS card: the easternmost point visited"
+  },
+  "yearReviewTrackWest": "Westernmost",
+  "@yearReviewTrackWest": {
+    "description": "GPS card: the westernmost point visited"
+  },
+  "yearReviewCoordinate": "{lat}°N {lng}°E",
+  "@yearReviewCoordinate": {
+    "description": "A coordinate, latitude then longitude",
+    "placeholders": {
+      "lat": {
+        "type": "String"
+      },
+      "lng": {
+        "type": "String"
+      }
+    }
+  },
+  "yearReviewQuakesTitle": "Felt earthquakes",
+  "@yearReviewQuakesTitle": {
+    "description": "Earthquake card: title"
+  },
+  "yearReviewQuakesEmpty": "Set your location to see this.",
+  "@yearReviewQuakesEmpty": {
+    "description": "Earthquake card: empty state when the user's city is not known"
+  },
+  "yearReviewQuakesFelt": "Times at intensity 1 or above",
+  "@yearReviewQuakesFelt": {
+    "description": "Earthquake card: caption under the number of felt earthquakes"
+  },
+  "yearReviewQuakesNone": "No felt earthquakes this year",
+  "@yearReviewQuakesNone": {
+    "description": "Earthquake card: the city felt no earthquake this year"
+  },
+  "yearReviewQuakesMaxIntensity": "Strongest intensity",
+  "@yearReviewQuakesMaxIntensity": {
+    "description": "Earthquake card: the highest intensity the city felt"
+  },
+  "yearReviewQuakesStrongest": "The strongest one",
+  "@yearReviewQuakesStrongest": {
+    "description": "Earthquake card: the strongest of the year's earthquakes"
+  },
+  "yearReviewQuakesMagnitudeLabel": "Magnitude",
+  "@yearReviewQuakesMagnitudeLabel": {
+    "description": "Earthquake card: the strongest earthquake's magnitude"
+  },
+  "yearReviewQuakesCity": "Counted for {city}",
+  "@yearReviewQuakesCity": {
+    "description": "Earthquake card: the city the felt count was computed for",
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "yearReviewSummaryTitle": "Your {year} with DPIP",
+  "@yearReviewSummaryTitle": {
+    "description": "Last card: all the headline numbers together",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "yearReviewSummaryOpens": "App opens",
+  "@yearReviewSummaryOpens": {
+    "description": "Last card: number of app opens"
+  },
+  "yearReviewSummaryDistance": "Distance",
+  "@yearReviewSummaryDistance": {
+    "description": "Last card: distance travelled"
+  },
+  "yearReviewSummaryQuakes": "Felt earthquakes",
+  "@yearReviewSummaryQuakes": {
+    "description": "Last card: number of felt earthquakes"
+  },
+  "yearReviewSummaryNoData": "No data yet",
+  "@yearReviewSummaryNoData": {
+    "description": "Last card: stands in for a number the device has no data for"
+  },
+  "yearReviewCount": "{count, plural, =1{1 time} other{{count} times}}",
+  "@yearReviewCount": {
+    "description": "A number of times something happened, used on its own",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yearReviewTrackKm": "{km} km",
+  "@yearReviewTrackKm": {
+    "description": "A distance in kilometres with its unit",
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "yearReviewShare": "Share",
+  "@yearReviewShare": {
+    "description": "Last card: button that exports the card as an image and opens the share sheet"
+  },
+  "yearReviewShareFailed": "Couldn't share. Please try again.",
+  "@yearReviewShareFailed": {
+    "description": "Snackbar when exporting or sharing the year-in-review card failed"
+  },
+  "yearReviewShareSubject": "My {year} in review",
+  "@yearReviewShareSubject": {
+    "description": "Text shared alongside the year-in-review image",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "yearReviewPlacesTitle": "Where you stayed",
+  "@yearReviewPlacesTitle": {
+    "description": "Places card: title — the townships the year was spent in"
+  },
+  "yearReviewPlacesCounties": "counties",
+  "@yearReviewPlacesCounties": {
+    "description": "Places card: caption under the number of counties visited"
+  },
+  "yearReviewPlacesTowns": "Townships visited",
+  "@yearReviewPlacesTowns": {
+    "description": "Places card: distinct townships visited"
+  },
+  "yearReviewPlacesTopTitle": "Longest stays",
+  "@yearReviewPlacesTopTitle": {
+    "description": "Places card: header above the five longest stays"
+  },
+  "yearReviewPlacesHours": "{hours} h",
+  "@yearReviewPlacesHours": {
+    "description": "Places card: hours spent in one township",
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "yearReviewPlacesRow": "{town} ({city})",
+  "@yearReviewPlacesRow": {
+    "description": "Places card: one township row, township then county",
+    "placeholders": {
+      "town": {
+        "type": "String"
+      },
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "yearReviewPlacesOvernight": "Most nights",
+  "@yearReviewPlacesOvernight": {
+    "description": "Places card: the township with the most small-hours time"
+  },
+  "yearReviewPlacesEmpty": "Your stops are recorded once background location is on.",
+  "@yearReviewPlacesEmpty": {
+    "description": "Places card: empty state when no movement track was recorded"
+  },
+  "yearReviewWeatherTitle": "Your local weather",
+  "@yearReviewWeatherTitle": {
+    "description": "Weather card: title"
+  },
+  "yearReviewWeatherHottest": "Hottest",
+  "@yearReviewWeatherHottest": {
+    "description": "Weather card: the year's highest temperature"
+  },
+  "yearReviewWeatherColdest": "Coldest",
+  "@yearReviewWeatherColdest": {
+    "description": "Weather card: the year's lowest temperature"
+  },
+  "yearReviewWeatherWettest": "Wettest hour (mm)",
+  "@yearReviewWeatherWettest": {
+    "description": "Weather card: the wettest hour, in millimetres"
+  },
+  "yearReviewWeatherDays": "Days recorded",
+  "@yearReviewWeatherDays": {
+    "description": "Weather card: days with at least one observation"
+  },
+  "yearReviewWeatherEmpty": "No weather recorded yet",
+  "@yearReviewWeatherEmpty": {
+    "description": "Weather card: empty state when nothing has ever been recorded"
+  },
+  "yearReviewWeatherEmptyDate": "Recording since {date} — see you next year.",
+  "@yearReviewWeatherEmptyDate": {
+    "description": "Weather card: empty state for a year with no rows, given the day recording began",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "yearReviewQuakeMonthsTitle": "Felt earthquakes by month",
+  "@yearReviewQuakeMonthsTitle": {
+    "description": "Earthquake-by-month card: title"
+  },
+  "yearReviewQuakeMonthsByMonth": "Count per month",
+  "@yearReviewQuakeMonthsByMonth": {
+    "description": "Earthquake-by-month card: header above the monthly bars"
+  },
+  "yearReviewQuakeDistribution": "By intensity",
+  "@yearReviewQuakeDistribution": {
+    "description": "Earthquake-by-month card: header above the intensity chips"
+  },
+  "yearReviewQuakeLatest": "Most recent",
+  "@yearReviewQuakeLatest": {
+    "description": "Earthquake-by-month card: header above the most recent felt earthquake"
+  },
+  "yearReviewMonthNumber": "{month}",
+  "@yearReviewMonthNumber": {
+    "description": "A month of the year as a chart label, 1 to 12",
+    "placeholders": {
+      "month": {
+        "type": "int"
+      }
+    }
+  },
+  "yearReviewSummaryCounties": "Counties visited",
+  "@yearReviewSummaryCounties": {
+    "description": "Last card: counties visited"
+  },
+  "yearReviewCounties": "{count, plural, =1{1 county} other{{count} counties}}",
+  "@yearReviewCounties": {
+    "description": "A number of counties, used on its own",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

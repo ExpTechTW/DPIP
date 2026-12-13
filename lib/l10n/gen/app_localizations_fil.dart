@@ -4810,4 +4810,302 @@ class AppLocalizationsFil extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return 'Antas $level';
   }
+
+  @override
+  String yearReviewTitle(int year) {
+    return 'Ang $year Mo sa Pagbabalik-tanaw';
+  }
+
+  @override
+  String get yearReviewBannerSubtitle => 'Tingnan ang taon mo kasama ang DPIP';
+
+  @override
+  String get yearReviewClose => 'Isara';
+
+  @override
+  String yearReviewIntroHeadline(int year) {
+    return 'Ang $year mo sa pagbabalik-tanaw';
+  }
+
+  @override
+  String get yearReviewIntroBody =>
+      'Isang taon ng lindol at panahon na sabay nating binantayan.';
+
+  @override
+  String get yearReviewTapHint => 'I-tap para magpatuloy';
+
+  @override
+  String get yearReviewPrivacyNote =>
+      'Hindi kailanman ina-upload sa server ang lokal na data.';
+
+  @override
+  String get yearReviewUsageTitle => 'Paggamit ng app';
+
+  @override
+  String get yearReviewUsageEmpty =>
+      'Wala pang naitalang paggamit — kita tayo sa susunod na taon.';
+
+  @override
+  String yearReviewUsageEmptyDate(String date) {
+    return 'Nagsimulang magtala noong $date — kita tayo sa susunod na taon.';
+  }
+
+  @override
+  String get yearReviewUsageOpens => 'Bilang ng pagbukas';
+
+  @override
+  String get yearReviewUsageActiveDays => 'Aktibong araw';
+
+  @override
+  String get yearReviewUsageMinutes => 'Oras sa app';
+
+  @override
+  String get yearReviewUsageBusiestHour => 'Pinakabusyng oras';
+
+  @override
+  String yearReviewUsageHour(int hour) {
+    return '$hour:00';
+  }
+
+  @override
+  String get yearReviewUsageTopScreen => 'Pinakamadalas buksan';
+
+  @override
+  String yearReviewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count araw',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackTitle => 'Mga napuntahan';
+
+  @override
+  String get yearReviewTrackEmpty =>
+      'Magre-record ang trail kapag nakabukas ang background na lokasyon.';
+
+  @override
+  String get yearReviewTrackKmLabel => 'Distansya (km)';
+
+  @override
+  String yearReviewTrackLoop(String laps) {
+    return '$laps ikot sa Taiwan';
+  }
+
+  @override
+  String get yearReviewTrackPlaces => 'Mga lugar na binisita';
+
+  @override
+  String yearReviewPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lugar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackFixes => 'Mga location fix';
+
+  @override
+  String yearReviewFixes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fix',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackBusiestMonth => 'Pinakabusyng buwan';
+
+  @override
+  String yearReviewTrackMonth(int month) {
+    return 'Buwan $month';
+  }
+
+  @override
+  String get yearReviewTrackNorth => 'Pinakahilaga';
+
+  @override
+  String get yearReviewTrackSouth => 'Pinakatimog';
+
+  @override
+  String get yearReviewTrackEast => 'Pinakasilangan';
+
+  @override
+  String get yearReviewTrackWest => 'Pinakakanluran';
+
+  @override
+  String yearReviewCoordinate(String lat, String lng) {
+    return '$lat°N $lng°E';
+  }
+
+  @override
+  String get yearReviewQuakesTitle => 'Mga lindol na naramdaman';
+
+  @override
+  String get yearReviewQuakesEmpty =>
+      'Itakda ang iyong lokasyon para makita ito.';
+
+  @override
+  String get yearReviewQuakesFelt => 'Bilang ng intensity 1 pataas';
+
+  @override
+  String get yearReviewQuakesNone => 'Walang naramdamang lindol ngayong taon';
+
+  @override
+  String get yearReviewQuakesMaxIntensity => 'Pinakamalakas na intensity';
+
+  @override
+  String get yearReviewQuakesStrongest => 'Ang pinakamalakas';
+
+  @override
+  String get yearReviewQuakesMagnitudeLabel => 'Magnitude';
+
+  @override
+  String yearReviewQuakesCity(String city) {
+    return 'Kinuwenta para sa $city';
+  }
+
+  @override
+  String yearReviewSummaryTitle(int year) {
+    return 'Ang $year mo kasama ang DPIP';
+  }
+
+  @override
+  String get yearReviewSummaryOpens => 'Bilang ng pagbukas';
+
+  @override
+  String get yearReviewSummaryDistance => 'Distansya';
+
+  @override
+  String get yearReviewSummaryQuakes => 'Naramdamang lindol';
+
+  @override
+  String get yearReviewSummaryNoData => 'Wala pang data';
+
+  @override
+  String yearReviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count beses',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewTrackKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String get yearReviewShare => 'Ibahagi';
+
+  @override
+  String get yearReviewShareFailed => 'Hindi maibahagi. Subukan muli.';
+
+  @override
+  String yearReviewShareSubject(int year) {
+    return 'Ang $year kong pagbabalik-tanaw';
+  }
+
+  @override
+  String get yearReviewPlacesTitle => 'Kung saan ka nagtagal';
+
+  @override
+  String get yearReviewPlacesCounties => 'lalawigan';
+
+  @override
+  String get yearReviewPlacesTowns => 'Mga bayan na napuntahan';
+
+  @override
+  String get yearReviewPlacesTopTitle => 'Pinakamatagal na tinirhan';
+
+  @override
+  String yearReviewPlacesHours(String hours) {
+    return '$hours oras';
+  }
+
+  @override
+  String yearReviewPlacesRow(String town, String city) {
+    return '$town ($city)';
+  }
+
+  @override
+  String get yearReviewPlacesOvernight => 'Pinakamadalas matulugan';
+
+  @override
+  String get yearReviewPlacesEmpty =>
+      'Magre-record ang mga napuntahan kapag nakabukas ang background na lokasyon.';
+
+  @override
+  String get yearReviewWeatherTitle => 'Panahon sa iyong lokasyon';
+
+  @override
+  String get yearReviewWeatherHottest => 'Pinakamainit';
+
+  @override
+  String get yearReviewWeatherColdest => 'Pinakamalamig';
+
+  @override
+  String get yearReviewWeatherWettest =>
+      'Pinakamalakas na ulan sa isang oras (mm)';
+
+  @override
+  String get yearReviewWeatherDays => 'Mga araw na naitala';
+
+  @override
+  String get yearReviewWeatherEmpty => 'Wala pang naitalang panahon';
+
+  @override
+  String yearReviewWeatherEmptyDate(String date) {
+    return 'Nagsimulang magtala noong $date — kita tayo sa susunod na taon.';
+  }
+
+  @override
+  String get yearReviewQuakeMonthsTitle => 'Naramdamang lindol bawat buwan';
+
+  @override
+  String get yearReviewQuakeMonthsByMonth => 'Bilang bawat buwan';
+
+  @override
+  String get yearReviewQuakeDistribution => 'Pagkakahati ayon sa intensity';
+
+  @override
+  String get yearReviewQuakeLatest => 'Pinakabago';
+
+  @override
+  String yearReviewMonthNumber(int month) {
+    return '$month';
+  }
+
+  @override
+  String get yearReviewSummaryCounties => 'Mga lalawigang napuntahan';
+
+  @override
+  String yearReviewCounties(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lalawigan',
+    );
+    return '$_temp0';
+  }
 }

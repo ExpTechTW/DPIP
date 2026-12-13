@@ -4608,6 +4608,297 @@ class AppLocalizationsZh extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return '$level 級';
   }
+
+  @override
+  String yearReviewTitle(int year) {
+    return '你的 $year 年度回顧';
+  }
+
+  @override
+  String get yearReviewBannerSubtitle => '看看這一年你在 DPIP 留下的足跡';
+
+  @override
+  String get yearReviewClose => '關閉';
+
+  @override
+  String yearReviewIntroHeadline(int year) {
+    return '你的 $year 年度回顧';
+  }
+
+  @override
+  String get yearReviewIntroBody => '這一年，DPIP 陪你掌握每一次地震與天氣變化。';
+
+  @override
+  String get yearReviewTapHint => '輕觸畫面繼續';
+
+  @override
+  String get yearReviewPrivacyNote => '本地資料不會上傳到伺服器。';
+
+  @override
+  String get yearReviewUsageTitle => '使用回顧';
+
+  @override
+  String get yearReviewUsageEmpty => '還沒有使用紀錄，明年見。';
+
+  @override
+  String yearReviewUsageEmptyDate(String date) {
+    return '從 $date 開始記錄，明年見。';
+  }
+
+  @override
+  String get yearReviewUsageOpens => '開啟次數';
+
+  @override
+  String get yearReviewUsageActiveDays => '使用天數';
+
+  @override
+  String get yearReviewUsageMinutes => '使用時間';
+
+  @override
+  String get yearReviewUsageBusiestHour => '最常開啟的時段';
+
+  @override
+  String yearReviewUsageHour(int hour) {
+    return '$hour:00';
+  }
+
+  @override
+  String get yearReviewUsageTopScreen => '最常瀏覽';
+
+  @override
+  String yearReviewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 分鐘',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackTitle => '走過的地方';
+
+  @override
+  String get yearReviewTrackEmpty => '開啟背景定位後才會記錄足跡';
+
+  @override
+  String get yearReviewTrackKmLabel => '移動距離（公里）';
+
+  @override
+  String yearReviewTrackLoop(String laps) {
+    return '相當於環島 $laps 圈';
+  }
+
+  @override
+  String get yearReviewTrackPlaces => '造訪地點';
+
+  @override
+  String yearReviewPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackFixes => '定位點';
+
+  @override
+  String yearReviewFixes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackBusiestMonth => '最常出門的月份';
+
+  @override
+  String yearReviewTrackMonth(int month) {
+    return '$month 月';
+  }
+
+  @override
+  String get yearReviewTrackNorth => '最北';
+
+  @override
+  String get yearReviewTrackSouth => '最南';
+
+  @override
+  String get yearReviewTrackEast => '最東';
+
+  @override
+  String get yearReviewTrackWest => '最西';
+
+  @override
+  String yearReviewCoordinate(String lat, String lng) {
+    return '$lat°N $lng°E';
+  }
+
+  @override
+  String get yearReviewQuakesTitle => '有感地震';
+
+  @override
+  String get yearReviewQuakesEmpty => '設定所在地後即可查看';
+
+  @override
+  String get yearReviewQuakesFelt => '震度 1 以上的次數';
+
+  @override
+  String get yearReviewQuakesNone => '這一年沒有感地震紀錄';
+
+  @override
+  String get yearReviewQuakesMaxIntensity => '最大震度';
+
+  @override
+  String get yearReviewQuakesStrongest => '最強的一次';
+
+  @override
+  String get yearReviewQuakesMagnitudeLabel => '規模';
+
+  @override
+  String yearReviewQuakesCity(String city) {
+    return '以 $city 計算';
+  }
+
+  @override
+  String yearReviewSummaryTitle(int year) {
+    return '你的 $year 與 DPIP';
+  }
+
+  @override
+  String get yearReviewSummaryOpens => '開啟次數';
+
+  @override
+  String get yearReviewSummaryDistance => '移動距離';
+
+  @override
+  String get yearReviewSummaryQuakes => '有感地震';
+
+  @override
+  String get yearReviewSummaryNoData => '尚無資料';
+
+  @override
+  String yearReviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 次',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewTrackKm(String km) {
+    return '$km 公里';
+  }
+
+  @override
+  String get yearReviewShare => '分享';
+
+  @override
+  String get yearReviewShareFailed => '分享失敗，請再試一次';
+
+  @override
+  String yearReviewShareSubject(int year) {
+    return '我的 $year 年度回顧';
+  }
+
+  @override
+  String get yearReviewPlacesTitle => '待過的地方';
+
+  @override
+  String get yearReviewPlacesCounties => '個縣市';
+
+  @override
+  String get yearReviewPlacesTowns => '去過的鄉鎮市區';
+
+  @override
+  String get yearReviewPlacesTopTitle => '待最久的地方';
+
+  @override
+  String yearReviewPlacesHours(String hours) {
+    return '$hours 小時';
+  }
+
+  @override
+  String yearReviewPlacesRow(String town, String city) {
+    return '$town（$city）';
+  }
+
+  @override
+  String get yearReviewPlacesOvernight => '最常過夜';
+
+  @override
+  String get yearReviewPlacesEmpty => '開啟背景定位後才會記錄去過的地方';
+
+  @override
+  String get yearReviewWeatherTitle => '所在地的天氣';
+
+  @override
+  String get yearReviewWeatherHottest => '最熱';
+
+  @override
+  String get yearReviewWeatherColdest => '最冷';
+
+  @override
+  String get yearReviewWeatherWettest => '最大時雨量（mm）';
+
+  @override
+  String get yearReviewWeatherDays => '記錄天數';
+
+  @override
+  String get yearReviewWeatherEmpty => '還沒有天氣紀錄';
+
+  @override
+  String yearReviewWeatherEmptyDate(String date) {
+    return '從 $date 開始記錄，明年見';
+  }
+
+  @override
+  String get yearReviewQuakeMonthsTitle => '每月有感地震';
+
+  @override
+  String get yearReviewQuakeMonthsByMonth => '各月次數';
+
+  @override
+  String get yearReviewQuakeDistribution => '震度分布';
+
+  @override
+  String get yearReviewQuakeLatest => '最近一次';
+
+  @override
+  String yearReviewMonthNumber(int month) {
+    return '$month';
+  }
+
+  @override
+  String get yearReviewSummaryCounties => '去過的縣市';
+
+  @override
+  String yearReviewCounties(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個縣市',
+    );
+    return '$_temp0';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9209,6 +9500,297 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String homeDetailBeaufort(String level) {
     return '$level 级';
+  }
+
+  @override
+  String yearReviewTitle(int year) {
+    return '你的 $year 年度回顾';
+  }
+
+  @override
+  String get yearReviewBannerSubtitle => '看看这一年你在 DPIP 留下的足迹';
+
+  @override
+  String get yearReviewClose => '关闭';
+
+  @override
+  String yearReviewIntroHeadline(int year) {
+    return '你的 $year 年度回顾';
+  }
+
+  @override
+  String get yearReviewIntroBody => '这一年，DPIP 陪你掌握每一次地震与天气变化。';
+
+  @override
+  String get yearReviewTapHint => '轻触继续';
+
+  @override
+  String get yearReviewPrivacyNote => '本地数据不会上传到服务器。';
+
+  @override
+  String get yearReviewUsageTitle => '使用回顾';
+
+  @override
+  String get yearReviewUsageEmpty => '还没有使用记录，明年见。';
+
+  @override
+  String yearReviewUsageEmptyDate(String date) {
+    return '从 $date 开始记录，明年见。';
+  }
+
+  @override
+  String get yearReviewUsageOpens => '开启次数';
+
+  @override
+  String get yearReviewUsageActiveDays => '使用天数';
+
+  @override
+  String get yearReviewUsageMinutes => '使用时间';
+
+  @override
+  String get yearReviewUsageBusiestHour => '最常开启的时段';
+
+  @override
+  String yearReviewUsageHour(int hour) {
+    return '$hour:00';
+  }
+
+  @override
+  String get yearReviewUsageTopScreen => '最常浏览';
+
+  @override
+  String yearReviewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 分钟',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackTitle => '走过的地方';
+
+  @override
+  String get yearReviewTrackEmpty => '开启后台定位后才会记录足迹';
+
+  @override
+  String get yearReviewTrackKmLabel => '移动距离（公里）';
+
+  @override
+  String yearReviewTrackLoop(String laps) {
+    return '相当于环岛 $laps 圈';
+  }
+
+  @override
+  String get yearReviewTrackPlaces => '造访地点';
+
+  @override
+  String yearReviewPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackFixes => '定位点';
+
+  @override
+  String yearReviewFixes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackBusiestMonth => '最常出门的月份';
+
+  @override
+  String yearReviewTrackMonth(int month) {
+    return '$month 月';
+  }
+
+  @override
+  String get yearReviewTrackNorth => '最北';
+
+  @override
+  String get yearReviewTrackSouth => '最南';
+
+  @override
+  String get yearReviewTrackEast => '最东';
+
+  @override
+  String get yearReviewTrackWest => '最西';
+
+  @override
+  String yearReviewCoordinate(String lat, String lng) {
+    return '$lat°N $lng°E';
+  }
+
+  @override
+  String get yearReviewQuakesTitle => '有感地震';
+
+  @override
+  String get yearReviewQuakesEmpty => '设定所在地后即可查看';
+
+  @override
+  String get yearReviewQuakesFelt => '震度 1 以上的次数';
+
+  @override
+  String get yearReviewQuakesNone => '这一年没有感地震记录';
+
+  @override
+  String get yearReviewQuakesMaxIntensity => '最大震度';
+
+  @override
+  String get yearReviewQuakesStrongest => '最强的一次';
+
+  @override
+  String get yearReviewQuakesMagnitudeLabel => '规模';
+
+  @override
+  String yearReviewQuakesCity(String city) {
+    return '以 $city 计算';
+  }
+
+  @override
+  String yearReviewSummaryTitle(int year) {
+    return '你的 $year 与 DPIP';
+  }
+
+  @override
+  String get yearReviewSummaryOpens => '开启次数';
+
+  @override
+  String get yearReviewSummaryDistance => '移动距离';
+
+  @override
+  String get yearReviewSummaryQuakes => '有感地震';
+
+  @override
+  String get yearReviewSummaryNoData => '尚无资料';
+
+  @override
+  String yearReviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 次',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewTrackKm(String km) {
+    return '$km 公里';
+  }
+
+  @override
+  String get yearReviewShare => '分享';
+
+  @override
+  String get yearReviewShareFailed => '分享失败，请再试一次';
+
+  @override
+  String yearReviewShareSubject(int year) {
+    return '我的 $year 年度回顾';
+  }
+
+  @override
+  String get yearReviewPlacesTitle => '待过的地方';
+
+  @override
+  String get yearReviewPlacesCounties => '个县市';
+
+  @override
+  String get yearReviewPlacesTowns => '去过的乡镇市区';
+
+  @override
+  String get yearReviewPlacesTopTitle => '待最久的地方';
+
+  @override
+  String yearReviewPlacesHours(String hours) {
+    return '$hours 小时';
+  }
+
+  @override
+  String yearReviewPlacesRow(String town, String city) {
+    return '$town（$city）';
+  }
+
+  @override
+  String get yearReviewPlacesOvernight => '最常过夜';
+
+  @override
+  String get yearReviewPlacesEmpty => '开启后台定位后才会记录去过的地方';
+
+  @override
+  String get yearReviewWeatherTitle => '所在地的天气';
+
+  @override
+  String get yearReviewWeatherHottest => '最热';
+
+  @override
+  String get yearReviewWeatherColdest => '最冷';
+
+  @override
+  String get yearReviewWeatherWettest => '最大时雨量（mm）';
+
+  @override
+  String get yearReviewWeatherDays => '记录天数';
+
+  @override
+  String get yearReviewWeatherEmpty => '还没有天气记录';
+
+  @override
+  String yearReviewWeatherEmptyDate(String date) {
+    return '从 $date 开始记录，明年见';
+  }
+
+  @override
+  String get yearReviewQuakeMonthsTitle => '每月有感地震';
+
+  @override
+  String get yearReviewQuakeMonthsByMonth => '各月次数';
+
+  @override
+  String get yearReviewQuakeDistribution => '震度分布';
+
+  @override
+  String get yearReviewQuakeLatest => '最近一次';
+
+  @override
+  String yearReviewMonthNumber(int month) {
+    return '$month';
+  }
+
+  @override
+  String get yearReviewSummaryCounties => '去过的县市';
+
+  @override
+  String yearReviewCounties(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个县市',
+    );
+    return '$_temp0';
   }
 }
 
@@ -13813,6 +14395,297 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String homeDetailBeaufort(String level) {
     return '$level 級';
   }
+
+  @override
+  String yearReviewTitle(int year) {
+    return '你嘅 $year 年度回顧';
+  }
+
+  @override
+  String get yearReviewBannerSubtitle => '睇吓呢一年你喺 DPIP 留低嘅足跡';
+
+  @override
+  String get yearReviewClose => '閂埋';
+
+  @override
+  String yearReviewIntroHeadline(int year) {
+    return '你嘅 $year 年度回顧';
+  }
+
+  @override
+  String get yearReviewIntroBody => '呢一年，DPIP 陪住你留意每次地震同天氣變化。';
+
+  @override
+  String get yearReviewTapHint => '撳一下繼續';
+
+  @override
+  String get yearReviewPrivacyNote => '本機資料唔會上載到伺服器。';
+
+  @override
+  String get yearReviewUsageTitle => '使用回顧';
+
+  @override
+  String get yearReviewUsageEmpty => '仲未有使用紀錄，明年見。';
+
+  @override
+  String yearReviewUsageEmptyDate(String date) {
+    return '由 $date 開始記錄，明年見。';
+  }
+
+  @override
+  String get yearReviewUsageOpens => '開啟次數';
+
+  @override
+  String get yearReviewUsageActiveDays => '使用日數';
+
+  @override
+  String get yearReviewUsageMinutes => '使用時間';
+
+  @override
+  String get yearReviewUsageBusiestHour => '最常開啟嘅時段';
+
+  @override
+  String yearReviewUsageHour(int hour) {
+    return '$hour:00';
+  }
+
+  @override
+  String get yearReviewUsageTopScreen => '最常睇';
+
+  @override
+  String yearReviewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 日',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 分鐘',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackTitle => '行過嘅地方';
+
+  @override
+  String get yearReviewTrackEmpty => '開咗背景定位先會記錄足跡';
+
+  @override
+  String get yearReviewTrackKmLabel => '移動距離（公里）';
+
+  @override
+  String yearReviewTrackLoop(String laps) {
+    return '等於環島 $laps 圈';
+  }
+
+  @override
+  String get yearReviewTrackPlaces => '去過嘅地點';
+
+  @override
+  String yearReviewPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackFixes => '定位點';
+
+  @override
+  String yearReviewFixes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackBusiestMonth => '最常出門嘅月份';
+
+  @override
+  String yearReviewTrackMonth(int month) {
+    return '$month 月';
+  }
+
+  @override
+  String get yearReviewTrackNorth => '最北';
+
+  @override
+  String get yearReviewTrackSouth => '最南';
+
+  @override
+  String get yearReviewTrackEast => '最東';
+
+  @override
+  String get yearReviewTrackWest => '最西';
+
+  @override
+  String yearReviewCoordinate(String lat, String lng) {
+    return '$lat°N $lng°E';
+  }
+
+  @override
+  String get yearReviewQuakesTitle => '有感地震';
+
+  @override
+  String get yearReviewQuakesEmpty => '設定所在地後就可以睇';
+
+  @override
+  String get yearReviewQuakesFelt => '震度 1 以上的次數';
+
+  @override
+  String get yearReviewQuakesNone => '呢一年冇感地震紀錄';
+
+  @override
+  String get yearReviewQuakesMaxIntensity => '最大震度';
+
+  @override
+  String get yearReviewQuakesStrongest => '最強嘅一次';
+
+  @override
+  String get yearReviewQuakesMagnitudeLabel => '規模';
+
+  @override
+  String yearReviewQuakesCity(String city) {
+    return '以 $city 計算';
+  }
+
+  @override
+  String yearReviewSummaryTitle(int year) {
+    return '你嘅 $year 同 DPIP';
+  }
+
+  @override
+  String get yearReviewSummaryOpens => '開啟次數';
+
+  @override
+  String get yearReviewSummaryDistance => '移動距離';
+
+  @override
+  String get yearReviewSummaryQuakes => '有感地震';
+
+  @override
+  String get yearReviewSummaryNoData => '仲未有資料';
+
+  @override
+  String yearReviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 次',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewTrackKm(String km) {
+    return '$km 公里';
+  }
+
+  @override
+  String get yearReviewShare => '分享';
+
+  @override
+  String get yearReviewShareFailed => '分享失敗，請再試一次';
+
+  @override
+  String yearReviewShareSubject(int year) {
+    return '我嘅 $year 年度回顧';
+  }
+
+  @override
+  String get yearReviewPlacesTitle => '待過的地方';
+
+  @override
+  String get yearReviewPlacesCounties => '個縣市';
+
+  @override
+  String get yearReviewPlacesTowns => '去過的鄉鎮市區';
+
+  @override
+  String get yearReviewPlacesTopTitle => '待最久的地方';
+
+  @override
+  String yearReviewPlacesHours(String hours) {
+    return '$hours 小時';
+  }
+
+  @override
+  String yearReviewPlacesRow(String town, String city) {
+    return '$town（$city）';
+  }
+
+  @override
+  String get yearReviewPlacesOvernight => '最常過夜';
+
+  @override
+  String get yearReviewPlacesEmpty => '開啟背景定位後才會記錄去過的地方';
+
+  @override
+  String get yearReviewWeatherTitle => '所在地的天氣';
+
+  @override
+  String get yearReviewWeatherHottest => '最熱';
+
+  @override
+  String get yearReviewWeatherColdest => '最凍';
+
+  @override
+  String get yearReviewWeatherWettest => '最高時雨量（mm）';
+
+  @override
+  String get yearReviewWeatherDays => '記錄日數';
+
+  @override
+  String get yearReviewWeatherEmpty => '仲未有天氣紀錄';
+
+  @override
+  String yearReviewWeatherEmptyDate(String date) {
+    return '由 $date 開始記錄，明年見';
+  }
+
+  @override
+  String get yearReviewQuakeMonthsTitle => '每月有感地震';
+
+  @override
+  String get yearReviewQuakeMonthsByMonth => '各月次數';
+
+  @override
+  String get yearReviewQuakeDistribution => '震度分布';
+
+  @override
+  String get yearReviewQuakeLatest => '最近一次';
+
+  @override
+  String yearReviewMonthNumber(int month) {
+    return '$month';
+  }
+
+  @override
+  String get yearReviewSummaryCounties => '去過的縣市';
+
+  @override
+  String yearReviewCounties(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個縣市',
+    );
+    return '$_temp0';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -18415,5 +19288,296 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String homeDetailBeaufort(String level) {
     return '$level 級';
+  }
+
+  @override
+  String yearReviewTitle(int year) {
+    return '你的 $year 年度回顧';
+  }
+
+  @override
+  String get yearReviewBannerSubtitle => '看看這一年你在 DPIP 留下的足跡';
+
+  @override
+  String get yearReviewClose => '關閉';
+
+  @override
+  String yearReviewIntroHeadline(int year) {
+    return '你的 $year 年度回顧';
+  }
+
+  @override
+  String get yearReviewIntroBody => '這一年，DPIP 陪你掌握每一次地震與天氣變化。';
+
+  @override
+  String get yearReviewTapHint => '輕觸畫面繼續';
+
+  @override
+  String get yearReviewPrivacyNote => '本地資料不會上傳到伺服器。';
+
+  @override
+  String get yearReviewUsageTitle => '使用回顧';
+
+  @override
+  String get yearReviewUsageEmpty => '還沒有使用紀錄，明年見。';
+
+  @override
+  String yearReviewUsageEmptyDate(String date) {
+    return '從 $date 開始記錄，明年見。';
+  }
+
+  @override
+  String get yearReviewUsageOpens => '開啟次數';
+
+  @override
+  String get yearReviewUsageActiveDays => '使用天數';
+
+  @override
+  String get yearReviewUsageMinutes => '使用時間';
+
+  @override
+  String get yearReviewUsageBusiestHour => '最常開啟的時段';
+
+  @override
+  String yearReviewUsageHour(int hour) {
+    return '$hour:00';
+  }
+
+  @override
+  String get yearReviewUsageTopScreen => '最常瀏覽';
+
+  @override
+  String yearReviewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 分鐘',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackTitle => '走過的地方';
+
+  @override
+  String get yearReviewTrackEmpty => '開啟背景定位後才會記錄足跡';
+
+  @override
+  String get yearReviewTrackKmLabel => '移動距離（公里）';
+
+  @override
+  String yearReviewTrackLoop(String laps) {
+    return '相當於環島 $laps 圈';
+  }
+
+  @override
+  String get yearReviewTrackPlaces => '造訪地點';
+
+  @override
+  String yearReviewPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackFixes => '定位點';
+
+  @override
+  String yearReviewFixes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackBusiestMonth => '最常出門的月份';
+
+  @override
+  String yearReviewTrackMonth(int month) {
+    return '$month 月';
+  }
+
+  @override
+  String get yearReviewTrackNorth => '最北';
+
+  @override
+  String get yearReviewTrackSouth => '最南';
+
+  @override
+  String get yearReviewTrackEast => '最東';
+
+  @override
+  String get yearReviewTrackWest => '最西';
+
+  @override
+  String yearReviewCoordinate(String lat, String lng) {
+    return '$lat°N $lng°E';
+  }
+
+  @override
+  String get yearReviewQuakesTitle => '有感地震';
+
+  @override
+  String get yearReviewQuakesEmpty => '設定所在地後即可查看';
+
+  @override
+  String get yearReviewQuakesFelt => '震度 1 以上的次數';
+
+  @override
+  String get yearReviewQuakesNone => '這一年沒有感地震紀錄';
+
+  @override
+  String get yearReviewQuakesMaxIntensity => '最大震度';
+
+  @override
+  String get yearReviewQuakesStrongest => '最強的一次';
+
+  @override
+  String get yearReviewQuakesMagnitudeLabel => '規模';
+
+  @override
+  String yearReviewQuakesCity(String city) {
+    return '以 $city 計算';
+  }
+
+  @override
+  String yearReviewSummaryTitle(int year) {
+    return '你的 $year 與 DPIP';
+  }
+
+  @override
+  String get yearReviewSummaryOpens => '開啟次數';
+
+  @override
+  String get yearReviewSummaryDistance => '移動距離';
+
+  @override
+  String get yearReviewSummaryQuakes => '有感地震';
+
+  @override
+  String get yearReviewSummaryNoData => '尚無資料';
+
+  @override
+  String yearReviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 次',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewTrackKm(String km) {
+    return '$km 公里';
+  }
+
+  @override
+  String get yearReviewShare => '分享';
+
+  @override
+  String get yearReviewShareFailed => '分享失敗，請再試一次';
+
+  @override
+  String yearReviewShareSubject(int year) {
+    return '我的 $year 年度回顧';
+  }
+
+  @override
+  String get yearReviewPlacesTitle => '待過的地方';
+
+  @override
+  String get yearReviewPlacesCounties => '個縣市';
+
+  @override
+  String get yearReviewPlacesTowns => '去過的鄉鎮市區';
+
+  @override
+  String get yearReviewPlacesTopTitle => '待最久的地方';
+
+  @override
+  String yearReviewPlacesHours(String hours) {
+    return '$hours 小時';
+  }
+
+  @override
+  String yearReviewPlacesRow(String town, String city) {
+    return '$town（$city）';
+  }
+
+  @override
+  String get yearReviewPlacesOvernight => '最常過夜';
+
+  @override
+  String get yearReviewPlacesEmpty => '開啟背景定位後才會記錄去過的地方';
+
+  @override
+  String get yearReviewWeatherTitle => '所在地的天氣';
+
+  @override
+  String get yearReviewWeatherHottest => '最熱';
+
+  @override
+  String get yearReviewWeatherColdest => '最冷';
+
+  @override
+  String get yearReviewWeatherWettest => '最大時雨量（mm）';
+
+  @override
+  String get yearReviewWeatherDays => '記錄天數';
+
+  @override
+  String get yearReviewWeatherEmpty => '還沒有天氣紀錄';
+
+  @override
+  String yearReviewWeatherEmptyDate(String date) {
+    return '從 $date 開始記錄，明年見';
+  }
+
+  @override
+  String get yearReviewQuakeMonthsTitle => '每月有感地震';
+
+  @override
+  String get yearReviewQuakeMonthsByMonth => '各月次數';
+
+  @override
+  String get yearReviewQuakeDistribution => '震度分布';
+
+  @override
+  String get yearReviewQuakeLatest => '最近一次';
+
+  @override
+  String yearReviewMonthNumber(int month) {
+    return '$month';
+  }
+
+  @override
+  String get yearReviewSummaryCounties => '去過的縣市';
+
+  @override
+  String yearReviewCounties(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個縣市',
+    );
+    return '$_temp0';
   }
 }

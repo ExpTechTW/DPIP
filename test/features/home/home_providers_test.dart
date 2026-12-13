@@ -8,12 +8,15 @@ import 'dart:convert';
 
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
+import 'package:dpip/core/geo/location_mode.dart';
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/location_status.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/settings/locale_controller.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
+import 'package:dpip/core/storage/weather_day_store.dart';
+import 'package:dpip/core/weather/weather_day_recorder.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
 import 'package:dpip/features/home/home_providers.dart';
@@ -90,6 +93,29 @@ void main() {
       );
     }
   });
+
+  test(
+    'a deferred Widget publish still files the day and is reported',
+    () async {
+      final recorder = _DayRecorder();
+      final callback = composeRealtimeLoadedCallback(
+        publish: (_, _) async => throw const WidgetPublicationDeferred(),
+        recorder: recorder,
+        isOwnLocation: (code) => code == '660',
+      );
+
+      await expectLater(
+        callback('660', _weather()),
+        throwsA(isA<WidgetPublicationDeferred>()),
+      );
+      await expectLater(
+        callback('100', _weather()),
+        throwsA(isA<WidgetPublicationDeferred>()),
+      );
+
+      expect(recorder.towns, ['660']);
+    },
+  );
 
   // The wiring the app actually runs: the Home callback → the real coordinator
   // → the real publisher → the writer. An adapter test on its own would pass
@@ -220,6 +246,12 @@ void main() {
               ChangeNotifierProvider<RegionStore>.value(value: regions),
               Provider<TownDirectory>.value(value: directory),
               Provider<LocationService>.value(value: location),
+              Provider<WeatherDayRecorder>.value(
+                value: WeatherDayRecorder(const WeatherDayStore(null)),
+              ),
+              ChangeNotifierProvider<LocationMode>.value(
+                value: LocationMode(SettingsStore.inMemory(), directory),
+              ),
               ...homeProviders(),
             ],
             child: Builder(
@@ -391,6 +423,12 @@ void main() {
             ChangeNotifierProvider<RegionStore>.value(value: regions),
             Provider<TownDirectory>.value(value: directory),
             Provider<LocationService>.value(value: location),
+            Provider<WeatherDayRecorder>.value(
+              value: WeatherDayRecorder(const WeatherDayStore(null)),
+            ),
+            ChangeNotifierProvider<LocationMode>.value(
+              value: LocationMode(SettingsStore.inMemory(), directory),
+            ),
             ...homeProviders(),
           ],
           child: Builder(
@@ -591,6 +629,12 @@ void main() {
           ChangeNotifierProvider<RegionStore>.value(value: store),
           Provider<TownDirectory>.value(value: directory),
           Provider<LocationService>.value(value: location),
+          Provider<WeatherDayRecorder>.value(
+            value: WeatherDayRecorder(const WeatherDayStore(null)),
+          ),
+          ChangeNotifierProvider<LocationMode>.value(
+            value: LocationMode(SettingsStore.inMemory(), directory),
+          ),
           Provider<EventRepository>.value(value: _Events()),
           ChangeNotifierProvider(
             create: (_) => LocaleController(SettingsStore.inMemory()),
@@ -657,6 +701,21 @@ WeatherRealtime _weather({int time = 1789398000}) => WeatherRealtime(
     gust: WeatherWind(speed: 3, beaufort: 2),
   ),
 );
+
+/// Records which townships a reading was filed under.
+class _DayRecorder extends WeatherDayRecorder {
+  _DayRecorder() : super(const WeatherDayStore(null));
+
+  final towns = <String>[];
+
+  @override
+  Future<void> record(
+    String townCode, {
+    required int time,
+    double? temperature,
+    double? rain1h,
+  }) async => towns.add(townCode);
+}
 
 /// Records what the coordinator asked the platform to store.
 class _RecordingWriter implements WidgetSnapshotWriter {

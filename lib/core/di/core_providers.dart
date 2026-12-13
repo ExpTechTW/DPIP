@@ -13,6 +13,7 @@ import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/astro/tle_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/core/storage/app_database.dart';
+import 'package:dpip/core/weather/weather_day_recorder.dart';
 import 'package:dpip/core/meshtastic/domain/dpip_mesh_gateway.dart';
 import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
 import 'package:dpip/core/meshtastic/data/mesh_store.dart';
@@ -67,6 +68,10 @@ List<SingleChildWidget> coreProviders(SharedDeps deps) => [
     lazy: false,
   ),
   ChangeNotifierProvider<RegionStore>.value(value: deps.regionStore),
+  // The weather history's writer, so Home can file each realtime answer it
+  // already paid for without importing a store or being handed a dependency
+  // through its provider list.
+  Provider<WeatherDayRecorder>.value(value: deps.weatherDayRecorder),
   ChangeNotifierProvider<OnboardingStore>.value(value: deps.onboarding),
   ChangeNotifierProvider<ReleaseHighlightsStore>.value(
     value: deps.releaseHighlights,

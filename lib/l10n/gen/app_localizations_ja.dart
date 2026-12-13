@@ -4651,4 +4651,295 @@ class AppLocalizationsJa extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return '風力 $level';
   }
+
+  @override
+  String yearReviewTitle(int year) {
+    return '$year年のふりかえり';
+  }
+
+  @override
+  String get yearReviewBannerSubtitle => 'DPIPと過ごした一年を見てみよう';
+
+  @override
+  String get yearReviewClose => '閉じる';
+
+  @override
+  String yearReviewIntroHeadline(int year) {
+    return '$year年のふりかえり';
+  }
+
+  @override
+  String get yearReviewIntroBody => 'この一年、地震も天気もDPIPと一緒に見守ってきました。';
+
+  @override
+  String get yearReviewTapHint => 'タップして次へ';
+
+  @override
+  String get yearReviewPrivacyNote => 'ローカルデータがサーバーにアップロードされることはありません。';
+
+  @override
+  String get yearReviewUsageTitle => 'アプリの使い方';
+
+  @override
+  String get yearReviewUsageEmpty => 'まだ利用記録がありません。また来年。';
+
+  @override
+  String yearReviewUsageEmptyDate(String date) {
+    return '$dateから記録しています。また来年。';
+  }
+
+  @override
+  String get yearReviewUsageOpens => '起動回数';
+
+  @override
+  String get yearReviewUsageActiveDays => '利用日数';
+
+  @override
+  String get yearReviewUsageMinutes => '利用時間';
+
+  @override
+  String get yearReviewUsageBusiestHour => 'よく使う時間帯';
+
+  @override
+  String yearReviewUsageHour(int hour) {
+    return '$hour:00';
+  }
+
+  @override
+  String get yearReviewUsageTopScreen => 'よく開いた画面';
+
+  @override
+  String yearReviewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count日',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count分',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackTitle => '歩いた場所';
+
+  @override
+  String get yearReviewTrackEmpty => 'バックグラウンド位置情報をオンにすると記録されます。';
+
+  @override
+  String get yearReviewTrackKmLabel => '移動距離（km）';
+
+  @override
+  String yearReviewTrackLoop(String laps) {
+    return '台湾一周 $laps 周分';
+  }
+
+  @override
+  String get yearReviewTrackPlaces => '訪れた場所';
+
+  @override
+  String yearReviewPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countか所',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackFixes => '位置情報の記録';
+
+  @override
+  String yearReviewFixes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackBusiestMonth => 'よく出かけた月';
+
+  @override
+  String yearReviewTrackMonth(int month) {
+    return '$month月';
+  }
+
+  @override
+  String get yearReviewTrackNorth => '最北';
+
+  @override
+  String get yearReviewTrackSouth => '最南';
+
+  @override
+  String get yearReviewTrackEast => '最東';
+
+  @override
+  String get yearReviewTrackWest => '最西';
+
+  @override
+  String yearReviewCoordinate(String lat, String lng) {
+    return '北緯$lat° 東経$lng°';
+  }
+
+  @override
+  String get yearReviewQuakesTitle => '震度1以上の地震';
+
+  @override
+  String get yearReviewQuakesEmpty => '所在地を設定すると表示されます';
+
+  @override
+  String get yearReviewQuakesFelt => '震度1以上の回数';
+
+  @override
+  String get yearReviewQuakesNone => '今年は揺れを感じた地震がありません';
+
+  @override
+  String get yearReviewQuakesMaxIntensity => '最大震度';
+
+  @override
+  String get yearReviewQuakesStrongest => '最も強い地震';
+
+  @override
+  String get yearReviewQuakesMagnitudeLabel => 'マグニチュード';
+
+  @override
+  String yearReviewQuakesCity(String city) {
+    return '$cityの記録';
+  }
+
+  @override
+  String yearReviewSummaryTitle(int year) {
+    return 'DPIPと過ごした$year年';
+  }
+
+  @override
+  String get yearReviewSummaryOpens => '起動回数';
+
+  @override
+  String get yearReviewSummaryDistance => '移動距離';
+
+  @override
+  String get yearReviewSummaryQuakes => '感じた地震';
+
+  @override
+  String get yearReviewSummaryNoData => 'データなし';
+
+  @override
+  String yearReviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count回',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewTrackKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String get yearReviewShare => '共有';
+
+  @override
+  String get yearReviewShareFailed => '共有できませんでした。もう一度お試しください。';
+
+  @override
+  String yearReviewShareSubject(int year) {
+    return '私の$year年のふりかえり';
+  }
+
+  @override
+  String get yearReviewPlacesTitle => 'いた場所';
+
+  @override
+  String get yearReviewPlacesCounties => '県市';
+
+  @override
+  String get yearReviewPlacesTowns => '訪れた市区町村';
+
+  @override
+  String get yearReviewPlacesTopTitle => '長くいた場所';
+
+  @override
+  String yearReviewPlacesHours(String hours) {
+    return '$hours 時間';
+  }
+
+  @override
+  String yearReviewPlacesRow(String town, String city) {
+    return '$town（$city）';
+  }
+
+  @override
+  String get yearReviewPlacesOvernight => '最も泊まった場所';
+
+  @override
+  String get yearReviewPlacesEmpty => 'バックグラウンド位置情報をオンにすると、訪れた場所が記録されます。';
+
+  @override
+  String get yearReviewWeatherTitle => '現在地の天気';
+
+  @override
+  String get yearReviewWeatherHottest => '最高気温';
+
+  @override
+  String get yearReviewWeatherColdest => '最低気温';
+
+  @override
+  String get yearReviewWeatherWettest => '最大1時間雨量（mm）';
+
+  @override
+  String get yearReviewWeatherDays => '記録日数';
+
+  @override
+  String get yearReviewWeatherEmpty => 'まだ天気の記録がありません';
+
+  @override
+  String yearReviewWeatherEmptyDate(String date) {
+    return '$dateから記録しています。また来年。';
+  }
+
+  @override
+  String get yearReviewQuakeMonthsTitle => '月別の地震回数';
+
+  @override
+  String get yearReviewQuakeMonthsByMonth => '月別回数';
+
+  @override
+  String get yearReviewQuakeDistribution => '震度の分布';
+
+  @override
+  String get yearReviewQuakeLatest => '最近の地震';
+
+  @override
+  String yearReviewMonthNumber(int month) {
+    return '$month';
+  }
+
+  @override
+  String get yearReviewSummaryCounties => '訪れた県市';
+
+  @override
+  String yearReviewCounties(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count県市',
+    );
+    return '$_temp0';
+  }
 }
