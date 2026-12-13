@@ -2,6 +2,113 @@ import Foundation
 import XCTest
 
 final class SatelliteRefreshCoordinatorTests: XCTestCase {
+    func testRetryAfterAtOperationBoundarySurvivesReconstruction() async throws {
+        for delay: TimeInterval in [11.99, 12, 12.01] {
+            for absolute in [false, true] {
+                let fixture = makeFixture()
+                let time = fixture.time
+                let due = time.wall.addingTimeInterval(7_200)
+                let value = absolute ? Self.httpDate(due) : "7200"
+                let transport = RefreshTransport { _ in
+                    XCTAssertNil(try fixture.store.tryAcquireWriter())
+                    time.advance(by: delay)
+                    throw SatelliteTileError.httpRetryAfter(status: 429, value: value)
+                }
+                let result = await fixture.coordinator(transport: transport).refresh()
+                XCTAssertEqual(result.outcome, .deadlineExceeded)
+                XCTAssertEqual(result.diagnostics.requests, 1)
+                XCTAssertNil(try fixture.store.loadLatest())
+                let expected = absolute ? due : time.wall.addingTimeInterval(7_200)
+                XCTAssertEqual(result.nextEligibleRefresh, expected, "delay=\(delay), absolute=\(absolute)")
+                time.advance(by: 1_201)
+                let rebuilt = await fixture.coordinator().refresh()
+                XCTAssertEqual(rebuilt.outcome, .throttled)
+                XCTAssertEqual(rebuilt.diagnostics.requests, 0)
+                XCTAssertEqual(rebuilt.nextEligibleRefresh, expected)
+            }
+        }
+    }
+
+    func testRetryDelayStartsAtReceiptBeforeClockSampling() async throws {
+        let fixture = makeFixture()
+        let time = fixture.time
+        let start = time.wall
+        let clock = SatelliteRefreshClock(now: {
+            if time.elapsed == 2 { time.advance(by: 3) }
+            return time.wall
+        }, instant: { time.elapsed }, sleep: { try await time.sleep(until: $0) })
+        let transport = RefreshTransport { _ in
+            time.advance(by: 2)
+            throw SatelliteTileError.httpRetryAfter(
+                status: 503, value: Self.httpDate(start.addingTimeInterval(7_200)), responseDate: Self.httpDate(start)
+            )
+        }
+        let result = await fixture.coordinator(transport: transport, clock: clock).refresh()
+        XCTAssertEqual(result.nextEligibleRefresh, start.addingTimeInterval(7_202))
+        XCTAssertEqual(result.diagnostics.requests, 1)
+    }
+
+    func testCancellationKeepsReceivedHoldOnlyWhileWriterIsOwned() async throws {
+        let fixture = makeFixture()
+        let time = fixture.time
+        let gate = RefreshGate()
+        let transport = RefreshTransport { _ in
+            await gate.wait()
+            XCTAssertNil(try fixture.store.tryAcquireWriter())
+            throw SatelliteTileError.httpRetryAfter(status: 429, value: "7200")
+        }
+        let coordinator = fixture.coordinator(transport: transport)
+        let task = Task { await coordinator.refresh() }
+        await waitUntil { await transport.requests.count == 1 }
+        task.cancel()
+        let cancelled = await task.value
+        XCTAssertEqual(cancelled.outcome, .cancelled)
+        XCTAssertNil(try fixture.store.tryAcquireWriter())
+        time.advance(by: 12)
+        await gate.open()
+        await waitUntil { (try? fixture.store.tryAcquireWriter()) != nil }
+        let result = await fixture.coordinator().refresh()
+        XCTAssertEqual(result.nextEligibleRefresh, time.wall.addingTimeInterval(7_200))
+        XCTAssertEqual(result.diagnostics.requests, 0)
+        XCTAssertNil(try fixture.store.loadLatest())
+    }
+
+    func testResponseAfterTimeoutAndWriterReleaseCannotChangeSuccessorState() async throws {
+        let fixture = makeFixture()
+        let channel = AsyncThrowingStream<Data, Error>.makeStream()
+        let transport = RefreshTransport { _ in
+            var iterator = channel.stream.makeAsyncIterator()
+            guard let body = try await iterator.next() else { throw CancellationError() }
+            return .body(body)
+        }
+        let task = Task { await fixture.coordinator(transport: transport).refresh() }
+        await waitUntil { await transport.requests.count == 1 }
+        fixture.time.advance(by: 12)
+        let result = await task.value
+        XCTAssertEqual(result.outcome, .deadlineExceeded)
+        XCTAssertEqual(result.diagnostics.requests, 1)
+        let writer = try XCTUnwrap(fixture.store.tryAcquireWriter())
+        let successor = Data("successor".utf8)
+        try writer.writeAttemptState(successor)
+        channel.continuation.finish(throwing: SatelliteTileError.httpRetryAfter(status: 429, value: "7200"))
+        withExtendedLifetime(writer) {}
+        XCTAssertEqual(try fixture.store.loadAttemptState(), successor)
+        XCTAssertNil(try fixture.store.loadLatest())
+    }
+
+    func testSatelliteLockOpenFailureAlreadyPreservesUsableCache() async throws {
+        let fixture = makeFixture()
+        try fixture.seed(0)
+        let lock = fixture.container.appendingPathComponent("Library/Application Support/SatelliteWidget/v1/refresh.lock")
+        try FileManager.default.moveItem(at: lock, to: lock.appendingPathExtension("original"))
+        try FileManager.default.createDirectory(at: lock, withIntermediateDirectories: false)
+        XCTAssertThrowsError(try fixture.store.tryAcquireWriter())
+        let result = await fixture.coordinator().refresh()
+        XCTAssertEqual(result.outcome, .storageFailure)
+        XCTAssertEqual(result.observation?.observation, try SatelliteFixtures.observation())
+        XCTAssertEqual(result.diagnostics.requests, 0)
+    }
+
     func testColdStartPublishesOneGridAndSharesThrottleAcrossInstances() async throws {
         let fixture = makeFixture()
         let result = await fixture.coordinator().refresh()
