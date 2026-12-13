@@ -389,7 +389,9 @@ actor SatelliteRefreshCoordinator {
                     let composeStart = clock.instant()
                     do {
                         try checkDeadline()
-                        mosaic = try SatelliteMosaicComposer().compose(tiles)
+                        let composed = try SatelliteMosaicComposer().compose(tiles)
+                        try checkDeadline()
+                        mosaic = composed
                         outcome = .noUpdate
                     } catch {
                         outcome = (error is SatelliteMosaicError) ? .incompleteObservation : Self.networkOutcome(error)
@@ -422,7 +424,9 @@ actor SatelliteRefreshCoordinator {
                 let stateChanged = !missing.isEmpty || retryAfter.relative != nil || retryAfter.absolute != nil
                     || state.failures != previousFailures
                     || outcome == .transientNetworkFailure || outcome == .deadlineExceeded
-                if stateChanged, clock.instant() < deadline {
+                // The deadline ends transfers and image publication. The writer
+                // still owns this attempt and its already received server hold.
+                if stateChanged {
                     try measureStorage { try state.write(to: writer) }
                 }
 
@@ -682,6 +686,8 @@ private final class Network: SatelliteHTTPTransport, @unchecked Sendable {
             defer { group.cancelAll() }
             group.addTask {
                 do {
+                    try self.checkDeadline()
+                    guard self.clock.instant() < requestDeadline else { throw RefreshError.requestTimedOut }
                     let data = try await self.base.data(
                         for: timedRequest, maximumBytes: limit, mimeType: mimeType,
                         accountBytes: { try self.account($0) }
@@ -694,7 +700,7 @@ private final class Network: SatelliteHTTPTransport, @unchecked Sendable {
                     // Record the header in the transport child before group
                     // cancellation or a sibling tile can hide the response.
                     if case SatelliteTileError.httpRetryAfter(_, let value, let responseDate) = error {
-                        self.recordRetryAfter(value, responseDate: responseDate, now: await self.clock.now())
+                        await self.recordRetryAfter(value, responseDate: responseDate)
                     }
                     throw error
                 }
@@ -739,25 +745,27 @@ private final class Network: SatelliteHTTPTransport, @unchecked Sendable {
         }
     }
 
-    private func recordRetryAfter(_ value: String, responseDate: String?, now: Date) {
+    private func recordRetryAfter(_ value: String, responseDate: String?) async {
+        // Charge parsing and subsequent clock reads against the server delay.
+        let received = clock.instant()
         let field = value.trimmingCharacters(in: .whitespacesAndNewlines)
         if !field.isEmpty, field.utf8.allSatisfy({ (48...57).contains($0) }), let seconds = UInt64(field) {
-            recordRetryDelay(TimeInterval(seconds))
+            recordRetryDelay(TimeInterval(seconds), received: received)
             return
         }
         guard let date = Self.httpDate(field) else { return }
         if let responseDate = responseDate.flatMap(Self.httpDate) {
             // Both headers came from the server's clock. Keep the resulting
             // delay even if the device clock is wrong or is corrected later.
-            recordRetryDelay(date.timeIntervalSince(responseDate))
-        } else if date > now {
+            recordRetryDelay(date.timeIntervalSince(responseDate), received: received)
+        } else if date > (await clock.now()) {
             lock.withLock { retryUntil.absolute = max(retryUntil.absolute ?? date, date) }
         }
     }
 
-    private func recordRetryDelay(_ seconds: TimeInterval) {
+    private func recordRetryDelay(_ seconds: TimeInterval, received: TimeInterval) {
         guard seconds > 0 else { return }
-        let until = clock.instant() + seconds
+        let until = received + seconds
         lock.withLock { retryUntil.relative = max(retryUntil.relative ?? until, until) }
     }
 

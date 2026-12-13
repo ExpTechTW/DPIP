@@ -195,7 +195,7 @@ struct SatelliteURLSessionTransport: SatelliteHTTPTransport {
         // Discarding the iterator alone need not cancel the underlying task.
         defer { bytes.task.cancel() }
         return try await withTaskCancellationHandler {
-            try Task.checkCancellation()
+            // A received server hold survives cancellation. Do not start reading a cancelled body.
             guard let http = response as? HTTPURLResponse, http.url == request.url else {
                 throw SatelliteTileError.invalidResponse
             }
@@ -208,6 +208,7 @@ struct SatelliteURLSessionTransport: SatelliteHTTPTransport {
                 }
                 throw SatelliteTileError.httpStatus(http.statusCode)
             }
+            try Task.checkCancellation()
             let responseType = http.mimeType?.lowercased()
             // The upstream can label the explicit 1×1 missing tile as GIF.
             let possibleSentinel = mimeType == "image/webp" && responseType == "image/gif"
