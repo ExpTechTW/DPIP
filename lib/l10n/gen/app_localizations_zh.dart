@@ -2204,6 +2204,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get releaseHighlightsEmpty => '目前沒有內容。';
 
   @override
+  String get releaseHighlightsPrev => '上一頁';
+
+  @override
+  String get releaseHighlightsNext => '下一頁';
+
+  @override
+  String get releaseHighlightsDone => '完成';
+
+  @override
   String get releaseHighlightsSeeNotes => '查看完整更新日誌';
 
   @override
@@ -6665,6 +6674,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get releaseHighlightsEmpty => '目前没有内容。';
+
+  @override
+  String get releaseHighlightsPrev => '上一页';
+
+  @override
+  String get releaseHighlightsNext => '下一页';
+
+  @override
+  String get releaseHighlightsDone => '完成';
 
   @override
   String get releaseHighlightsSeeNotes => '查看完整更新日志';
@@ -11129,6 +11147,15 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get releaseHighlightsEmpty => '目前沒有內容。';
 
   @override
+  String get releaseHighlightsPrev => '上一頁';
+
+  @override
+  String get releaseHighlightsNext => '下一頁';
+
+  @override
+  String get releaseHighlightsDone => '完成';
+
+  @override
   String get releaseHighlightsSeeNotes => '查看完整更新日誌';
 
   @override
@@ -15590,6 +15617,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get releaseHighlightsEmpty => '目前沒有內容。';
+
+  @override
+  String get releaseHighlightsPrev => '上一頁';
+
+  @override
+  String get releaseHighlightsNext => '下一頁';
+
+  @override
+  String get releaseHighlightsDone => '完成';
 
   @override
   String get releaseHighlightsSeeNotes => '查看完整更新日誌';

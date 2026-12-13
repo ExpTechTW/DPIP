@@ -1,0 +1,610 @@
+{
+  "version": "27.1",
+  "kind": "advanced",
+  "title": {
+    "zh_Hant": "DPIP 27.1 技術變更",
+    "zh_Hans": "DPIP 27.1 技术变更",
+    "en": "DPIP 27.1 technical changes",
+    "ja": "DPIP 27.1 技術変更",
+    "ko": "DPIP 27.1 기술 변경 사항",
+    "th": "การเปลี่ยนแปลงทางเทคนิคใน DPIP 27.1",
+    "vi": "Thay đổi kỹ thuật trong DPIP 27.1",
+    "id": "Perubahan teknis DPIP 27.1",
+    "fil": "Mga teknikal na pagbabago sa DPIP 27.1"
+  },
+  "subtitle": {
+    "zh_Hant": "彙整自 v26.4 到 27.1 的底層架構與效能實作，所有檔案與數字皆直接對應程式碼。",
+    "zh_Hans": "汇总自 v26.4 到 27.1 的底层架构与性能实现，所有文件与数字均直接对应代码。",
+    "en": "Architecture and performance changes from v26.4 to 27.1; every file path and number reflects the shipped code.",
+    "ja": "v26.4 から 27.1 までの基盤アーキテクチャと性能改善。すべてのファイルパスと数値は実装に基づいています。",
+    "ko": "v26.4부터 27.1까지의 아키텍처 및 성능 구현을 정리했으며 모든 파일과 수치는 실제 코드에 대응합니다.",
+    "th": "สรุปการเปลี่ยนแปลงสถาปัตยกรรมและประสิทธิภาพตั้งแต่ v26.4 ถึง 27.1 โดยทุกพาธไฟล์และตัวเลขอ้างอิงจากโค้ดจริง",
+    "vi": "Tổng hợp thay đổi kiến trúc và hiệu năng từ v26.4 đến 27.1; mọi đường dẫn và con số đều đối chiếu trực tiếp với mã nguồn.",
+    "id": "Ringkasan perubahan arsitektur dan performa dari v26.4 ke 27.1; setiap berkas dan angka merujuk langsung pada kode.",
+    "fil": "Mga pagbabago sa arkitektura at bilis mula v26.4 hanggang 27.1; lahat ng file path at numero ay hango mismo sa code."
+  },
+  "cards": [
+    {
+      "id": "live_activity_update",
+      "icon": "notifications_active",
+      "title": {
+        "zh_Hant": "跨平台即時動態與雙音量頻道架構",
+        "zh_Hans": "跨平台实时活动与双音量频道架构",
+        "en": "Cross-platform Live Activities & dual-volume channels",
+        "ja": "クロスプラットフォーム Live Activity と 2 音量チャンネル",
+        "ko": "크로스 플랫폼 라이브 액티비티 및 이중 볼륨 채널",
+        "th": "Live Activity ข้ามแพลตฟอร์มและแชนแนลคู่ระดับเสียง",
+        "vi": "Live Activity đa nền tảng & kênh âm lượng kép",
+        "id": "Live Activity lintas platform & kanal volume ganda",
+        "fil": "Cross-platform Live Activities at dual-volume channels"
+      },
+      "body": {
+        "zh_Hant": "iOS 透過 push-to-start token 啟動 ActivityKit 即時動態與 Apple Watch 智慧型疊放；Android 16+（編譯目標 API 37）由原生程式碼發布 Live Update 並在 Android 17 套用 MetricStyle。檔案：core/notifications/live_update/*、live_activity_registration.dart、alert_volumes.dart。",
+        "zh_Hans": "iOS 通过 push-to-start token 启动 ActivityKit 实时活动与 Apple Watch 智能叠放；Android 16+（编译目标 API 37）由原生代码发布 Live Update 并在 Android 17 套用 MetricStyle。文件：core/notifications/live_update/*、live_activity_registration.dart、alert_volumes.dart。",
+        "en": "iOS registers push-to-start tokens for ActivityKit Live Activities and Apple Watch Smart Stack; Android 16+ (compiled against API 37) posts Live Updates from native code with MetricStyle on Android 17. Files: core/notifications/live_update/*, live_activity_registration.dart, alert_volumes.dart.",
+        "ja": "iOS は push-to-start トークンで ActivityKit と Apple Watch スマートスタックを駆動し、Android 16+（API 37 ビルド）はネイティブ側から Live Update（Android 17 は MetricStyle）を配信します。ファイル: core/notifications/live_update/*、live_activity_registration.dart、alert_volumes.dart。",
+        "ko": "iOS는 push-to-start 토큰으로 ActivityKit과 Apple Watch 스마트 스택을 구동하며, Android 16+(API 37 타깃)는 네이티브 코드로 Live Update(Android 17 MetricStyle)를 게시합니다. 파일: core/notifications/live_update/*, live_activity_registration.dart, alert_volumes.dart.",
+        "th": "iOS ลงทะเบียน push-to-start token สำหรับ ActivityKit และ Apple Watch Smart Stack ส่วน Android 16+ (คอมไพล์กับ API 37) โพสต์ Live Update จากโค้ดเนทีฟพร้อม MetricStyle บน Android 17 ไฟล์: core/notifications/live_update/*, live_activity_registration.dart, alert_volumes.dart",
+        "vi": "iOS đăng ký push-to-start token cho ActivityKit và Apple Watch Smart Stack; Android 16+ (biên dịch API 37) đẩy Live Update từ mã gốc kèm MetricStyle trên Android 17. File: core/notifications/live_update/*, live_activity_registration.dart, alert_volumes.dart.",
+        "id": "iOS mendaftarkan token push-to-start untuk ActivityKit dan Apple Watch Smart Stack; Android 16+ (target kompilasi API 37) memublikasikan Live Update dari kode native dengan MetricStyle di Android 17. Berkas: core/notifications/live_update/*, live_activity_registration.dart, alert_volumes.dart.",
+        "fil": "Nagpaparehistro ang iOS ng push-to-start token para sa ActivityKit at Apple Watch Smart Stack; nagpapadala ang Android 16+ (API 37) ng Live Update mula native code na may MetricStyle sa Android 17. Files: core/notifications/live_update/*, live_activity_registration.dart, alert_volumes.dart."
+      },
+      "details": [
+        {
+          "key": {
+            "zh_Hant": "排序與並發上限",
+            "zh_Hans": "排序与并发上限",
+            "en": "Ordering & concurrency cap",
+            "ja": "順序制御と同時上限",
+            "ko": "순서 정렬 및 동시 상한",
+            "th": "การจัดลำดับและจำนวนพร้อมกัน",
+            "vi": "Thứ tự & giới hạn đồng thời",
+            "id": "Urutan & batas bersamaan",
+            "fil": "Pagkakasunod at concurrency cap"
+          },
+          "value": {
+            "zh_Hant": "Live Update 推播依伺服器 ts 排序避免亂序覆蓋；iOS 最多維持 4 個即時動態，結束後最長保留 4 小時，並支援同時間雙地震 1/2 標記。",
+            "zh_Hans": "Live Update 推送按服务器 ts 排序避免乱序覆盖；iOS 最多维持 4 个实时活动，结束后最长保留 4 小时，并支持同时双地震 1/2 标记。",
+            "en": "Live Update pushes are ordered by server ts to prevent out-of-order overwrites; iOS caps active Live Activities at 4, retains ended ones up to 4 hours, and labels concurrent quakes 1/2.",
+            "ja": "Live Update はサーバー ts で順序判定して巻き戻りを防止。iOS は最大 4 件まで維持し、終了後は最大 4 時間保持。同時地震では 1/2 ラベルを表示。",
+            "ko": "Live Update 푸시는 서버 ts 기준으로 정렬해 역전을 방지합니다. iOS는 최대 4개까지 유지하고 종료 후 최대 4시간 보존하며 동시 지진에 1/2 표시를 붙입니다.",
+            "th": "จัดลำดับพุช Live Update ตาม ts จากเซิร์ฟเวอร์ ป้องกันข้อมูลเก่าทับใหม่ iOS จำกัดสูงสุด 4 รายการ เก็บหลังจบสูงสุด 4 ชม. และระบุ 1/2 เมื่อเกิดสองเหตุการณ์พร้อมกัน",
+            "vi": "Push Live Update sắp theo ts từ máy chủ để tránh ghi đè ngược; iOS giới hạn tối đa 4 Live Activity, giữ tối đa 4 giờ sau khi kết thúc và gắn nhãn 1/2 khi có hai trận cùng lúc.",
+            "id": "Push Live Update diurutkan menurut ts server agar tidak tertimpa balik; iOS membatasi hingga 4 Live Activity, mempertahankan hingga 4 jam setelah selesai, dan menandai gempa ganda 1/2.",
+            "fil": "Inaayos ang Live Update push ayon sa server ts; hanggang 4 na Live Activity sa iOS, nananatili nang hanggang 4 na oras pagkatapos, at may 1/2 label sa sabayang lindol."
+          }
+        },
+        {
+          "key": {
+            "zh_Hant": "Android 雙音量頻道與每日心跳",
+            "zh_Hans": "Android 双音量频道与每日心跳",
+            "en": "Android twin channels & daily ping",
+            "ja": "Android 双子チャンネルと日次 ping",
+            "ko": "Android 트윈 채널 및 일일 핑",
+            "th": "แชนแนลคู่ Android และ ping รายวัน",
+            "vi": "Kênh đôi Android & ping hằng ngày",
+            "id": "Kanal kembar Android & ping harian",
+            "fil": "Android twin channels at daily ping"
+          },
+          "value": {
+            "zh_Hant": "每個有聲警報類別皆建置鬧鐘／通知成對頻道並於接收時即時改派，避免 Android 16+ 錯誤走通知音；iOS 每日 ping 推播在進入 Flutter 插件前即由原生層攔截應答。",
+            "zh_Hans": "每个有声警报类别均建置闹钟／通知成对频道并在接收时实时改派，避免 Android 16+ 错误走通知音；iOS 每日 ping 推送在进入 Flutter 插件前即由原生层拦截应答。",
+            "en": "Each audible category owns paired alarm/notification channels remapped on delivery (fixing Android 16+ alarm stream routing), while iOS daily ping pushes are answered natively before Dart plugins wake.",
+            "ja": "各音声カテゴリにアラーム用／通知用の対チャンネルを用意し配信時に切替。iOS の日次 ping プッシュは Dart プラグイン起動前にネイティブ層で応答して消費電力を抑えます。",
+            "ko": "유음 경보마다 알람/알림 쌍 채널을 두고 수신 시 재매핑해 Android 16+ 알람 볼륨 라우팅을 보장하며, iOS 일일 핑은 Dart 플러그인 기동 전에 네이티브에서 바로 처리합니다.",
+            "th": "แต่ละหมวดเสียงมีแชนแนลคู่ปลุก/แจ้งเตือนและสลับเส้นทางตอนรับพุช แก้ปัญหาเสียงปลุกบน Android 16+ ส่วน daily ping บน iOS ตอบกลับในชั้นเนทีฟก่อนปลุก Dart",
+            "vi": "Mỗi danh mục âm thanh có cặp kênh báo thức/thông báo được định tuyến lại khi nhận để sửa âm lượng Android 16+, còn daily ping trên iOS được xử lý ở tầng native trước khi đánh thức Dart.",
+            "id": "Setiap kategori bersuara memiliki pasangan kanal alarm/notifikasi yang dipetakan ulang saat diterima (memperbaiki routing Android 16+), sedangkan ping harian iOS dijawab native sebelum plugin Dart bangun.",
+            "fil": "Bawat may-tunog na kategorya ay may pares na alarm/notification channel na nire-remap sa pagtanggap (para sa Android 16+), habang sinasagot nang native ang iOS daily ping bago gumising ang Dart."
+          }
+        }
+      ],
+      "stats": [
+        {
+          "value": {
+            "zh_Hant": "API 37",
+            "zh_Hans": "API 37",
+            "en": "API 37",
+            "ja": "API 37",
+            "ko": "API 37",
+            "th": "API 37",
+            "vi": "API 37",
+            "id": "API 37",
+            "fil": "API 37"
+          },
+          "label": {
+            "zh_Hant": "Android 模組編譯目標，完整支援 Android 16 Live Update 與 Android 17 MetricStyle",
+            "zh_Hans": "Android 模块编译目标，完整支持 Android 16 Live Update 与 Android 17 MetricStyle",
+            "en": "Android compile target supporting Android 16 Live Update and Android 17 MetricStyle",
+            "ja": "Android 16 Live Update と Android 17 MetricStyle に対応したビルドターゲット",
+            "ko": "Android 16 Live Update 및 Android 17 MetricStyle 지원 컴파일 타깃",
+            "th": "เป้าหมายคอมไพล์ Android รองรับ Live Update บน Android 16 และ MetricStyle บน Android 17",
+            "vi": "mục tiêu biên dịch Android hỗ trợ Live Update Android 16 và MetricStyle Android 17",
+            "id": "target kompilasi Android yang mendukung Live Update Android 16 dan MetricStyle Android 17",
+            "fil": "Android compile target na sumusuporta sa Android 16 Live Update at Android 17 MetricStyle"
+          }
+        },
+        {
+          "value": {
+            "zh_Hant": "4 筆 / 4 小時",
+            "zh_Hans": "4 笔 / 4 小时",
+            "en": "4 active / 4 h",
+            "ja": "最大 4 件 / 4 時間",
+            "ko": "최대 4개 / 4시간",
+            "th": "สูงสุด 4 / 4 ชม.",
+            "vi": "4 thẻ / 4 giờ",
+            "id": "4 aktif / 4 jam",
+            "fil": "4 aktibo / 4 oras"
+          },
+          "label": {
+            "zh_Hant": "iOS 同時即時動態上限與結束後鎖定畫面保留上限",
+            "zh_Hans": "iOS 同时实时活动上限与结束后锁屏保留上限",
+            "en": "iOS concurrent Live Activity cap and ended lock-screen retention window",
+            "ja": "iOS の同時 Live Activity 上限と終了後のロック画面保持時間",
+            "ko": "iOS 동시 라이브 액티비티 상한 및 종료 후 잠금 화면 유지 시간",
+            "th": "จำนวน Live Activity พร้อมกันสูงสุดและระยะเวลาคงค้างบนหน้าจอล็อกของ iOS",
+            "vi": "giới hạn Live Activity đồng thời và thời gian giữ sau khi kết thúc trên iOS",
+            "id": "batas Live Activity bersamaan dan waktu retensi layar kunci setelah selesai di iOS",
+            "fil": "limitasyon ng sabayang Live Activity at tagal ng pananatili sa lock screen sa iOS"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sse_mux",
+      "icon": "stream",
+      "title": {
+        "zh_Hant": "多工共用 SSE 長連線（SseMux）",
+        "zh_Hans": "多路复用 SSE 长连接（SseMux）",
+        "en": "Multiplexed shared SSE stream (SseMux)",
+        "ja": "多重化共用 SSE ストリーム（SseMux）",
+        "ko": "다중화 공유 SSE 스트림(SseMux)",
+        "th": "สตรีม SSE ร่วมแบบมัลติเพล็กซ์ (SseMux)",
+        "vi": "Luồng SSE đa kênh dùng chung (SseMux)",
+        "id": "Aliran SSE bersama termultipleks (SseMux)",
+        "fil": "Multiplexed shared SSE stream (SseMux)"
+      },
+      "body": {
+        "zh_Hant": "EEW 與 RTS 不再各自開一條 TCP/TLS 長連線，改由 SseMux 依租約動態訂閱 /api/v1/sse?topics=。檔案：core/network/sse_mux.dart。",
+        "zh_Hans": "EEW 与 RTS 不再各自开一条 TCP/TLS 长连接，改由 SseMux 按租约动态订阅 /api/v1/sse?topics=。文件：core/network/sse_mux.dart。",
+        "en": "EEW and RTS no longer open separate persistent streams; SseMux leases topics onto a single /api/v1/sse?topics= connection. File: core/network/sse_mux.dart.",
+        "ja": "EEW と RTS が個別に張っていた長寿命接続を統合し、SseMux が /api/v1/sse?topics= へトピック単位でリースします。ファイル: core/network/sse_mux.dart。",
+        "ko": "EEW와 RTS가 각각 열던 지속 연결을 하나로 통합해 SseMux가 /api/v1/sse?topics=에 토픽별 리스로 구독합니다. 파일: core/network/sse_mux.dart.",
+        "th": "EEW และ RTS ไม่เปิดสตรีมแยกกันอีกต่อไป แต่ให้ SseMux เช่าหัวข้อบนการเชื่อมต่อ /api/v1/sse?topics= เดียว ไฟล์: core/network/sse_mux.dart",
+        "vi": "EEW và RTS không còn mở hai luồng riêng; SseMux thuê topic trên một kết nối /api/v1/sse?topics= duy nhất. File: core/network/sse_mux.dart.",
+        "id": "EEW dan RTS tidak lagi membuka aliran terpisah; SseMux menyewa topik pada satu koneksi /api/v1/sse?topics=. Berkas: core/network/sse_mux.dart.",
+        "fil": "Hindi na magkahiwalay ang stream ng EEW at RTS; pinagsasama ng SseMux ang mga topic sa iisang /api/v1/sse?topics=. File: core/network/sse_mux.dart."
+      },
+      "details": [
+        {
+          "key": {
+            "zh_Hant": "無縫切換速率（Make-before-break）",
+            "zh_Hans": "无缝切换速率（Make-before-break）",
+            "en": "Gapless mode switching",
+            "ja": "無瞬断のモード切替",
+            "ko": "무중단 속도 모드 전환",
+            "th": "สลับโหมดไร้รอยต่อ",
+            "vi": "Chuyển chế độ không gián đoạn",
+            "id": "Pergantian mode tanpa jeda",
+            "fil": "Walang patlang na paglipat ng mode"
+          },
+          "value": {
+            "zh_Hant": "切換 RTS mode=live 時先建立新連線再關閉舊連線，確保速報頻道不出現空窗，並在重新加入時重播 greeting 與最新 snapshot。",
+            "zh_Hans": "切换 RTS mode=live 时先建立新连接再关闭旧连接，确保速报频道不出现空窗，并在重新加入时重播 greeting 与最新 snapshot。",
+            "en": "Switching RTS mode=live opens the new stream before closing the old one so EEW sees zero gap, and replays greeting + latest snapshot to rejoining leases.",
+            "ja": "RTS の mode=live 切替時は新しい接続を確立してから旧接続を閉じるため、EEW に空白が生まれません。再参加時は greeting と最新スナップショットを再送します。",
+            "ko": "RTS mode=live 전환 시 새 연결을 먼저 연 뒤 기존 연결을 닫아 EEW 공백을 없애고, 재참여 시 greeting과 최신 스냅샷을 재전달합니다.",
+            "th": "เมื่อสลับ RTS mode=live จะเปิดการเชื่อมต่อใหม่ก่อนปิดของเก่า ทำให้ EEW ไม่มีช่วงว่าง พร้อมส่ง greeting และ snapshot ล่าสุดให้ผู้ที่กลับเข้ามา",
+            "vi": "Khi chuyển RTS mode=live, kết nối mới được mở trước khi đóng kết nối cũ để EEW không bị gián đoạn, đồng thời phát lại greeting và snapshot mới nhất.",
+            "id": "Beralih ke RTS mode=live membuka koneksi baru sebelum menutup yang lama agar EEW tanpa jeda, serta memutar ulang greeting dan snapshot terbaru.",
+            "fil": "Binubuksan muna ang bagong koneksyon bago isara ang luma sa RTS mode=live upang walang puwang sa EEW, at muling pinapadala ang greeting at pinakabagong snapshot."
+          }
+        },
+        {
+          "key": {
+            "zh_Hant": "獨立韌性規則",
+            "zh_Hans": "独立韧性规则",
+            "en": "Per-feed resilience",
+            "ja": "フィード別リカバリ",
+            "ko": "피드별 독립 복구 규칙",
+            "th": "กฎการกู้คืนแยกตามฟีด",
+            "vi": "Quy tắc phục hồi độc lập",
+            "id": "Ketahanan per umpan",
+            "fil": "Hiwalay na resilience rules"
+          },
+          "value": {
+            "zh_Hant": "各資料流保留各自的退避重連、靜默逾時、暫停恢復與 EEW GET 後備機制，並同時回報兩條端點健康狀態。",
+            "zh_Hans": "各数据流保留各自的退避重连、静默超时、暂停恢复与 EEW GET 后备机制，并同时回报两条端点健康状态。",
+            "en": "Each feed keeps its own backoff, silence limit, pause/resume, and EEW GET fallback while updating endpoint health for both rows from the shared stream.",
+            "ja": "各フィードは独自のバックオフ・無音タイムアウト・一時停止／再開・EEW GET フォールバックを維持し、共有ストリームから両方のヘルス状態を更新します。",
+            "ko": "각 피드는 자체 백오프·무응답 한도·일시정지/재개 및 EEW GET 폴백을 유지하면서 공유 스트림으로 두 엔드포인트 상태를 갱신합니다.",
+            "th": "แต่ละฟีดคงกฎ backoff เวลาเงียบ หยุดชั่วคราว และ EEW GET fallback ของตนเอง พร้อมอัปเดตสถานะสุขภาพทั้งสองรายการจากสตรีมร่วม",
+            "vi": "Mỗi luồng vẫn giữ backoff, giới hạn im lặng, tạm dừng/tiếp tục và dự phòng GET cho EEW, đồng thời cập nhật sức khỏe cả hai dịch vụ.",
+            "id": "Setiap umpan mempertahankan backoff, batas hening, jeda/lanjut, dan fallback GET EEW sendiri sembari memperbarui kesehatan keduanya.",
+            "fil": "Pinananatili ng bawat feed ang sariling backoff, silence limit, pause/resume, at EEW GET fallback habang sabay na ina-update ang endpoint health."
+          }
+        }
+      ]
+    },
+    {
+      "id": "rust_report_renderer",
+      "icon": "layers",
+      "title": {
+        "zh_Hant": "嵌入式 Rust 地震分享圖渲染管線",
+        "zh_Hans": "嵌入式 Rust 地震分享图渲染管线",
+        "en": "Embedded Rust report-picture pipeline",
+        "ja": "組み込み Rust 地震レポート描画パイプライン",
+        "ko": "내장 Rust 지진 보고서 렌더링 파이프라인",
+        "th": "ไปป์ไลน์เรนเดอร์ภาพรายงานด้วย Rust ในตัว",
+        "vi": "Đường ống kết xuất ảnh báo cáo bằng Rust",
+        "id": "Pipeline render gambar laporan berbasis Rust",
+        "fil": "Built-in na Rust report-picture pipeline"
+      },
+      "body": {
+        "zh_Hant": "透過原生 FFI Worker 執行驗證過的 Rust 繪圖庫，以 Render Input v3 離線輸出 4:5 資訊卡與 9:16 限動 PNG。檔案：shared/seismic/report_picture/report_picture.dart、features/earthquake/domain/earthquake_share_input_v3.dart、presentation/widgets/earthquake_share_png_cache.dart。",
+        "zh_Hans": "通过原生 FFI Worker 执行验证过的 Rust 绘图库，以 Render Input v3 离线输出 4:5 信息卡与 9:16 限动 PNG。文件：shared/seismic/report_picture/report_picture.dart、features/earthquake/domain/earthquake_share_input_v3.dart、presentation/widgets/earthquake_share_png_cache.dart。",
+        "en": "A native FFI worker invokes a verified Rust rendering binary using Render Input v3 to output 4:5 cards and 9:16 Stories offline. Files: shared/seismic/report_picture/report_picture.dart, features/earthquake/domain/earthquake_share_input_v3.dart, earthquake_share_png_cache.dart.",
+        "ja": "ネイティブ FFI ワーカーから検証済み Rust 描画ライブラリを呼び出し、Render Input v3 で 4:5 カードと 9:16 ストーリー PNG をオフライン生成します。ファイル: shared/seismic/report_picture/report_picture.dart、earthquake_share_input_v3.dart、earthquake_share_png_cache.dart。",
+        "ko": "네이티브 FFI 워커가 검증된 Rust 렌더링 바이너리를 호출해 Render Input v3로 4:5 카드와 9:16 스토리 PNG를 오프라인 생성합니다. 파일: shared/seismic/report_picture/report_picture.dart, earthquake_share_input_v3.dart, earthquake_share_png_cache.dart.",
+        "th": "FFI Worker เรียกไลบรารีเรนเดอร์ Rust ที่ผ่านการตรวจสอบด้วย Render Input v3 เพื่อสร้างภาพ PNG 4:5 และ 9:16 แบบออฟไลน์ ไฟล์: shared/seismic/report_picture/report_picture.dart, earthquake_share_input_v3.dart, earthquake_share_png_cache.dart",
+        "vi": "Worker FFI gốc gọi thư viện kết xuất Rust đã xác minh với Render Input v3 để xuất PNG 4:5 và Story 9:16 ngoại tuyến. File: shared/seismic/report_picture/report_picture.dart, earthquake_share_input_v3.dart, earthquake_share_png_cache.dart.",
+        "id": "Worker FFI native memanggil pustaka render Rust terverifikasi menggunakan Render Input v3 untuk menghasilkan PNG 4:5 dan Story 9:16 secara offline. Berkas: shared/seismic/report_picture/report_picture.dart, earthquake_share_input_v3.dart, earthquake_share_png_cache.dart.",
+        "fil": "Tumatawag ang native FFI worker ng beripikadong Rust renderer gamit ang Render Input v3 upang gumawa ng 4:5 at 9:16 PNG offline. Files: shared/seismic/report_picture/report_picture.dart, earthquake_share_input_v3.dart, earthquake_share_png_cache.dart."
+      },
+      "details": [
+        {
+          "key": {
+            "zh_Hant": "單一渲染器與會話快取",
+            "zh_Hans": "单一渲染器与会话缓存",
+            "en": "Single renderer & dialog PNG cache",
+            "ja": "単一レンダラーとダイアログ PNG キャッシュ",
+            "ko": "단일 렌더러 및 시트 PNG 캐시",
+            "th": "ตัวเรนเดอร์เดี่ยวและแคช PNG",
+            "vi": "Một bộ kết xuất & cache PNG theo phiên",
+            "id": "Renderer tunggal & cache PNG sesi",
+            "fil": "Iisang renderer at dialog PNG cache"
+          },
+          "value": {
+            "zh_Hant": "整個分享工作表共用一個原生渲染實例，字型雜湊只在行程啟動時於背景 isolate 計算一次，並以 PNG 快取消除重複切換的渲染等待。",
+            "zh_Hans": "整个分享工作表共享一个原生渲染实例，字体哈希只在进程启动时于后台 isolate 计算一次，并以 PNG 缓存消除重复切换的渲染等待。",
+            "en": "One native renderer instance serves the whole share sheet; report fonts hash once per process off the UI isolate, and an in-sheet PNG cache serves repeated format/theme toggles instantly.",
+            "ja": "共有シート全体で 1 つのレンダラーを共有し、フォントのハッシュ計算はプロセスごとに UI 外 isolate で 1 回のみ。PNG キャッシュにより切替済みの組み合わせを即時再表示します。",
+            "ko": "공유 시트 전체가 단일 렌더러 인스턴스를 공유하며 폰트 해시는 프로세스당 UI 외부 isolate에서 한 번만 계산하고, 시트 PNG 캐시로 재전환 시 즉시 표시합니다.",
+            "th": "แชร์อินสแตนซ์เรนเดอร์เดียวทั้งชีต แฮชฟอนต์ครั้งเดียวต่อโปรเซสนอก UI isolate และแคช PNG ในชีตเพื่อแสดงทันทีเมื่อสลับกลับ",
+            "vi": "Một thực thể kết xuất phục vụ cả bảng chia sẻ; băm phông chữ chạy một lần mỗi tiến trình ngoài UI isolate và cache PNG giúp chuyển lại định dạng tức thì.",
+            "id": "Satu instance renderer melayani seluruh lembar berbagi; hash font dihitung sekali per proses di luar UI isolate, dan cache PNG langsung menyajikan opsi yang pernah dibuat.",
+            "fil": "Iisang renderer para sa buong share sheet; minsang hina-hash ang font sa labas ng UI isolate at instant ang balik-lipat dahil sa PNG cache."
+          }
+        },
+        {
+          "key": {
+            "zh_Hant": "ABI 與主機端測試夾具",
+            "zh_Hans": "ABI 与主机端测试夹具",
+            "en": "Host C ABI lifecycle tests",
+            "ja": "ホスト C ABI テスト",
+            "ko": "호스트 C ABI 수명 주기 테스트",
+            "th": "ชุดทดสอบ C ABI บนโฮสต์",
+            "vi": "Kiểm thử vòng đời C ABI",
+            "id": "Uji siklus hidup C ABI host",
+            "fil": "Host C ABI lifecycle tests"
+          },
+          "value": {
+            "zh_Hant": "透過 tool/dev/test_report_picture.sh 在 macOS/Linux 編譯 C 測試替身驗證 FFI 生命週期，並於發佈建置驗證原生元件版本與簽章。",
+            "zh_Hans": "通过 tool/dev/test_report_picture.sh 在 macOS/Linux 编译 C 测试替身验证 FFI 生命周期，并在发布构建验证原生组件版本与签名。",
+            "en": "tool/dev/test_report_picture.sh compiles a C test double to verify FFI lifecycle on macOS/Linux, while release builds require verified renderer packages and upload native debug symbols to Play.",
+            "ja": "tool/dev/test_report_picture.sh が C テストダブルをコンパイルして FFI ライフサイクルを検証し、リリースビルドでは検証済みパッケージと Play 用デバッグシンボルを保証します。",
+            "ko": "tool/dev/test_report_picture.sh가 C 테스트 더블로 FFI 수명 주기를 검증하며 릴리스 빌드는 검증된 렌더러 패키지와 Play 네이티브 디버그 심볼을 포함합니다.",
+            "th": "tool/dev/test_report_picture.sh คอมไพล์ C test double เพื่อตรวจวงจรชีวิต FFI และบิลด์รีลีสตรวจสอบแพ็กเกจพร้อมอัปโหลด debug symbols ไป Play",
+            "vi": "tool/dev/test_report_picture.sh biên dịch C test double kiểm tra vòng đời FFI và bản phát hành xác minh gói renderer cùng biểu tượng gỡ lỗi gốc lên Play.",
+            "id": "tool/dev/test_report_picture.sh mengompilasi C test double untuk memverifikasi siklus hidup FFI dan rilis mensyaratkan paket terverifikasi beserta simbol debug ke Play.",
+            "fil": "Nagko-compile ang tool/dev/test_report_picture.sh ng C test double para sa FFI lifecycle at sinisiguro sa release ang beripikadong package at debug symbols."
+          }
+        }
+      ]
+    },
+    {
+      "id": "weather_sky_pipeline",
+      "icon": "auto_awesome",
+      "title": {
+        "zh_Hant": "天氣著色器管線、共用幀鐘與氣壓遙測",
+        "zh_Hans": "天气着色器管线、共享帧钟与气压遥测",
+        "en": "Weather shader pipeline, shared clock & telemetry",
+        "ja": "天気シェーダー基盤・共有フレームクロック・気圧テレメトリ",
+        "ko": "날씨 셰이더 파이프라인·공유 프레임 클록·기압 텔레메트리",
+        "th": "เชดเดอร์ท้องฟ้า นาฬิกาเฟรมร่วม และเทเลเมทรีความกดอากาศ",
+        "vi": "Shader bầu trời, đồng hồ khung chung & đo khí áp",
+        "id": "Pipeline shader cuaca, jam frame bersama & telemetri",
+        "fil": "Weather shader pipeline, shared clock at telemetry"
+      },
+      "body": {
+        "zh_Hant": "重構天空與降雨著色器並導入共用幀率節流，取消卡片水珠每幀同步等待 GPU；首頁第二頁新增 Catmull-Rom 平滑太陽／潮汐曲線、ISA 海拔氣壓校正與 24h 趨勢補齊。檔案：shaders/weather/*、features/home/presentation/widgets/{weather_sky/*,home_weather_detail_grid.dart}。",
+        "zh_Hans": "重构天空与降雨着色器并引入共享帧率节流，取消卡片水珠每帧同步等待 GPU；首页第二页新增 Catmull-Rom 平滑太阳／潮汐曲线、ISA 海拔气压校正与 24h 趋势补齐。文件：shaders/weather/*、features/home/presentation/widgets/{weather_sky/*,home_weather_detail_grid.dart}。",
+        "en": "Weather sky shaders and rain overlays now share a paced frame clock without per-frame GPU sync stalls on wet cards. Home Page 2 adds Catmull-Rom solar/tide splines, ISA altitude-aware barometric centering, and 24h trend pressure backfill. Files: shaders/weather/*, features/home/presentation/widgets/{weather_sky/*,home_weather_detail_grid.dart}.",
+        "ja": "空・雨シェーダーを共有フレームクロックで制御し、濡れたカード毎フレームの GPU 同期待ちを排除。ホーム 2 ページ目は Catmull-Rom 曲線、ISA 標高気圧基準、24h トレンド補完を追加しました。ファイル: shaders/weather/*、features/home/presentation/widgets/{weather_sky/*,home_weather_detail_grid.dart}。",
+        "ko": "하늘·비 셰이더를 공유 프레임 클록으로 제어하고 젖은 카드의 매 프레임 GPU 동기화 대기를 제거했습니다. 홈 2페이지는 Catmull-Rom 태양/조석 곡선, ISA 고도 기압 보정, 24시간 추세 보완을 제공합니다. 파일: shaders/weather/*, features/home/presentation/widgets/{weather_sky/*,home_weather_detail_grid.dart}.",
+        "th": "เชดเดอร์ท้องฟ้าและฝนใช้นาฬิกาเฟรมร่วมและตัดการรอ GPU ทุกเฟรมบนการ์ดเปียก หน้า 2 เพิ่มเส้นโค้ง Catmull-Rom ของดวงอาทิตย์/น้ำขึ้นน้ำลง การปรับฐานบารอมิเตอร์ตามความสูง ISA และการดึงค่าความกดอากาศจากเทรนด์ 24 ชม. ไฟล์: shaders/weather/*, features/home/presentation/widgets/{weather_sky/*,home_weather_detail_grid.dart}",
+        "vi": "Shader bầu trời và mưa dùng chung đồng hồ khung hình, bỏ chờ đồng bộ GPU mỗi khung trên thẻ ướt. Trang 2 bổ sung đường cong Catmull-Rom mặt trời/thủy triều, chuẩn khí áp theo độ cao ISA và bù dữ liệu từ xu hướng 24 giờ. File: shaders/weather/*, features/home/presentation/widgets/{weather_sky/*,home_weather_detail_grid.dart}.",
+        "id": "Shader langit dan hujan kini berbagi jam frame tanpa tunggu sinkronisasi GPU tiap frame pada kartu basah. Halaman 2 menambah kurva Catmull-Rom matahari/pasang, kalibrasi barometer ketinggian ISA, dan pengisian tekanan dari tren 24 jam. Berkas: shaders/weather/*, features/home/presentation/widgets/{weather_sky/*,home_weather_detail_grid.dart}.",
+        "fil": "May iisang paced frame clock ang weather shaders at walang per-frame GPU sync stall sa basang card. Nagdagdag ang Home Page 2 ng Catmull-Rom solar/tide curves, ISA altitude barometer, at 24h trend pressure backfill. Files: shaders/weather/*, features/home/presentation/widgets/{weather_sky/*,home_weather_detail_grid.dart}."
+      },
+      "details": [
+        {
+          "key": {
+            "zh_Hant": "自動站氣壓與哨兵值過濾",
+            "zh_Hans": "自动站气压与哨兵值过滤",
+            "en": "Station pressure backfill & sentinel filter",
+            "ja": "自動局気圧補完と欠測値フィルタ",
+            "ko": "자동 관측소 기압 보완 및 결측 필터",
+            "th": "ดึงความกดอากาศสถานีอัตโนมัติและกรองค่าผิดปกติ",
+            "vi": "Bù khí áp trạm tự động & lọc giá trị lỗi",
+            "id": "Pengisian tekanan stasiun & filter sentinel",
+            "fil": "Station pressure backfill at sentinel filter"
+          },
+          "value": {
+            "zh_Hant": "即時端點於約 845 座自動站與高山站回傳 -99；控制器改為背景抓取 /api/v5/meteor/weather/trend/{id}?range=24h 補齊測站實測氣壓、3 小時趨勢（Δ3h）與 1° 風向，並過濾「無觀測／儀器故障」哨兵字串。",
+            "zh_Hans": "实时端点于约 845 座自动站与高山站返回 -99；控制器改为后台抓取 /api/v5/meteor/weather/trend/{id}?range=24h 补齐测站实测气压、3 小时趋势（Δ3h）与 1° 风向，并过滤「无观测／仪器故障」哨兵字符串。",
+            "en": "Because realtime returns -99 for ~845 automatic and mountain stations, HomeWeatherController fetches /api/v5/meteor/weather/trend/{id}?range=24h in the background to recover live pressure, Δ3h tendency, and 1° wind bearing while filtering CWA sentinel strings.",
+            "ja": "リアルタイム API が約 845 の自動・山岳局で -99 を返すため、/api/v5/meteor/weather/trend/{id}?range=24h を背景取得して実測気圧・3 時間変化・1° 風向を補完し、欠測文字列を除外します。",
+            "ko": "실시간 API가 약 845개 자동·산악 관측소에서 -99를 반환하는 문제를 /api/v5/meteor/weather/trend/{id}?range=24h 백그라운드 조회로 보완해 실측 기압·Δ3h·1° 풍향을 복원하고 결측 문자열을 걸러냅니다.",
+            "th": "เนื่องจากข้อมูลเรียลไทม์ส่ง -99 สำหรับสถานีอัตโนมัติและภูเขาราว 845 แห่ง ระบบจึงดึง /api/v5/meteor/weather/trend/{id}?range=24h เบื้องหลังเพื่อเติมความกดอากาศจริง แนวโน้ม 3 ชม. และทิศลม 1° พร้อมกรองค่าขาดหาย",
+            "vi": "Do API trực tiếp trả -99 ở ~845 trạm tự động và vùng núi, bộ điều khiển tải nền /api/v5/meteor/weather/trend/{id}?range=24h để khôi phục khí áp thực, độ lệch Δ3h và góc gió 1°, đồng thời lọc chuỗi lỗi của CWA.",
+            "id": "Karena endpoint langsung mengembalikan -99 pada ~845 stasiun otomatis dan gunung, pengendali mengambil /api/v5/meteor/weather/trend/{id}?range=24h di latar belakang untuk memulihkan tekanan, tren Δ3h, dan arah angin 1° sambil menyaring string sentinel CWA.",
+            "fil": "Dahil -99 ang balik ng realtime API sa ~845 automatic at mountain stations, kinukuha sa background ang /api/v5/meteor/weather/trend/{id}?range=24h para sa presyon, Δ3h trend, at 1° wind bearing habang sinasala ang CWA sentinels."
+          }
+        },
+        {
+          "key": {
+            "zh_Hant": "依天氣分速重繪與背景色極性",
+            "zh_Hans": "依天气分速重绘与背景色极性",
+            "en": "Per-layer pacing & sky-adaptive palette",
+            "ja": "レイヤー別フレーム制御と空適応パレット",
+            "ko": "레이어별 프레임 제어 및 하늘 적응 팔레트",
+            "th": "แยกความถี่วาดตามชั้นและปรับสีตามท้องฟ้า",
+            "vi": "Phân tốc độ vẽ theo lớp & bảng màu theo bầu trời",
+            "id": "Kecepatan gambar per lapisan & palet adaptif langit",
+            "fil": "Per-layer pacing at sky-adaptive palette"
+          },
+          "value": {
+            "zh_Hant": "雲層獨立降頻、晴天與降雪依畫面實際變化才重繪、LUT 重烘焙簡化；HomeWeatherPalette 依當下天空明暗自動輸出對比安全的文字與玻璃表面色。",
+            "zh_Hans": "云层独立降频、晴天与降雪依画面实际变化才重绘、LUT 重烘焙简化；HomeWeatherPalette 依当下天空明暗自动输出对比安全的文字与玻璃表面色。",
+            "en": "Clouds repaint at their own slower cadence, clear/snow skies repaint only on change, LUT rebaking is simplified, and HomeWeatherPalette derives contrast-safe text and glass tones from the live sky.",
+            "ja": "雲レイヤーを低頻度化し、晴れ・雪は変化時のみ再描画、LUT 再ベイクも簡素化。HomeWeatherPalette が空の輝度からコントラスト安全な文字・ガラス色を自動算出します。",
+            "ko": "구름 레이어를 저주파로 분리하고 맑음·눈은 변화 시에만 재그리며 LUT 재베이크를 간소화했습니다. HomeWeatherPalette가 하늘 밝기에 맞춰 대비가 안전한 색상을 계산합니다.",
+            "th": "ลดความถี่การวาดเมฆ วาดฟ้าใส/หิมะเฉพาะเมื่อเปลี่ยน ลดงาน LUT และให้ HomeWeatherPalette คำนวณสีตัวอักษรกับกระจกที่อ่านชัดตามความสว่างท้องฟ้า",
+            "vi": "Lớp mây vẽ ở nhịp chậm riêng, trời quang/tuyết chỉ vẽ khi thay đổi, tinh gọn LUT và HomeWeatherPalette tự tính màu chữ cùng nền kính đủ tương phản theo bầu trời.",
+            "id": "Awan digambar ulang lebih lambat, langit cerah/salju hanya saat berubah, rebaking LUT disederhanakan, dan HomeWeatherPalette menghitung warna teks serta kaca yang aman kontras.",
+            "fil": "Mas mabagal ang redraw ng ulap, nagre-repaint lang ang maaliwalas/niyebe kapag nagbago, pinagaan ang LUT, at awtomatikong kinakalkula ng HomeWeatherPalette ang contrast-safe na kulay."
+          }
+        }
+      ]
+    },
+    {
+      "id": "seismometer_fft",
+      "icon": "vibration",
+      "title": {
+        "zh_Hant": "手機地震儀、Packed FFT 與全庫數學精簡",
+        "zh_Hans": "手机地震仪、Packed FFT 与全库数学精简",
+        "en": "Seismometer, packed FFT & math simplification",
+        "ja": "スマホ地震計・Packed FFT と計算処理の簡素化",
+        "ko": "지진계·Packed FFT 및 전 영역 연산 최적화",
+        "th": "เครื่องวัดแผ่นดินไหว Packed FFT และลดภาระคำนวณ",
+        "vi": "Địa chấn kế, Packed FFT & tinh gọn toán học",
+        "id": "Seismometer, packed FFT & penyederhanaan matematika",
+        "fil": "Seismometer, packed FFT at mas magaang math"
+      },
+      "body": {
+        "zh_Hant": "以手機三軸加速度計實作 JMA 計測震度計算，將即時濾波與 FFT 打包為 packed real-FFT，並同步簡化 EEW 衰減、天文曆算與共用 Chrome 重建。檔案：features/seismometer/domain/{seismic_band_pass,jma_intensity}.dart、core/astro/*。",
+        "zh_Hans": "以手机三轴加速度计实现 JMA 计测震度计算，将实时滤波与 FFT 打包为 packed real-FFT，并同步简化 EEW 衰减、天文历算与共享 Chrome 重建。文件：features/seismometer/domain/{seismic_band_pass,jma_intensity}.dart、core/astro/*。",
+        "en": "Implements JMA instrumental intensity from the 3-axis accelerometer using packed real-FFT and optimized band-pass filtering, alongside simplified EEW attenuation, astronomy ephemeris math, and shared chrome rebuild cuts. Files: features/seismometer/domain/{seismic_band_pass,jma_intensity}.dart, core/astro/*.",
+        "ja": "3 軸加速度センサーから JMA 計測震度を算出し、バンドパスフィルタと packed FFT を高速化。EEW 減衰計算・天文暦算・共通 UI 再構築もあわせて削減しました。ファイル: features/seismometer/domain/{seismic_band_pass,jma_intensity}.dart、core/astro/*。",
+        "ko": "3축 가속도계 기반 JMA 계측 진도 계산에 최적화된 대역 통과 필터와 packed FFT를 적용하고, EEW 감쇠·천문 역법·공통 UI 재빌드까지 함께 줄였습니다. 파일: features/seismometer/domain/{seismic_band_pass,jma_intensity}.dart, core/astro/*.",
+        "th": "คำนวณความรุนแรง JMA จากเซนเซอร์ 3 แกนด้วยฟิลเตอร์แบนด์พาสและ packed FFT ที่ปรับปรุงแล้ว พร้อมลดการคำนวณซ้ำใน EEW ดาราศาสตร์ และ UI ร่วม ไฟล์: features/seismometer/domain/{seismic_band_pass,jma_intensity}.dart, core/astro/*",
+        "vi": "Tính cường độ JMA từ gia tốc kế 3 trục với bộ lọc thông dải và packed FFT tối ưu, đồng thời tinh gọn toán suy giảm EEW, lịch thiên văn và giảm dựng lại UI dùng chung. File: features/seismometer/domain/{seismic_band_pass,jma_intensity}.dart, core/astro/*.",
+        "id": "Menghitung intensitas JMA dari akselerometer 3 sumbu dengan filter band-pass dan packed FFT teroptimasi, bersamaan dengan penyederhanaan atenuasi EEW, efemeris astronomi, dan pengurangan rebuild UI. Berkas: features/seismometer/domain/{seismic_band_pass,jma_intensity}.dart, core/astro/*.",
+        "fil": "Kinakalkula ang JMA instrumental intensity mula 3-axis accelerometer gamit ang packed FFT at optimized band-pass filter, kasabay ng mas magaang EEW attenuation, astronomy math, at bawas UI rebuilds. Files: features/seismometer/domain/{seismic_band_pass,jma_intensity}.dart, core/astro/*."
+      },
+      "details": [
+        {
+          "key": {
+            "zh_Hant": "JMA 規範與感測器保護",
+            "zh_Hans": "JMA 规范与传感器保护",
+            "en": "JMA rounding & sensor guards",
+            "ja": "JMA 丸め仕様とセンサー保護",
+            "ko": "JMA 반올림 및 센서 보호",
+            "th": "การปัดเศษแบบ JMA และการป้องกันเซนเซอร์",
+            "vi": "Làm tròn chuẩn JMA & bảo vệ cảm biến",
+            "id": "Pembulatan JMA & pengaman sensor",
+            "fil": "JMA rounding at sensor guards"
+          },
+          "value": {
+            "zh_Hant": "採 JMA 規範先切至小數第二位再四捨五入至小數第一位；iOS 加速度串流上限設為 50 Hz 並優雅處理無感測器裝置。",
+            "zh_Hans": "采 JMA 规范先切至小数第二位再四舍五入至小数第一位；iOS 加速度串流上限设为 50 Hz 并优雅处理无传感器设备。",
+            "en": "Applies JMA's truncate-to-2nd-decimal then round-to-1st rule, caps iOS accelerometer streams at 50 Hz, and disables the entry cleanly on devices without an accelerometer.",
+            "ja": "JMA 仕様の小数第 2 位切り捨て後・第 1 位丸めを実装。iOS 加速度ストリームは 50 Hz 上限とし、非搭載端末では項目を非表示にします。",
+            "ko": "JMA 규정에 따라 소수 둘째 자리 절사 후 첫째 자리 반올림을 적용하고 iOS 가속도계는 50Hz로 제한하며 미지원 기기에서는 항목을 숨깁니다.",
+            "th": "ปัดเศษตามมาตรฐาน JMA จำกัดความถี่เซนเซอร์ iOS ที่ 50 Hz และซ่อนเมนูอัตโนมัติในอุปกรณ์ที่ไม่มีเซนเซอร์",
+            "vi": "Áp dụng quy tắc cắt thập phân thứ hai rồi làm tròn thứ nhất của JMA, giới hạn gia tốc kế iOS ở 50 Hz và ẩn gọn trên máy không có cảm biến.",
+            "id": "Menerapkan aturan pembulatan JMA, membatasi aliran akselerometer iOS di 50 Hz, dan menyembunyikan menu pada perangkat tanpa akselerometer.",
+            "fil": "Sumusunod sa JMA rounding rule, may 50 Hz cap sa iOS accelerometer, at malinis na tinatago sa device na walang sensor."
+          }
+        },
+        {
+          "key": {
+            "zh_Hant": "全庫數學與介面熱路徑精簡",
+            "zh_Hans": "全库数学与界面热路径精简",
+            "en": "Hot-path math & rebuild cuts",
+            "ja": "ホットパスの計算・再構築削減",
+            "ko": "핫패스 연산 및 재빌드 절감",
+            "th": "ลดงานคำนวณซ้ำและการสร้าง UI ใหม่",
+            "vi": "Tinh gọn tính toán & điểm nóng UI",
+            "id": "Pemangkasan matematika & rebuild hot-path",
+            "fil": "Hot-path math at bawas rebuild"
+          },
+          "value": {
+            "zh_Hant": "等價簡化星圖投影／月相／衛星曆算與速報衰減式，移除多餘離屏 saveLayer 與閒置倒數計時器喚醒，Flutter 穩定版升級至 3.50.3。",
+            "zh_Hans": "等价简化星图投影／月相／卫星历算与速报衰减式，移除多余离屏 saveLayer 与闲置倒数计时器唤醒，Flutter 稳定版升级至 3.50.3。",
+            "en": "Algebraically simplifies sky projection, moon/satellite ephemerides, and EEW attenuation, removes redundant saveLayers and idle countdown timers, and upgrades Flutter to stable 3.50.3.",
+            "ja": "星図投影・月相・衛星軌道・EEW 減衰式を等価簡略化し、不要な saveLayer や待機タイマー起動を排除。Flutter も安定版 3.50.3 へ更新しました。",
+            "ko": "성도 투영·월령·위성 역법·EEW 감쇠식을 동치 단순화하고 불필요한 saveLayer와 유휴 타이머 깨우기를 제거했으며 Flutter 3.50.3 안정판으로 올렸습니다.",
+            "th": "ลดรูปสมการแผนที่ดาว ข้างขึ้นข้างแรม วงโคจรดาวเทียม และการลดทอน EEW ตัด saveLayer และไทเมอร์ว่าง พร้อมอัปเกรด Flutter เป็น 3.50.3",
+            "vi": "Rút gọn tương đương phép chiếu sao, pha trăng, quỹ đạo vệ tinh và suy giảm EEW, loại bỏ saveLayer thừa cùng bộ đếm chờ, nâng cấp Flutter 3.50.3.",
+            "id": "Menyederhanakan proyeksi langit, efemeris bulan/satelit, dan atenuasi EEW secara ekuivalen, menghapus saveLayer serta timer idle, dan memperbarui Flutter ke 3.50.3.",
+            "fil": "Pinagaan ang sky projection, moon/satellite ephemeris, at EEW attenuation, tinanggal ang sobrang saveLayer at idle timers, at in-upgrade ang Flutter sa 3.50.3."
+          }
+        }
+      ]
+    },
+    {
+      "id": "track_timeline_ai",
+      "icon": "storage",
+      "title": {
+        "zh_Hant": "離線軌跡時間軸與本機金鑰 AI 工具架構",
+        "zh_Hans": "离线轨迹时间轴与本机密钥 AI 工具架构",
+        "en": "Offline track timeline & local-key AI tool host",
+        "ja": "オフライン軌跡タイムラインと端末鍵 AI ツールホスト",
+        "ko": "오프라인 이동 타임라인 및 로컬 키 AI 도구 호스트",
+        "th": "ไทม์ไลน์เส้นทางออฟไลน์และโฮสต์เครื่องมือ AI คีย์ในเครื่อง",
+        "vi": "Dòng thời gian ngoại tuyến & máy chủ công cụ AI khóa cục bộ",
+        "id": "Linimasa jejak offline & host alat AI kunci lokal",
+        "fil": "Offline track timeline at local-key AI tool host"
+      },
+      "body": {
+        "zh_Hant": "將本機定位軌跡分段為停留／移動時間軸並以 .csv.gz 匯出與去重合併；AI 助理以 MCP 工具介面查詢 DPIP 即時資料，金鑰存入平台金鑰庫且對話僅存記憶體。檔案：core/geo/track_{timeline,csv}.dart、features/ai_chat/data/dpip_mcp_tool_host.dart。",
+        "zh_Hans": "将本机定位轨迹分段为停留／移动时间轴并以 .csv.gz 导出与去重合并；AI 助理以 MCP 工具接口查询 DPIP 实时资料，密钥存入平台密钥库且对话仅存内存。文件：core/geo/track_{timeline,csv}.dart、features/ai_chat/data/dpip_mcp_tool_host.dart。",
+        "en": "Segments local location tracks into daily stays and trips with .csv.gz export/merge; the AI assistant queries live DPIP data through an MCP tool host with secrets in the platform keystore and memory-only chat state. Files: core/geo/track_{timeline,csv}.dart, features/ai_chat/data/dpip_mcp_tool_host.dart.",
+        "ja": "端末内の移動軌跡を滞在・移動へ分割し .csv.gz で書き出し・重複排除統合。AI アシスタントは MCP ツールホスト経由で DPIP データを照会し、鍵はプラットフォームキーストア、会話はメモリ限定です。ファイル: core/geo/track_{timeline,csv}.dart、features/ai_chat/data/dpip_mcp_tool_host.dart。",
+        "ko": "기기 위치 궤적을 체류·이동으로 분할해 .csv.gz로 내보내고 중복 제거 병합합니다. AI 어시스턴트는 MCP 도구 호스트로 DPIP 실시간 데이터를 조회하며 키는 플랫폼 키스토어, 대화는 메모리에만 유지합니다. 파일: core/geo/track_{timeline,csv}.dart, features/ai_chat/data/dpip_mcp_tool_host.dart.",
+        "th": "แบ่งเส้นทางในเครื่องเป็นช่วงพักและเดินทางพร้อมส่งออก/นำเข้าผสาน .csv.gz ส่วนผู้ช่วย AI เรียกข้อมูลสด DPIP ผ่าน MCP tool host โดยเก็บคีย์ในคีย์สโตร์ของระบบและไม่บันทึกลงดิสก์ ไฟล์: core/geo/track_{timeline,csv}.dart, features/ai_chat/data/dpip_mcp_tool_host.dart",
+        "vi": "Phân đoạn hành trình cục bộ thành điểm dừng/chặng đi kèm xuất và gộp .csv.gz; trợ lý AI truy vấn dữ liệu DPIP trực tiếp qua MCP tool host với khóa lưu trong keystore hệ thống và hội thoại chỉ ở bộ nhớ. File: core/geo/track_{timeline,csv}.dart, features/ai_chat/data/dpip_mcp_tool_host.dart.",
+        "id": "Memisahkan jejak lokasi lokal menjadi singgah dan perjalanan harian dengan ekspor/gabung .csv.gz; asisten AI menanyakan data langsung DPIP lewat host alat MCP dengan kunci di keystore platform dan obrolan di memori saja. Berkas: core/geo/track_{timeline,csv}.dart, features/ai_chat/data/dpip_mcp_tool_host.dart.",
+        "fil": "Hinahati ang lokal na track sa arawang tigil at biyahe na may .csv.gz export/merge; kumukuha ang AI assistant ng live na DPIP data sa pamamagitan ng MCP tool host na nasa platform keystore ang susi at nasa memorya lang ang chat. Files: core/geo/track_{timeline,csv}.dart, features/ai_chat/data/dpip_mcp_tool_host.dart."
+      },
+      "details": [
+        {
+          "key": {
+            "zh_Hant": "軌跡壓縮交換格式",
+            "zh_Hans": "轨迹压缩交换格式",
+            "en": "Compressed track backup",
+            "ja": "圧縮軌跡バックアップ",
+            "ko": "압축 궤적 백업 포맷",
+            "th": "ไฟล์สำรองเส้นทางแบบบีบอัด",
+            "vi": "Sao lưu hành trình nén",
+            "id": "Cadangan jejak terkompresi",
+            "fil": "Naka-compress na track backup"
+          },
+          "value": {
+            "zh_Hant": "採用標準 gzip 壓縮 CSV（.csv.gz），匯入時依時間戳合併至既有 SQLite 軌跡表而不覆蓋現有紀錄。",
+            "zh_Hans": "采用标准 gzip 压缩 CSV（.csv.gz），导入时按时间戳合并至既有 SQLite 轨迹表而不覆盖现有记录。",
+            "en": "Uses standard gzipped CSV (.csv.gz); imports merge chronologically into the existing SQLite track table without wiping local history.",
+            "ja": "標準の gzip 圧縮 CSV（.csv.gz）を採用し、インポート時は既存 SQLite 履歴を上書きせず統合します。",
+            "ko": "표준 gzip 압축 CSV(.csv.gz)를 사용하며 가져오기 시 기존 SQLite 이력을 덮어쓰지 않고 병합합니다.",
+            "th": "ใช้ไฟล์ CSV บีบอัด gzip (.csv.gz) และผสานเข้ากับตาราง SQLite เดิมโดยไม่ลบประวัติที่มีอยู่",
+            "vi": "Dùng CSV nén gzip chuẩn (.csv.gz); khi nhập sẽ gộp vào bảng SQLite hiện có mà không xóa lịch sử cũ.",
+            "id": "Memakai CSV terkompresi gzip (.csv.gz); impor digabungkan ke tabel SQLite yang ada tanpa menghapus riwayat lokal.",
+            "fil": "Gumagamit ng karaniwang gzipped CSV (.csv.gz) na pinagsasama sa kasalukuyang SQLite table nang hindi binubura ang lumang history."
+          }
+        },
+        {
+          "key": {
+            "zh_Hant": "AI 工具呼叫與思考過濾",
+            "zh_Hans": "AI 工具调用与思考过滤",
+            "en": "Tool calling & think filtering",
+            "ja": "ツール呼び出しと推論タグ除去",
+            "ko": "도구 호출 및 사고 태그 필터링",
+            "th": "การเรียกเครื่องมือและกรองแท็กคิด",
+            "vi": "Gọi công cụ & lọc thẻ suy nghĩ",
+            "id": "Pemanggilan alat & filter tag berpikir",
+            "fil": "Tool calling at think filtering"
+          },
+          "value": {
+            "zh_Hant": "支援自訂 OpenAI 相容端點，串流階段即時濾除推理模型的 think 區塊並經由 DpipMcpToolHost 注入即時地震／天氣資料。",
+            "zh_Hans": "支持自定义 OpenAI 兼容端点，流式阶段实时滤除推理模型的 think 区块并经由 DpipMcpToolHost 注入实时地震／天气资料。",
+            "en": "Supports custom OpenAI-compatible endpoints, strips reasoning-model think blocks on the fly via ThinkFilter, and grounds replies via DpipMcpToolHost.",
+            "ja": "OpenAI 互換エンドポイントに対応し、ThinkFilter で推論タグをストリーム除去しつつ DpipMcpToolHost で最新データを根拠付けます。",
+            "ko": "사용자 지정 OpenAI 호환 엔드포인트를 지원하고 ThinkFilter로 추론 태그를 실시간 제거하며 DpipMcpToolHost로 실시간 데이터를 주입합니다.",
+            "th": "รองรับปลายทางที่เข้ากันได้กับ OpenAI กรองบล็อก think แบบสตรีมด้วย ThinkFilter และดึงข้อมูลจริงผ่าน DpipMcpToolHost",
+            "vi": "Hỗ trợ endpoint tương thích OpenAI, lọc khối think theo luồng bằng ThinkFilter và neo câu trả lời bằng dữ liệu thực từ DpipMcpToolHost.",
+            "id": "Mendukung endpoint kompatibel OpenAI, menyaring blok think secara streaming lewat ThinkFilter, dan membumikan jawaban via DpipMcpToolHost.",
+            "fil": "Sumusuporta sa custom OpenAI-compatible endpoints, sinasala ang think blocks sa ThinkFilter, at kumukuha ng totoong datos sa DpipMcpToolHost."
+          }
+        }
+      ]
+    },
+    {
+      "id": "region_failover_map",
+      "icon": "route",
+      "title": {
+        "zh_Hant": "全端點雙機房容錯、地圖引擎最佳化與事件 v2",
+        "zh_Hans": "全端点双机房容错、地图引擎优化与事件 v2",
+        "en": "Full multi-region failover, map engine & Events v2",
+        "ja": "全エンドポイント冗長化・地図エンジン最適化・イベント v2",
+        "ko": "전 엔드포인트 다중 리전 장애 조치·지도 엔진·이벤트 v2",
+        "th": "ระบบสำรองสองศูนย์ข้อมูล เอนจินแผนที่ และเหตุการณ์ v2",
+        "vi": "Dự phòng đa vùng toàn diện, bộ máy bản đồ & Sự kiện v2",
+        "id": "Failover multi-region penuh, mesin peta & Acara v2",
+        "fil": "Buong multi-region failover, map engine at Events v2"
+      },
+      "body": {
+        "zh_Hant": "補齊底圖、地形、雷達、QPESUMS、災害圖層與 v5 氣象端點的台南／東京雙區備援；地圖在 Android 上改用靜止停繪、低階 30 fps 與系統中文字型，事件則切換至 App API v2。檔案：core/network/api_region.dart、features/events/data/event_api.dart、shared/map/*。",
+        "zh_Hans": "补齐底图、地形、雷达、QPESUMS、灾害图层与 v5 气象端点的台南／东京双区备援；地图在 Android 上改用静止停绘、低端 30 fps 与系统中文字体，事件则切换至 App API v2。文件：core/network/api_region.dart、features/events/data/event_api.dart、shared/map/*。",
+        "en": "Completes Tainan/Tokyo failover across basemap, terrain, radar, QPESUMS, disaster tiles, and v5 weather feeds; optimizes Android maps (still-map halt, 30 fps low-end pacing, device CJK font) and migrates Events to App API v2. Files: core/network/api_region.dart, features/events/data/event_api.dart, shared/map/*.",
+        "ja": "地図・地形・レーダー・QPESUMS・災害マップ・v5 気象まで台南／東京の双方向フェイルオーバーを完了。Android 地図の静止停絵・低スペック 30 fps・端末 CJK フォント化と App API v2 移行を実施しました。ファイル: core/network/api_region.dart、features/events/data/event_api.dart、shared/map/*。",
+        "ko": "기본 지도·지형·레이더·QPESUMS·재난 타일 및 v5 기상까지 타이난/도쿄 이중 장애 조치를 완성하고, Android 지도 최적화(정지 시 재그리기 중단·저사양 30fps·기기 CJK 글꼴)와 이벤트 App API v2 전환을 마쳤습니다. 파일: core/network/api_region.dart, features/events/data/event_api.dart, shared/map/*.",
+        "th": "เติมเต็มระบบสลับศูนย์ข้อมูลไถหนาน/โตเกียวครอบคลุมแผนที่ฐาน ภูมิประเทศ เรดาร์ QPESUMS ภัยพิบัติ และอากาศ v5 พร้อมปรับแต่งแผนที่ Android (หยุดวาดเมื่ออยู่นิ่ง 30 fps ฟอนต์ CJK ในเครื่อง) และย้ายเหตุการณ์สู่ App API v2 ไฟล์: core/network/api_region.dart, features/events/data/event_api.dart, shared/map/*",
+        "vi": "Hoàn thiện dự phòng Đài Nam/Tokyo cho bản đồ nền, địa hình, radar, QPESUMS, thiên tai và thời tiết v5; tối ưu bản đồ Android (dừng vẽ khi đứng yên, 30 fps máy yếu, phông CJK sẵn có) và chuyển Sự kiện sang App API v2. File: core/network/api_region.dart, features/events/data/event_api.dart, shared/map/*.",
+        "id": "Melengkapi failover Tainan/Tokyo pada peta dasar, medan, radar, QPESUMS, lapisan bencana, dan cuaca v5; mengoptimalkan peta Android (berhenti gambar saat diam, 30 fps, font CJK perangkat) serta migrasi Acara ke App API v2. Berkas: core/network/api_region.dart, features/events/data/event_api.dart, shared/map/*.",
+        "fil": "Kinumpleto ang Tainan/Tokyo failover sa basemap, terrain, radar, QPESUMS, disaster map, at v5 weather; pinabilis ang Android map (still-map halt, 30 fps, device CJK font) at inilipat ang Events sa App API v2. Files: core/network/api_region.dart, features/events/data/event_api.dart, shared/map/*."
+      },
+      "details": [
+        {
+          "key": {
+            "zh_Hant": "Android 地圖降載三重優化",
+            "zh_Hans": "Android 地图降载三重优化",
+            "en": "Android map power reductions",
+            "ja": "Android 地図の 3 重省電力化",
+            "ko": "Android 지도 3중 절전 최적화",
+            "th": "ลดการใช้พลังงานแผนที่ Android 3 ชั้น",
+            "vi": "Ba lớp tối ưu bản đồ Android",
+            "id": "Tiga optimasi hemat daya peta Android",
+            "fil": "Tatlong pagtitipid ng Android map"
+          },
+          "value": {
+            "zh_Hant": "靜止地圖停止重繪、低階機型鎖定 30 fps、中文地名改用手機系統字型取代下載字形圖集，同時釋放覆蓋層與圖示繪製控制代碼。",
+            "zh_Hans": "静止地图停止重绘、低端机型锁定 30 fps、中文地名改用手机系统字体取代下载字形图集，同时释放覆盖层与图标绘制句柄。",
+            "en": "Halts redraws on idle maps, caps low-end Android devices at 30 fps, draws Chinese labels with the device font instead of fetching glyph packs, and releases overlay paint handles properly.",
+            "ja": "静止地図の再描画停止、低スペック機での 30 fps 制限、中国語ラベルへの端末フォント採用、さらにオーバーレイ描画ハンドルの確実な解放を実施。",
+            "ko": "정지 지도 재그리기 중단, 저사양 기기 30fps 제한, 글리프 다운로드 대신 기기 글꼴로 중국어 라벨 렌더링, 오버레이 페인트 핸들 해제를 적용했습니다.",
+            "th": "หยุดวาดซ้ำเมื่อแผนที่นิ่ง จำกัด 30 fps บนรุ่นประหยัด ใช้ฟอนต์ในเครื่องแทนการโหลดชุดอักขระจีน และคืนรีซอร์สการวาดอย่างถูกต้อง",
+            "vi": "Dừng vẽ lại khi bản đồ đứng yên, giới hạn 30 fps trên máy yếu, dùng phông chữ máy cho chữ Hán thay vì tải gói glyph và giải phóng tài nguyên vẽ lớp phủ.",
+            "id": "Menghentikan gambar ulang peta diam, membatasi 30 fps di perangkat kelas bawah, memakai font sistem untuk label Tionghoa, dan melepas handle gambar overlay.",
+            "fil": "Pinapahinto ang redraw ng nakatigil na mapa, 30 fps cap sa low-end Android, device font para sa Chinese labels, at tamang pag-release ng paint handles."
+          }
+        },
+        {
+          "key": {
+            "zh_Hant": "定位邊界與保活機制",
+            "zh_Hans": "定位边界与保活机制",
+            "en": "Service-area guard & 3-day heartbeat",
+            "ja": "対象エリア判定と 3 日ハートビート",
+            "ko": "서비스 범위 판별 및 3일 생존 보고",
+            "th": "ตรวจสอบขอบเขตพื้นที่และสัญญาณชีพ 3 วัน",
+            "vi": "Kiểm tra vùng phục vụ & nhịp tim 3 ngày",
+            "id": "Batas area layanan & detak 3 hari",
+            "fil": "Service-area check at 3-day heartbeat"
+          },
+          "value": {
+            "zh_Hant": "拒絕對台灣沿岸外的 GPS 座標套用鄉鎮名稱並明確提示超出服務區；靜止或手動鎖定裝置每 3 天不開 GPS 自動補報一次維持伺服器活躍。",
+            "zh_Hans": "拒绝对台湾沿岸外的 GPS 坐标套用乡镇名称并明确提示超出服务区；静止或手动锁定设备每 3 天不开 GPS 自动补报一次维持服务器活跃。",
+            "en": "Rejects township matching for coordinates away from Taiwan's coasts (reporting outside service area), and sends a GPS-free heartbeat every 3 days for quiet or manually pinned devices.",
+            "ja": "台湾沿岸外の座標には自治体名を割り当てず対象外を明示し、静止または手動固定端末は GPS を起動せず 3 日ごとにアクティブ報告を送信します。",
+            "ko": "대만 연안 밖 좌표에는 지역명을 매칭하지 않고 범위 밖으로 안내하며, 정지 또는 수동 고정 기기는 GPS를 켜지 않고 3일마다 활성 보고를 보냅니다.",
+            "th": "ปฏิเสธการจับคู่พื้นที่นอกชายฝั่งไต้หวันพร้อมแจ้งนอกเขตบริการ และส่งสัญญาณชีพทุก 3 วันโดยไม่เปิด GPS สำหรับเครื่องที่อยู่นิ่งหรือปักหมุดเอง",
+            "vi": "Không gán tên khu vực cho tọa độ ngoài bờ biển Đài Loan (báo ngoài vùng phục vụ) và gửi báo hoạt động không bật GPS mỗi 3 ngày cho máy đứng yên hoặc chọn thủ công.",
+            "id": "Menolak pencocokan kecamatan di luar pesisir Taiwan (melaporkan di luar area layanan) dan mengirim laporan aktif tanpa GPS setiap 3 hari untuk perangkat diam atau manual.",
+            "fil": "Hindi nagtatalaga ng bayan para sa lokasyong lampas sa baybayin ng Taiwan at nagpapadala ng GPS-free heartbeat bawat 3 araw para sa tahimik o manual na device."
+          }
+        }
+      ]
+    }
+  ]
+}

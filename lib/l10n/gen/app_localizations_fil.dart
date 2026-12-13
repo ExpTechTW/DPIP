@@ -2291,6 +2291,15 @@ class AppLocalizationsFil extends AppLocalizations {
   String get releaseHighlightsEmpty => 'Wala pang laman.';
 
   @override
+  String get releaseHighlightsPrev => 'Nakaraan';
+
+  @override
+  String get releaseHighlightsNext => 'Susunod';
+
+  @override
+  String get releaseHighlightsDone => 'Tapos na';
+
+  @override
   String get releaseHighlightsSeeNotes => 'Buong tala ng release';
 
   @override

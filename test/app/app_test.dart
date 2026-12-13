@@ -56,6 +56,7 @@ import 'package:dpip/core/settings/map_layer_order_controller.dart';
 import 'package:dpip/core/settings/map_layer_visibility_controller.dart';
 import 'package:dpip/core/settings/map_reference_outline_controller.dart';
 import 'package:dpip/core/settings/onboarding_store.dart';
+import 'package:dpip/core/settings/release_highlights_store.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
@@ -419,6 +420,7 @@ SharedDeps _deps(
       notifications: notifications,
     ),
     onboarding: OnboardingStore(settings),
+    releaseHighlights: ReleaseHighlightsStore(settings),
     locale: LocaleController(settings),
     theme: ThemeController(settings),
     colorVision: ColorVisionController(settings),

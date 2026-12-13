@@ -38,6 +38,7 @@ import 'package:dpip/core/settings/map_layer_order_controller.dart';
 import 'package:dpip/core/settings/map_layer_visibility_controller.dart';
 import 'package:dpip/core/settings/map_reference_outline_controller.dart';
 import 'package:dpip/core/settings/onboarding_store.dart';
+import 'package:dpip/core/settings/release_highlights_store.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/color_vision_controller.dart';
 import 'package:dpip/core/settings/display_settings.dart';
@@ -67,6 +68,9 @@ List<SingleChildWidget> coreProviders(SharedDeps deps) => [
   ),
   ChangeNotifierProvider<RegionStore>.value(value: deps.regionStore),
   ChangeNotifierProvider<OnboardingStore>.value(value: deps.onboarding),
+  ChangeNotifierProvider<ReleaseHighlightsStore>.value(
+    value: deps.releaseHighlights,
+  ),
   ChangeNotifierProvider<LocaleController>.value(value: deps.locale),
   ChangeNotifierProvider<ThemeController>.value(value: deps.theme),
   ChangeNotifierProvider<ColorVisionController>.value(value: deps.colorVision),

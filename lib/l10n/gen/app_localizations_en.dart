@@ -2275,6 +2275,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get releaseHighlightsEmpty => 'Nothing here yet.';
 
   @override
+  String get releaseHighlightsPrev => 'Previous';
+
+  @override
+  String get releaseHighlightsNext => 'Next';
+
+  @override
+  String get releaseHighlightsDone => 'Done';
+
+  @override
   String get releaseHighlightsSeeNotes => 'Full release notes';
 
   @override

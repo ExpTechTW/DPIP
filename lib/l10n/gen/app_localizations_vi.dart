@@ -2275,6 +2275,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get releaseHighlightsEmpty => 'Chưa có nội dung.';
 
   @override
+  String get releaseHighlightsPrev => 'Trang trước';
+
+  @override
+  String get releaseHighlightsNext => 'Tiếp theo';
+
+  @override
+  String get releaseHighlightsDone => 'Xong';
+
+  @override
   String get releaseHighlightsSeeNotes => 'Xem ghi chú đầy đủ';
 
   @override

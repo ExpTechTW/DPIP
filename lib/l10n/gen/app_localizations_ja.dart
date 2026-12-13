@@ -2220,6 +2220,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get releaseHighlightsEmpty => 'まだコンテンツがありません。';
 
   @override
+  String get releaseHighlightsPrev => '前へ';
+
+  @override
+  String get releaseHighlightsNext => '次へ';
+
+  @override
+  String get releaseHighlightsDone => '完了';
+
+  @override
   String get releaseHighlightsSeeNotes => '完全なリリースノート';
 
   @override

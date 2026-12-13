@@ -4221,6 +4221,24 @@ abstract class AppLocalizations {
   /// **'Nothing here yet.'**
   String get releaseHighlightsEmpty;
 
+  /// Button that flips to the previous release-highlight card.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get releaseHighlightsPrev;
+
+  /// Button that flips to the next release-highlight card.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get releaseHighlightsNext;
+
+  /// Button shown on the last release-highlight card to close the deck.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get releaseHighlightsDone;
+
   /// No description provided for @releaseHighlightsSeeNotes.
   ///
   /// In en, this message translates to:

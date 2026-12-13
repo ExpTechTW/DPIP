@@ -49,6 +49,7 @@ import 'package:dpip/core/settings/map_layer_order_controller.dart';
 import 'package:dpip/core/settings/map_layer_visibility_controller.dart';
 import 'package:dpip/core/settings/map_reference_outline_controller.dart';
 import 'package:dpip/core/settings/onboarding_store.dart';
+import 'package:dpip/core/settings/release_highlights_store.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
@@ -81,6 +82,9 @@ import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
 import 'package:dpip/features/weather/domain/weather_forecast.dart';
 import 'package:dpip/features/weather/domain/weather_realtime.dart';
 import 'package:dpip/features/onboarding/presentation/pages/onboarding_page.dart';
+import 'package:dpip/features/release_highlights/data/release_highlight_repository.dart';
+import 'package:dpip/features/release_highlights/domain/release_highlight.dart';
+import 'package:dpip/features/release_highlights/presentation/pages/release_highlights_page.dart';
 import 'package:dpip/features/seismometer/presentation/seismometer_page.dart';
 import 'package:dpip/features/weather/domain/radar_repository.dart';
 import 'package:dpip/features/weather/weather_providers.dart';
@@ -275,6 +279,79 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
   });
+
+  testWidgets(
+    'returning user sees full-page release highlights once before Home',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 820);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final previous = MapLibrePlatform.createInstance;
+      MapLibrePlatform.createInstance = () => _MapPlatform();
+      addTearDown(() => MapLibrePlatform.createInstance = previous);
+
+      final deps = _deps(complete: true, highlightsSeen: false);
+      appRouter.go(AppRoutes.homePath);
+      onboardingRefresh.fire();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ...coreProviders(deps),
+            Provider<ReleaseHighlightRepository>.value(
+              value: const ReleaseHighlightRepositoryImpl(),
+            ),
+            ...changelogProviders(deps),
+            Provider<ChangelogRepository>.value(value: _Notes()),
+            ...eventsProviders(deps),
+            Provider<EventRepository>.value(value: _Events()),
+            ...weatherProviders(deps),
+            Provider<RadarRepository>.value(value: _Radar()),
+            ...homeProviders(),
+            ...mapProviders(),
+            _eew(),
+            Provider<Future<SeismicTravelTimeTable>>.value(
+              value: Future<SeismicTravelTimeTable>.value(
+                const SeismicTravelTimeTable({}),
+              ),
+            ),
+          ],
+          child: MaterialApp.router(
+            locale: const Locale('en'),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: appRouter,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      // Intercepted once before Home.
+      expect(find.byType(ReleaseHighlightsPage), findsOneWidget);
+      expect(find.byType(HomePage), findsNothing);
+      expect(deps.releaseHighlights.isSeen, isFalse);
+
+      // Step through cover + 8 overview pages, then tap Get started.
+      for (var i = 0; i < 8; i++) {
+        await tester.tap(find.text('Next'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('Get started'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(deps.releaseHighlights.isSeen, isTrue);
+      expect(find.byType(MainShell), findsOneWidget);
+      expect(find.byType(HomePage), findsOneWidget);
+
+      appRouter.go('/nowhere');
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+    },
+  );
 
   for (final complete in [true, false]) {
     testWidgets('Widget cold, warm and repeated taps (onboarded=$complete)', (
@@ -721,10 +798,20 @@ ChangeNotifierProvider<RealtimeNotifier<List<Eew>>> _eew() =>
       ),
     );
 
-SharedDeps _deps({required bool complete, TownDirectory? directory}) {
+SharedDeps _deps({
+  required bool complete,
+  bool highlightsSeen = true,
+  TownDirectory? directory,
+}) {
   final settings = SettingsStore.inMemory();
   if (complete) {
     settings.setBool(SettingKeys.onboardingComplete, true);
+  }
+  if (highlightsSeen) {
+    settings.setString(
+      SettingKeys.seenReleaseHighlights,
+      ReleaseHighlightsStore.currentVersion,
+    );
   }
   final regions = RegionSelection(settings);
   final mesh = FakeMeshService();
@@ -785,6 +872,7 @@ SharedDeps _deps({required bool complete, TownDirectory? directory}) {
       notifications: NotificationService(settings),
     ),
     onboarding: OnboardingStore(settings),
+    releaseHighlights: ReleaseHighlightsStore(settings),
     locale: LocaleController(settings),
     theme: ThemeController(settings),
     colorVision: ColorVisionController(settings),

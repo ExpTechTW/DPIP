@@ -2221,6 +2221,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get releaseHighlightsEmpty => '아직 내용이 없습니다.';
 
   @override
+  String get releaseHighlightsPrev => '이전';
+
+  @override
+  String get releaseHighlightsNext => '다음';
+
+  @override
+  String get releaseHighlightsDone => '완료';
+
+  @override
   String get releaseHighlightsSeeNotes => '전체 릴리스 노트';
 
   @override

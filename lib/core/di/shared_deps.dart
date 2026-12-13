@@ -35,6 +35,7 @@ import 'package:dpip/core/settings/map_layer_order_controller.dart';
 import 'package:dpip/core/settings/map_layer_visibility_controller.dart';
 import 'package:dpip/core/settings/map_reference_outline_controller.dart';
 import 'package:dpip/core/settings/onboarding_store.dart';
+import 'package:dpip/core/settings/release_highlights_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/color_vision_controller.dart';
@@ -75,6 +76,7 @@ class SharedDeps {
     required this.locationMode,
     required this.permissionHealth,
     required this.onboarding,
+    required this.releaseHighlights,
     required this.locale,
     required this.theme,
     required this.colorVision,
@@ -173,6 +175,10 @@ class SharedDeps {
   /// First-launch onboarding completion (also provided) — gates the router and
   /// the app's permission requests.
   final OnboardingStore onboarding;
+
+  /// Tracks whether this build's release-highlights interstitial has been
+  /// stepped through once before Home.
+  final ReleaseHighlightsStore releaseHighlights;
 
   /// The selected UI language override (also provided; drives `MaterialApp`).
   final LocaleController locale;

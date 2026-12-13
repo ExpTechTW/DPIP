@@ -7,6 +7,7 @@ import 'package:dpip/app/router/widget_location_routes.dart';
 import 'package:dpip/core/geo/town.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/settings/onboarding_store.dart';
+import 'package:dpip/core/settings/release_highlights_store.dart';
 import 'package:dpip/features/data/presentation/pages/data_page.dart';
 import 'package:dpip/features/earthquake/presentation/pages/earthquake_page.dart';
 import 'package:dpip/features/earthquake/presentation/pages/report_detail_page.dart';
@@ -86,13 +87,21 @@ final GoRouter appRouter = GoRouter(
   // Lets the shell notice that one of the full-screen routes below has covered
   // it, so the tabs underneath can idle instead of animating at nobody.
   observers: [shellRouteObserver],
-  // First launch: hold everything behind onboarding until it's completed. The
-  // redirect reads the app-wide OnboardingStore (mounted above the router), so
-  // finishing onboarding (which flips the flag) lets a goNamed(home) through.
+  // First launch: hold everything behind onboarding until it's completed.
+  // After an update: show the full-page release highlights once before Home
+  // until finished. Both stores sit above the router, so completing them lets
+  // a goNamed(home) through.
   redirect: (context, state) {
     final complete = context.read<OnboardingStore>().isComplete;
+    bool highlightsSeen = true;
+    try {
+      highlightsSeen = context.read<ReleaseHighlightsStore>().isSeen;
+    } on ProviderNotFoundException {
+      highlightsSeen = true;
+    }
     return _widgetLocationRoutes.redirect(
       onboardingComplete: complete,
+      releaseHighlightsSeen: highlightsSeen,
       uri: state.uri,
     );
   },
@@ -102,6 +111,14 @@ final GoRouter appRouter = GoRouter(
       name: AppRoutes.onboarding,
       pageBuilder: (_, state) =>
           MaterialPage<void>(key: state.pageKey, child: const OnboardingPage()),
+    ),
+    GoRoute(
+      path: AppRoutes.releaseHighlightsIntroPath,
+      name: AppRoutes.releaseHighlightsIntro,
+      pageBuilder: (_, state) => MaterialPage<void>(
+        key: state.pageKey,
+        child: const ReleaseHighlightsPage(interstitial: true),
+      ),
     ),
     StatefulShellRoute.indexedStack(
       pageBuilder: (context, state, navigationShell) => MaterialPage<void>(
