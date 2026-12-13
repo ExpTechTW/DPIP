@@ -3,6 +3,7 @@
 /// one or the closures stay uncovered.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dpip/core/error/failure.dart';
@@ -158,6 +159,153 @@ void main() {
 
     expect(writer.writes, isEmpty);
   });
+
+  for (final (selections, completeBeforeSwitch) in [
+    ([2, 1], false),
+    ([1, 2], false),
+    ([2, 1, 2], false),
+    ([1, 2, 1], false),
+    ([2, 1], true),
+    ([1, 2], true),
+  ]) {
+    testWidgets(
+      'same-township sources $selections publish the latest observation '
+      '(first completed before switch: $completeBeforeSwitch)',
+      (tester) async {
+        final regions =
+            RegionStore(
+                SettingsStore.inMemory({
+                  'home.savedRegionCodes': ['660'],
+                }),
+              )
+              ..setCurrentCode('660')
+              ..select(selections.first);
+        final directory = _directoryWithXitun();
+        final writer = _RecordingWriter();
+        final coordinator = CurrentWeatherWidgetCoordinator(
+          regions,
+          directory,
+          CurrentWeatherWidgetPublisher(writer),
+          time: () => (
+            calibratedNow: DateTime.utc(2026, 9, 16, 4),
+            calibratedTimeOffset: Duration.zero,
+          ),
+          isTimeSynced: () => true,
+        );
+        final location = LocationService(
+          directory,
+          isAvailable: () async => false,
+          fix: () async => null,
+          lastKnown: () async => null,
+          status: () async => LocationStatus.denied,
+        );
+        final requests = <Completer<Result<WeatherRealtime?>>>[];
+        late HomeWeatherController controller;
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              Provider<CurrentWeatherWidgetSync>.value(value: coordinator),
+              Provider<MeteorWeatherRepository>.value(
+                value: _Weather(() {
+                  final request = Completer<Result<WeatherRealtime?>>();
+                  requests.add(request);
+                  return request.future;
+                }),
+              ),
+              Provider<RainHourTrendRepository>.value(value: _Hours()),
+              ChangeNotifierProvider<RegionStore>.value(value: regions),
+              Provider<TownDirectory>.value(value: directory),
+              Provider<LocationService>.value(value: location),
+              ...homeProviders(),
+            ],
+            child: Builder(
+              builder: (context) {
+                controller = context.read<HomeWeatherController>();
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
+        String sourceFor(int selection) =>
+            selection == 1 ? 'current-location' : 'region:660';
+        final first = _weather(time: 1789398001);
+        final obsolete = _weather(time: 1789398002);
+        final latest = _weather(time: 1789398003);
+        final published = <(String, int)>[];
+        List<(Object?, Object?)> writtenObservations() => [
+          for (final write in writer.writes)
+            switch (jsonDecode(write.json) as Map<String, dynamic>) {
+              {
+                'sourceIdentifier': final source,
+                'observationTime': final time,
+              } =>
+                (source, time),
+              _ => throw StateError('Missing source or observation time'),
+            },
+        ];
+
+        writer.currentWeatherSnapshots['region:100'] = 'cached other township';
+        if (completeBeforeSwitch) {
+          requests.single.complete(Ok(first));
+          await tester.pump();
+          published.add((sourceFor(selections.first), first.time));
+          expect(writtenObservations(), published);
+        }
+        for (final selection in selections.skip(1)) {
+          regions.select(selection);
+          await tester.pump();
+        }
+        expect(regions.addSaved('100'), isTrue);
+        expect(regions.addSaved('101'), isTrue);
+        await tester.pump();
+
+        // Exercise obsolete responses on both sides of the final observation.
+        final firstFinishesLate =
+            !completeBeforeSwitch &&
+            selections.length == 2 &&
+            selections.first == 1;
+        if (!completeBeforeSwitch && !firstFinishesLate) {
+          requests.first.complete(Ok(first));
+          await tester.pump();
+          expect(writtenObservations(), isEmpty);
+        }
+        expect(requests, hasLength(selections.length));
+        requests.last.complete(Ok(latest));
+        await tester.pump();
+        if (firstFinishesLate) {
+          requests.first.complete(Ok(first));
+          await tester.pump();
+        }
+        if (selections.length == 3) {
+          requests[1].complete(Ok(obsolete));
+          await tester.pump();
+        }
+        published.add((sourceFor(selections.last), latest.time));
+        expect(writtenObservations(), published);
+        expect(controller.weather, same(latest));
+        expect(controller.forecast, isNotNull);
+        expect(controller.hourTrend, isNotNull);
+        expect(writer.blanketClears, 0);
+        expect(writer.clears, isEmpty);
+        expect(
+          writer.currentWeatherSnapshots['region:100'],
+          'cached other township',
+        );
+        final pending = controller.refresh();
+        await tester.pump();
+        expect(requests, hasLength(selections.length + 1));
+        await tester.pumpWidget(const SizedBox());
+        requests.last.complete(Ok(_weather(time: 1789398004)));
+        await pending;
+        expect(writtenObservations(), published);
+        regions.dispose();
+      },
+      variant: TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
+  }
 
   testWidgets(
     'a selection change preserves saved and current-location widget snapshots',
@@ -321,7 +469,7 @@ Future<void> _unusedPublish({
   required WeatherRealtime weather,
 }) async {}
 
-WeatherRealtime _weather() => WeatherRealtime(
+WeatherRealtime _weather({int time = 1789398000}) => WeatherRealtime(
   id: 'C0X160',
   station: const WeatherRealtimeStation(
     name: '西屯',
@@ -330,7 +478,7 @@ WeatherRealtime _weather() => WeatherRealtime(
     altitude: 85,
     distance: 1.2,
   ),
-  time: 1789398000,
+  time: time,
   data: const WeatherRealtimeData(
     weather: '多雲',
     weatherCode: 200,
@@ -397,9 +545,13 @@ class _WidgetSync implements CurrentWeatherWidgetSync {
 }
 
 class _Weather implements MeteorWeatherRepository {
+  _Weather([this.onRealtime]);
+
+  final Future<Result<WeatherRealtime?>> Function()? onRealtime;
+
   @override
-  Future<Result<WeatherRealtime?>> realtime(double lat, double lng) async =>
-      const Ok(null);
+  Future<Result<WeatherRealtime?>> realtime(double lat, double lng) =>
+      onRealtime?.call() ?? Future.value(const Ok(null));
 
   @override
   Future<Result<WeatherForecast>> forecast(String code) async =>
