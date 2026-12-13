@@ -195,7 +195,7 @@ class WidgetSnapshotChannel(private val context: Context) : MethodChannel.Method
                     WidgetWriteToken(token.sourceIdentifier, it.last(), WidgetSnapshotKind.WeatherForecast)
                 }
                 when (store.commitCurrentWeather(token, snapshot, now, pairedForecast = paired)) {
-                    WidgetWriteResult.Written -> {
+                    WidgetWriteResult.Written, WidgetWriteResult.Unchanged -> {
                         WidgetUpdater.updateAddress(context, address)
                         // Only a source some instance is actually showing earns a
                         // fetch. The app publishes for its own selected region,
@@ -212,7 +212,7 @@ class WidgetSnapshotChannel(private val context: Context) : MethodChannel.Method
                             )
                         }
                     }
-                    WidgetWriteResult.Superseded -> WidgetLog.info(
+                    WidgetWriteResult.Superseded, WidgetWriteResult.Expired -> WidgetLog.info(
                         context,
                         "current weather write superseded source=${address.sourceIdentifier}",
                     )
@@ -225,6 +225,9 @@ class WidgetSnapshotChannel(private val context: Context) : MethodChannel.Method
             WidgetSnapshotKind.WeatherForecast -> {
                 val forecast = WidgetSnapshotDecoder.decodeForecast(json)
                     ?: return error("invalid_payload", "forecast")
+                if (sourceIdentifier != null && forecast.sourceIdentifier != sourceIdentifier) {
+                    return error("invalid_payload", "source mismatch")
+                }
                 val address = forecast.address ?: return error("invalid_payload", "source")
                 // The deadline has to be fixed in calibrated time now, or not at
                 // all: storing a device-time receipt would let a later refresh's
@@ -240,13 +243,13 @@ class WidgetSnapshotChannel(private val context: Context) : MethodChannel.Method
                     receivedCalibratedMilliseconds = receivedCalibrated,
                 )
                 when (store.commitForecast(token, forecast, receivedCalibrated, expiresAt, now, version)) {
-                    WidgetWriteResult.Written -> {
+                    WidgetWriteResult.Written, WidgetWriteResult.Unchanged -> {
                         WidgetUpdater.updateAddress(context, address)
                         WeatherWidgetRefreshWorker.scheduleNextLocalRerender(context)
                     }
-                    WidgetWriteResult.Superseded -> WidgetLog.info(
+                    WidgetWriteResult.Superseded, WidgetWriteResult.Expired -> WidgetLog.info(
                         context,
-                        "forecast write superseded source=${address.sourceIdentifier}",
+                        "forecast write skipped source=${address.sourceIdentifier}",
                     )
                     WidgetWriteResult.Failed -> return error("write_failed", "forecast")
                 }
