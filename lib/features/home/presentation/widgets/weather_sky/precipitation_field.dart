@@ -17,13 +17,21 @@ import 'package:material_ui/material_ui.dart';
 /// invention — see `particle_rain_line_emitter.comp` and `particle_rain.comp`:
 ///
 /// * Particles spawn on a **line** across the top, at a uniformly random point.
-/// * Depth comes from `easeInCubic(0, 1, rand)`, which despite its name is
-///   `rand⁴` — heavily biased toward zero, so most drops are distant and only
-///   a few are close. That distribution is what gives the rain its depth.
+/// * Depth comes from `rand³` (cubic ease-in) — strongly biased toward zero so
+///   most drops stay distant while a steady stream of near streaks stays visible.
 /// * Motion is **purely linear and perfectly vertical**: no gravity, no
 ///   acceleration and — for rain — no wind at all. Speed scales by
 ///   `mix(0.12, 1, depth)`, so near drops fall about eight times faster.
-/// * Lifetime is a **constant 3.0 s** (`setLife(3.0f, 3.0f)`), not a range.
+/// * Drops recycle cleanly when they either pass below the viewport bottom or
+///   reach their lifetime (`3.0 s`), re-rolling a fresh depth at the top with
+///   sub-frame overshoot preserved. Re-rolling depth keeps the steady-state field
+///   calmly weighted toward distant mist while preventing fast near drops from
+///   spending ~85% of their life dead off-screen (which left sparse rain waving
+///   between empty pockets and brief bursts).
+/// * Initial pre-warm samples the exact stationary `(depth, age, y)` equilibrium
+///   of the recycling process, and viewport resizes (e.g. expanding the home
+///   sheet from rest to full) rescale live coordinates proportionally so rain
+///   never clumps into an opening wave followed by a drought.
 /// * Intensity is expressed almost entirely through **particle count**, not
 ///   speed: the reference's presets run 576 / 1024 / 1472 / 1792 particles for light /
 ///   moderate / heavy / storm while `speed` moves only -4.5 → -5.2 (±7%).
@@ -54,10 +62,11 @@ class PrecipitationField {
   /// Low-tier snow pool. Unchanged: it was already the reduced budget.
   static const int lowSnowCapacity = 640;
 
-  /// Sprite atlas: rain has [rainVariants] width variants side by side.
+  /// Sprite atlas: [variants] cells side by side.
   final ui.Image atlas;
 
-  /// Number of width variants packed across the atlas (1 for snow).
+  /// Number of cells packed across the atlas, indexed by depth: four widths
+  /// for rain, three depths of focus for snow.
   final int variants;
 
   /// Cell size within the atlas, in texels.
@@ -69,6 +78,11 @@ class PrecipitationField {
   /// Whether particles tumble as they fall (snow) or stay upright (rain).
   final bool tumble;
 
+  /// Extra size per atlas variant, or null for none. Snow uses it: the
+  /// variants are three depths of focus, and a flake close enough to be out
+  /// of focus is also close enough to be large.
+  final List<double>? variantScale;
+
   final _Particle _p;
   final math.Random _random;
 
@@ -78,11 +92,83 @@ class PrecipitationField {
     this.variants = 1,
     required this.cell,
     this.tumble = false,
+    this.variantScale,
     int seed = 1,
-  }) : _p = _Particle(capacity),
+  }) : assert(variantScale == null || variantScale.length == variants),
+       _p = _Particle(capacity),
        _random = math.Random(seed);
 
+  /// Edge of one cell of [buildSnowAtlas], in texels.
+  static const double snowCell = 48;
+
+  /// The three flakes of [buildSnowAtlas], far to near.
+  static const int snowVariants = 3;
+
+  /// How much larger each of them is drawn. See [variantScale].
+  static const List<double> snowVariantScale = [1.0, 1.4, 2.3];
+
+  /// Builds the snow atlas from the shipped [flake]: the same flake at three
+  /// depths of focus, far to near.
+  ///
+  /// Snow reads as depth through focus more than through size. A field of
+  /// equally crisp dots is confetti on a pane; what a camera in snowfall
+  /// records is a few large soft discs drifting past the lens, some smaller
+  /// blurred ones behind them, and the fine sharp ones far off. Depth already
+  /// picks an atlas cell, so the three are simply three cells: the flake as
+  /// shipped, the flake blurred, and the flake blurred wide and faint.
+  ///
+  /// Each blurred flake is drawn smaller inside its cell so the blur has room
+  /// to reach zero before the cell's edge; [snowVariantScale] gives the size
+  /// back and then some. Does not take ownership of [flake].
+  static ui.Image buildSnowAtlas(ui.Image flake) {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final source = Rect.fromLTWH(
+      0,
+      0,
+      flake.width.toDouble(),
+      flake.height.toDouble(),
+    );
+    void cell(int index, double extent, double blur, double alpha) {
+      final bounds = Rect.fromLTWH(index * snowCell, 0, snowCell, snowCell);
+      final paint = Paint()
+        ..filterQuality = FilterQuality.medium
+        ..color = Color.fromRGBO(255, 255, 255, alpha);
+      if (blur > 0) {
+        paint.imageFilter = ui.ImageFilter.blur(
+          sigmaX: blur,
+          sigmaY: blur,
+          tileMode: TileMode.decal,
+        );
+      }
+      canvas
+        ..save()
+        ..clipRect(bounds)
+        ..drawImageRect(
+          flake,
+          source,
+          Rect.fromCenter(center: bounds.center, width: extent, height: extent),
+          paint,
+        )
+        ..restore();
+    }
+
+    cell(0, snowCell, 0, 1);
+    cell(1, snowCell * 0.80, 2.2, 0.85);
+    cell(2, snowCell * 0.66, 4.0, 0.5);
+
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(
+      (snowCell * snowVariants).toInt(),
+      snowCell.toInt(),
+    );
+    picture.dispose();
+    return image;
+  }
+
   bool _seeded = false;
+  double _lastWidth = 0;
+  double _lastHeight = 0;
 
   /// Slowly moving centre for the gust clustering.
   double _gustPhase = 0;
@@ -106,27 +192,53 @@ class PrecipitationField {
     required double life,
   }) {
     final live = (capacity * intensity.clamp(0.0, 1.0)).round();
+    if (live <= 0 || size.width <= 0 || size.height <= 0) {
+      return (
+        transforms: Float32List.sublistView(_p.transforms, 0, 0),
+        rects: Float32List.sublistView(_p.rects, 0, 0),
+        colors: Int32List.sublistView(_p.colors, 0, 0),
+        count: 0,
+      );
+    }
+
     // Drift the gust centre so the clustering moves across the sky.
     _gustPhase = (_gustPhase + dt * 0.06) % 1.0;
 
+    final windX = wind * 0.6;
     if (!_seeded) {
-      for (var i = 0; i < capacity; i++) {
-        _spawn(i, size, sizeMin, sizeMax, life);
-        // Pre-warm: scatter the initial ages so the field starts full rather
-        // than as one synchronised wave falling from the top.
-        _p.age[i] = _random.nextDouble() * _p.life[i];
-        _p.y[i] = _random.nextDouble() * (size.height + cell.height);
-      }
+      _seedStationary(
+        size: size,
+        fallSpeed: fallSpeed,
+        windX: windX,
+        sizeMin: sizeMin,
+        sizeMax: sizeMax,
+        life: life,
+      );
+      _lastWidth = size.width;
+      _lastHeight = size.height;
       _seeded = true;
+    } else if (size.width != _lastWidth || size.height != _lastHeight) {
+      // Keep the field smoothly filling the viewport when the home sheet
+      // expands from rest to full or the window resizes — otherwise drops
+      // seeded at the collapsed height clump in the top half and fall as a
+      // single wave with an empty gap beneath them.
+      final sx = size.width / _lastWidth;
+      final sy = size.height / _lastHeight;
+      for (var i = 0; i < capacity; i++) {
+        _p.x[i] *= sx;
+        _p.y[i] *= sy;
+      }
+      _lastWidth = size.width;
+      _lastHeight = size.height;
     }
 
     // Tilt the streak into the wind; the sprite's long axis follows the fall.
-    final tilt = math.atan(wind * 0.6);
+    final tilt = math.atan(windX);
     final cosT = math.cos(tilt);
     final sinT = math.sin(tilt);
 
     // Loop-invariant pieces of the per-particle math, hoisted out of the loop —
-    // with up to 1792 particles a frame the redundant multiplies and the
+    // with up to 1472 particles a frame the redundant multiplies and the
     // `num`-typed `clamp` (which boxes `double`) add up. Each value below is
     // computed once and reads identically at every index.
     final baseFall = fallSpeed * size.height * dt;
@@ -137,9 +249,6 @@ class PrecipitationField {
     // `tint` never varies per particle — only alpha does — so pack its RGB
     // once and OR in the 8-bit alpha instead of building a `Color` per drop.
     final rgb = tint.toARGB32() & 0x00FFFFFF;
-    // The horizontal wind deflection (`fall * wind * 0.6`) folds into a
-    // single invariant multiplier instead of re-multiplying per drop.
-    final windX = wind * 0.6;
     final baseOpacity = 0.4 * opacity;
     final cosScale = cosT * heightRatio;
     final sinScale = sinT * heightRatio;
@@ -162,23 +271,45 @@ class PrecipitationField {
     var n = 0;
     for (var i = 0; i < live; i++) {
       var age = pAge[i] + dt;
-      pAge[i] = age;
-
       final depth = pDepth[i];
-      // The reference's `particle_rain.comp`, verbatim: linear, depth-scaled.
       final speedScale = 0.12 + 0.88 * depth;
       final fall = baseFall * speedScale;
-      py[i] += fall;
-      px[i] += fall * windX;
+      final nextY = py[i] + fall;
+      final nextX = px[i] + fall * windX;
 
-      // Age is the *only* respawn trigger, as in the reference: a drop that has fallen
-      // off the bottom stays dead for the rest of its 3 s life. Recycling it on
-      // exit — as an earlier version did — keeps the fastest drops permanently
-      // on screen and makes the whole field read as far too quick, because the
-      // near drops cross in well under a second.
-      if (age >= pLife[i]) {
+      // Recycle drops as soon as they pass below the viewport OR run out of
+      // life, re-rolling a fresh depth at the top with sub-frame overshoot
+      // preserved. Leaving exited fast drops dead off-screen for ~2.5 s starved
+      // the visible upper sky and caused noticeable droughts between bursts;
+      // re-rolling depth keeps the calm distant-heavy mix intact while keeping
+      // every active slot on screen.
+      final bottomLimit = size.height + 0.5 * pSize[i] * size.height;
+      final expired = age >= pLife[i];
+      final exited = nextY > bottomLimit;
+      if (expired || exited) {
+        var remainFrac = 0.0;
+        if (expired && dt > 0) {
+          final over = (age - pLife[i]) / dt;
+          remainFrac = over < 0.0 ? 0.0 : (over > 1.0 ? 1.0 : over);
+        } else if (exited && fall > 0) {
+          final over = (nextY - bottomLimit) / fall;
+          remainFrac = over < 0.0 ? 0.0 : (over > 1.0 ? 1.0 : over);
+        }
         _spawn(i, size, sizeMin, sizeMax, life);
-        age = 0;
+        var newAge = remainFrac * dt;
+        if (life > 0 && newAge >= life) {
+          newAge = newAge % life;
+        }
+        final newFall =
+            fallSpeed * size.height * newAge * (0.12 + 0.88 * pDepth[i]);
+        pAge[i] = newAge;
+        py[i] += newFall;
+        px[i] += newFall * windX;
+        age = newAge;
+      } else {
+        pAge[i] = age;
+        py[i] = nextY;
+        px[i] = nextX;
       }
 
       // `alpha = mix(1, 0, progress²)` from `updateRunState`. age/life is always
@@ -240,15 +371,66 @@ class PrecipitationField {
     );
   }
 
-  void _spawn(int i, Size size, double sizeMin, double sizeMax, double life) {
-    // The reference's `easeInCubic(0, 1, r)` is `r⁴` despite the name — most particles
-    // land near zero, so the field is mostly distant with a few close drops.
-    final r = _random.nextDouble();
-    final r2 = r * r;
-    final depth = r2 * r2;
+  /// Pre-warms every slot from the exact stationary equilibrium of the
+  /// exit-recycling process so frame 0 matches steady state — no opening burst
+  /// of near drops followed by a half-second drought.
+  ///
+  /// Uses the unscaled base size (`sizeMin..sizeMax`) for the acceptance test
+  /// so two fields differing only in [variantScale] consume identical random
+  /// draws.
+  void _seedStationary({
+    required Size size,
+    required double fallSpeed,
+    required double windX,
+    required double sizeMin,
+    required double sizeMax,
+    required double life,
+  }) {
+    double residenceFor(double depth, double baseSize) {
+      if (fallSpeed <= 0) return life;
+      final transit = (1.025 + baseSize) / (fallSpeed * (0.12 + 0.88 * depth));
+      return transit < life ? transit : life;
+    }
 
+    final maxResidence = math.max(residenceFor(0.0, sizeMin), 1e-6);
+
+    for (var i = 0; i < capacity; i++) {
+      var depth = 0.0;
+      var residence = life;
+      // Rejection sample depth proportional to on-screen residence time.
+      // Mean acceptance is ~74% (< 1.4 draws per particle).
+      for (var attempt = 0; attempt < 12; attempt++) {
+        final r = _random.nextDouble();
+        depth = r * r * r;
+        final baseSize = sizeMin + (sizeMax - sizeMin) * depth;
+        residence = residenceFor(depth, baseSize);
+        if (_random.nextDouble() <= residence / maxResidence) break;
+      }
+      _spawnWithDepth(i, depth, size, sizeMin, sizeMax, life);
+      final age = _random.nextDouble() * residence;
+      final travel = fallSpeed * size.height * age * (0.12 + 0.88 * depth);
+      _p.age[i] = age;
+      _p.y[i] += travel;
+      if (!tumble) {
+        _p.x[i] += travel * windX;
+      }
+    }
+  }
+
+  void _spawn(int i, Size size, double sizeMin, double sizeMax, double life) {
+    final r = _random.nextDouble();
+    _spawnWithDepth(i, r * r * r, size, sizeMin, sizeMax, life);
+  }
+
+  void _spawnWithDepth(
+    int i,
+    double depth,
+    Size size,
+    double sizeMin,
+    double sizeMax,
+    double life,
+  ) {
     _p.depth[i] = depth;
-    _p.size[i] = sizeMin + (sizeMax - sizeMin) * depth;
     // Depth picks the width variant. `particle_rain.comp` makes the quad's
     // width `startSize * 0.4 * (3 - 2*depth)` against a length of
     // `startSize * 3.0`, so a *distant* drop is relatively the widest — and
@@ -261,6 +443,8 @@ class PrecipitationField {
         : ((depth * (variants - 1)).round()).clamp(0, variants - 1);
     _p.atlasLeft[i] = v * cell.width;
     _p.atlasRight[i] = (v + 1) * cell.width;
+    _p.size[i] =
+        (sizeMin + (sizeMax - sizeMin) * depth) * (variantScale?[v] ?? 1.0);
     // The reference sets `setLife(3.0f, 3.0f)` — a constant, not a range.
     _p.life[i] = life;
     _p.invLife[i] = 1.0 / life;

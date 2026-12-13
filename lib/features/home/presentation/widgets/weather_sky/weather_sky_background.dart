@@ -13,10 +13,14 @@ import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_deck.dar
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_frame_pace.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_keyframe.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_keyframe_data.dart';
+import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_haze.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_lut_cache.dart';
+import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_meteor.dart';
+import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_rainbow.dart';
 import 'package:dpip/core/weather/solar_time.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/weather_sky_painter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart' show rootBundle;
 
 /// GPU-rendered layered sky backdrop, ported from the reference engine.
@@ -38,8 +42,10 @@ import 'package:flutter/services.dart' show rootBundle;
 /// lightning render at [_renderScale] and are upscaled, and the cloud deck
 /// has its own slower, smaller target ([SkyDeck]). The picture itself is
 /// repainted on [skyFrameInterval]. Between paints the ticker is stopped,
-/// so the engine is not asked for a frame. Each layer gates itself on its
-/// own control.
+/// so the engine is not asked for a frame. A tick hands the render object a
+/// new picture through [SkyPicturePainter]'s repaint listenable: it marks
+/// that one object for paint, and this widget is not rebuilt or laid out
+/// for it. Each layer gates itself on its own control.
 ///
 /// [mode] forces a look; [active] holds the last frame when the backdrop is
 /// off-screen to save GPU.
@@ -142,16 +148,49 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
     WeatherSkyPainter.lightningAsset,
     WeatherSkyPainter.sunFlareAsset,
     WeatherSkyPainter.rainbowAsset,
+    WeatherSkyPainter.fogAsset,
+    WeatherSkyPainter.sandAsset,
   ];
 
   final Stopwatch _clock = Stopwatch();
-  late final AnimationController _ticker = AnimationController(
-    duration: const Duration(seconds: 60),
-    vsync: this,
+
+  /// The sky's frame clock: one tick per [skyFrameInterval], and no frame
+  /// asked for between them. A tick is [_paint] and nothing else. Strict,
+  /// because the card rain shares the pulse on a shorter wait, and a calm
+  /// sky that took its ticks would draw the whole backdrop at the rain's
+  /// rate for as long as the card took to dry.
+  late final SkyPacedTicker _ticker = SkyPacedTicker(
+    this,
+    _onTick,
+    strict: true,
   );
 
+  /// The picture on screen. [_painter] repaints when this changes, which is
+  /// how a tick reaches the screen without a rebuild.
+  final ValueNotifier<WeatherSkyPainter?> _picture = ValueNotifier(null);
+
+  /// The one painter the [CustomPaint] is ever given, so a rebuild of this
+  /// widget hands the render object nothing new to compare or repaint.
+  late final SkyPicturePainter _painter = SkyPicturePainter(_picture);
+
+  /// Physical pixels per logical pixel, for the deck's own image. Kept from
+  /// [didChangeDependencies], because a tick has no build to read it in.
+  double _devicePixelRatio = 1;
+
   final Map<String, ui.FragmentShader> _shaders = {};
-  final List<ui.Image> _sprites = [];
+
+  /// The cloud sprites, by index into `assets/weather/clouds/`. A slot is
+  /// null until a deck that uses it has been shown: a sprite is over a
+  /// megabyte decoded, a deck places three to five of the twelve, and decoding
+  /// them all up front held the first sky back behind the other seven.
+  final List<ui.Image?> _sprites = List<ui.Image?>.filled(_spriteCount, null);
+
+  /// Sprite indices that have been asked for: decoding, or failed to.
+  final Set<int> _spritesInFlight = {};
+
+  /// Bumped whenever the loaded resources are thrown away, so a decode that
+  /// lands afterwards knows its image has no home.
+  int _resourceGeneration = 0;
   final List<ui.Image> _sunTextures = [];
   SkyLutCache? _lutCache;
   PrecipitationField? _rain;
@@ -164,36 +203,21 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
   /// when every vsync painted.
   double _lastFrameSeconds = 0;
 
-  /// Weather or [WeatherSkyBackground.active] changed since the last paint.
+  /// Weather or [WeatherSkyBackground.active] changed since the last paint,
+  /// the sky started running, or a cloud sprite landed.
   ///
-  /// The next builder invocation paints even when the pace interval has not
-  /// elapsed, then clears this. Waiting the interval out would hold the old
-  /// sky — a clear frame after the rain had started, or a frozen one after
-  /// the sheet returned to the top. Setting this also drops the pending wake
-  /// so that frame is not deferred.
+  /// The build that follows paints on its own frame, then clears this.
+  /// Waiting for the next tick would hold the old sky — a clear frame after
+  /// the rain had started, or a frozen one after the sheet returned to the
+  /// top — and a stopped sky has no next tick. That build also restarts the
+  /// pace from its picture.
   bool _paintNow = false;
-
-  /// Whether [_onPaceFired] is registered with [SkyFramePulse]. While it is,
-  /// the ticker is stopped, so the engine is not asked for a frame.
-  bool _pacePending = false;
-
-  /// The scene the current build handed the post-frame callback. The
-  /// callback decides the wait; build only records it.
-  Duration _paceInterval = Duration.zero;
-  double _paceSincePaint = 0;
-  bool _pacePainted = false;
-  bool _paceCallbackScheduled = false;
 
   /// Last [TickerMode] value. Null until the first dependency resolution.
   /// A disabled mode is the same as [WeatherSkyBackground.active] false:
   /// the ticker, the clock and the pending wake all stop, and the wake
   /// must not start them again.
   bool? _tickerModeEnabled;
-
-  /// The painter from the last painted frame. Reused while the animation is
-  /// stopped and while the pace interval has not elapsed, so a rebuild does
-  /// not repaint the sky (see the [CustomPaint] construction in build).
-  WeatherSkyPainter? _lastPainter;
 
   /// UTC day of the cached [_sun] / [_moon] (sunrise/sunset move ~1 min
   /// per day; the moon phase by ~2.5 % per day — frame-level recomputation is
@@ -213,21 +237,19 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
   double _position = 0;
   ResolvedSky? _sky;
 
+  /// What else [_sky] was resolved from, besides the minute.
+  List<SkyKeyframe>? _skyFrames;
+  double? _skyHumidity;
+  SkyTimeMode? _skyTimeMode;
+
+  /// Animation time at which rain last gave way to a sunlit sky, while a
+  /// rainbow from it may still be showing. See [_rainbowAt].
+  double? _clearedAt;
+
   @override
   void initState() {
     super.initState();
-    // repeat() asks for another frame when this notification returns, which
-    // is still the transient-callback phase. A post-frame stop is too late:
-    // the engine frame is already requested, and cancelling the callback
-    // does not clear that request. Stopping here is what leaves no frame
-    // scheduled. The post-frame callback arms the wake once build has
-    // decided how long to wait.
-    _ticker.addListener(_haltAfterTick);
     _init();
-  }
-
-  void _haltAfterTick() {
-    _ticker.stop();
   }
 
   /// Resolves the device tier, then loads shaders/sprites/particles — the
@@ -276,7 +298,9 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
         if (entry.$2) {
           rainAtlas = image;
         } else {
-          snowAtlas = image;
+          // One shipped flake becomes three depths of focus.
+          snowAtlas = PrecipitationField.buildSnowAtlas(image);
+          image.dispose();
         }
       } catch (error, stackTrace) {
         Log.handle(
@@ -300,21 +324,30 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
       }
     }
 
-    final sprites = <ui.Image>[];
-    for (var i = 0; i < _spriteCount; i++) {
-      final path = 'assets/weather/clouds/${i.toString().padLeft(2, '0')}.webp';
-      try {
-        sprites.add(await _decodeAsset(path));
-      } catch (error, stackTrace) {
-        Log.handle(error, stackTrace, 'Failed to load cloud sprite $path');
-      }
-    }
+    // Only the deck that is about to be shown. They are decoded together and
+    // before the first frame, so the sky does not come up bare and then fill
+    // in; any other deck's sprites wait until its weather is on screen.
+    final sprites = <int, ui.Image>{};
+    await Future.wait([
+      for (final index in {
+        for (final cloud in _lookFor(widget.mode).layout.clouds)
+          cloud.sprite % _spriteCount,
+      })
+        () async {
+          final path = _spritePath(index);
+          try {
+            sprites[index] = await _decodeAsset(path);
+          } catch (error, stackTrace) {
+            Log.handle(error, stackTrace, 'Failed to load cloud sprite $path');
+          }
+        }(),
+    ]);
 
     if (!mounted) {
       for (final s in [...layers.values, ...bakers.values]) {
         s.dispose();
       }
-      for (final image in sprites) {
+      for (final image in sprites.values) {
         image.dispose();
       }
       rainAtlas?.dispose();
@@ -333,13 +366,14 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
       _shaders
         ..addAll(layers)
         ..addAll(bakers);
-      _sprites.addAll(sprites);
+      sprites.forEach((index, image) => _sprites[index] = image);
       _sunTextures.addAll(sunTex);
       // Without both bake shaders there is no sky; the fallback colour shows.
       _lutCache = (transmittance != null && skyLut != null)
           ? SkyLutCache(transmittance, skyLut)
           : null;
-      // The rain atlas packs four width variants; snow is a single cell.
+      // The rain atlas packs four width variants, the snow atlas three depths
+      // of focus.
       final lowEnd = _tier == RenderTier.low;
       _rain = rainAtlas == null
           ? null
@@ -363,12 +397,51 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
               capacity: lowEnd
                   ? PrecipitationField.lowSnowCapacity
                   : PrecipitationField.highSnowCapacity,
-              cell: const Size(40, 40),
+              variants: PrecipitationField.snowVariants,
+              variantScale: PrecipitationField.snowVariantScale,
+              cell: const Size.square(PrecipitationField.snowCell),
               tumble: true,
               seed: 11,
             );
     });
     _syncRunning();
+  }
+
+  /// Starts decoding whichever of [layout]'s sprites are not loaded yet.
+  ///
+  /// The sky does not wait for them: a deck draws the sprites it has, and
+  /// each one that lands asks for a paint. Sprites stay loaded once a deck
+  /// has used them, so going back to a weather already seen costs nothing.
+  void _ensureSprites(CloudLayout layout) {
+    for (final cloud in layout.clouds) {
+      final index = cloud.sprite % _spriteCount;
+      if (_sprites[index] != null || !_spritesInFlight.add(index)) continue;
+      _decodeSprite(index, _resourceGeneration);
+    }
+  }
+
+  static String _spritePath(int index) =>
+      'assets/weather/clouds/${index.toString().padLeft(2, '0')}.webp';
+
+  Future<void> _decodeSprite(int index, int generation) async {
+    final path = _spritePath(index);
+    try {
+      final image = await _decodeAsset(path);
+      if (!mounted || generation != _resourceGeneration) {
+        image.dispose();
+        return;
+      }
+      setState(() {
+        _sprites[index] = image;
+        // A stopped sky reuses its last painter; the sprite has to reach the
+        // screen even so.
+        _paintNow = true;
+      });
+    } catch (error, stackTrace) {
+      // The index stays in [_spritesInFlight], so a sprite that cannot be
+      // decoded is asked for once, not on every frame from here on.
+      Log.handle(error, stackTrace, 'Failed to load cloud sprite $path');
+    }
   }
 
   static Future<ui.Image> _decodeAsset(String path) async {
@@ -388,10 +461,12 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
       shader.dispose();
     }
     _shaders.clear();
-    for (final image in _sprites) {
-      image.dispose();
+    _resourceGeneration++;
+    _spritesInFlight.clear();
+    for (var i = 0; i < _sprites.length; i++) {
+      _sprites[i]?.dispose();
+      _sprites[i] = null;
     }
-    _sprites.clear();
     for (final t in _sunTextures) {
       t.dispose();
     }
@@ -411,30 +486,29 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
   bool get _shouldRun =>
       widget.active && _ready && (_tickerModeEnabled ?? false);
 
+  /// Brings the clock and the ticker in line with [_shouldRun]. Every caller
+  /// is followed by a build: a load, a resume, or a ticker-mode change.
   void _syncRunning() {
     if (_shouldRun) {
-      _cancelPace();
       if (!_clock.isRunning) _clock.start();
-      // This runs inside a frame that is already scheduled (load, resume,
-      // or a ticker-mode change). repeat() would ask for the next frame
-      // too, and stopping the ticker after the frame does not clear that
-      // request. The wake is what starts the ticker again.
+      // That build is on a frame already scheduled. It paints, and defers
+      // the ticker from its picture. Starting the ticker here instead would
+      // ask for the next vsync as well, for a second picture nobody needs.
+      if (!_ticker.isActive) _paintNow = true;
     } else {
-      _cancelPace();
       if (_clock.isRunning) _clock.stop();
       _ticker.stop();
     }
   }
 
-  void _cancelPace() {
-    if (!_pacePending) return;
-    _pacePending = false;
-    SkyFramePulse.shared.cancel(_onPaceFired);
-  }
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // A tick paints without a build, so what a build would have read from
+    // the context is kept here.
+    _devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
+    final view = View.maybeOf(context);
+    _ticker.refreshRate = view == null ? null : skyRefreshRateOf(view);
     final enabled = TickerMode.valuesOf(context).enabled;
     if (enabled == _tickerModeEnabled) return;
     _tickerModeEnabled = enabled;
@@ -449,162 +523,110 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
         oldWidget.mode != widget.mode ||
         oldWidget.rainIntensity != widget.rainIntensity ||
         oldWidget.snowIntensity != widget.snowIntensity;
-    if (oldWidget.active != widget.active) _syncRunning();
-    if (weatherChanged || resumed) {
-      _paintNow = true;
-      // The frame this update is already in paints the new look. The wake
-      // from the previous pace must not hold that paint.
-      _cancelPace();
-      if (_shouldRun && !_clock.isRunning) _clock.start();
+    if (oldWidget.mode != widget.mode) {
+      _clearedAt = _isWet(oldWidget.mode) && _isSunlit(widget.mode)
+          ? WeatherSkyBackground.debugFrameNow?.call() ??
+                _clock.elapsedMilliseconds / 1000.0
+          : null;
     }
+    // A pinned hour or a new humidity changes the sky itself. A running sky
+    // picks both up on its next tick; a frozen one has no next tick, and the
+    // sheet's scrolled snapshot is retaken from whatever is painted now.
+    final skyChanged =
+        oldWidget.timeMode != widget.timeMode ||
+        oldWidget.humidity != widget.humidity;
+    if (oldWidget.active != widget.active) _syncRunning();
+    // The frame this update is already in paints the new look.
+    if (weatherChanged || skyChanged || resumed) _paintNow = true;
   }
 
   @override
   void dispose() {
-    _cancelPace();
-    _ticker.removeListener(_haltAfterTick);
     _ticker.dispose();
+    _picture.dispose();
     _deck.dispose();
     _disposeResources();
     _clock.stop();
     super.dispose();
   }
 
-  void _schedulePace() {
-    if (_paceCallbackScheduled) return;
-    _paceCallbackScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _paceCallbackScheduled = false;
-      _finishPace();
-    });
+  double get _renderScale =>
+      _tier == RenderTier.low ? _renderScaleLow : _renderScaleHigh;
+
+  /// One tick of [_ticker]: the next picture, and no build. The ticker has
+  /// already let the interval pass, so every tick paints.
+  void _onTick(Duration _) {
+    if (mounted) _paint();
   }
 
-  /// Stops the ticker and registers [_onPaceFired] with [SkyFramePulse] for
-  /// the time until the next paint is due, minus [kSkyPaceLead]. An early
-  /// tick uses the remainder the same way. A weather change has already
-  /// cancelled the previous wake, so this arms the new look's interval.
-  void _finishPace() {
-    if (!mounted) return;
-    _ticker.stop();
-    if (!_shouldRun) {
-      _cancelPace();
-      return;
-    }
-    final since = _pacePainted ? Duration.zero : _seconds(_paceSincePaint);
-    var wait = _paceInterval - since - kSkyPaceLead;
-    if (wait < Duration.zero) wait = Duration.zero;
-    _cancelPace();
-    _pacePending = true;
-    SkyFramePulse.shared.wake(wait, _onPaceFired);
-  }
+  /// Makes the picture for this instant, shows it, and sets the pace it
+  /// asks for.
+  ///
+  /// Called by a tick, and by the build that follows a change no tick can
+  /// wait for (see [_paintNow]). Showing it marks the [CustomPaint]'s render
+  /// object for paint. Nothing is rebuilt.
+  void _paint() {
+    final cache = _lutCache;
+    if (cache == null) return;
+    final frame = _buildFrame();
+    // Re-bakes only when the resolved keyframe has actually moved.
+    cache.update(frame.sky);
 
-  void _onPaceFired() {
-    _pacePending = false;
-    if (!mounted || !_shouldRun) return;
-    if (!_clock.isRunning) _clock.start();
-    _ticker.repeat();
-  }
+    // Gap since the last picture we handed out, however many vsyncs went
+    // by unpainted in between: particles integrate `dt`, not the clock, so
+    // a mark that advanced without a picture would throw that time away
+    // and slow the rain. Clamped so a dropped frame or a resume from
+    // background does not teleport every particle down the screen in one
+    // step. Rain's 16 ms and snow's 33 ms stay under the cap, so a paced
+    // step is not shortened.
+    final dt = (frame.time - _lastFrameSeconds).clamp(0.0, 1 / 20);
+    _lastFrameSeconds = frame.time;
 
-  Duration _seconds(double seconds) {
-    if (!(seconds > 0)) return Duration.zero;
-    return Duration(
-      microseconds: (seconds * Duration.microsecondsPerSecond).round(),
+    // Clouds, stars and the sun do not need a new picture every vsync;
+    // rain, snow and a strike do. The ticker reads this when it arms the
+    // wake, so the scene just drawn decides how long its picture stands.
+    _ticker.interval = skyFrameInterval(
+      rain: frame.rain,
+      snow: frame.snow,
+      lightning: frame.lightning,
+      meteor: frame.meteor.isActive,
+    );
+    _picture.value = WeatherSkyPainter(
+      shaders: _shaders,
+      lutCache: cache,
+      cloudSprites: _sprites,
+      sunTextures: _sunTextures,
+      frame: frame,
+      rainField: _rain,
+      snowField: _snow,
+      dt: dt,
+      deck: _deck,
+      renderScale: _renderScale,
+      // The picture is rasterized at this ratio. The deck records its own
+      // image, so it has to apply the ratio itself or 0.4× lands in logical
+      // pixels (about 0.15× of a 2.6× screen).
+      devicePixelRatio: _devicePixelRatio,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final cache = _lutCache;
-    if (cache == null || _shaders.length < _layerAssets.length) {
-      return ColoredBox(color: _fallbackColour(widget.mode));
+    if (!_ready) return ColoredBox(color: _fallbackColour(widget.mode));
+
+    // A build is not a tick. One comes with a change of weather, a resume,
+    // the first load, or the subtree above being rebuilt by a scroll or a
+    // sheet drag. Only the first three have a new sky to show, and they
+    // have set [_paintNow]; the rest leave the picture and the pace alone,
+    // so a rebuild under the scroll blur costs an element update and not a
+    // full-screen shader stack.
+    if (_picture.value == null || _paintNow) {
+      _paintNow = false;
+      _paint();
+      // The pace restarts from this picture, at its look's interval.
+      if (_shouldRun) _ticker.defer();
     }
 
-    final scale = _tier == RenderTier.low ? _renderScaleLow : _renderScaleHigh;
-    // The picture is rasterized at this ratio. The deck records its own
-    // image, so it has to apply the ratio itself or 0.4× lands in logical
-    // pixels (about 0.15× of a 2.6× screen).
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final painted = AnimatedBuilder(
-      animation: _ticker,
-      builder: (context, _) {
-        final frame = _buildFrame();
-        // Re-bakes only when the resolved keyframe has actually moved.
-        cache.update(frame.sky);
-
-        // Gap since the last picture we handed out. A skipped vsync must
-        // not move this mark: particles integrate `dt`, not the clock, so
-        // a mark that advanced on a skip would throw that time away and
-        // slow the rain by the skip ratio.
-        final sincePaint = frame.time - _lastFrameSeconds;
-        final interval = skyFrameInterval(
-          rain: frame.rain,
-          snow: frame.snow,
-          lightning: frame.lightning,
-        );
-        final due =
-            sincePaint * Duration.microsecondsPerSecond >=
-            interval.inMicroseconds;
-
-        // While the animation is stopped (`active: false` — the sheet is
-        // collapsed, or the sky sits under the scroll blur), the scene
-        // cannot change, so a rebuilt painter is byte-identical. Handing
-        // the *same* painter instance back lets RenderCustomPaint skip
-        // the repaint on those rebuilds (it compares by identity) — the
-        // scroll-driven rebuilds of the subtree above this widget
-        // (`_ScrollBlurredWeather`) then cost an element update instead
-        // of a full-screen shader stack re-render on every scroll tick.
-        //
-        // The same reuse applies when the pace interval has not elapsed.
-        // Clouds, stars and the sun do not need a new picture every
-        // vsync; rain, snow and a strike do. A weather change or a resume
-        // paints on this frame anyway (`_paintNow`).
-        final paint =
-            _lastPainter == null || _paintNow || (widget.active && due);
-        final WeatherSkyPainter painter;
-        if (paint) {
-          // Clamped so a dropped frame or a resume from background does
-          // not teleport every particle down the screen in one step.
-          // `sincePaint` is the whole gap, including skipped vsyncs.
-          // Rain's 16 ms and snow's 33 ms stay under the cap, so a paced
-          // step is not shortened.
-          final dt = sincePaint.clamp(0.0, 1 / 20);
-          _lastFrameSeconds = frame.time;
-          _paintNow = false;
-          painter = WeatherSkyPainter(
-            shaders: _shaders,
-            lutCache: cache,
-            cloudSprites: _sprites,
-            sunTextures: _sunTextures,
-            frame: frame,
-            rainField: _rain,
-            snowField: _snow,
-            dt: dt,
-            deck: _deck,
-            renderScale: scale,
-            devicePixelRatio: dpr,
-          );
-        } else {
-          painter = _lastPainter!;
-        }
-        _lastPainter = painter;
-        // Build only records the pace. The post-frame callback stops the
-        // ticker and arms the wake, which is what keeps the arm out of
-        // build.
-        _paceInterval = interval;
-        _paceSincePaint = sincePaint;
-        _pacePainted = paint;
-        _schedulePace();
-        // Its own layer, so a repaint of the sky stops at this boundary
-        // instead of dirtying the layer it shares with the sheet's frosted
-        // chrome and the map's overlay — on Home those are full-screen
-        // offscreen passes, and re-rasterising them once per animated frame
-        // is the single most expensive thing this widget can ask for.
-        return RepaintBoundary(
-          child: CustomPaint(size: Size.infinite, painter: painter),
-        );
-      },
-    );
-
+    final scale = _renderScale;
     return ClipRect(
       child: CustomSingleChildLayout(
         delegate: _SkyLayout(scale),
@@ -612,7 +634,14 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
           scale: 1 / scale,
           alignment: Alignment.topLeft,
           filterQuality: FilterQuality.low,
-          child: painted,
+          // Its own layer, so a repaint of the sky stops at this boundary
+          // instead of dirtying the layer it shares with the sheet's frosted
+          // chrome and the map's overlay — on Home those are full-screen
+          // offscreen passes, and re-rasterising them once per animated frame
+          // is the single most expensive thing this widget can ask for.
+          child: RepaintBoundary(
+            child: CustomPaint(size: Size.infinite, painter: _painter),
+          ),
         ),
       ),
     );
@@ -625,15 +654,15 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
         _clock.elapsedMilliseconds / 1000.0;
 
     final look = _lookFor(widget.mode);
-    final frames = look.keyframes;
     // A live code's continuous channels win over the look's defaults — e.g.
-    // 106 有雨 keeps the rain look's keyframes but runs 0.35 instead of the
-    // fixed 小雨 rung. Snow is a separate field, so a rain-snow mix renders
-    // both.
+    // 106 有雨 runs 0.35 instead of the fixed 小雨 rung. Snow is a separate
+    // field, so a rain-snow mix renders both.
     final rain = widget.rainIntensity ?? look.rain;
     final snow = widget.snowIntensity ?? look.snow;
+    final frames = _keyframesFor(widget.mode, look, rain: rain, snow: snow);
 
     _syncSky(utc, frames);
+    _ensureSprites(look.layout);
 
     return SkyFrame(
       time: time,
@@ -643,12 +672,50 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
       rain: rain,
       snow: snow,
       fog: look.fog,
-      rainbow: look.rainbow,
+      sand: look.sand,
+      rainbow: _rainbowAt(time),
       wind: look.wind,
+      meteor: _meteorAt(time, look),
       lightning: look.lightning ? _lightningAt(time) : LightningFrame.none,
       moonPhase: _moon,
       keyframePosition: _position,
     );
+  }
+
+  /// The shooting star at animation [time], on a night clear enough to see
+  /// one: no weather falling, and a deck that leaves most of the sky open.
+  MeteorFrame _meteorAt(double time, _Look look) {
+    final sky = _sky;
+    if (sky == null ||
+        look.coverage > 0.6 ||
+        look.fog > kSkyHazeThreshold ||
+        look.sand > kSkyHazeThreshold ||
+        look.rain > 0 ||
+        look.snow > 0 ||
+        SkyFrame.nightAmountFor(sky.sunAngleY) < 0.6) {
+      return MeteorFrame.none;
+    }
+    return skyMeteorAt(time);
+  }
+
+  /// The bow's opacity at animation [time].
+  ///
+  /// A rainbow needs rain in the air and the sun on it, which is the minute
+  /// after a shower passes and at no other time — under the rain looks
+  /// themselves the sun is behind cloud. So it is started by the weather
+  /// changing from rain to a sunlit sky while this backdrop is up, runs its
+  /// envelope once, and is otherwise absent.
+  double _rainbowAt(double time) {
+    final cleared = _clearedAt;
+    if (cleared == null || !_isSunlit(widget.mode)) return 0.0;
+    final age = time - cleared;
+    if (age >= kSkyRainbowRise + kSkyRainbowHold + kSkyRainbowFall) {
+      _clearedAt = null;
+      return 0.0;
+    }
+    final sky = _sky;
+    if (sky == null) return 0.0;
+    return 0.85 * skyRainbowEnvelope(age) * skyRainbowSun(sky.sunAngleY);
   }
 
   /// Recomputes the sky pieces that have their own cadence — the sun anchor and
@@ -678,8 +745,17 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
     // its epoch milliseconds are `utcMs + 28 800 000` and the wall-clock
     // `DateTime` is only needed — and only built — once a minute, below.
     final minuteKey = (utcMs + 8 * Duration.millisecondsPerHour) ~/ 60000;
-    if (minuteKey != _minuteKey) {
+    // The minute is only the clock's share of the key. A new weather, a new
+    // humidity or a new time mode changes the sky at once; waiting for the
+    // minute to roll would leave the old one up for most of it.
+    if (minuteKey != _minuteKey ||
+        !identical(frames, _skyFrames) ||
+        widget.humidity != _skyHumidity ||
+        widget.timeMode != _skyTimeMode) {
       _minuteKey = minuteKey;
+      _skyFrames = frames;
+      _skyHumidity = widget.humidity;
+      _skyTimeMode = widget.timeMode;
       final local = AppTime.taipei(utc);
       final hour =
           skyTimeHour(widget.timeMode) ?? (local.hour + local.minute / 60.0);
@@ -701,12 +777,45 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
   };
 }
 
+/// Paints the sky's current picture, and repaints when it is replaced.
+///
+/// [WeatherSkyPainter] is one frame: its scene and its `dt` are final, and
+/// painting it steps the particles. A new one per tick therefore needs
+/// somewhere to arrive that is not a new [CustomPaint], or every tick is a
+/// rebuild. This is that place. The widget keeps this one painter for its
+/// whole life, the render object listens to [picture] through it, and a new
+/// picture marks that render object for paint: no build, no layout.
+class SkyPicturePainter extends CustomPainter {
+  SkyPicturePainter(this.picture) : super(repaint: picture);
+
+  /// The latest frame. Null until the first one is made, which is before
+  /// this painter is first mounted.
+  final ValueListenable<WeatherSkyPainter?> picture;
+
+  /// The frame on screen.
+  @visibleForTesting
+  WeatherSkyPainter get current => picture.value!;
+
+  @override
+  void paint(Canvas canvas, Size size) => picture.value?.paint(canvas, size);
+
+  // A replaced picture arrives through the listenable, not through a new
+  // delegate.
+  @override
+  bool shouldRepaint(SkyPicturePainter oldDelegate) =>
+      !identical(oldDelegate.picture, picture);
+
+  // The sky has no semantics. The default follows [shouldRepaint].
+  @override
+  bool shouldRebuildSemantics(SkyPicturePainter oldDelegate) => false;
+}
+
 /// Sizes the sky to the space it is given and its picture to [scale] of that,
 /// rounded up to whole pixels, anchored at the top left.
 ///
 /// A [SingleChildLayoutDelegate] rather than a [LayoutBuilder]: a builder's
-/// scope turns every rebuild below it into a layout pass, and the sky
-/// rebuilds on every painted frame.
+/// scope turns every rebuild below it into a layout pass, and the sheet
+/// rebuilds the sky on every frame of a drag.
 class _SkyLayout extends SingleChildLayoutDelegate {
   const _SkyLayout(this.scale);
 
@@ -743,10 +852,52 @@ typedef _Look = ({
   double rain,
   double snow,
   double fog,
-  double rainbow,
+  double sand,
   double wind,
   bool lightning,
 });
+
+/// The keyframe table for [mode] at the intensities actually falling.
+///
+/// The reference authors a sky per strength of rain and of snow — a drizzle
+/// is brighter than a downpour — and the look alone names only one of them.
+/// A live code's intensity therefore picks the table as well as the particle
+/// count. The rain rungs are the reference's presets on the painter's ladder
+/// (小雨 0.321, 中雨 0.571, 大雨 0.821, 暴雨 1.0); the first cut sits just
+/// above the 小雨 rung so that plain 有雨 (0.35) keeps the 中雨 sky it has
+/// always had. A thunderstorm keeps its storm sky whatever the rain.
+List<SkyKeyframe> _keyframesFor(
+  WeatherMode mode,
+  _Look look, {
+  required double rain,
+  required double snow,
+}) => switch (mode) {
+  WeatherMode.rain =>
+    rain < 0.34
+        ? rainyLightKeyframes
+        : rain < 0.70
+        ? rainyMediumKeyframes
+        : rain < 0.91
+        ? rainyHeavyKeyframes
+        : rainyExtremeKeyframes,
+  WeatherMode.snow =>
+    snow < 0.55
+        ? snowyLightKeyframes
+        : snow < 0.85
+        ? snowyMediumKeyframes
+        : snowyHeavyKeyframes,
+  _ => look.keyframes,
+};
+
+/// Whether [mode] is rain falling — the weather a rainbow follows.
+bool _isWet(WeatherMode mode) =>
+    mode == WeatherMode.rain || mode == WeatherMode.thunderstorm;
+
+/// Whether [mode] lets the sun through: the sky a rainbow needs behind it.
+bool _isSunlit(WeatherMode mode) =>
+    mode == WeatherMode.clear ||
+    mode == WeatherMode.cloudy ||
+    mode == WeatherMode.auto;
 
 /// Maps a [WeatherMode] onto a the reference weather type and its layer controls.
 ///
@@ -767,7 +918,7 @@ _Look _lookFor(WeatherMode mode) => switch (mode) {
     rain: 0.0,
     snow: 0.0,
     fog: 0.0,
-    rainbow: 0.0,
+    sand: 0.0,
     wind: 0.25,
     lightning: false,
   ),
@@ -778,7 +929,7 @@ _Look _lookFor(WeatherMode mode) => switch (mode) {
     rain: 0.0,
     snow: 0.0,
     fog: 0.0,
-    rainbow: 0.0,
+    sand: 0.0,
     wind: 0.18,
     lightning: false,
   ),
@@ -789,7 +940,7 @@ _Look _lookFor(WeatherMode mode) => switch (mode) {
     rain: 0.0,
     snow: 0.0,
     fog: 0.0,
-    rainbow: 0.0,
+    sand: 0.0,
     wind: 0.30,
     lightning: false,
   ),
@@ -800,7 +951,7 @@ _Look _lookFor(WeatherMode mode) => switch (mode) {
     rain: 0.0,
     snow: 0.0,
     fog: 0.05,
-    rainbow: 0.0,
+    sand: 0.0,
     wind: 0.20,
     lightning: false,
   ),
@@ -811,20 +962,20 @@ _Look _lookFor(WeatherMode mode) => switch (mode) {
     rain: 0.0,
     snow: 0.7,
     fog: 0.10,
-    rainbow: 0.0,
+    sand: 0.0,
     wind: 0.30,
     lightning: false,
   ),
-  // No sand shader yet — the sandy keyframes plus a heavy dust-coloured haze
-  // stand in, so the mode is at least testable.
+  // The dust itself is `sand.frag`. The fog here only greys the clouds
+  // behind it; it is under the threshold that would draw a fog sheet too.
   WeatherMode.sand => const (
     keyframes: sandyHeavyKeyframes,
     layout: CloudLayout.overcast,
     coverage: 0.65,
     rain: 0.0,
     snow: 0.0,
-    fog: 0.9,
-    rainbow: 0.0,
+    fog: 0.18,
+    sand: 0.85,
     wind: 0.55,
     lightning: false,
   ),
@@ -834,13 +985,15 @@ _Look _lookFor(WeatherMode mode) => switch (mode) {
     coverage: 1.0,
     // The reference expresses rain intensity almost entirely through particle *count*,
     // and it has four discrete presets: 576 / 1024 / 1472 / 1792 drops for
-    // 小雨 / 中雨 / 大雨 / 暴雨. Against the storm-sized pool below that is
-    // 0.321 / 0.571 / 0.821 / 1.0, so the plain rain backdrop sits on the
-    // 小雨 rung — the same rung the shipped capture runs at.
-    rain: 0.321,
+    // 小雨 / 中雨 / 大雨 / 暴雨. Against the 1792 ladder that is
+    // 0.321 / 0.571 / 0.821 / 1.0. Plain rain sits on the 中雨 rung — matching
+    // both `rainyMediumKeyframes` above and `HomeContent._cardRain(rain) = 0.5`
+    // (0.321 fell below the 0.34 drizzle cut in `_keyframesFor` and left the
+    // reduced pool too sparse).
+    rain: 0.571,
     snow: 0.0,
     fog: 0.08,
-    rainbow: 0.0,
+    sand: 0.0,
     wind: 0.40,
     lightning: false,
   ),
@@ -851,7 +1004,7 @@ _Look _lookFor(WeatherMode mode) => switch (mode) {
     rain: 0.0,
     snow: 0.0,
     fog: 0.85,
-    rainbow: 0.0,
+    sand: 0.0,
     wind: 0.10,
     lightning: false,
   ),
@@ -864,7 +1017,7 @@ _Look _lookFor(WeatherMode mode) => switch (mode) {
     rain: 1.0,
     snow: 0.0,
     fog: 0.12,
-    rainbow: 0.0,
+    sand: 0.0,
     wind: 0.65,
     lightning: true,
   ),

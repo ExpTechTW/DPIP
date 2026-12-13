@@ -636,6 +636,146 @@ void main() {
     expect(controller.forecast, isNotNull);
     controller.dispose();
   });
+
+  test(
+    'loads 24h station trend and discards stale response after region switch',
+    () async {
+      final firstTrend = Completer<Result<WeatherTrend>>();
+      final secondTrend = Completer<Result<WeatherTrend>>();
+      final regions = _savedRegions(['660', '100'])..select(2);
+      addTearDown(regions.dispose);
+
+      final controller = HomeWeatherController(
+        _FakeWeatherRepository(
+          onRealtime: (lat, _) async =>
+              Ok(_weather(id: lat > 24.5 ? 'C0AC70' : 'C0O990')),
+          onTrend: (id, _) =>
+              id == 'C0O990' ? firstTrend.future : secondTrend.future,
+        ),
+        const _FakeHourTrendRepository(),
+        regions,
+        _directory,
+      );
+      addTearDown(controller.dispose);
+
+      await _waitUntilSettled(controller);
+      expect(controller.weather?.id, 'C0O990');
+      expect(controller.stationTrend, isNull);
+
+      // Switch to 100 before 660's trend resolves.
+      regions.select(3);
+      await _waitUntilSettled(controller);
+      expect(controller.weather?.id, 'C0AC70');
+
+      // Stale 660 trend arrives late and must be ignored.
+      firstTrend.complete(
+        const Ok(
+          WeatherTrend(
+            id: 'C0O990',
+            range: '24h',
+            times: [100],
+            temperature: [25],
+            humidity: [70],
+            pressure: [1012.3],
+            windSpeed: [1.4],
+            windDirection: [151],
+          ),
+        ),
+      );
+      await pumpEventQueue();
+      expect(controller.stationTrend, isNull);
+
+      // Current 100 trend lands cleanly.
+      secondTrend.complete(
+        const Ok(
+          WeatherTrend(
+            id: 'C0AC70',
+            range: '24h',
+            times: [100],
+            temperature: [23.7],
+            humidity: [85],
+            pressure: [1006.7],
+            windSpeed: [0.4],
+            windDirection: [290],
+          ),
+        ),
+      );
+      await pumpEventQueue();
+      expect(controller.stationTrend?.id, 'C0AC70');
+      expect(controller.stationTrendCode, '100');
+      expect(controller.stationTrend?.pressure, [1006.7]);
+    },
+  );
+
+  test(
+    'loads 24h station trend and discards stale response after region switch',
+    () async {
+      final firstTrend = Completer<Result<WeatherTrend>>();
+      final secondTrend = Completer<Result<WeatherTrend>>();
+      final regions = _savedRegions(['660', '100'])..select(2);
+      addTearDown(regions.dispose);
+
+      final controller = HomeWeatherController(
+        _FakeWeatherRepository(
+          onRealtime: (lat, _) async =>
+              Ok(_weather(id: lat > 24.5 ? 'C0AC70' : 'C0O990')),
+          onTrend: (id, _) =>
+              id == 'C0O990' ? firstTrend.future : secondTrend.future,
+        ),
+        const _FakeHourTrendRepository(),
+        regions,
+        _directory,
+      );
+      addTearDown(controller.dispose);
+
+      await _waitUntilSettled(controller);
+      expect(controller.weather?.id, 'C0O990');
+      expect(controller.stationTrend, isNull);
+
+      // Switch to 100 before 660's trend resolves.
+      regions.select(3);
+      await _waitUntilSettled(controller);
+      expect(controller.weather?.id, 'C0AC70');
+
+      // Stale 660 trend arrives late and must be ignored.
+      firstTrend.complete(
+        const Ok(
+          WeatherTrend(
+            id: 'C0O990',
+            range: '24h',
+            times: [100],
+            temperature: [25],
+            humidity: [70],
+            pressure: [1012.3],
+            windSpeed: [1.4],
+            windDirection: [151],
+          ),
+        ),
+      );
+      await pumpEventQueue();
+      expect(controller.stationTrend, isNull);
+
+      // Current 100 trend lands cleanly.
+      secondTrend.complete(
+        const Ok(
+          WeatherTrend(
+            id: 'C0AC70',
+            range: '24h',
+            times: [100],
+            temperature: [23.7],
+            humidity: [85],
+            pressure: [1006.7],
+            windSpeed: [0.4],
+            windDirection: [290],
+          ),
+        ),
+      );
+      await pumpEventQueue();
+      expect(controller.stationTrend?.id, 'C0AC70');
+      expect(controller.stationTrendCode, '100');
+      expect(controller.stationTrend?.pressure, [1006.7]);
+    },
+  );
 }
 
 final _directory = TownDirectory.fromJson({
@@ -696,10 +836,15 @@ WeatherRealtime _weather({String id = 'C0X160', double temperature = 28.4}) =>
     );
 
 final class _FakeWeatherRepository implements MeteorWeatherRepository {
-  const _FakeWeatherRepository({required this.onRealtime, this.onForecast});
+  const _FakeWeatherRepository({
+    required this.onRealtime,
+    this.onForecast,
+    this.onTrend,
+  });
 
   final Future<Result<WeatherRealtime?>> Function(double, double) onRealtime;
   final Future<Result<WeatherForecast>> Function(String)? onForecast;
+  final Future<Result<WeatherTrend>> Function(String, String)? onTrend;
 
   @override
   Future<Result<WeatherRealtime?>> realtime(
@@ -713,6 +858,13 @@ final class _FakeWeatherRepository implements MeteorWeatherRepository {
     return callback == null
         ? Ok(WeatherForecast(updateTime: 0, forecast: const []))
         : callback(code);
+  }
+
+  @override
+  Future<Result<WeatherTrend>> trend(String id, {String range = '24h'}) async {
+    final callback = onTrend;
+    if (callback == null) throw UnimplementedError();
+    return callback(id, range);
   }
 
   @override

@@ -19,9 +19,11 @@ import 'package:flutter/foundation.dart';
 class HomeSheetExtent extends ValueNotifier<double> {
   HomeSheetExtent() : super(rest);
 
-  /// Resting detent — the sheet covers the bottom third of the screen. Also its
-  /// floor: the sheet can't be dragged any smaller.
-  static const double rest = 1 / 3;
+  /// Resting detent — the sheet covers the lower 45% of the screen, giving the
+  /// header and active-events preview room above the bottom navigation bar
+  /// while keeping the upper band open for the map. Also its floor: the sheet
+  /// can't be dragged any smaller.
+  static const double rest = 0.45;
 
   /// Fully expanded — the sheet covers the whole screen.
   static const double max = 1.0;

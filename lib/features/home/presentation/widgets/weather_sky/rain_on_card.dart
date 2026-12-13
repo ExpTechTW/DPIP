@@ -1,42 +1,40 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/realtime/app_time.dart';
+import 'package:dpip/features/home/presentation/widgets/weather_sky/card_splash_field.dart';
+import 'package:dpip/features/home/presentation/widgets/weather_sky/rain_on_glass.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_frame_pace.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_keyframe.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_lut_cache.dart';
-import 'package:dpip/features/home/presentation/widgets/weather_sky/card_water_field.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/weather_raster.dart';
-import 'package:dpip/features/home/presentation/widgets/weather_sky/rain_on_glass.dart';
 import 'package:dpip/shared/fragment_shader_floats.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:material_ui/material_ui.dart';
 
-/// Puts rain on one card: water caught and pooling along its top edge, and —
-/// while [RainOnCard.glass] is on — droplets clinging to its face.
+/// Puts rain on one card: water standing along its top edge with beads thrown
+/// back up off it, and — while [RainOnCard.glass] is on — droplets clinging to
+/// its face.
 ///
-/// Both halves come from the reference and both are separate from the falling
-/// rain in the backdrop. The face gets a droplet shader as a `RenderEffect`
-/// (that is [RainOnGlass]); the edge water is a panel particle system (that is
-/// [CardWaterField] plus `shaders/weather/card_water.frag`) and runs
-/// regardless of [RainOnCard.glass].
+/// Both halves are separate from the falling rain in the backdrop. The face
+/// gets a droplet shader as a `RenderEffect` (that is [RainOnGlass]). The edge
+/// runs regardless of [RainOnCard.glass] and is two things, both drawn
+/// straight to the screen:
 ///
-/// The edge water is drawn the way the engine draws it, in two passes:
+///   * a **film** — `shaders/weather/card_film.frag`, one thin band along the
+///     edge whose height is worked out at the fragment;
+///   * **beads** — [CardSplashField], a few dozen ballistic sprites thrown off
+///     the edge by each hit, in one atlas call.
 ///
-///   1. Drops accumulate **additively** into an offscreen image — coverage
-///      only, no colour. The reference uses an 800 px-tall RGBA16F render
-///      texture here.
-///   2. That buffer is composited through a shader that applies the alpha
-///      threshold and the lighting. Everything that makes it look like water
-///      happens in this pass, so drawing the particles straight to the screen —
-///      as an earlier version of this did — shows the dots instead.
+/// The two share the hits: a bead leaves from the swell the film raises where
+/// the drop landed.
 ///
-/// The accumulation is not redrawn on every vsync. It is rasterized, off the
-/// UI thread, only when a 20 ms solver step moved the drops. A finished raster
-/// waits for the next paced tick before it replaces the image on screen.
+/// Nothing is rasterised offscreen on the way. An earlier version stepped two
+/// fluid solvers per card, baked their drops into an atlas on every step and
+/// cut that atlas at a threshold; a tick here is a handful of multiply-adds
+/// per bead, and a frame is that one band of shader.
 ///
 /// Applied per card rather than to the whole sheet: the reference wets the
 /// card, not the page, and a refraction filter over an entire scrolling list
@@ -50,7 +48,10 @@ class RainOnCard extends StatefulWidget {
     this.active = true,
     this.glass = true,
     this.silhouette = false,
+    this.silhouetteToken,
     this.gated = true,
+    this.cornerRadius = AppRadius.md,
+    this.surface,
   });
 
   /// The card. Water is drawn over it, and — when [glass] is on — it is
@@ -58,7 +59,7 @@ class RainOnCard extends StatefulWidget {
   final Widget child;
 
   /// 0 disables both effects; 1 is a downpour on the card. Picks the grade —
-  /// how much water arrives — as the reference's rain level picks a preset.
+  /// how often the edge is hit and how much water stands on it.
   final double intensity;
 
   /// Whether the face gets [RainOnGlass]'s refracting droplets, on top of the
@@ -72,12 +73,25 @@ class RainOnCard extends StatefulWidget {
   /// of a flat line across the top of its bounding box.
   ///
   /// For [child] shapes that do not fill their own box — text, an icon,
-  /// anything with real gaps in it — a flat edge pools water in mid-air over
-  /// every gap. `true` rasterises [child] each time it actually changes (see
-  /// `_RainOnCardState._scheduleCapture`) and builds a [CardWaterSurface]
-  /// from its alpha channel, so a drop is caught by the nearest glyph or icon
-  /// beneath it, or keeps falling if there genuinely is nothing there.
+  /// anything with real gaps in it — a flat edge throws water off mid-air
+  /// over every gap. `true` rasterises [child] each time it actually changes
+  /// (see `_RainOnCardState._scheduleCapture`) and builds a
+  /// [CardWaterSurface] from its alpha channel, so a drop lands on the glyph
+  /// or icon beneath it and is thrown back off that shape's own slope.
+  ///
+  /// The film is not drawn in this mode. It is a strip standing on a straight
+  /// edge, and an outline has none.
   final bool silhouette;
+
+  /// Changes when [child]'s outline does without its box changing size, so
+  /// the [silhouette] is read back again.
+  ///
+  /// A box that changes size is caught without help — a type scale stepping
+  /// up, a row appearing. What that cannot see is ink that moves inside the
+  /// same box: a reading whose digits changed, one glyph swapped for another.
+  /// Pass anything with value equality that follows what [child] draws.
+  /// Ignored unless [silhouette] is on.
+  final Object? silhouetteToken;
 
   /// Whether [_RainOnCardState._syncPositionGate]'s scroll-position cut-off
   /// applies to this card at all.
@@ -92,6 +106,46 @@ class RainOnCard extends StatefulWidget {
   /// of view, same as it would for any other off-screen widget.
   final bool gated;
 
+  /// The radius of [child]'s top corners, in logical pixels.
+  ///
+  /// The film tapers to nothing over it and no hit lands on it, so water does
+  /// not stand on the part of the edge that curves away underneath. Not used
+  /// with [silhouette], where the outline already says what is solid.
+  final double cornerRadius;
+
+  /// The fill of the card the water stands on, or null where there is no
+  /// card face under it (the header's silhouette, which draws no film).
+  ///
+  /// The film is a thin strip of water, and water shows what it lies on.
+  /// Lit by the sky alone it came out about half as bright as that sky —
+  /// 0.04 to 0.05 against 0.08 — which on the light theme's opaque card
+  /// (0.90) is not water at all but a dark-blue line drawn along its top
+  /// edge. See [filmAmbient].
+  final Color? surface;
+
+  /// What the film is tinted by: the sky behind the card ([sky],
+  /// `SkyLutCache.cardAmbient`), moved toward the card's own fill
+  /// ([surface]) by 0.6 of that fill's opacity.
+  ///
+  /// By its opacity, because that is how much of the card there is to show
+  /// through the water. The light theme's card is an opaque plate and the
+  /// film takes most of its colour from it; the dark theme's is a film of
+  /// the sky at 20 to 50 %, and its water stays the sky's — a tenth to a
+  /// third of the way toward a tint that was cut from that same sky.
+  ///
+  /// The sky here is the one on screen behind the card. The film used to be
+  /// handed `SkyLutCache.panelAmbient`, the single texel the reference lights
+  /// its water by, which is darker than anything the backdrop shows at the
+  /// card's height.
+  @visibleForTesting
+  static Color filmAmbient({required Color sky, Color? surface}) =>
+      surface == null
+      ? sky
+      : Color.lerp(sky, surface, surface.a * _filmSurfaceShare)!;
+
+  /// How far the film's tint goes toward an opaque card's fill.
+  static const double _filmSurfaceShare = 0.6;
+
   /// The scene alpha — how visible the whole effect is.
   ///
   /// Separate from [intensity] on purpose: the engine passes its global scene
@@ -105,93 +159,64 @@ class RainOnCard extends StatefulWidget {
 
   @override
   State<RainOnCard> createState() => _RainOnCardState();
+
+  /// How many [silhouette] outlines have been read back and put to use, over
+  /// every card. A test watches it to see a capture happen; nothing reads it
+  /// in the app.
+  @visibleForTesting
+  static int debugSilhouetteCaptures = 0;
 }
 
 class _RainOnCardState extends State<RainOnCard>
     with SingleTickerProviderStateMixin {
-  static const String _asset = 'shaders/weather/card_water.frag';
+  static const String _asset = 'shaders/weather/card_film.frag';
 
-  /// Blank pixels between the two halves of the accumulation atlas, so the
-  /// composite's bilinear fetch on one half cannot reach the other.
-  static const int _fieldGutter = 4;
+  /// Below this the card is not being rained on — the floor [RainOnGlass]
+  /// switches its droplets off at, so the two halves stop together.
+  static const double _rainFloor = 0.01;
+
+  /// Below this the film has dried: the shader is already drawing it at a
+  /// twentieth of the scene's alpha, on its way to none.
+  static const double _dryFloor = 0.01;
+
+  /// How quickly the edge wets and how slowly it dries, as time constants in
+  /// seconds. A dry edge is visibly wet within a second of the rain starting;
+  /// the water left when it stops lingers, the way it does on a sill.
+  static const double _wetRise = 1.6;
+  static const double _wetFall = 2.5;
+
+  /// The longest step one tick may integrate. A frame that arrives late — the
+  /// app coming back to the foreground, a long build — would otherwise land
+  /// its whole gap's worth of hits at once.
+  static const double _maxStep = 0.05;
+
+  /// The one bead image, app-lifetime: built the first time a bead is drawn,
+  /// shared by every card, and never disposed.
+  static final ui.Image _beadSprite = CardSplashField.buildSprite();
 
   late final SkyPacedTicker _ticker = SkyPacedTicker(this, _onTick);
 
-  /// Two fields — the reference configures two LiquidFun worlds and always
-  /// draws both into one buffer.
-  static final (ui.Image, ui.Image) _fallbackSprites = buildParticleSprites();
-  late final CardWaterField _primary = CardWaterField(
-    spritePos: _fallbackSprites.$1,
-    spriteNeg: _fallbackSprites.$2,
-  );
-  late final CardWaterField _secondary = CardWaterField(
-    spritePos: _fallbackSprites.$1,
-    spriteNeg: _fallbackSprites.$2,
-    seed: 23,
-  );
+  /// The beads and the film's wetness — what [_onTick] steps and the painter
+  /// reads. Seeded per card, so the two cards on Home do not rain in step.
+  late final _EdgeWater _water = _EdgeWater(identityHashCode(this));
 
-  /// Unblurred sprites [_rebuildBlurredSprites] samples. Starts as
-  /// [_fallbackSprites]; [_load] replaces them with the baked pair. Shared
-  /// with every card, so this state does not dispose them.
-  ui.Image _basePos = _fallbackSprites.$1;
-  ui.Image _baseNeg = _fallbackSprites.$2;
-
-  /// Reference-counted cache of blurred drop sprites shared across cards with
-  /// identical base sprites and screen-derived sigmas.
-  static final Map<_BlurredSpriteKey, _BlurredSpriteEntry> _blurredCache = {};
-  _BlurredSpriteKey? _blurredKey;
-
-  /// Repaints the water without rebuilding the card beneath it.
-  final ValueNotifier<int> _frame = ValueNotifier(0);
-
-  /// The painter's repaint trigger: [_frame], plus the sky re-bake so the
-  /// water's ambient follows the backdrop it falls out of. Built once — the
-  /// merge is the same pair for the State's whole life, and building it in
-  /// `build` allocated a fresh listenable (and re-subscribed the painter) on
-  /// every scroll tick.
+  /// The painter's repaint trigger: a step of [_water], plus the sky re-bake
+  /// so the water's ambient follows the backdrop it falls out of — the texel
+  /// the beads are lit by and the band the film is. Built once — the merge is
+  /// the same set for the State's whole life, and building it in `build`
+  /// allocated a fresh listenable (and re-subscribed the painter) on every
+  /// scroll tick.
   late final Listenable _repaint = Listenable.merge([
-    _frame,
+    _water,
     SkyLutCache.panelAmbient,
+    SkyLutCache.cardAmbient,
   ]);
 
   ui.FragmentShader? _shader;
   Duration _last = Duration.zero;
-  double _width = 0;
-  double _screenHeight = 0;
-  Size _screenSize = Size.zero;
-
-  /// Screen-derived values, recomputed only when [_screenSize] changes — see
-  /// [_syncScreen]. They are read on every build and every paint, and none of
-  /// them moves between one frame and the next.
-  double _pointSize = 5.0;
-  double _threshold = 0.6;
-
-  /// Blur sigmas in accumulation pixels. Zero matches a zero screen, which
-  /// draws the base sprites with no blur.
-  double _blurSigmaX = 0;
-  double _blurSigmaY = 0;
-
-  /// The last finished accumulation atlas. The painter holds this object and
-  /// reads it at paint time, so a finished raster shows up without rebuilding
-  /// the card underneath. A frame whose solver did not step leaves it untouched.
-  final _WaterImages _water = _WaterImages();
-
-  /// The atlas the on-screen layer still samples, kept until the next frame
-  /// replaces it.
-  ui.Image? _retireField;
-
-  /// A finished atlas waiting for the next tick. Publishing it as it lands
-  /// would ask for a frame of its own between two paced ticks.
-  ui.Image? _readyField;
-  bool _rasterInFlight = false;
-  bool _rasterAgain = false;
-  bool _accumDirty = false;
-  bool _closed = false;
-  int _rasterGen = 0;
 
   /// Local minute of the cached [_night] and [_hour], so the wall-clock read
-  /// and keyframe-ring lookup run once a minute rather than once per build or
-  /// 50 Hz water paint.
+  /// and keyframe-ring lookup run once a minute rather than once per build.
   int _clockMinuteKey = -1;
   bool _night = false;
   double _hour = 0;
@@ -202,11 +227,20 @@ class _RainOnCardState extends State<RainOnCard>
   final GlobalKey _captureKey = GlobalKey();
 
   /// The most recently captured outline, or null before the first capture
-  /// completes — [_onTick] holds emission off until then rather than falling
-  /// back to a flat edge for a frame or two, which [CardWaterField.update]
+  /// completes — [_onTick] holds the hits off until then rather than falling
+  /// back to a flat edge for a frame or two, which [CardSplashField.update]
   /// would otherwise do on its own with a null surface.
   CardWaterSurface? _surface;
   bool _captureScheduled = false;
+
+  /// Whether [RainOnCard.child]'s box changed size on the frame being drawn.
+  /// [_capture] waits such a frame out — see there.
+  bool _contentResized = false;
+
+  /// Counts captures as they start. A readback is two awaits long, so one
+  /// begun before a layout change can land after the one begun for it; the
+  /// count is how the earlier one knows its outline is already out of date.
+  int _captureGeneration = 0;
 
   @override
   void initState() {
@@ -214,15 +248,22 @@ class _RainOnCardState extends State<RainOnCard>
     _load();
   }
 
+  /// [RainOnCard.child] was laid out at a new size, so the outline last read
+  /// back no longer matches what is on screen. Called from layout.
+  void _onContentResized() {
+    if (!widget.silhouette) return;
+    _contentResized = true;
+    _scheduleCapture();
+  }
+
   /// Queues a rasterise-and-rebuild-the-surface pass for the end of the
   /// current frame, unless one is already queued or [RainOnCard.silhouette]
-  /// is off. Coalescing through [_captureScheduled] matters because
-  /// [didUpdateWidget] calls this on every rebuild while rain is running —
-  /// without it, a sheet-drag animation rebuilding this widget every frame
-  /// would queue a GPU readback every frame right along with it.
+  /// is off. Coalescing through [_captureScheduled] matters because a layout
+  /// that is animating asks for this on every frame of the animation —
+  /// without it, each of those frames would queue a GPU readback of its own.
   void _scheduleCapture() {
     if (!widget.silhouette ||
-        widget.intensity <= 0.001 ||
+        widget.intensity <= _rainFloor ||
         _shader == null ||
         _captureScheduled) {
       return;
@@ -238,6 +279,16 @@ class _RainOnCardState extends State<RainOnCard>
   Future<void> _capture() async {
     _captureScheduled = false;
     if (!mounted || !widget.silhouette) return;
+    if (_contentResized) {
+      // The layout moved on the frame just drawn: a type scale animating to
+      // its new size, a sheet still opening. Reading it back now would be one
+      // readback per frame of that motion, each out of date by the next.
+      // Wait for a frame the box held still on. Nothing is asked of the
+      // engine for it — the water only steps on frames that exist anyway.
+      _contentResized = false;
+      _scheduleCapture();
+      return;
+    }
     final boundary = _captureKey.currentContext?.findRenderObject();
     if (boundary is! RenderRepaintBoundary || boundary.debugNeedsPaint) {
       // Laid out but not yet painted (common on the very first frame) — try
@@ -245,16 +296,21 @@ class _RainOnCardState extends State<RainOnCard>
       _scheduleCapture();
       return;
     }
+    final generation = ++_captureGeneration;
     ui.Image? image;
     try {
       // 1:1 with the widget's own logical pixels, matching the card-local
-      // coordinates CardWaterField already works in — capturing at the
+      // coordinates CardSplashField already works in — capturing at the
       // device's own pixel ratio would need every returned height rescaled
-      // before it meant anything to the solver.
+      // before it meant anything to the field.
       image = await boundary.toImage(pixelRatio: 1.0);
       final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
       if (!mounted || data == null) return;
+      // A later capture has started since. Its outline is the newer one,
+      // whichever of the two readbacks comes back first.
+      if (generation != _captureGeneration) return;
       _surface = silhouetteSurface(data, image.width, image.height);
+      RainOnCard.debugSilhouetteCaptures++;
     } catch (error, stackTrace) {
       Log.handle(error, stackTrace, 'Failed to capture the splash outline');
     } finally {
@@ -262,6 +318,10 @@ class _RainOnCardState extends State<RainOnCard>
     }
   }
 
+  /// A failed load leaves [_shader] null for good, and with it the whole
+  /// effect: the ticker never starts and the painter draws nothing, beads
+  /// included. Beads thrown off an edge with no water on it are not worth
+  /// keeping, and the card under them is untouched either way.
   Future<void> _load() async {
     try {
       final program = await ui.FragmentProgram.fromAsset(_asset);
@@ -272,55 +332,6 @@ class _RainOnCardState extends State<RainOnCard>
     } catch (error, stackTrace) {
       Log.handle(error, stackTrace, 'Failed to load shader $_asset');
     }
-    // Swap the procedural stand-in for the baked sprite the moment the two
-    // source textures decode, then rebuild the blurred copies the fields
-    // draw. Both are generated by `tool/gen/particle_sprites.py` — the
-    // kernel is a blurred disc, the normal map an analytic hemisphere, so
-    // they are the same *functions* the engine samples.
-    try {
-      // Shared across every card and every mount, like [_fallbackSprites]:
-      // each mounted card used to decode both textures and bake its own
-      // sprite pair — several cards rain at once on Home, and the pair was
-      // never disposed with the State either, so scrolling leaked bakes.
-      final (pos, neg) = await (_bakedSprites ??= _bakeShared());
-      if (!mounted) return;
-      _basePos = pos;
-      _baseNeg = neg;
-      _rebuildBlurredSprites();
-    } catch (error, stackTrace) {
-      // Evict so a later mount retries rather than caching the failure.
-      _bakedSprites = null;
-      Log.handle(error, stackTrace, 'Failed to bake the drop sprite');
-    }
-  }
-
-  /// The one baked sprite pair, app-lifetime — never disposed, exactly like
-  /// [_fallbackSprites].
-  static Future<(ui.Image, ui.Image)>? _bakedSprites;
-
-  static Future<(ui.Image, ui.Image)> _bakeShared() async {
-    final kernel = await _decodeAsset(
-      'assets/weather/particles/particle_blurred.webp',
-    );
-    final normalMap = await _decodeAsset(
-      'assets/weather/particles/drop_normal.webp',
-    );
-    try {
-      return await bakeParticleSprites(kernel: kernel, normalMap: normalMap);
-    } finally {
-      kernel.dispose();
-      normalMap.dispose();
-    }
-  }
-
-  static Future<ui.Image> _decodeAsset(String key) async {
-    final data = await rootBundle.load(key);
-    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
-    try {
-      return (await codec.getNextFrame()).image;
-    } finally {
-      codec.dispose();
-    }
   }
 
   /// Set while a gate-resume check is queued, so scroll ticks (which rebuild
@@ -328,11 +339,14 @@ class _RainOnCardState extends State<RainOnCard>
   /// post-frame callback each.
   bool _resumeScheduled = false;
 
+  bool get _raining => widget.intensity > _rainFloor;
+
   @override
   void didUpdateWidget(RainOnCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final wasRaining = oldWidget.intensity > _rainFloor;
     if (oldWidget.active != widget.active ||
-        (oldWidget.intensity > 0.001) != (widget.intensity > 0.001) ||
+        wasRaining != _raining ||
         (oldWidget.opacity > 0.004) != (widget.opacity > 0.004)) {
       _syncRunning();
     }
@@ -341,7 +355,12 @@ class _RainOnCardState extends State<RainOnCard>
     // reading (a new temperature, a switched area). Re-running this on every
     // rebuild instead, not just this one transition, would queue a GPU
     // readback on every frame of a sheet-drag animation for no benefit.
-    if (!(oldWidget.intensity > 0.001) && widget.intensity > 0.001) {
+    //
+    // While it rains, the outline is read again only for a reason: the box
+    // was laid out at another size ([_onContentResized]), or the caller says
+    // what it draws has changed ([RainOnCard.silhouetteToken]).
+    if ((!wasRaining && _raining) ||
+        oldWidget.silhouetteToken != widget.silhouetteToken) {
       _scheduleCapture();
     }
     // A scroll tick rebuilding this card may have reopened the position gate
@@ -353,13 +372,13 @@ class _RainOnCardState extends State<RainOnCard>
     // [_syncRunning] call directly above it: fading out stops the ticker, which
     // makes `!_ticker.isActive` true, which schedules a resume that restarts it
     // — so the header card, whose opacity reaches exactly 0 once the hero
-    // scrolls past the fold, kept stepping two water solvers and bumping
-    // [_frame] every vsync while [_CardWaterPainter] returned without drawing a
-    // pixel. Nothing else stopped it: this card is mounted with `gated: false`,
-    // so the position gate is a constant `true`, and rain never drains below the
+    // scrolls past the fold, kept stepping its water and repainting that layer
+    // on every tick while the painter returned without drawing a pixel.
+    // Nothing else stopped it: this card is mounted with `gated: false`, so
+    // the position gate is a constant `true`, and rain never drains below the
     // intensity floor.
     if (widget.active &&
-        widget.intensity > 0.001 &&
+        _raining &&
         widget.opacity > 0.004 &&
         !_ticker.isActive &&
         !_resumeScheduled) {
@@ -380,7 +399,7 @@ class _RainOnCardState extends State<RainOnCard>
     if (_gateOpen &&
         _shader != null &&
         widget.active &&
-        widget.intensity > 0.001 &&
+        _raining &&
         widget.opacity > 0.004) {
       _last = Duration.zero;
       _ticker.start();
@@ -388,27 +407,39 @@ class _RainOnCardState extends State<RainOnCard>
   }
 
   void _syncRunning() {
-    final draining = _primary.liveCount > 0 || _secondary.liveCount > 0;
+    final water = _water;
+    // Rain stopping does not stop the ticker by itself: the beads already up
+    // have to land and the film has to dry, and [_onTick] ends the run once
+    // both have.
+    final settling = water.wet > _dryFloor || water.field.liveCount > 0;
     final visible = widget.opacity > 0.004;
     if (_shader != null &&
         widget.active &&
         visible &&
-        (widget.intensity > 0.001 || draining)) {
+        _gateOpen &&
+        (_raining || settling)) {
       if (!_ticker.isActive) {
         _last = Duration.zero;
         _ticker.start();
       }
     } else {
       _ticker.stop();
-      if (widget.intensity <= 0.001) {
-        _primary.clear();
-        _secondary.clear();
-        _clearAccumulation();
-      }
+      // A card that is no longer rained on and no longer stepped has no way
+      // to finish drying, so the water goes at once.
+      if (!_raining) _dry();
     }
   }
 
-  /// The position gate: the panel water switches off entirely once the card
+  /// Takes the water away at once: no beads, no film.
+  void _dry() {
+    final water = _water;
+    if (water.wet == 0 && water.field.liveCount == 0) return;
+    water.field.clear();
+    water.wet = 0;
+    water.stepped();
+  }
+
+  /// The position gate: the edge water switches off entirely once the card
   /// has travelled [_gateCloseDistance] upward from the lowest point it has
   /// been at since appearing — and, alongside `widget.glass`, so does the
   /// face's refracting droplets, for the same reason: neither has any
@@ -435,9 +466,9 @@ class _RainOnCardState extends State<RainOnCard>
   /// once the card actually rises away from its settled point, which is
   /// what a real scroll does.
   ///
-  /// The gate guards the particle draw *and* the accumulate-and-blur, so
-  /// nothing renders at all — water has no business pooling on a card that is
-  /// about to slide under the toolbar.
+  /// The gate guards the step *and* the draw, so nothing runs at all — water
+  /// has no business standing on a card that is about to slide under the
+  /// toolbar.
   static const double _gateCloseDistance = 64;
 
   /// Where the card's top edge currently sits, in logical pixels from the top
@@ -449,421 +480,98 @@ class _RainOnCardState extends State<RainOnCard>
   double? _restTopY;
   bool _gateOpen = true;
 
-  /// World gravity is multiplied by **1.5 while the card is travelling up the
-  /// screen**, so water thrown off the lip is pulled back down instead of
-  /// trailing behind a scroll.
-  ///
-  /// The reference compares the card's new position against the last one and
-  /// switches to the boosted mode when it moved more than 5 px, applying the
-  /// multiplier on every timer tick's `world.setGravity`. The 5 px is against
-  /// the same 2400 px reference screen.
-  double _gravityScale = 1.0;
-  static const double _scrollGravityScale = 1.5;
-  static const double _scrollThresholdRatio = 5 / 2400;
-
   /// Re-reads the card's position and applies the gate. Cheap enough to run
   /// per tick: the reference re-evaluates it on every scroll callback.
   void _syncPositionGate([RenderBox? resolvedBox]) {
     final box = resolvedBox ?? (context.findRenderObject() as RenderBox?);
     if (box == null || !box.hasSize) return;
-    final previous = _cardTopY;
     _cardTopY = box.localToGlobal(Offset.zero).dy;
     final restTopY = _restTopY;
     _restTopY = restTopY == null || _cardTopY! > restTopY
         ? _cardTopY
         : restTopY;
-    // The reference compares a quantity that grows as the card rises — so the
-    // boosted mode is the card moving *up*, not any movement at all.
-    _gravityScale =
-        previous != null &&
-            previous - _cardTopY! > _scrollThresholdRatio * _screenHeight
-        ? _scrollGravityScale
-        : 1.0;
     final open = !widget.gated || _restTopY! - _cardTopY! < _gateCloseDistance;
     if (open == _gateOpen) return;
     setState(() => _gateOpen = open);
   }
 
   void _onTick(Duration elapsed) {
-    final dt = _last == Duration.zero
+    final sinceLast = _last == Duration.zero
         ? 0.0
         : (elapsed - _last).inMicroseconds / 1e6;
     _last = elapsed;
-    if (dt <= 0) return;
+    if (sinceLast <= 0) return;
 
     // A ticker goes on firing between `deactivate()` and `dispose()`, and that
     // window is exactly where this card sits when the list scrolls it away or a
     // tab teardown removes the page. [_syncPositionGate] reads
     // `context.findRenderObject()`, which throws on an inactive element, and
     // then calls `setState`, which throws on an unmounted one. Neither is worth
-    // a frame of physics nobody can see.
+    // a frame of water nobody can see.
     if (!mounted) return;
 
-    // Width only: the card's height is the content's, and the solver does not
+    // Width only: the card's height is the content's, and the field does not
     // use it. Read from the laid-out box rather than through a LayoutBuilder,
     // because a builder's scope would re-lay out the card list every time the
     // glass filter below it publishes a frame.
     final box = context.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize || box.size.width <= 0) return;
-    _width = box.size.width;
 
     _syncPositionGate(box);
 
     // Gate closed means the card is leaving the top of the sheet — cut the
-    // water outright instead of letting it drain invisibly. The painter skips
-    // it anyway, and every frame of physics on a card that is about to slide
-    // under the toolbar (or already off past the fold) is wasted; the ticker
-    // stays stopped until a scroll tick rebuilds this card and reopens the
-    // gate (see [didUpdateWidget]).
+    // water outright instead of letting it dry invisibly. The painter skips
+    // it anyway, and every step on a card that is about to slide under the
+    // toolbar (or already off past the fold) is wasted; the ticker stays
+    // stopped until a scroll tick rebuilds this card and reopens the gate
+    // (see [didUpdateWidget]).
     if (!_gateOpen) {
-      _primary.clear();
-      _secondary.clear();
-      _clearAccumulation();
+      _dry();
       _ticker.stop();
       return;
     }
 
-    _publishReady();
+    final dt = sinceLast > _maxStep ? _maxStep : sinceLast;
+    final water = _water;
+    final silhouette = widget.silhouette;
+    final raining = _raining;
+    final intensity = raining ? widget.intensity.clamp(0.0, 1.0) : 0.0;
+
+    // The film follows the rain with a lag in both directions. An outline has
+    // no film to wet, and a wetness left to decay there would only keep this
+    // ticker alive for ten seconds after the rain with nothing to draw.
+    if (silhouette) {
+      water.wet = 0;
+    } else {
+      final tau = intensity > water.wet ? _wetRise : _wetFall;
+      water.wet += (intensity - water.wet) * (1 - math.exp(-dt / tau));
+    }
 
     // While silhouette mode is waiting on its first capture there is no
-    // surface to catch a drop on, so hold emission off rather than fall back
-    // to a flat topEdge for a frame or two.
-    final awaitingSurface = widget.silhouette && _surface == null;
-    final intensity = awaitingSurface ? 0.0 : widget.intensity.clamp(0.0, 1.0);
-    final surface = widget.silhouette ? _surface : null;
-    final grade = _gradeFor(intensity);
-    final steps = _primary.update(
+    // surface to land a drop on, so hold the hits off rather than fall back
+    // to a flat edge for a frame or two.
+    final awaitingSurface = silhouette && _surface == null;
+    water.field.update(
       dt,
-      width: _width,
-      screenHeight: _screenHeight,
-      intensity: intensity,
-      preset: grade.$1,
-      gravityScale: _gravityScale,
-      surface: surface,
+      width: box.size.width,
+      intensity: awaitingSurface ? 0.0 : intensity,
+      surface: silhouette ? _surface : null,
+      inset: silhouette ? 0 : widget.cornerRadius,
     );
-    final other = _secondary.update(
-      dt,
-      width: _width,
-      screenHeight: _screenHeight,
-      intensity: intensity,
-      preset: grade.$2,
-      gravityScale: _gravityScale,
-      surface: surface,
-    );
-    final n = steps > other ? steps : other;
-    if (n > 0) noteWeatherSolverSteps(n);
+    noteWeatherSolverSteps(1);
 
-    final live = _primary.liveCount > 0 || _secondary.liveCount > 0;
-    if (n > 0 || _accumDirty) {
-      if (!live) {
-        if (_water.field != null || _retireField != null) {
-          _clearAccumulation();
-        }
-        _accumDirty = false;
-      } else {
-        _scheduleAccumulation(fromTick: n > 0, resolvedBox: box);
-      }
-    }
-
-    if (intensity <= 0.001 && !live) {
+    if (!raining && water.wet <= _dryFloor && water.field.liveCount == 0) {
+      // Dried, and nothing left in the air. Zeroed rather than left on the
+      // floor, so the frame this run ends on is an empty one.
+      water.wet = 0;
       _ticker.stop();
     }
-  }
-
-  void _discardReady() {
-    _readyField?.dispose();
-    _readyField = null;
-  }
-
-  void _publishReady() {
-    final field = _readyField;
-    if (field == null) return;
-    _readyField = null;
-    // The layer still on screen samples the retired atlas until this frame
-    // replaces it, so that generation stays alive.
-    _retireField?.dispose();
-    _retireField = _water.field;
-    _water.field = field;
-    _frame.value++;
-  }
-
-  void _clearAccumulation() {
-    _discardReady();
-    // Invalidate a raster already in flight so its completion cannot put a
-    // picture back up after the card went dry or left the sheet.
-    _rasterGen++;
-    _rasterAgain = false;
-    _retireField?.dispose();
-    _retireField = _water.field;
-    _water.field = null;
-    _frame.value++;
-  }
-
-  /// Records both signed halves into one atlas and hands it to the raster
-  /// thread. One raster is in flight at a time; a step that arrives during it
-  /// is folded into one follow-up, which is not itself counted as a tick raster.
-  void _scheduleAccumulation({required bool fromTick, RenderBox? resolvedBox}) {
-    if (_closed) return;
-    if (_rasterInFlight) {
-      _rasterAgain = true;
-      return;
-    }
-    final box = resolvedBox ?? (context.findRenderObject() as RenderBox?);
-    if (box == null || !box.hasSize || box.size.isEmpty || _screenHeight <= 0) {
-      _accumDirty = true;
-      return;
-    }
-    final card = box.size;
-    final headroom = CardWaterField.spawnHeadroom(_screenHeight);
-    final fieldSize = Size(card.width, card.height + headroom);
-    final raster = CardWaterField.accumulationSize(fieldSize);
-    _rasterInFlight = true;
-    _accumDirty = false;
-    if (fromTick) noteWeatherTickRaster();
-    final gen = ++_rasterGen;
-    final picture = _recordField(raster: raster, headroom: headroom);
-    unawaited(
-      _finishAccumulation(
-        picture,
-        raster.width.ceil() * 2 + _fieldGutter,
-        raster.height.ceil(),
-        gen,
-      ),
-    );
-  }
-
-  /// One picture: the positive half, then [_fieldGutter] blank pixels, then
-  /// the negative half. The clip keeps a drop that sticks out of its half
-  /// from being drawn into the other one.
-  ui.Picture _recordField({required Size raster, required double headroom}) {
-    final recorder = ui.PictureRecorder();
-    final offscreen = Canvas(recorder);
-    final half = Offset.zero & raster;
-    void pass(bool negative) {
-      offscreen.save();
-      offscreen.clipRect(half);
-      offscreen.scale(CardWaterField.accumulationResolution);
-      offscreen.translate(0, headroom);
-      _primary.paintCoverage(
-        offscreen,
-        dropSize: _pointSize,
-        negative: negative,
-      );
-      _secondary.paintCoverage(
-        offscreen,
-        dropSize: _pointSize,
-        negative: negative,
-      );
-      offscreen.restore();
-    }
-
-    pass(false);
-    offscreen.translate(raster.width + _fieldGutter, 0);
-    pass(true);
-    return recorder.endRecording();
-  }
-
-  Future<void> _finishAccumulation(
-    ui.Picture field,
-    int width,
-    int height,
-    int gen,
-  ) async {
-    ui.Image? fieldImage;
-    try {
-      fieldImage = await rasterizePicture(field, width, height);
-    } catch (error, stackTrace) {
-      Log.handle(error, stackTrace, 'card-water raster failed');
-    } finally {
-      field.dispose();
-      _rasterInFlight = false;
-    }
-    final stale = _closed || !mounted || gen != _rasterGen;
-    if (stale || fieldImage == null) {
-      fieldImage?.dispose();
-    } else {
-      _discardReady();
-      _readyField = fieldImage;
-      // A stopped ticker has no next tick to publish on.
-      if (!_ticker.isActive) _publishReady();
-    }
-    if (!_closed && _rasterAgain && gen == _rasterGen) {
-      _rasterAgain = false;
-      _scheduleAccumulation(fromTick: false);
-    }
-  }
-
-  /// Maps our 0→1 intensity onto the reference's rain grades.
-  ///
-  /// **Both** worlds run at every grade — the reference's loop configures world 0 and
-  /// world 1 identically for grades 0/1 and differently only for 2/3, and
-  /// The reference always draws both. Idling the second world at the lighter grades,
-  /// as an earlier version did, halves the water. The storm pair is not
-  /// redundant either: [CardWaterPreset.heavy] is slow and fat,
-  /// [CardWaterPreset.heavySecondary] is fast and nearly vertical. A same-time
-  /// render of the lip (see `card_water_worlds_test.dart`) moves pixels by up
-  /// to 153 on the droplets that exist only in the fast world. The header and
-  /// the glass card each keep their own pair — the header collides with the
-  /// glyph silhouette and the card with a flat edge, so one set of positions
-  /// cannot feed both.
-  static (CardWaterPreset, CardWaterPreset) _gradeFor(double intensity) {
-    if (intensity >= 0.7) {
-      return (CardWaterPreset.heavy, CardWaterPreset.heavySecondary);
-    }
-    if (intensity >= 0.35) {
-      return (CardWaterPreset.moderate, CardWaterPreset.moderate);
-    }
-    return (CardWaterPreset.light, CardWaterPreset.light);
+    water.stepped();
   }
 
   /// `specularIntensity` on the panel branch: 1.2 at night, 1.0 by day.
   static const double _specularDay = 1.0;
   static const double _specularNight = 1.2;
-
-  /// Drawn diameter of one drop and the metaball's alpha cut, together —
-  /// The reference picks the pair from the screen aspect: tall screens (h/w ≥ 2,
-  /// the normal phone) get 5.0 px drops with the 0.6 cut, squarer screens
-  /// smaller drops with a lower cut.
-  ///
-  /// Those are **buffer** pixels, not logical ones: the particle pass renders
-  /// into an 800-tall render texture that stands for the whole screen, so a
-  /// drop covers `size/800` of the screen's height whatever the device.
-  static (double, double) _pointSizeAndThreshold(Size screen) {
-    final w = screen.width;
-    final h = screen.height;
-    if (w <= 0 || h <= 0) return (5.0, 0.6);
-    final scale = h / CardWaterField.bufferHeight;
-    if (h / w >= 2.0) return (5.0 * scale, 0.6);
-    if (h > w) return (3.3 * scale, 0.3);
-    return (3.7 * scale, 0.3);
-  }
-
-  /// The separable 5-tap blur the reference runs between the particle pass and
-  /// the composite, as an equivalent gaussian.
-  ///
-  /// Taps sit at ±0.7 and ±0.35 of `uBlurBufferSize` with weights
-  /// .164/.217/.238, so σ is `sqrt(2·(0.164·0.7² + 0.217·0.35²))` = 0.4625 of
-  /// that step. The step is the load-bearing part: the reference computes it
-  /// as `1/((w·355)/h)` **while both fields are still 1**, and only assigns the
-  /// buffer's width and height afterwards — so the aspect correction is dead
-  /// code and *both* axes get a flat 1/355 in **UV**.
-  ///
-  /// A UV step is not a pixel step. On the 800-tall buffer that is 1.04 px
-  /// vertically but only `1.04·W/H` horizontally — the blur is 2.2x wider
-  /// down the screen than across it, and reading it as one isotropic 0.46 px
-  /// (as an earlier version did) leaves each drop far too sharp and far too
-  /// much of it above the alpha cut.
-  static const double _blurStepUv = 1 / 355;
-  static const double _blurSigmaUv = 0.46253 * _blurStepUv;
-
-  /// Refreshes everything derived from the screen size, only when it changes.
-  ///
-  /// The blur's σ pair depends on nothing but the screen. The pre-blurred
-  /// drop sprites are rebuilt from it once [_pointSize] is known, and that
-  /// pair serves every frame until the screen itself changes (a rotation, a
-  /// window resize).
-  void _syncScreen(Size screen) {
-    if (screen == _screenSize) return;
-    _screenSize = screen;
-    _screenHeight = screen.height;
-    final (pointSize, threshold) = _pointSizeAndThreshold(screen);
-    _pointSize = pointSize;
-    _threshold = threshold;
-    // σ is in the half-resolution accumulation's pixels. Drawing that image
-    // back at [CardWaterField.accumulationResolution]'s inverse restores the
-    // on-screen blur the full-resolution buffer used to have.
-    final raster = CardWaterField.accumulationResolution;
-    _blurSigmaX = _blurSigmaUv * screen.width * raster;
-    _blurSigmaY = _blurSigmaUv * screen.height * raster;
-    _rebuildBlurredSprites();
-    // The blur radius and the atlas scale both depend on the screen size, so
-    // the picture already in hand was drawn for a different one.
-    _accumDirty = true;
-  }
-
-  /// The standard deviation of the discrete kernel the engine would have
-  /// applied for [sigma], in accumulation pixels. Below about one pixel a
-  /// sampled Gaussian is much narrower than its nominal sigma.
-  static double _effectiveSigma(double sigma) {
-    if (sigma <= 0) return 0;
-    final radius = (3 * sigma).ceil();
-    var sum = 1.0;
-    var variance = 0.0;
-    for (var k = 1; k <= radius; k++) {
-      final g = math.exp(-(k * k) / (2 * sigma * sigma));
-      sum += 2 * g;
-      variance += 2 * g * k * k;
-    }
-    return math.sqrt(variance / sum);
-  }
-
-  /// Points both fields at drop sprites blurred for the current screen.
-  ///
-  /// A non-positive sigma leaves the fields on the base sprites with no
-  /// margin. Blurred copies are reference-counted in [_blurredCache] so all
-  /// cards on the same screen share one pair and dispose it when released.
-  void _rebuildBlurredSprites() {
-    // Convert the blur from accumulation pixels to sprite pixels: one sprite
-    // pixel covers (pointSize / spriteWidth) logical pixels and
-    // accumulationResolution of a raster pixel per logical pixel.
-    final spriteW = _basePos.width.toDouble();
-    final perSprite =
-        (_pointSize / spriteW) * CardWaterField.accumulationResolution;
-    final sx = _effectiveSigma(_blurSigmaX) / perSprite;
-    final sy = _effectiveSigma(_blurSigmaY) / perSprite;
-
-    final previousKey = _blurredKey;
-    final ui.Image pos;
-    final ui.Image neg;
-    final double margin;
-    _BlurredSpriteKey? nextKey;
-    if (sx <= 0 && sy <= 0) {
-      pos = _basePos;
-      neg = _baseNeg;
-      margin = 0;
-    } else {
-      final pad = (3 * math.max(sx, sy)).ceil() + 1;
-      final key = (
-        basePos: _basePos,
-        baseNeg: _baseNeg,
-        sx: sx,
-        sy: sy,
-        pad: pad,
-      );
-      final entry = _blurredCache.putIfAbsent(
-        key,
-        () => _BlurredSpriteEntry(
-          blurParticleSprite(_basePos, sx, sy, pad),
-          blurParticleSprite(_baseNeg, sx, sy, pad),
-        ),
-      );
-      entry.refCount++;
-      pos = entry.pos;
-      neg = entry.neg;
-      margin = pad.toDouble();
-      nextKey = key;
-    }
-
-    _blurredKey = nextKey;
-    _primary.spritePos = pos;
-    _primary.spriteNeg = neg;
-    _primary.spriteMargin = margin;
-    _secondary.spritePos = pos;
-    _secondary.spriteNeg = neg;
-    _secondary.spriteMargin = margin;
-    if (previousKey != null) _releaseBlurred(previousKey);
-  }
-
-  static void _releaseBlurred(_BlurredSpriteKey key) {
-    final entry = _blurredCache[key];
-    if (entry == null) return;
-    entry.refCount--;
-    if (entry.refCount <= 0) {
-      _blurredCache.remove(key);
-      entry.pos.dispose();
-      entry.neg.dispose();
-    }
-  }
 
   /// The reference's night flag is `hour >= 15 || hour <= 4` — and that hour
   /// is the scene's position on its 24-keyframe day ring, where ~15 is dusk
@@ -872,7 +580,7 @@ class _RainOnCardState extends State<RainOnCard>
   ///
   /// Memoised to the local minute: both [_night] and [_hour] depend only on
   /// wall-clock hour and minute, so within one minute neither can change, and
-  /// neither scroll builds nor 50 Hz water paints allocate a [DateTime].
+  /// scroll builds do not allocate a [DateTime] each.
   void _syncClock() {
     final utc = AppTime.utc;
     final minuteKey = utc.millisecondsSinceEpoch ~/ 60000;
@@ -890,30 +598,24 @@ class _RainOnCardState extends State<RainOnCard>
 
   @override
   void dispose() {
-    _closed = true;
-    _rasterGen++;
     _ticker.dispose();
-    _frame.dispose();
+    _water.dispose();
     _shader?.dispose();
-    _discardReady();
-    _water.field?.dispose();
-    _retireField?.dispose();
-    final key = _blurredKey;
-    _blurredKey = null;
-    if (key != null) _releaseBlurred(key);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    _syncScreen(MediaQuery.sizeOf(context));
     _syncClock();
-    final night = _night;
-    final hour = _hour;
     // Boundary sits below RainOnGlass so a capture reads widget.child's
     // own pixels, not the glass filter's distortion of them — see
-    // [_capture]'s doc.
-    final content = RepaintBoundary(key: _captureKey, child: widget.child);
+    // [_capture]'s doc. It is also what notices the child being laid out at
+    // a new size, which is when the outline it was read at stops being true.
+    final content = _SilhouetteBoundary(
+      key: _captureKey,
+      onResize: _onContentResized,
+      child: widget.child,
+    );
     return Stack(
       // Water sits above the card's top edge and must not be cut off.
       clipBehavior: Clip.none,
@@ -955,18 +657,18 @@ class _RainOnCardState extends State<RainOnCard>
           child: IgnorePointer(
             child: RepaintBoundary(
               child: CustomPaint(
-                painter: _CardWaterPainter(
-                  primary: _primary,
-                  secondary: _secondary,
+                painter: _CardRainPainter(
+                  water: _water,
                   shader: _shader,
                   repaint: _repaint,
-                  water: _water,
                   opacity: widget.opacity.clamp(0.0, 1.0),
-                  night: night,
-                  hour: hour,
-                  screenHeight: _screenHeight,
-                  threshold: _threshold,
+                  night: _night,
+                  hour: _hour,
                   gateOpen: _gateOpen,
+                  film: !widget.silhouette,
+                  surface: widget.surface,
+                  cornerRadius: widget.cornerRadius,
+                  pixel: 1 / MediaQuery.devicePixelRatioOf(context),
                 ),
               ),
             ),
@@ -977,128 +679,210 @@ class _RainOnCardState extends State<RainOnCard>
   }
 }
 
-class _CardWaterPainter extends CustomPainter {
-  _CardWaterPainter({
-    required this.primary,
-    required this.secondary,
+/// The repaint boundary around [RainOnCard.child]: what
+/// [_RainOnCardState._capture] reads the outline from, and what reports the
+/// child being laid out at a new size.
+///
+/// One render object doing both, in the place the plain [RepaintBoundary]
+/// used to be, so the card's subtree keeps the depth it had.
+class _SilhouetteBoundary extends SingleChildRenderObjectWidget {
+  const _SilhouetteBoundary({super.key, required this.onResize, super.child});
+
+  /// Called during layout when the box comes out a different size from the
+  /// last time it was laid out. Not called for the first layout.
+  final VoidCallback onResize;
+
+  @override
+  _RenderSilhouetteBoundary createRenderObject(BuildContext context) =>
+      _RenderSilhouetteBoundary(onResize);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderSilhouetteBoundary renderObject,
+  ) {
+    renderObject.onResize = onResize;
+  }
+}
+
+class _RenderSilhouetteBoundary extends RenderRepaintBoundary {
+  _RenderSilhouetteBoundary(this.onResize);
+
+  VoidCallback onResize;
+  Size? _laidOutSize;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final previous = _laidOutSize;
+    _laidOutSize = size;
+    if (previous != null && previous != size) onResize();
+  }
+}
+
+/// The live half of the effect: what the ticker steps and the painter reads
+/// at paint time.
+///
+/// Notifying is the whole repaint path. The painter listens, so a step
+/// repaints the water's own layer and the card under it is not rebuilt.
+class _EdgeWater extends ChangeNotifier {
+  _EdgeWater(int seed)
+    : field = CardSplashField(seed: seed),
+      // A few dozen noise cells either way: enough that two cards never show
+      // the same puddles, small enough to leave the shader's hash its
+      // precision.
+      seed = (seed & 0xFFF) / 64;
+
+  /// The beads in the air, and the hits the film swells under.
+  final CardSplashField field;
+
+  /// The film's per-card noise offset.
+  final double seed;
+
+  /// 0..1, how much water stands on the edge. Follows the rain with a lag.
+  double wet = 0;
+
+  /// Tells the painter the water moved.
+  void stepped() => notifyListeners();
+}
+
+class _CardRainPainter extends CustomPainter {
+  _CardRainPainter({
+    required this.water,
     required this.shader,
     required Listenable repaint,
-    required this.water,
     required this.opacity,
     required this.night,
     required this.hour,
-    required this.screenHeight,
     required this.gateOpen,
-    required this.threshold,
+    required this.film,
+    required this.surface,
+    required this.cornerRadius,
+    required this.pixel,
   }) : super(repaint: repaint);
 
-  final CardWaterField primary;
-  final CardWaterField secondary;
+  /// The state the ticker steps. This painter only reads whatever is there
+  /// at paint time.
+  final _EdgeWater water;
   final ui.FragmentShader? shader;
-
-  /// The last accumulation atlas. The state replaces the image; this painter
-  /// only composites whatever is there at paint time.
-  final _WaterImages water;
   final double opacity;
   final bool night;
   final double hour;
-  final double screenHeight;
 
-  /// The position gate — false once the card is too high on screen; both
-  /// passes are skipped, not just the draw.
+  /// The position gate — false once the card is too high on screen.
   final bool gateOpen;
-  final double threshold;
+
+  /// Whether the film is drawn. Off for a silhouette, which has beads only.
+  final bool film;
+
+  /// The card's fill — see [RainOnCard.surface].
+  final Color? surface;
+  final double cornerRadius;
+
+  /// One device pixel, in logical pixels — the film's feather.
+  final double pixel;
+
+  /// How far above the card's top edge the film's band reaches: the shader's
+  /// `kMaxHeight`, the tallest the water can stand.
+  static const double _bandRise = 16;
+
+  /// How far the band comes down over the card: the shader's `kLap`.
+  static const double _bandLap = 1.5;
+
+  /// Extra depth below the flat edge so the film's bottom lap never clips as it
+  /// follows the top corner curve down to `kCornerWrap` (0.35 → drop ≈ 0.063r).
+  static const double _cornerDropScale = 0.08;
+
+  /// The wetness at which the film is at the scene's full alpha. Under it
+  /// the film fades with the wetness, so an edge wets and dries rather than
+  /// switching.
+  static const double _fullAlphaWet = 0.2;
 
   static final Paint _shaderPaint = Paint();
 
   @override
   void paint(Canvas canvas, Size size) {
     final shader = this.shader;
-    final field = water.field;
-    if (shader == null || field == null) return;
+    if (shader == null) return;
     if (opacity <= 0.004 || !gateOpen) return;
-    if (primary.liveCount == 0 && secondary.liveCount == 0) return;
     if (size.isEmpty) return;
 
-    // Reassemble the signed sum, light it, hard-cut it. The accumulation
-    // itself was rasterized when the solver last stepped.
-    // `J.s()` passes `Time().hour` — the local wall-clock hour.
-    final headroom = CardWaterField.spawnHeadroom(screenHeight);
-    // The atlas is both halves plus the gutter. The composite addresses one
-    // half; the two scales map that half's UV into the atlas.
-    final halfWidth = (field.width - _RainOnCardState._fieldGutter) / 2;
-    final halfHeight = field.height.toDouble();
-    var i = 0;
-    void set(double v) => shader.setFloatAt(i++, v);
-    set(halfWidth);
-    set(halfHeight);
-    // The sky at the panel band — the reference's `uBgLightTex` row. Until the first
-    // bake lands, a rainy overcast grey-blue stands in.
-    final ambient = SkyLutCache.panelAmbient.value ?? const Color(0xFF5C6B7E);
-    set(ambient.r);
-    set(ambient.g);
-    set(ambient.b);
-    set(night ? _specularNight : _specularDay);
-    // The accumulation is scaled to dodge 8-bit saturation; the cut scales
-    // with it so the metaball shape is untouched.
-    set(
-      threshold *
-          CardWaterField.accumulationScale *
-          CardWaterField.blurredSpriteCutScale,
-    );
-    set(opacity);
-    set(hour);
-    set(halfWidth / field.width);
-    set((halfWidth + _RainOnCardState._fieldGutter) / field.width);
-    shader.setImageSampler(0, field);
+    final field = water.field;
+    // The sky at the panel band. Until the first bake lands, a rainy
+    // overcast grey-blue stands in.
+    final ambient = SkyLutCache.panelAmbient.value ?? _unbakedAmbient;
 
-    canvas.save();
-    canvas.translate(0, -headroom);
-    canvas.scale(1 / CardWaterField.accumulationResolution);
-    _shaderPaint.shader = shader;
-    canvas.drawRect(Rect.fromLTWH(0, 0, halfWidth, halfHeight), _shaderPaint);
-    canvas.restore();
+    final wet = water.wet;
+    final alpha = opacity * (wet / _fullAlphaWet).clamp(0.0, 1.0);
+    if (film && alpha > 0.004) {
+      // The film lies on the card, so it is tinted by the sky behind the
+      // card and by the card. The beads below are in the air and keep the
+      // sky's own light.
+      final filmAmbient = RainOnCard.filmAmbient(
+        sky: SkyLutCache.cardAmbient.value ?? _unbakedAmbient,
+        surface: surface,
+      );
+      // The band is the only thing the shader is run over. The canvas is not
+      // clipped to the card, so it stands above the edge as drawn, and reaches
+      // far enough below the flat line to hold the lap on the curved corners.
+      final band = _bandRise + _bandLap + cornerRadius * _cornerDropScale;
+      var i = 0;
+      void set(double v) => shader.setFloatAt(i++, v);
+      set(size.width);
+      set(band);
+      set(_bandRise);
+      set(cornerRadius);
+      set(pixel);
+      set(field.time);
+      set(wet);
+      set(water.seed);
+      set(filmAmbient.r);
+      set(filmAmbient.g);
+      set(filmAmbient.b);
+      set(night ? _specularNight : _specularDay);
+      set(alpha);
+      set(hour);
+      field.writeImpacts(set);
+
+      canvas.save();
+      canvas.translate(0, -_bandRise);
+      _shaderPaint.shader = shader;
+      canvas.drawRect(Rect.fromLTWH(0, 0, size.width, band), _shaderPaint);
+      canvas.restore();
+    }
+
+    if (field.liveCount > 0) {
+      field.paint(
+        canvas,
+        _RainOnCardState._beadSprite,
+        // Lighter than the film they leave: a bead in the air has the whole
+        // sky behind it, not the card.
+        tint: Color.lerp(ambient, const Color(0xFFFFFFFF), 0.55)!,
+        opacity: opacity,
+      );
+    }
   }
 
   static const double _specularDay = _RainOnCardState._specularDay;
   static const double _specularNight = _RainOnCardState._specularNight;
 
+  /// What stands in for the sky until its first bake lands.
+  static const Color _unbakedAmbient = Color(0xFF5C6B7E);
+
   // The water has no semantics, so a repaint must not rebuild the page's.
   @override
-  bool shouldRebuildSemantics(covariant _CardWaterPainter oldDelegate) => false;
+  bool shouldRebuildSemantics(covariant _CardRainPainter oldDelegate) => false;
 
   @override
-  bool shouldRepaint(covariant _CardWaterPainter oldDelegate) =>
+  bool shouldRepaint(covariant _CardRainPainter oldDelegate) =>
       oldDelegate.opacity != opacity ||
       oldDelegate.night != night ||
       oldDelegate.hour != hour ||
       oldDelegate.shader != shader ||
       oldDelegate.water != water ||
-      oldDelegate.threshold != threshold ||
-      oldDelegate.screenHeight != screenHeight ||
-      oldDelegate.gateOpen != gateOpen;
-}
-
-typedef _BlurredSpriteKey = ({
-  ui.Image basePos,
-  ui.Image baseNeg,
-  double sx,
-  double sy,
-  int pad,
-});
-
-class _BlurredSpriteEntry {
-  final ui.Image pos;
-  final ui.Image neg;
-  int refCount = 0;
-
-  _BlurredSpriteEntry(this.pos, this.neg);
-}
-
-/// The accumulation atlas, swapped in place when a raster lands.
-///
-/// The positive half is on the left and the negative half on the right, with
-/// [_RainOnCardState._fieldGutter] blank pixels between them.
-class _WaterImages {
-  ui.Image? field;
+      oldDelegate.gateOpen != gateOpen ||
+      oldDelegate.film != film ||
+      oldDelegate.surface != surface ||
+      oldDelegate.cornerRadius != cornerRadius ||
+      oldDelegate.pixel != pixel;
 }

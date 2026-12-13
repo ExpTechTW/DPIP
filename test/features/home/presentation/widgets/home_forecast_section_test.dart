@@ -2,8 +2,21 @@
 /// hours must not offer a retry, a failed fetch must, and pulling the sheet
 /// up is what reveals the feels-like band — a collapsed card that already
 /// shows it, or an expanded one that hides it, lies about the hour.
+///
+/// It is also rebuilt on every tick of a sheet drag, and its 24 hour chips
+/// were what made those frames long: the strip may build chips when its ink
+/// takes a step or the selection moves, and never because the card grew or
+/// the plate under it changed colour.
 library;
 
+import 'dart:math' as math;
+
+import 'package:dpip/core/realtime/app_time.dart';
+import 'package:dpip/core/realtime/clock.dart';
+import 'package:dpip/core/realtime/elapsed.dart';
+import 'package:dpip/core/realtime/server_clock.dart';
+import 'package:dpip/core/realtime/server_time_source.dart';
+import 'package:dpip/core/settings/display_settings.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
@@ -38,7 +51,7 @@ TownDirectory _towns() => TownDirectory.fromJson({
   },
 });
 
-WeatherForecastPoint _point(String time, double temperature) =>
+WeatherForecastPoint _point(String time, double temperature, {int pop = 30}) =>
     WeatherForecastPoint(
       time: time,
       temperature: temperature,
@@ -46,9 +59,42 @@ WeatherForecastPoint _point(String time, double temperature) =>
       humidity: 61,
       weather: '多雲',
       weatherCode: 200,
-      pop: 30,
+      pop: pop,
       wind: const ForecastWind(direction: 'NE', speed: 3, beaufort: 2),
     );
+
+/// The air temperature [_day] gives [hour], which its feels-like is one above.
+double _dayTemperature(int hour) => hour < 3 ? 7.0 + hour : 10.0 + hour;
+
+/// A full day of hours, `00:00` to `23:00`, every temperature its own.
+///
+/// The labels are of mixed lengths on purpose, and the first hours carry the
+/// short ones: one-digit temperatures and a one-digit rain chance to begin
+/// with, two digits after, and a three-digit `100%` far along the strip. A
+/// strip that sized itself from its first chip would be too short for the
+/// rest once the text is large enough for the longer labels to wrap.
+WeatherForecast _day() => WeatherForecast(
+  updateTime: 1,
+  forecast: [
+    for (var hour = 0; hour < 24; hour++)
+      _point(
+        '${hour.toString().padLeft(2, '0')}:00',
+        _dayTemperature(hour),
+        pop: switch (hour) {
+          < 3 => 0,
+          20 => 100,
+          _ => 30,
+        },
+      ),
+  ],
+);
+
+/// A sky bright enough to take dark ink, so that in dark theme all three of
+/// the card's inks travel as the reveal rises.
+const Color _brightSky = Color(0xFFCFE4F7);
+
+final ThemeData _lightTheme = ThemeData();
+final ThemeData _darkTheme = ThemeData(brightness: Brightness.dark);
 
 class _Weather implements MeteorWeatherRepository {
   _Weather(this.forecastResult);
@@ -120,7 +166,95 @@ Future<HomeWeatherController> _pump(
   return controller;
 }
 
+/// The card as the sheet's list holds it: as wide as the screen and as tall
+/// as it wants to be.
+Widget _card(
+  HomeWeatherController controller, {
+  double reveal = 0,
+  double expansion = 1,
+  Color? sky,
+  bool dark = false,
+  double textScale = 1,
+}) => MultiProvider(
+  providers: [
+    ChangeNotifierProvider<HomeWeatherController>.value(value: controller),
+  ],
+  child: MaterialApp(
+    theme: dark ? _darkTheme : _lightTheme,
+    localizationsDelegates: appLocalizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(textScale)),
+      child: child!,
+    ),
+    home: Scaffold(
+      body: SingleChildScrollView(
+        child: HomeForecastSection(
+          reveal: reveal,
+          expansion: expansion,
+          sky: sky,
+        ),
+      ),
+    ),
+  ),
+);
+
+/// A controller loading [_day], on a phone-width screen. The caller pumps
+/// the card.
+HomeWeatherController _dayController(WidgetTester tester) {
+  tester.view.physicalSize = const Size(360, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final regions = RegionStore(SettingsStore.inMemory())
+    ..addSaved(_code)
+    ..select(2);
+  final controller = HomeWeatherController(
+    _Weather(Ok(_day())),
+    _Trend(),
+    regions,
+    _towns(),
+  );
+  addTearDown(controller.dispose);
+  return controller;
+}
+
+/// The strip: the one list in the card.
+final Finder _strip = find.byType(ListView);
+
+/// Every tappable chip the strip has built — the ones it keeps ready just
+/// past its edges too, which a finder leaves out unless told otherwise.
+final Finder _chips = find.descendant(
+  of: _strip,
+  matching: find.byType(InkWell, skipOffstage: false),
+  skipOffstage: false,
+);
+
+/// A chip's label. Scoped to the strip because the strip also lays out two
+/// chip faces it never paints, to measure its height from, and they carry
+/// real labels.
+Finder _chipLabel(String label) =>
+    find.descendant(of: _strip, matching: find.text(label));
+
+ScrollPosition _stripPosition(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find.descendant(of: _strip, matching: find.byType(Scrollable)),
+    )
+    .position;
+
+AppLocalizations _l10n(WidgetTester tester) =>
+    AppLocalizations.of(tester.element(find.byType(HomeForecastSection)));
+
 void main() {
+  // The chips' day and night glyphs come from the sun's times, which the card
+  // re-reads each minute. Held still, so that a minute turning over on the
+  // wall clock in the middle of a sweep is not counted as a chip build.
+  setUp(() {
+    AppTime.install(
+      ServerClock(const _Noon(), const _Elapsed(), const _Source()),
+    );
+  });
+
   testWidgets('nationwide asks for a township', (tester) async {
     final regions = RegionStore(SettingsStore.inMemory())..select(0);
     await _pump(
@@ -204,10 +338,245 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text(l10n.homeForecastFeelsLike('23')), findsOneWidget);
-    await tester.tap(find.text('15h'));
+    await tester.tap(_chipLabel('15h'));
     await tester.pumpAndSettle();
     expect(find.text(l10n.homeForecastFeelsLike('32')), findsOneWidget);
     expect(find.textContaining('多雲'), findsWidgets);
     controller.dispose();
   });
+
+  testWidgets('the ink steps across the reveal while the plate follows it', (
+    tester,
+  ) async {
+    final controller = _dayController(tester);
+    Widget at(double reveal) =>
+        _card(controller, reveal: reveal, sky: _brightSky, dark: true);
+    await tester.pumpWidget(at(0));
+    await tester.pumpAndSettle();
+    final l10n = _l10n(tester);
+    Color? plate() =>
+        (tester
+                    .widget<DecoratedBox>(
+                      find
+                          .descendant(
+                            of: find.byType(HomeForecastSection),
+                            matching: find.byType(DecoratedBox),
+                          )
+                          .first,
+                    )
+                    .decoration
+                as BoxDecoration)
+            .color;
+    Color? ink() =>
+        tester.widget<Text>(find.text(l10n.homeForecastTitle)).style?.color;
+
+    // What a drag does: the reveal at a different value on every frame.
+    const frames = 60;
+    final inks = <Color?>{};
+    var framesThatBuiltChips = 0;
+    for (var frame = 0; frame <= frames; frame++) {
+      final before = HomeForecastSection.debugChipBuilds;
+      await tester.pumpWidget(at(frame / frames));
+      if (HomeForecastSection.debugChipBuilds != before) {
+        framesThatBuiltChips++;
+      }
+      inks.add(ink());
+    }
+    // The ink does travel — in dark theme, under a bright sky, it ends up
+    // dark — but on a ladder, and chips are built only where it takes a step.
+    expect(inks.length, greaterThan(1));
+    expect(framesThatBuiltChips, greaterThan(0));
+    expect(framesThatBuiltChips, lessThanOrEqualTo(8));
+    expect(framesThatBuiltChips, inks.length - 1);
+
+    // Two reveals on the same step: the plate has moved, the ink has not, and
+    // not one chip was built for it.
+    await tester.pumpWidget(at(0.26));
+    final inkBefore = ink();
+    final plateBefore = plate();
+    final buildsBefore = HomeForecastSection.debugChipBuilds;
+    await tester.pumpWidget(at(0.30));
+    expect(plate(), isNot(plateBefore));
+    expect(ink(), inkBefore);
+    expect(HomeForecastSection.debugChipBuilds, buildsBefore);
+  });
+
+  testWidgets('growing the card builds no chip', (tester) async {
+    final controller = _dayController(tester);
+    Widget at(double expansion) => _card(
+      controller,
+      reveal: 0.5,
+      expansion: expansion,
+      sky: _brightSky,
+      dark: true,
+    );
+    await tester.pumpWidget(at(0));
+    await tester.pumpAndSettle();
+    final collapsed = tester.getSize(find.byType(HomeForecastSection)).height;
+    final before = HomeForecastSection.debugChipBuilds;
+
+    const frames = 30;
+    for (var frame = 0; frame <= frames; frame++) {
+      await tester.pumpWidget(at(frame / frames));
+    }
+    // The detail band opens on its own clock once the card is half grown.
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getSize(find.byType(HomeForecastSection)).height,
+      greaterThan(collapsed),
+    );
+    expect(HomeForecastSection.debugChipBuilds, before);
+  });
+
+  testWidgets('only the chips near the viewport are built', (tester) async {
+    final controller = _dayController(tester);
+    final before = HomeForecastSection.debugChipBuilds;
+    await tester.pumpWidget(_card(controller));
+    await tester.pumpAndSettle();
+    final built = HomeForecastSection.debugChipBuilds - before;
+
+    expect(controller.forecast?.forecast, hasLength(24));
+    expect(built, greaterThan(0));
+    expect(built, lessThan(24));
+    // Each of them once: the fetch settling afterwards built none again.
+    expect(_chips, findsNWidgets(built));
+    // The first hour is there, and the last is not until it is scrolled to.
+    final l10n = _l10n(tester);
+    expect(_chipLabel(l10n.chartHourLabel(0)), findsOneWidget);
+    expect(_chipLabel(l10n.chartHourLabel(23)), findsNothing);
+    final position = _stripPosition(tester);
+    while (position.pixels < position.maxScrollExtent) {
+      position.jumpTo(
+        math.min(position.pixels + 200, position.maxScrollExtent),
+      );
+      await tester.pump();
+    }
+    expect(_chipLabel(l10n.chartHourLabel(23)), findsOneWidget);
+    expect(_chipLabel(l10n.chartHourLabel(0)), findsNothing);
+  });
+
+  testWidgets('the strip fits its chips at every text size', (tester) async {
+    final controller = _dayController(tester);
+    // Smallest first, 特大 last.
+    final steps = [...TextScaleStep.values]
+      ..sort((a, b) => a.factor.compareTo(b.factor));
+    final heights = <double>[];
+    for (final step in steps) {
+      await tester.pumpWidget(_card(controller, textScale: step.factor));
+      await tester.pumpAndSettle();
+      final l10n = _l10n(tester);
+      final position = _stripPosition(tester)..jumpTo(0);
+      await tester.pump();
+      final height = tester.getSize(_strip).height;
+      heights.add(height);
+
+      // Every chip of the day, the long labels far along the strip included:
+      // a chip taller than the strip overflows it, and a shorter one would
+      // leave its wash short of the strip's edge.
+      while (true) {
+        expect(tester.takeException(), isNull, reason: step.name);
+        final chips = tester.renderObjectList<RenderBox>(_chips).toList();
+        expect(chips, isNotEmpty);
+        for (final chip in chips) {
+          expect(chip.size.height, height, reason: step.name);
+        }
+        if (position.pixels >= position.maxScrollExtent) break;
+        position.jumpTo(
+          math.min(position.pixels + 200, position.maxScrollExtent),
+        );
+        await tester.pump();
+      }
+      expect(_chipLabel(l10n.chartHourLabel(23)), findsOneWidget);
+    }
+    // The strip is measured, not a constant: it grows with every step.
+    for (var i = 1; i < heights.length; i++) {
+      expect(heights[i], greaterThan(heights[i - 1]));
+    }
+  });
+
+  testWidgets('a tap selects a chip and leaves the strip where it was', (
+    tester,
+  ) async {
+    final controller = _dayController(tester);
+    Widget at(double reveal) =>
+        _card(controller, reveal: reveal, sky: _brightSky, dark: true);
+    await tester.pumpWidget(at(0));
+    await tester.pumpAndSettle();
+    final l10n = _l10n(tester);
+    String feelsLike(int hour) => l10n.homeForecastFeelsLike(
+      (_dayTemperature(hour) + 1).round().toString(),
+    );
+
+    // The hours whose chip carries the selected wash.
+    List<int> washed() => [
+      for (var hour = 0; hour < 24; hour++)
+        if (tester
+            .widgetList<Material>(
+              find.ancestor(
+                of: _chipLabel(l10n.chartHourLabel(hour)),
+                matching: find.descendant(
+                  of: _strip,
+                  matching: find.byType(Material),
+                ),
+              ),
+            )
+            .any((material) => material.color != Colors.transparent))
+          hour,
+    ];
+
+    expect(find.text(feelsLike(0)), findsOneWidget);
+    expect(washed(), [0]);
+
+    await tester.tap(_chipLabel(l10n.chartHourLabel(3)));
+    await tester.pumpAndSettle();
+    expect(find.text(feelsLike(3)), findsOneWidget);
+    expect(washed(), [3]);
+
+    final position = _stripPosition(tester);
+    expect(position.pixels, 0);
+    await tester.drag(_strip, const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    final scrolled = position.pixels;
+    expect(scrolled, greaterThan(300));
+
+    await tester.tap(_chipLabel(l10n.chartHourLabel(8)));
+    await tester.pumpAndSettle();
+    expect(find.text(feelsLike(8)), findsOneWidget);
+    expect(washed(), [8]);
+    expect(_stripPosition(tester), same(position));
+    expect(position.pixels, scrolled);
+
+    // The other thing that rebuilds the strip: its ink taking a step.
+    final builds = HomeForecastSection.debugChipBuilds;
+    await tester.pumpWidget(at(0.5));
+    await tester.pumpAndSettle();
+    expect(HomeForecastSection.debugChipBuilds, greaterThan(builds));
+    expect(washed(), [8]);
+    expect(_stripPosition(tester), same(position));
+    expect(position.pixels, scrolled);
+  });
+}
+
+/// Four in the morning UTC, which is noon in Taipei.
+class _Noon implements Clock {
+  const _Noon();
+
+  @override
+  DateTime now() => DateTime.utc(2026, 1, 15, 4);
+}
+
+class _Elapsed implements Elapsed {
+  const _Elapsed();
+
+  @override
+  Duration get elapsed => Duration.zero;
+}
+
+class _Source implements ServerTimeSource {
+  const _Source();
+
+  @override
+  Future<Result<int>> serverTimeMs() async =>
+      const Err(UnexpectedFailure('unused'));
 }

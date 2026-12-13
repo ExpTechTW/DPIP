@@ -4,121 +4,134 @@ library;
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:dpip/features/home/presentation/widgets/weather_sky/rain_on_glass.dart';
 import 'package:dpip/shared/fragment_shader_floats.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Renders the rain-on-glass refraction to PNGs for eyeballing.
+///
+/// Development aid as much as an assertion — tagged `preview` and skipped by
+/// default. Run with:
+///
+/// ```
+/// tool/dev/test.sh --run-skipped --tags preview \
+///   test/shaders/rain_on_glass_test.dart
+/// ```
+///
+/// Each PNG is one grade: the untouched card on the left, the wet one on the
+/// right, at device-pixel scale inside the shader's fixed 1080 frame.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('rain-on-glass refracts its input', () async {
-    const w = 360, h = 300;
-    // Stand-in "card": text-like bars on a panel, so refraction is visible.
-    final rec0 = ui.PictureRecorder();
-    final c0 = ui.Canvas(rec0);
-    c0.drawRect(
-      const Rect.fromLTWH(0, 0, 360, 300),
+
+  const w = 720, h = 520;
+
+  /// Stand-in "card": text-like bars and real text on a panel, so the
+  /// refraction has something to bend.
+  ui.Image buildContent() {
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
       Paint()..color = const Color(0xFF2A3550),
     );
-    c0.drawRRect(
+    canvas.drawRRect(
       RRect.fromRectAndRadius(
-        const Rect.fromLTWH(20, 20, 320, 260),
-        const Radius.circular(18),
+        Rect.fromLTWH(24, 24, w - 48.0, h - 48.0),
+        const Radius.circular(36),
       ),
       Paint()..color = const Color(0xFF19233A),
     );
     for (var i = 0; i < 7; i++) {
-      c0.drawRRect(
+      canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(44, 48.0 + i * 32, 200 - (i % 3) * 40, 12),
-          const Radius.circular(6),
+          Rect.fromLTWH(64, 72.0 + i * 58, 420 - (i % 3) * 80.0, 22),
+          const Radius.circular(11),
         ),
         Paint()..color = const Color(0xFFBFD0E8),
       );
-      c0.drawCircle(
-        Offset(290, 54.0 + i * 32),
-        10,
+      canvas.drawCircle(
+        Offset(600, 83.0 + i * 58),
+        20,
         Paint()..color = const Color(0xFF62D0C0),
       );
     }
-    final content = rec0.endRecording().toImageSync(w, h);
+    return recorder.endRecording().toImageSync(w, h);
+  }
 
-    final prog = await ui.FragmentProgram.fromAsset(
+  test('rain-on-glass refracts its input', () async {
+    final content = buildContent();
+    final program = await ui.FragmentProgram.fromAsset(
       'shaders/weather/rain_on_glass.frag',
     );
-    final dummyRec = ui.PictureRecorder();
-    ui.Canvas(dummyRec).drawRect(
-      const Rect.fromLTWH(0, 0, 1, 1),
-      Paint()..color = const Color(0x00000000),
-    );
-    final dummy = dummyRec.endRecording().toImageSync(1, 1);
-    Future<ui.Image> render(double refraction, double time) async {
-      final field = bakeRainOnGlassField(
-        shader: prog.fragmentShader(),
-        dummy: dummy,
-        time: time,
-        opacity: refraction,
-        staticSize: 1,
-        staticAmount: 1,
-        staticSpeed: 1,
-        runningSize: 1,
-        runningAmount: 1,
-        runningSpeed: 1,
-      );
-      final sh = prog.fragmentShader();
+
+    ui.Image render(List<double> grade, double alpha, double time) {
+      final shader = program.fragmentShader();
       var i = 0;
-      void f(double v) => sh.setFloatAt(i++, v);
+      void f(double v) => shader.setFloatAt(i++, v);
       f(w.toDouble());
       f(h.toDouble());
       f(1080);
       f(1080);
       f(time);
-      f(1.0);
-      f(1.0);
-      f(1.0);
-      f(1.0);
-      f(1.0);
-      f(1.0);
-      f(refraction);
-      f(0);
-      sh
-        ..setImageSampler(0, content)
-        ..setImageSampler(1, field);
-      final r = ui.PictureRecorder();
-      ui.Canvas(r)
-          .drawRect(const Rect.fromLTWH(0, 0, 360, 300), Paint()..shader = sh);
-      final image = r.endRecording().toImageSync(w, h);
-      field.dispose();
+      grade.forEach(f);
+      f(alpha);
+      shader.setImageSampler(0, content);
+      final recorder = ui.PictureRecorder();
+      ui.Canvas(recorder).drawRect(
+        Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+        Paint()..shader = shader,
+      );
+      final image = recorder.endRecording().toImageSync(w, h);
+      shader.dispose();
       return image;
     }
 
-    final off = await render(0.0, 6.0);
-    final on = await render(1.0, 6.0);
-
-    Future<List<int>> px(ui.Image im) async =>
-        (await im.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer
+    Future<List<int>> pixels(ui.Image image) async =>
+        (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer
             .asUint8List();
-    final a = await px(off), b = await px(on);
-    var diff = 0;
-    for (var k = 0; k < a.length; k += 4) {
-      if ((a[k] - b[k]).abs() > 6) diff++;
-    }
-    // ignore: avoid_print
-    print('pixels displaced by refraction: $diff / ${a.length ~/ 4}');
 
-    final rec = ui.PictureRecorder();
-    final cv = ui.Canvas(rec);
-    cv.drawImage(off, Offset.zero, Paint());
-    cv.drawImage(on, const Offset(370, 0), Paint());
-    final out = rec.endRecording().toImageSync(730, 300);
-    final png = await out.toByteData(format: ui.ImageByteFormat.png);
+    // static size / amount / speed, running size / amount / speed — the three
+    // grades in `rain_on_glass.dart`.
+    const grades = <String, List<double>>{
+      'drizzle': [0.5, 0.5, 1.0, 0.85, 0.6, 0.4],
+      'steady': [0.8, 0.8, 1.5, 1.0, 0.7, 1.0],
+      'downpour': [1.0, 1.0, 2.0, 1.4, 1.0, 1.3],
+    };
+
     Directory('build/sky_preview').createSync(recursive: true);
-    File('build/sky_preview/_rain_glass.png')
-        .writeAsBytesSync(png!.buffer.asUint8List());
-    expect(
-      diff,
-      greaterThan(500),
-      reason: 'refraction should displace content',
-    );
+    final dry = await pixels(render(grades['steady']!, 0, 6));
+    for (final entry in grades.entries) {
+      final off = render(entry.value, 0, 6);
+      final on = render(entry.value, 1, 6);
+      final wet = await pixels(on);
+      var displaced = 0;
+      for (var k = 0; k < dry.length; k += 4) {
+        if ((dry[k] - wet[k]).abs() > 6) displaced++;
+      }
+      // ignore: avoid_print
+      print('${entry.key}: $displaced / ${dry.length ~/ 4} pixels displaced');
+
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder);
+      canvas.drawImage(off, Offset.zero, Paint());
+      canvas.drawImage(on, Offset(w + 10.0, 0), Paint());
+      final sheet = recorder.endRecording().toImageSync(w * 2 + 10, h);
+      final png = await sheet.toByteData(format: ui.ImageByteFormat.png);
+      File('build/sky_preview/_rain_glass_${entry.key}.png')
+          .writeAsBytesSync(png!.buffer.asUint8List());
+      expect(
+        displaced,
+        greaterThan(500),
+        reason: '${entry.key} should displace content',
+      );
+    }
+
+    // Alpha 0 is the identity: the dry render is the content itself.
+    final source = await pixels(content);
+    var changed = 0;
+    for (var k = 0; k < dry.length; k++) {
+      if ((dry[k] - source[k]).abs() > 1) changed++;
+    }
+    expect(changed, 0, reason: 'uAlpha 0 must pass the card through');
   });
 }

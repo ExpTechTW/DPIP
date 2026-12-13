@@ -3,13 +3,13 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:dpip/app/theme/app_glass.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
+import 'package:dpip/features/home/presentation/home_weather_palette.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/rain_on_card.dart';
 import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
@@ -36,6 +36,8 @@ class HomeRainTrendSection extends StatelessWidget {
     this.trend,
     this.summary,
     this.rain = 0,
+    this.rainOpacity,
+    this.rainActive = true,
     this.sky,
     this.weatherMode = WeatherMode.auto,
   });
@@ -50,9 +52,9 @@ class HomeRainTrendSection extends StatelessWidget {
   /// the immutable 60-minute series is not reduced again on every scroll frame.
   final RainHourTrendSummary? summary;
 
-  /// The sky colour the card tints itself from — `SkyLutCache.panelAmbient`, or
-  /// null when no backdrop is running. The reference's card is a 20 % pane of the sky,
-  /// so without one there is nothing for it to be a pane *of* and it falls back
+  /// The sky colour the card tints itself from — `SkyLutCache.cardAmbient`, or
+  /// null when no backdrop is running. The card is a film of the sky, so
+  /// without one there is nothing for it to be a film *of* and it falls back
   /// to an opaque plate.
   final Color? sky;
 
@@ -64,23 +66,31 @@ class HomeRainTrendSection extends StatelessWidget {
   /// and water splashing off its top edge. 0 leaves the card untouched.
   final double rain;
 
+  /// Opacity of the card's rain effect, defaulting to [reveal]. Passed
+  /// separately when the list scrolls so the water fades out while the card
+  /// keeps its sky-adaptive palette.
+  final double? rainOpacity;
+
+  /// Whether that rain animates. False holds the water where it is — the
+  /// sheet's list has come to rest scrolled, with the sky frozen behind it.
+  final bool rainActive;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final skyIsLight = skyIsLightFrom(sky, weatherMode);
-    final foreground = glassOnSurface(
+    final palette = HomeWeatherPalette.resolve(
       colors,
       reveal: reveal,
-      skyIsLight: skyIsLight,
+      sky: sky,
+      weatherMode: weatherMode,
     );
-    final secondary = glassOnSurfaceVariant(
-      colors,
-      reveal: reveal,
-      skyIsLight: skyIsLight,
-    );
-    final cardColor = glassSurface(colors, reveal, sky: sky);
+    final foreground = palette.foreground;
+    final secondary = palette.secondary;
+    final accent = palette.accent;
+    final cardColor = palette.cardFill;
+    final cardBorder = palette.cardBorder;
 
     final controller = context.read<HomeWeatherController>();
     final controllerTrend = context
@@ -110,7 +120,7 @@ class HomeRainTrendSection extends StatelessWidget {
       body = _Chart(
         data: data,
         elapsedMinutes: AppTime.utc.difference(data.startUtc).inMinutes,
-        barColor: colors.primary,
+        barColor: accent,
         secondary: secondary,
       );
     } else {
@@ -118,6 +128,8 @@ class HomeRainTrendSection extends StatelessWidget {
         loading: loading,
         failure: failure,
         secondary: secondary,
+        accent: accent,
+        fill: palette.cardInnerFill,
         onRetry: controller.refresh,
       );
     }
@@ -145,14 +157,20 @@ class HomeRainTrendSection extends StatelessWidget {
       intensity: rain,
       // The backdrop reveal is the scene alpha: the effect fades in with the
       // sky and runs at full strength once the sheet is up.
-      opacity: reveal,
+      opacity: rainOpacity ?? reveal,
+      active: rainActive,
+      cornerRadius: AppRadius.lg,
+      // What the water along the top edge lies on. Without it the film is
+      // lit by the sky alone and reads as a dark line on a light card.
+      surface: cardColor,
       // glass defaults to true: the face gets the refracting droplets, same
       // as every other card — gated off automatically once the card's own
       // position gate closes, on its way up past the fold.
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: cardColor,
-          borderRadius: AppRadius.medium,
+          borderRadius: AppRadius.large,
+          border: Border.all(color: cardBorder, width: 0.8),
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -166,14 +184,19 @@ class HomeRainTrendSection extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.water_drop_outlined, size: 18, color: secondary),
+                  Icon(
+                    Icons.water_drop_outlined,
+                    size: 16,
+                    color: Color.lerp(secondary, accent, reveal),
+                  ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
                       l10n.homeRainTrendTitle,
-                      style: theme.textTheme.titleSmall?.copyWith(
+                      style: theme.textTheme.labelLarge?.copyWith(
                         color: foreground,
                         fontWeight: FontWeight.w700,
+                        letterSpacing: 0.3,
                       ),
                     ),
                   ),
@@ -182,18 +205,19 @@ class HomeRainTrendSection extends StatelessWidget {
                       l10n.homeRainTrendUpdated(_updatedClock(data)),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: secondary,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                 ],
               ),
               if (subtitle != null) ...[
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: AppSpacing.xs + 2),
                 Text(
                   subtitle,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: secondary,
-                    fontWeight: FontWeight.w500,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -223,18 +247,21 @@ class _NoData extends StatelessWidget {
     required this.loading,
     required this.failure,
     required this.secondary,
+    required this.accent,
+    required this.fill,
     required this.onRetry,
   });
 
   final bool loading;
   final Failure? failure;
   final Color secondary;
+  final Color accent;
+  final Color fill;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final Widget child;
     if (loading) {
       child = InlineLoading(color: secondary);
@@ -249,6 +276,7 @@ class _NoData extends StatelessWidget {
           ),
           TextButton(
             onPressed: onRetry,
+            style: TextButton.styleFrom(foregroundColor: accent),
             child: Text(AppLocalizations.of(context).commonRetry),
           ),
         ],
@@ -268,10 +296,7 @@ class _NoData extends StatelessWidget {
     }
     return Container(
       height: 120,
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withValues(alpha: 0.55),
-        borderRadius: AppRadius.medium,
-      ),
+      decoration: BoxDecoration(color: fill, borderRadius: AppRadius.medium),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: Center(child: child),
     );

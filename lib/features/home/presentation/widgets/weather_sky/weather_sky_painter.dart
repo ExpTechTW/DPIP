@@ -3,9 +3,12 @@ import 'dart:ui' as ui;
 
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_clouds.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_deck.dart';
+import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_haze.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_keyframe.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/precipitation_field.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_lut_cache.dart';
+import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_meteor.dart';
+import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_rainbow.dart';
 import 'package:dpip/shared/fragment_shader_floats.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,6 +36,12 @@ class SkyFrame {
 
   /// Fog density 0..1.
   final double fog;
+
+  /// Blowing sand 0..1.
+  final double sand;
+
+  /// The shooting star crossing the sky this frame, if any.
+  final MeteorFrame meteor;
 
   /// Rainbow opacity 0..1.
   final double rainbow;
@@ -63,6 +72,8 @@ class SkyFrame {
     required this.lightning,
     required this.moonPhase,
     required this.keyframePosition,
+    this.sand = 0.0,
+    this.meteor = MeteorFrame.none,
   });
 
   /// How high the sun sits, 0 (night) … 1 (midday), from the keyframe's
@@ -70,7 +81,14 @@ class SkyFrame {
   double get dayAmount => ((sky.sunAngleY - 0.02) / 0.42).clamp(0.0, 1.0);
 
   /// Night weight — drives the star field and the grade's cool cast.
-  double get nightAmount => (1.0 - dayAmount / 0.25).clamp(0.0, 1.0);
+  double get nightAmount => nightAmountFor(sky.sunAngleY);
+
+  /// [nightAmount] for a LUT u, for a caller that has the keyframe and not
+  /// yet the frame.
+  static double nightAmountFor(double sunAngleY) {
+    final day = ((sunAngleY - 0.02) / 0.42).clamp(0.0, 1.0);
+    return (1.0 - day / 0.25).clamp(0.0, 1.0);
+  }
 
   /// Golden-hour weight, peaking when the sun is low but present.
   double get goldenAmount {
@@ -135,13 +153,16 @@ bool skyPrecipitationOn(double intensity) =>
 
 /// Draws the layer stack in the reference scene order.
 ///
-/// Order mirrors the original engine: sky → night → clouds → precipitation →
-/// lightning → sun flare → rainbow → fog → grade. Each layer gates itself on
+/// Order mirrors the original engine: sky → night → clouds and haze →
+/// precipitation → lightning → sun flare → rainbow. Each layer gates itself on
 /// its own control value, so drawing all of them costs almost nothing when
 /// the weather is calm.
 class WeatherSkyPainter extends CustomPainter {
   final Map<String, ui.FragmentShader> shaders;
-  final List<ui.Image> cloudSprites;
+
+  /// The cloud sprites by index. A null slot is a sprite still decoding; its
+  /// clouds are left out until it lands.
+  final List<ui.Image?> cloudSprites;
 
   /// The LUT owner — its CPU-side [SkyLutCache.skyAt] readback supplies the
   /// cloud shader's pixel-independent base/haze probe colours, [SkyLutCache
@@ -194,6 +215,8 @@ class WeatherSkyPainter extends CustomPainter {
   static const String lightningAsset = 'shaders/weather/lightning.frag';
   static const String sunFlareAsset = 'shaders/weather/sun_flare.frag';
   static const String rainbowAsset = 'shaders/weather/rainbow.frag';
+  static const String fogAsset = 'shaders/weather/fog.frag';
+  static const String sandAsset = 'shaders/weather/sand.frag';
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -205,9 +228,21 @@ class WeatherSkyPainter extends CustomPainter {
     // on both tiers — see the scale note on WeatherSkyBackground.
     _paintSky(canvas, size);
     _paintNight(canvas, size);
+    // Under the clouds, where a meteor is: a deck passing in front hides it.
+    if (frame.meteor.isActive) {
+      paintMeteor(
+        canvas,
+        size,
+        frame.meteor,
+        _meteorPaint,
+        opacity: frame.nightAmount,
+      );
+    }
     final deck = this.deck;
-    if (deck == null) {
-      _paintClouds(canvas, size);
+    // The deck skips a sky with no cloud in it, and fog over a clear sky still
+    // has to be drawn.
+    if (deck == null || frame.cloudCoverage < 0.02) {
+      _paintDeckLayers(canvas, size);
     } else {
       deck.present(
         canvas: canvas,
@@ -219,7 +254,7 @@ class WeatherSkyPainter extends CustomPainter {
         wind: frame.wind,
         coverage: frame.cloudCoverage,
         flash: frame.lightning.flash,
-        paintClouds: _paintClouds,
+        paintClouds: _paintDeckLayers,
       );
     }
     _paintRain(canvas, size);
@@ -256,6 +291,7 @@ class WeatherSkyPainter extends CustomPainter {
   }
 
   static final Paint _layerPaint = Paint();
+  static final Paint _meteorPaint = Paint();
   static final Paint _flatSky = Paint()..color = const Color(0xFF3F6DAE);
   static final Paint _gradientSky = Paint()..filterQuality = FilterQuality.low;
   static final Paint _rainPaint = Paint()..blendMode = BlendMode.plus;
@@ -357,12 +393,17 @@ class WeatherSkyPainter extends CustomPainter {
     final skyColumn = lutCache.skyColumn;
     if (shader == null || skyColumn == null || cloudSprites.isEmpty) return;
     if (frame.cloudCoverage < 0.02) return;
+    ui.Image? loaded;
+    for (final sprite in cloudSprites) {
+      if (sprite != null) {
+        loaded = sprite;
+        break;
+      }
+    }
+    if (loaded == null) return;
 
-    final probes = _cloudProbes();
-    final lighting = probes.lighting;
-    final baseSky = probes.baseSky;
-    final hazeSky = probes.hazeSky;
-    final baked = probes.baked;
+    final lights = _cloudProbes();
+    final rig = frame.sky.cloud;
     final placed = placeClouds(
       frame.cloudLayout,
       width: size.width,
@@ -372,93 +413,80 @@ class WeatherSkyPainter extends CustomPainter {
       wind: frame.wind,
     );
 
-    // The sun's direction swings across the sky with its height, so lit faces
-    // move around the cloud through the day.
-    final day = frame.dayAmount;
-    final sunDirX = -0.55 + 1.1 * day;
-    final sunDirY = 0.25 + 0.70 * day;
-    const sunDirZ = 0.45;
-
-    // Only five of the fifty-five uniform slots differ between instances —
-    // the sprite's size, its opacity, and the texture's own size. The rest
-    // describe the frame, so they are written once here instead of forty
-    // times a frame through a closure allocated per sprite. A draw call
-    // snapshots the shader's uniforms, so a slot left from the previous
-    // instance is the value that instance drew with.
+    // Only a handful of the uniform slots differ between instances — the
+    // sprite's size and texel, its opacity, how much sun reaches it and the
+    // phase of its edge noise. The rest describe the frame, so they are
+    // written once here instead of forty times a frame through a closure
+    // allocated per sprite. A draw call snapshots the shader's uniforms, so a
+    // slot left from the previous instance is the value that instance drew
+    // with.
     shader
-      ..setFloatAt(2, sunDirX)
-      ..setFloatAt(3, sunDirY)
-      ..setFloatAt(4, sunDirZ)
-      // Ground bounce, from below.
-      ..setFloatAt(5, 0.0)
-      ..setFloatAt(6, -1.0)
-      ..setFloatAt(7, 0.2)
-      // Ambient, from above.
-      ..setFloatAt(8, 0.0)
-      ..setFloatAt(9, 1.0)
-      ..setFloatAt(10, 0.1)
-      ..setFloatAt(11, lighting.base.$1)
-      ..setFloatAt(12, lighting.base.$2)
-      ..setFloatAt(13, lighting.base.$3)
-      ..setFloatAt(14, lighting.sun.$1)
-      ..setFloatAt(15, lighting.sun.$2)
-      ..setFloatAt(16, lighting.sun.$3)
-      ..setFloatAt(17, lighting.ground.$1)
-      ..setFloatAt(18, lighting.ground.$2)
-      ..setFloatAt(19, lighting.ground.$3)
-      ..setFloatAt(20, lighting.ambient.$1)
-      ..setFloatAt(21, lighting.ambient.$2)
-      ..setFloatAt(22, lighting.ambient.$3)
-      ..setFloatAt(24, 0.05) // start edge
-      ..setFloatAt(25, 0.23) // end edge
-      ..setFloatAt(26, 1.0) // progress — deck fully revealed
-      ..setFloatAt(27, 0.35) // smooth
-      ..setFloatAt(28, 0.85) // cloud depth
-      ..setFloatAt(29, day)
-      ..setFloatAt(30, frame.fog * 0.5)
-      ..setFloatAt(31, frame.lightning.flash * 0.8)
-      ..setFloatAt(32, lighting.whitePer)
-      // iLutSize stays in 33..34 so iBaseSky and the baked lights do not move.
-      // The shader no longer samples a LUT; these values only keep the uniform
-      // live (see clouds.frag).
-      ..setFloatAt(33, SkyLutCache.skyViewSize.height)
-      ..setFloatAt(34, 1.0)
-      ..setFloatAt(37, baseSky.r)
-      ..setFloatAt(38, baseSky.g)
-      ..setFloatAt(39, baseSky.b)
-      ..setFloatAt(40, hazeSky.r)
-      ..setFloatAt(41, hazeSky.g)
-      ..setFloatAt(42, hazeSky.b)
-      ..setFloatAt(43, baked.sun.r)
-      ..setFloatAt(44, baked.sun.g)
-      ..setFloatAt(45, baked.sun.b)
-      ..setFloatAt(46, baked.ground.r)
-      ..setFloatAt(47, baked.ground.g)
-      ..setFloatAt(48, baked.ground.b)
-      ..setFloatAt(49, baked.ambient.r)
-      ..setFloatAt(50, baked.ambient.g)
-      ..setFloatAt(51, baked.ambient.b)
-      ..setFloatAt(52, baked.backSky.r)
-      ..setFloatAt(53, baked.backSky.g)
-      ..setFloatAt(54, baked.backSky.b)
+      ..setFloatAt(2, rig.sunDir.$1)
+      ..setFloatAt(3, rig.sunDir.$2)
+      ..setFloatAt(4, rig.sunDir.$3)
+      ..setFloatAt(5, rig.groundDir.$1)
+      ..setFloatAt(6, rig.groundDir.$2)
+      ..setFloatAt(7, rig.groundDir.$3)
+      ..setFloatAt(8, rig.ambientDir.$1)
+      ..setFloatAt(9, rig.ambientDir.$2)
+      ..setFloatAt(10, rig.ambientDir.$3)
+      ..setFloatAt(11, rig.sun)
+      ..setFloatAt(12, rig.ground)
+      ..setFloatAt(13, rig.ambient)
+      ..setFloatAt(14, rig.baseGain)
+      ..setFloatAt(15, lights.warmth)
+      ..setFloatAt(18, 0.05) // start edge
+      ..setFloatAt(19, 0.23) // end edge
+      ..setFloatAt(20, 1.0) // progress — deck fully revealed
+      ..setFloatAt(21, 0.35) // smooth
+      ..setFloatAt(22, kCloudDepth)
+      ..setFloatAt(23, frame.fog * 0.5)
+      ..setFloatAt(24, frame.lightning.flash * 0.8)
+      ..setFloatAt(26, kCloudErosion)
+      ..setFloatAt(28, lights.base.r)
+      ..setFloatAt(29, lights.base.g)
+      ..setFloatAt(30, lights.base.b)
+      ..setFloatAt(31, lights.haze.r)
+      ..setFloatAt(32, lights.haze.g)
+      ..setFloatAt(33, lights.haze.b)
+      ..setFloatAt(34, lights.sun.r)
+      ..setFloatAt(35, lights.sun.g)
+      ..setFloatAt(36, lights.sun.b)
+      ..setFloatAt(37, lights.ground.r)
+      ..setFloatAt(38, lights.ground.g)
+      ..setFloatAt(39, lights.ground.b)
+      ..setFloatAt(40, lights.ambient.r)
+      ..setFloatAt(41, lights.ambient.g)
+      ..setFloatAt(42, lights.ambient.b)
+      ..setFloatAt(43, lights.back.r)
+      ..setFloatAt(44, lights.back.g)
+      ..setFloatAt(45, lights.back.b)
       // Slot 0 is per-sprite and the loop below overwrites it — but
       // `Paint.shader=` refuses a shader with any sampler still unassigned,
       // and on the first frame after `fragmentShader()` slot 0 has never been
       // written. Seeding it here is what makes that frame draw at all: the
       // throw propagates out of `paint()`, so it took the whole sky down with
-      // it, not just the clouds. `cloudSprites` is non-empty by the guard.
-      ..setImageSampler(0, cloudSprites.first);
+      // it, not just the clouds.
+      ..setImageSampler(0, loaded);
 
     _cloudPaint.shader = shader;
+    final phase = frame.time * kCloudErosionRate;
     for (final p in placed) {
       final sprite = cloudSprites[p.sprite % cloudSprites.length];
+      if (sprite == null) continue;
       shader
         ..setFloatAt(0, p.width)
         ..setFloatAt(1, p.height)
-        ..setFloatAt(23, p.opacity)
-        ..setFloatAt(35, sprite.width.toDouble())
-        ..setFloatAt(36, sprite.height.toDouble())
-        ..setImageSampler(0, sprite);
+        ..setFloatAt(16, p.opacity)
+        ..setFloatAt(17, cloudSunReach(p.depth))
+        // Each sprite index starts its noise somewhere else, so two instances
+        // of one sprite do not fray identically.
+        ..setFloatAt(25, phase + p.sprite * 7.31)
+        ..setFloatAt(27, 1.0 / sprite.height)
+        // Sprites are magnified two to three times on screen. Linear
+        // filtering is the sampler's job; it used to be four fetches and
+        // three mixes per read in the shader.
+        ..setImageSampler(0, sprite, filterQuality: FilterQuality.low);
 
       canvas.save();
       canvas.translate(p.left, p.top);
@@ -469,19 +497,12 @@ class WeatherSkyPainter extends CustomPainter {
 
   static final Paint _cloudPaint = Paint();
 
-  /// The cloud deck's keyframe-derived inputs: the five-group lighting,
-  /// the base/haze sky probes, and the baked directional lights.
+  /// The cloud deck's keyframe-derived light colours.
   ///
-  /// The base, haze, and directional probes are pixel-independent, so their
-  /// colours are read from the CPU LUT readback once per keyframe/fog change
-  /// rather than fetched on every cloud pixel or recomputed every frame.
-  ({
-    CloudLighting lighting,
-    Color baseSky,
-    Color hazeSky,
-    CloudBakedLights baked,
-  })
-  _cloudProbes() {
+  /// None of the probes depends on the pixel, so their colours are read from
+  /// the CPU LUT readback once per keyframe/fog change rather than fetched on
+  /// every cloud pixel or recomputed every frame.
+  CloudLights _cloudProbes() {
     final sky = frame.sky;
     final generation = lutCache.readbackGeneration;
     final fallback = SkyLutCache.panelAmbient.value ?? const Color(0xFF5C6B7E);
@@ -496,29 +517,14 @@ class WeatherSkyPainter extends CustomPainter {
       return cached;
     }
 
-    final lighting = cloudLighting(sunAngleY: sky.sunAngleY);
-    final lutU = sky.sunAngleY.clamp(0.0, 1.0);
-    final baseSky =
-        lutCache.skyAt(
-          lutU,
-          _skyAtV(0.05 + (lighting.base.$1 - 0.05) * 0.85),
-        ) ??
-        fallback;
-    final hazeSky = lutCache.skyAt(lutU, _skyAtV(0.95)) ?? fallback;
-    CloudRgb sampleSky(double picker) {
-      final color = lutCache.skyAt(lutU, _skyAtV(picker)) ?? fallback;
-      return (r: color.r, g: color.g, b: color.b);
-    }
-
-    final sunSky = sampleSky(lighting.sun.$1);
-    final baked = bakeCloudLights(
-      lighting: lighting,
-      sunIntensity: frame.dayAmount,
+    final lights = resolveCloudLights(
+      sky: sky,
       fog: fog * 0.5,
-      sunSky: sunSky,
-      groundSky: sampleSky(lighting.ground.$1),
-      ambientSky: sampleSky(lighting.ambient.$1),
-      backSky: sunSky,
+      cloudDepth: kCloudDepth,
+      skyAt: (u, v) {
+        final color = lutCache.skyAt(u, v) ?? fallback;
+        return (r: color.r, g: color.g, b: color.b);
+      },
     );
 
     _probeSky = sky;
@@ -526,12 +532,7 @@ class WeatherSkyPainter extends CustomPainter {
     _probeGeneration = generation;
     _probeFallback = fallback;
     _probeFog = fog;
-    return _probes = (
-      lighting: lighting,
-      baseSky: baseSky,
-      hazeSky: hazeSky,
-      baked: baked,
-    );
+    return _probes = lights;
   }
 
   /// [_cloudProbes]'s memo. Static because the painter is rebuilt every
@@ -541,22 +542,74 @@ class WeatherSkyPainter extends CustomPainter {
   static int _probeGeneration = -1;
   static Color? _probeFallback;
   static double _probeFog = -1;
-  static ({
-    CloudLighting lighting,
-    Color baseSky,
-    Color hazeSky,
-    CloudBakedLights baked,
-  })?
-  _probes;
+  static CloudLights? _probes;
 
-  /// The cloud shader's `skyAt` picker→LUT-v mapping, mirrored on the CPU for
-  /// the pre-baked base/haze probes — the shader's `elevation = picker·(π/2)`
-  /// cancels to `sqrt(picker)` (see clouds.frag).
-  static double _skyAtV(double picker) =>
-      ((math.sqrt(picker.clamp(0.0, 1.0)) + 0.1015625) / 1.1015625).clamp(
-        0.0,
-        1.0,
+  // --- haze ---------------------------------------------------------------
+  /// Everything that goes into the slow deck: the clouds, then the fog or
+  /// dust in front of them.
+  void _paintDeckLayers(Canvas canvas, Size size) {
+    _paintClouds(canvas, size);
+    _paintHaze(canvas, size);
+  }
+
+  /// Fog, or blowing sand. Sand wins when a look carries both: a dust storm
+  /// has haze in it, and two sheets would only be one grey.
+  void _paintHaze(Canvas canvas, Size size) {
+    final sandy = frame.sand > kSkyHazeThreshold;
+    final shader = sandy || frame.fog > kSkyHazeThreshold
+        ? shaders[sandy ? sandAsset : fogAsset]
+        : null;
+    if (shader == null) {
+      // No sheet, or none that can be drawn: the sky is bare, and the ink over
+      // it is chosen against that.
+      lutCache.hazeDrawn(null);
+      return;
+    }
+
+    final fallback = SkyLutCache.panelAmbient.value ?? const Color(0xFF5C6B7E);
+    CloudRgb skyAt(double u, double v) {
+      final color = lutCache.skyAt(u, v) ?? fallback;
+      return (r: color.r, g: color.g, b: color.b);
+    }
+
+    // The ink and the cards over the sky are chosen against the sky with this
+    // sheet in front of it, so the cache is told what was laid over it.
+    final color = sandy
+        ? sandColor(sky: frame.sky, skyAt: skyAt)
+        : fogColor(sky: frame.sky, skyAt: skyAt);
+    lutCache.hazeDrawn((
+      sand: sandy,
+      density: sandy ? frame.sand : frame.fog,
+      color: color,
+    ));
+
+    if (sandy) {
+      paintSand(
+        canvas,
+        size,
+        shader,
+        _hazePaint,
+        time: frame.time,
+        density: frame.sand,
+        wind: frame.wind,
+        color: color,
       );
+    } else {
+      paintFog(
+        canvas,
+        size,
+        shader,
+        _hazePaint,
+        time: frame.time,
+        density: frame.fog,
+        wind: frame.wind,
+        flash: frame.lightning.flash,
+        color: color,
+      );
+    }
+  }
+
+  static final Paint _hazePaint = Paint();
 
   // --- rain ---------------------------------------------------------------
   //
@@ -809,25 +862,16 @@ class WeatherSkyPainter extends CustomPainter {
   void _paintRainbow(Canvas canvas, Size size) {
     final shader = shaders[rainbowAsset];
     if (shader == null || frame.rainbow < 0.002) return;
-
-    final day = frame.dayAmount;
-    var i = 0;
-    void set(double v) => shader.setFloatAt(i++, v);
-    set(size.width);
-    set(size.height);
-    set(-0.4 + 0.8 * day);
-    set(0.2 + 0.6 * day);
-    set(0.85); // sun direction
-    set(frame.rainbow);
-    set(0.5);
-    set(0.5);
-    set(0.85);
-    set(0.22);
-    set(4.0);
-    // The rainbow shares the sky's narrow frustum so it sits consistently.
-    set(20.0 * math.pi / 180.0);
-    set(frame.sky.cameraYaw * math.pi / 180.0);
-
-    _fill(canvas, size, shader);
+    paintRainbow(
+      canvas,
+      size,
+      shader,
+      _rainbowPaint,
+      opacity: frame.rainbow,
+      day: frame.dayAmount,
+      sunX: frame.sky.cloud.sunDir.$1,
+    );
   }
+
+  static final Paint _rainbowPaint = Paint();
 }

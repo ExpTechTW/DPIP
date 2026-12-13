@@ -2402,5 +2402,9 @@
   "notifyVolumeChoiceByLevel": "Menurut tingkat peringatan",
   "notifyVolumeChoiceByLevelDetail": "Peringatan besar memakai volume alarm, sisanya volume notifikasi",
   "notifyVolumeChoiceDefault": "{volume} (bawaan)",
-  "notifyOptionWithVolume": "{option} · {volume}"
+  "notifyOptionWithVolume": "{option} · {volume}",
+  "homeDetailDewPoint": "Titik embun",
+  "homeDetailRainChance": "Peluang hujan",
+  "homeDetailElevation": "Ketinggian",
+  "homeDetailBeaufort": "Skala {level}"
 }

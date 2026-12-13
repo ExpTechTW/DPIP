@@ -199,7 +199,9 @@ flutter:
     - shaders/weather/rain_on_glass.frag
     - shaders/weather/lightning.frag
     - shaders/weather/rainbow.frag
-    - shaders/weather/card_water.frag
+    - shaders/weather/card_film.frag
+    - shaders/weather/fog.frag
+    - shaders/weather/sand.frag
   assets:
     - assets/fonts/report/
     - assets/DPIP.png

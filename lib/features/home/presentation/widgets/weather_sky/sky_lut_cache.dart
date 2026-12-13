@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:dpip/app/theme/app_glass.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_keyframe.dart';
 import 'package:dpip/shared/fragment_shader_floats.dart';
 import 'package:material_ui/material_ui.dart';
@@ -72,18 +74,65 @@ class SkyLutCache {
   /// Published here as one colour — the LUT row the panel band covers — every
   /// time the LUT re-bakes, so the water is lit by the *same sky it falls
   /// out of*, experimental overrides included.
+  ///
+  /// It lights the water and nothing else. It is *not* the colour on screen
+  /// behind anything: u 0.5 is a sun angle, not the keyframe's, and the row
+  /// is above the band the frustum shows. Ink and card tint are decided from
+  /// [heroAmbient] and [cardAmbient].
   static final ValueNotifier<Color?> panelAmbient = ValueNotifier(null);
-
-  /// Whether [panelAmbient] is light enough for dark ink — the same
-  /// [ThemeData.estimateBrightnessForColor] judgment `skyIsLightFrom` makes,
-  /// evaluated once per bake here rather than once per widget per frame (it
-  /// is three `pow` calls, and five widgets ask on every sheet-drag rebuild).
-  /// `null` until the first readback, exactly when [panelAmbient] is.
-  static final ValueNotifier<bool?> panelAmbientIsLight = ValueNotifier(null);
 
   /// Where the panel water samples the LUT: `vUv` ≈ (0.5, 0.7) — the card
   /// sits in the lower third of the screen.
   static const Offset _ambientSample = Offset(0.5, 0.7);
+
+  /// The share of the screen's height the header's text stands in once the
+  /// sheet is full: from the area name down to the link under the readings.
+  static const (double, double) heroBand = (0.16, 0.46);
+
+  /// The share of the screen's height the hero's bottom card covers.
+  static const (double, double) cardBand = (0.74, 0.97);
+
+  /// The sky behind the header's text, as the backdrop draws it: the mean of
+  /// the screen gradient over [heroBand], with the sheet of fog or dust the
+  /// painter last drew ([hazeDrawn]) laid over it. `null` before the first
+  /// readback.
+  ///
+  /// The gradient's rows are the colours on screen, so this is what the ink
+  /// has to be read against — which [panelAmbient] never was: at clear noon
+  /// that texel has a luminance of 0.04 where the screen behind the header
+  /// measures 0.12, and in blowing sand it is 0.37 where the screen is 0.19.
+  ///
+  /// The clouds are not in it. They drift, and how much of a band a deck
+  /// covers is not known without reading the picture back.
+  static final ValueNotifier<Color?> heroAmbient = ValueNotifier(null);
+
+  /// The sky behind the hero's bottom card: [heroAmbient]'s counterpart over
+  /// [cardBand]. The card's film and the ink inside it are decided from this.
+  static final ValueNotifier<Color?> cardAmbient = ValueNotifier(null);
+
+  /// Notifies when either [heroAmbient] or [cardAmbient] changes, for a
+  /// listener that reads both.
+  static final Listenable ambients = Listenable.merge([
+    heroAmbient,
+    cardAmbient,
+  ]);
+
+  /// Whether ink over [heroAmbient] goes dark (`skyTakesDarkInk`), for a
+  /// listener that needs the verdict and not the colour: it changes when the
+  /// ink flips, where [heroAmbient] changes every minute the sky re-bakes.
+  /// `null` until the first readback, exactly when [heroAmbient] is.
+  static final ValueNotifier<bool?> heroAmbientIsLight = ValueNotifier(null);
+
+  /// The gradient's rows as RGB bytes, top row first — what
+  /// [_bakeSkyGradient] last drew — kept so the two bands can be averaged
+  /// again when only the sheet in front of the sky changes.
+  Uint8List? _gradientRows;
+
+  /// The sheet the painter last laid over the sky, if any.
+  SkyHazeSheet? _haze;
+
+  /// Readbacks started and not yet landed.
+  int _readbacksInFlight = 0;
 
   /// Bumped every time [_skyViewBytes] is replaced — i.e. every time a
   /// readback lands. [skyAt] answers differently before and after that
@@ -91,6 +140,47 @@ class SkyLutCache {
   /// caching a [skyAt]-derived value keys on this alongside the keyframe.
   int _readbackGeneration = 0;
   int get readbackGeneration => _readbackGeneration;
+
+  /// Tells the cache which sheet of fog or dust the painter has just laid
+  /// over the sky — `null` for none — so that [heroAmbient] and [cardAmbient]
+  /// are the sky with that sheet in front of it.
+  ///
+  /// Called from paint, every time the deck is recorded; a sheet that has not
+  /// changed returns at once. The ambients go out from a microtask: their
+  /// listeners rebuild widgets, which a paint may not ask for.
+  void hazeDrawn(SkyHazeSheet? haze) {
+    if (haze == _haze) return;
+    _haze = haze;
+    // A readback in flight publishes with this sheet when it lands. Publishing
+    // now would pair the new sheet with the previous sky for a frame or two —
+    // on a change of weather, long enough to flip the ink and flip it back.
+    if (_readbacksInFlight == 0) scheduleMicrotask(_publishAmbients);
+  }
+
+  /// Averages the two bands of the gradient under the current sheet and
+  /// publishes them. Never from inside a build or a paint.
+  void _publishAmbients() {
+    final rows = _gradientRows;
+    if (rows == null) return;
+    final hero = skyBandAmbient(
+      rows,
+      from: heroBand.$1,
+      to: heroBand.$2,
+      haze: _haze,
+    );
+    final card = skyBandAmbient(
+      rows,
+      from: cardBand.$1,
+      to: cardBand.$2,
+      haze: _haze,
+    );
+    // The verdict goes out *before* the colour it is about, so a listener on
+    // [heroAmbient] that reads [heroAmbientIsLight] in the same callback
+    // never sees the two disagree.
+    heroAmbientIsLight.value = skyTakesDarkInk(hero);
+    heroAmbient.value = hero;
+    cardAmbient.value = card;
+  }
 
   /// Re-bakes only the stages whose inputs differ from what is cached.
   /// Returns whether anything was updated.
@@ -123,15 +213,18 @@ class SkyLutCache {
       // rebuilding.
       _bakeSkyColumn(sky);
       _bakeSkyGradient(sky);
+      // This runs inside the backdrop's build.
+      scheduleMicrotask(_publishAmbients);
     }
     return true;
   }
 
   /// Reads the LUT rows back — async and once per bake, never per frame. The
   /// buffer is kept so [skyAt] can serve the pixel-independent cloud probes;
-  /// the panel-water ambient row, the cloud shader's column and the screen
-  /// gradient are all derived from the same read.
+  /// the panel-water ambient row, the cloud shader's column, the screen
+  /// gradient and the two ambient bands are all derived from the same read.
   void _publishReadback(ui.Image skyView, ResolvedSky sky) {
+    _readbacksInFlight++;
     skyView
         .toByteData(format: ui.ImageByteFormat.rawRgba)
         .then((data) {
@@ -142,22 +235,18 @@ class SkyLutCache {
           final x = (_ambientSample.dx * (skyViewSize.width - 1)).round();
           final y = (_ambientSample.dy * (skyViewSize.height - 1)).round();
           final o = (y * skyViewSize.width.toInt() + x) * 4;
-          final ambient = Color.fromARGB(
+          panelAmbient.value = Color.fromARGB(
             255,
             bytes[o],
             bytes[o + 1],
             bytes[o + 2],
           );
-          // The brightness verdict is published *before* the colour so a
-          // listener on [panelAmbient] that reads [panelAmbientIsLight] in
-          // the same callback never sees the two disagree.
-          panelAmbientIsLight.value =
-              ThemeData.estimateBrightnessForColor(ambient) == Brightness.light;
-          panelAmbient.value = ambient;
           _bakeSkyColumn(sky);
           _bakeSkyGradient(sky);
+          _publishAmbients();
         })
-        .catchError((Object _) {});
+        .catchError((Object _) {})
+        .whenComplete(() => _readbacksInFlight--);
   }
 
   /// Extracts the LUT column at the keyframe's sun angle into a 1×141 image.
@@ -248,6 +337,7 @@ class SkyLutCache {
       colB[row] = bytes[ca + 2] + (bytes[cb + 2] - bytes[ca + 2]) * fx;
     }
 
+    final rgb = Uint8List(rows * 3);
     final paint = Paint();
     final image = _rasterize(width, rows, (canvas) {
       for (var r = 0; r < rows; r++) {
@@ -281,10 +371,14 @@ class SkyLutCache {
           Rect.fromLTWH(0, r.toDouble(), width.toDouble(), 1),
           paint,
         );
+        rgb[r * 3] = red;
+        rgb[r * 3 + 1] = green;
+        rgb[r * 3 + 2] = blue;
       }
     });
     _skyGradient?.dispose();
     _skyGradient = image;
+    _gradientRows = rgb;
   }
 
   /// The baked sky's colour at LUT coordinate ([u], [v]), bilinear — the same
@@ -430,10 +524,141 @@ class SkyLutCache {
     _skyGradient = null;
     _skyColumn = null;
     _skyViewBytes = null;
+    _gradientRows = null;
+    _haze = null;
     // The bytes are gone, so a value derived from them is stale too.
     _readbackGeneration++;
     _baked = null;
   }
+}
+
+/// A sheet of fog or blowing sand as the painter drew it over the sky: which
+/// of the two, how dense, and the colour its shader was handed.
+typedef SkyHazeSheet = ({
+  bool sand,
+  double density,
+  ({double r, double g, double b}) color,
+});
+
+/// The mean colour of the sky between two heights of the screen, with [haze]
+/// laid over it.
+///
+/// [rows] is the screen gradient, three bytes (R, G, B) a row, top row first;
+/// [from] and [to] are fractions of its height. The sheet is composited row
+/// by row the way the GPU blends it — on the encoded values — and the rows
+/// are then averaged in linear light, so the result's relative luminance is
+/// the band's mean luminance, which is the number the ink is decided by.
+Color skyBandAmbient(
+  Uint8List rows, {
+  required double from,
+  required double to,
+  SkyHazeSheet? haze,
+}) {
+  final count = rows.length ~/ 3;
+  final first = (from * count).floor().clamp(0, count - 1);
+  final last = (to * count).ceil().clamp(first + 1, count);
+
+  // The colour the sheet draws, as bytes. Fog draws the one it was handed;
+  // dust reshades it.
+  var hazeR = 0.0, hazeG = 0.0, hazeB = 0.0;
+  if (haze != null) {
+    final (gainR, gainG, gainB) = haze.sand ? _sandGain : (1.0, 1.0, 1.0);
+    hazeR = (haze.color.r * gainR).clamp(0.0, 1.0) * 255.0;
+    hazeG = (haze.color.g * gainG).clamp(0.0, 1.0) * 255.0;
+    hazeB = (haze.color.b * gainB).clamp(0.0, 1.0) * 255.0;
+  }
+
+  var r = 0.0, g = 0.0, b = 0.0;
+  for (var row = first; row < last; row++) {
+    final o = row * 3;
+    var red = rows[o];
+    var green = rows[o + 1];
+    var blue = rows[o + 2];
+    if (haze != null) {
+      final y = (row + 0.5) / count;
+      final a = haze.sand
+          ? sandCoverage(y, haze.density)
+          : fogCoverage(y, haze.density);
+      red = (red + (hazeR - red) * a).round();
+      green = (green + (hazeG - green) * a).round();
+      blue = (blue + (hazeB - blue) * a).round();
+    }
+    r += _srgbToLinear[red];
+    g += _srgbToLinear[green];
+    b += _srgbToLinear[blue];
+  }
+  final n = last - first;
+  return Color.fromARGB(
+    255,
+    _linearToSrgb(r / n),
+    _linearToSrgb(g / n),
+    _linearToSrgb(b / n),
+  );
+}
+
+/// How opaque `fog.frag` is at height [y] of the screen (0 top … 1 bottom),
+/// averaged over its noise.
+///
+/// The shader's own arithmetic with each sheet's noise mask replaced by the
+/// mask's mean: the veil that thickens toward the ground, plus five banks
+/// that each reach a little lower than the one behind. It follows the shader
+/// to within 0.01 where the fog is thin and runs up to 0.04 over it where the
+/// fog is thickest, because the shader clamps each pixel and this clamps the
+/// mean. `sky_lut_cache_test.dart` holds both models to the shaders.
+double fogCoverage(double y, double density) {
+  final veil = 0.1 + 0.22 * _smoothstep(0.25, 1.0, y);
+  var banks = 0.0;
+  for (var k = 0; k < 5; k++) {
+    final depth = k * 0.25;
+    banks +=
+        _smoothstep(_mix(0.05, 0.38, depth), _mix(0.7, 1.0, depth), y) *
+        _mix(0.24, 0.42, depth);
+  }
+  return ((veil + _fogSheetMean * banks) * density.clamp(0.0, 1.0)).clamp(
+    0.0,
+    0.96,
+  );
+}
+
+/// How opaque `sand.frag` is at height [y] of the screen, averaged over its
+/// noise: the shader's arithmetic at the warped noise's mean.
+double sandCoverage(double y, double density) =>
+    ((0.5 + 0.4 * _smoothstep(0.2, 0.85, _sandNoiseMean + 0.25 * y)) *
+            density.clamp(0.0, 1.0))
+        .clamp(0.0, 0.96);
+
+/// Mean of one fog sheet's mask, `smoothstep(0.34, 0.66, fbm)`.
+const double _fogSheetMean = 0.42;
+
+/// Mean of the dust's warped noise, `f` in `sand.frag`.
+const double _sandNoiseMean = 0.47;
+
+/// What `sand.frag` makes of the colour it is handed, averaged over the
+/// sheet, as (R, G, B) factors: it darkens the colour in the folds, lightens
+/// it on the crests and reddens the folds, which comes to this on the whole.
+const (double, double, double) _sandGain = (0.96, 0.91, 0.85);
+
+double _mix(double a, double b, double t) => a + (b - a) * t;
+
+/// GLSL's `smoothstep`.
+double _smoothstep(double a, double b, double x) {
+  final t = ((x - a) / (b - a)).clamp(0.0, 1.0);
+  return t * t * (3.0 - 2.0 * t);
+}
+
+/// sRGB bytes as linear light, by the transfer [Color.computeLuminance] uses.
+final Float64List _srgbToLinear = Float64List.fromList([
+  for (var i = 0; i < 256; i++)
+    i / 255.0 <= 0.03928
+        ? i / 255.0 / 12.92
+        : math.pow((i / 255.0 + 0.055) / 1.055, 2.4).toDouble(),
+]);
+
+int _linearToSrgb(double linear) {
+  final encoded = linear <= 0.0030399
+      ? linear * 12.92
+      : 1.055 * math.pow(linear, 1 / 2.4) - 0.055;
+  return (encoded * 255.0).round().clamp(0, 255);
 }
 
 /// The view frustum's top and bottom rays, as the engine builds them.

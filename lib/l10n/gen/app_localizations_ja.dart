@@ -4516,4 +4516,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String notifyOptionWithVolume(String option, String volume) {
     return '$option · $volume';
   }
+
+  @override
+  String get homeDetailDewPoint => '露点';
+
+  @override
+  String get homeDetailRainChance => '降水確率';
+
+  @override
+  String get homeDetailElevation => '標高';
+
+  @override
+  String homeDetailBeaufort(String level) {
+    return '風力 $level';
+  }
 }

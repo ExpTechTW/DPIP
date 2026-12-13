@@ -4636,4 +4636,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String notifyOptionWithVolume(String option, String volume) {
     return '$option · $volume';
   }
+
+  @override
+  String get homeDetailDewPoint => 'Điểm sương';
+
+  @override
+  String get homeDetailRainChance => 'Khả năng mưa';
+
+  @override
+  String get homeDetailElevation => 'Độ cao';
+
+  @override
+  String homeDetailBeaufort(String level) {
+    return 'Cấp $level';
+  }
 }

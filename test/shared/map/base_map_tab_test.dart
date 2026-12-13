@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/network/region_selection.dart';
 import 'package:dpip/core/settings/settings_store.dart';
@@ -20,9 +22,19 @@ class _FakePlatform extends MapLibrePlatform {
   final paused = <bool>[];
   int buildCount = 0;
 
+  /// One native view however often the widget rebuilds, as on a device — for
+  /// tests that change a `BaseMap` parameter and so rebuild the map widget in
+  /// place. Off by default: the recreate tests rely on a second `buildView`
+  /// being a second view.
+  bool oneView = false;
+
   /// Thrown by the next resume, standing in for whatever the native side
   /// reports back through the method channel.
   Object? resumeError;
+
+  /// Holds a resume open until completed — the native side takes its time to
+  /// confirm a frame, and the map's situation can change while it does.
+  Completer<void>? resumeGate;
 
   @override
   Future<void> initPlatform(int id) async {}
@@ -33,7 +45,7 @@ class _FakePlatform extends MapLibrePlatform {
     OnPlatformViewCreatedCallback onPlatformViewCreated,
     Set<Factory<OneSequenceGestureRecognizer>>? gestureRecognizers,
   ) {
-    onPlatformViewCreated(buildCount++);
+    if (!oneView || buildCount == 0) onPlatformViewCreated(buildCount++);
     return const SizedBox.shrink();
   }
 
@@ -41,7 +53,9 @@ class _FakePlatform extends MapLibrePlatform {
   Future<void> setRenderPaused(bool paused) async {
     this.paused.add(paused);
     final error = resumeError;
-    if (!paused && error != null) throw error;
+    if (paused) return;
+    await resumeGate?.future;
+    if (error != null) throw error;
   }
 
   @override
@@ -381,5 +395,168 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     expect(platform.paused, [true], reason: 'still the wrong tab to draw');
+  });
+
+  // The home sheet dragged fully open over its backdrop: the tab is selected
+  // and the app is in the foreground, and the map still cannot be seen.
+  group('occluded', () {
+    /// A map whose `occluded` the test flips, the way its owner would — by
+    /// rebuilding the widget, never by remounting it.
+    Future<ValueNotifier<bool>> pumpOccludable(
+      WidgetTester tester, {
+      VisibleTab? visibleTab,
+      int? tabIndex,
+      bool occluded = false,
+    }) async {
+      platform.oneView = true;
+      final notifier = ValueNotifier<bool>(occluded);
+      addTearDown(notifier.dispose);
+      Widget map = ValueListenableBuilder<bool>(
+        valueListenable: notifier,
+        builder: (_, value, _) => BaseMap(tabIndex: tabIndex, occluded: value),
+      );
+      if (visibleTab != null) {
+        map = VisibleTabScope(visibleTab: visibleTab, child: map);
+      }
+      await pump(tester, map);
+      return notifier;
+    }
+
+    testWidgets(
+      'pauses while covered and resumes the same view when uncovered',
+      (tester) async {
+        final occluded = await pumpOccludable(tester);
+        expect(platform.paused, isEmpty, reason: 'in view at birth');
+
+        occluded.value = true;
+        await tester.pump();
+        expect(platform.paused, [true]);
+
+        occluded.value = false;
+        await tester.pump();
+        expect(platform.paused, [true, false]);
+        expect(
+          platform.buildCount,
+          1,
+          reason: 'covering never remounts the map',
+        );
+      },
+    );
+
+    testWidgets('a map born covered pauses once its controller is up', (
+      tester,
+    ) async {
+      await pumpOccludable(tester, occluded: true);
+      expect(platform.paused, [true]);
+    });
+
+    testWidgets('is one more reason to pause, not a second switch', (
+      tester,
+    ) async {
+      final visibleTab = VisibleTab(2);
+      final occluded = await pumpOccludable(
+        tester,
+        visibleTab: visibleTab,
+        tabIndex: 2,
+      );
+
+      occluded.value = true;
+      await tester.pump();
+      expect(platform.paused, [true]);
+
+      visibleTab.value = 0;
+      await tester.pump();
+      expect(platform.paused, [true], reason: 'hidden two ways, paused once');
+
+      // Uncovered while its tab is away: still nobody looking at it.
+      occluded.value = false;
+      await tester.pump();
+      expect(platform.paused, [true]);
+
+      visibleTab.value = 2;
+      await tester.pump();
+      expect(platform.paused, [true, false]);
+    });
+
+    testWidgets('a covered map does not resume with its tab', (tester) async {
+      final visibleTab = VisibleTab(0);
+      final occluded = await pumpOccludable(
+        tester,
+        visibleTab: visibleTab,
+        tabIndex: 2,
+        occluded: true,
+      );
+      expect(platform.paused, [true]);
+
+      visibleTab.value = 2;
+      await tester.pump();
+      expect(platform.paused, [true], reason: 'on its tab, still covered');
+
+      occluded.value = false;
+      await tester.pump();
+      expect(platform.paused, [true, false]);
+    });
+
+    testWidgets('a covered map does not resume with the app', (tester) async {
+      final occluded = await pumpOccludable(tester);
+      occluded.value = true;
+      await tester.pump();
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(platform.paused, [true], reason: 'foreground, still covered');
+
+      occluded.value = false;
+      await tester.pump();
+      expect(platform.paused, [true, false]);
+    });
+
+    testWidgets('a failed resume from cover does not rebuild a covered map', (
+      tester,
+    ) async {
+      // The iOS recovery recreates the native view when a resume fails — but
+      // only for a map that is still meant to be on screen by the time the
+      // failure comes back.
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        platform.oneView = true;
+        final occluded = ValueNotifier<bool>(true);
+        addTearDown(occluded.dispose);
+        final invalidated = <MapLibreMapController>[];
+        final gate = Completer<void>();
+        platform
+          ..resumeError = StateError('native renderer did not resume')
+          ..resumeGate = gate;
+        await pump(
+          tester,
+          ValueListenableBuilder<bool>(
+            valueListenable: occluded,
+            builder: (_, value, _) => BaseMap(
+              occluded: value,
+              recreateOnReturn: true,
+              onMapInvalidated: invalidated.add,
+            ),
+          ),
+        );
+        expect(platform.paused, [true]);
+
+        // Uncovered, then covered again before the failed resume reports back.
+        occluded.value = false;
+        await tester.pump();
+        occluded.value = true;
+        await tester.pump();
+        gate.complete();
+        await tester.pump();
+        await tester.pump();
+
+        expect(platform.paused, [true, false, true]);
+        expect(invalidated, isEmpty);
+        expect(platform.buildCount, 1);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
   });
 }

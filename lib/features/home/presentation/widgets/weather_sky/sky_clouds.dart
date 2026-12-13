@@ -1,3 +1,8 @@
+import 'dart:math' as math;
+
+import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_keyframe.dart';
+import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_lut_cache.dart';
+
 /// Hermite interpolation between [a] and [b] — GLSL's `smoothstep`.
 double smoothstep(double a, double b, double x) {
   final t = ((x - a) / (b - a)).clamp(0.0, 1.0);
@@ -205,114 +210,158 @@ List<PlacedCloud> placeClouds(
   return placed;
 }
 
-/// The reference's light group: `(picker, multi, intensity)`.
-///
-/// `picker` selects which sky elevation the light samples (0 = horizon,
-/// 1 = zenith), `multi` is a gain and `intensity` scales the contribution.
-typedef LightConfig = (double picker, double multi, double intensity);
-
-/// The four light groups plus the warm-mix weight the cloud shader takes.
-typedef CloudLighting = ({
-  LightConfig base,
-  LightConfig sun,
-  LightConfig ground,
-  LightConfig ambient,
-  double whitePer,
-});
-
-/// Cloud lighting for a given sun height, in the reference's five-group form.
-///
-/// The engine authors these per keyframe; the ramps here follow the same
-/// shape — as the sun drops, every probe slides toward the horizon, which is
-/// what turns the clouds gold at dusk without any colour being named.
-CloudLighting cloudLighting({required double sunAngleY}) {
-  // 0 at night, 1 at midday. `sunAngleY` runs ~0.01 … 0.57.
-  final day = ((sunAngleY - 0.02) / 0.42).clamp(0.0, 1.0);
-
-  return (
-    // The body reads the sky just above the horizon.
-    base: (0.05 + 0.10 * day, 0.70 + 0.35 * day, 1.0),
-    // The lit face reads the sky near the sun's own height.
-    sun: (0.10 + 0.70 * day, 0.85 + 0.55 * day, 0.55 + 0.75 * day),
-    // Bounce off the haze below.
-    ground: (0.02, 0.55 + 0.25 * day, 0.30 + 0.30 * day),
-    // Dome fill from the zenith.
-    ambient: (0.80 + 0.15 * day, 0.60 + 0.30 * day, 0.35 + 0.35 * day),
-    // The reference's real curve peaks at 0.800. It cannot be used yet: `whitePer`
-    // mixes each light toward warm `vec3(1, 0.74, 0.53)`, and the reference weights
-    // those lights by the **authored per-keyframe `cloudConfig` intensities**
-    // while this port still synthesises them from one `day` scalar. Those
-    // synthesised intensities run high, so the true 0.8 pushes the four-light
-    // sum past 1 and the sprites clamp to solid white (measured: 0% white
-    // pixels at 0.1, large saturated blocks at 0.8).
-    //
-    // Blocked on consuming the authored cloudConfig; until then this stays at
-    // a value that does not blow out.
-    whitePer: 0.1 * smoothstep(0.30, 1.0, day),
-  );
-}
-
-/// One light's colour in the shader's 0..1 RGB, which may exceed 1 before the
-/// fragment clamps the sum.
+/// One colour in the shader's 0..1 RGB.
 typedef CloudRgb = ({double r, double g, double b});
 
-/// Colours the cloud shader used to fetch per pixel, baked from the uniform
-/// probe. [sun], [ground] and [ambient] already include gain, the warm mix,
-/// intensity and fog. [backSky] is the sun probe only — the thin-edge gain
-/// stays in the shader because it changes per pixel.
-typedef CloudBakedLights = ({
+/// What the cloud shader is handed for one keyframe.
+///
+/// Every colour here is the sky LUT read at a probe, so none of it is
+/// authored. [sun], [ground] and [ambient] are already mixed toward their
+/// warm tint and scaled by fog; their strength is not folded in, because how
+/// far the sun reaches a cloud differs per instance. [base] and [back] are
+/// the raw probes — their gain depends on how thin the cloud is at a pixel.
+typedef CloudLights = ({
+  CloudRgb base,
+  CloudRgb haze,
   CloudRgb sun,
   CloudRgb ground,
   CloudRgb ambient,
-  CloudRgb backSky,
+  CloudRgb back,
+  double warmth,
 });
 
 const CloudRgb _sunWarm = (r: 1.0, g: 0.74, b: 0.53);
 const CloudRgb _groundWarm = (r: 0.85, g: 0.54, b: 0.37);
 const CloudRgb _ambientWarm = (r: 0.96, g: 0.63, b: 0.42);
 
-CloudRgb _rgbScale(CloudRgb color, double gain) =>
-    (r: color.r * gain, g: color.g * gain, b: color.b * gain);
+/// Where in the visible sky each light's probe sits: 0 is the bottom edge of
+/// the view, 1 the top. The reference holds these fixed on every keyframe.
+const double _basePicker = 0.05;
+const double _sunPicker = 0.0;
+const double _groundPicker = 0.2;
+const double _ambientPicker = 0.7;
+const double _hazePicker = 0.95;
 
-CloudRgb _rgbMix(CloudRgb a, CloudRgb b, double t) => (
-  r: a.r + (b.r - a.r) * t,
-  g: a.g + (b.g - a.g) * t,
-  b: a.b + (b.b - a.b) * t,
-);
+/// The Lambert weight the probes are evaluated at.
+///
+/// The reference slides each probe with the light's strength at the pixel —
+/// a face square to the sun reads a little lower in the sky than a grazing
+/// one. That is a LUT fetch per light per pixel for a shift of a few rows, so
+/// the probes are read once, at the strength of a well-lit face (the weight
+/// tops out at 1/π): it is those faces the light's colour shows on.
+const double _probeStrength = 0.2;
 
 double _mix(double a, double b, double t) => a + (b - a) * t;
 
-/// The four directional lights, without the per-pixel probe nudge.
+/// How far the lights are pulled toward warm sunlight, 0 … 0.8.
 ///
-/// [sunIntensity] is the shader's `iSunIntensity` (the frame's day amount).
-/// [fog] is `iFogDensity`. [sunSky], [groundSky] and [ambientSky] are the LUT
-/// colours at each light's own picker.
-CloudBakedLights bakeCloudLights({
-  required CloudLighting lighting,
-  required double sunIntensity,
-  required double fog,
-  required CloudRgb sunSky,
-  required CloudRgb groundSky,
-  required CloudRgb ambientSky,
-  required CloudRgb backSky,
-}) {
-  final white = lighting.whitePer.clamp(0.0, 1.0);
-  final fogMulti = 1.0 - fog * fog;
-  CloudRgb lit(CloudRgb sky, double multi, CloudRgb warm, double intensity) {
-    final gained = _rgbMix(_rgbScale(sky, multi), warm, white);
-    final weight = _mix(0.3, intensity, sunIntensity);
-    return _rgbScale(gained, weight * fogMulti);
-  }
+/// This is the half of the look the sky cannot supply. A cloud lit only by
+/// sky probes is sky-coloured — blue at noon — and the reference's clouds are
+/// white because the lights are mixed toward `vec3(1, 0.74, 0.53)` as the sun
+/// climbs: blue body plus warm light sums to white on the lit face and leaves
+/// the shadowed side blue-grey. It peaks at LUT u 0.5, the midday keyframes,
+/// and is gone by night, when the probes alone tint the deck.
+double cloudWarmth(double sunAngleY) {
+  final s = sunAngleY.clamp(0.0, 1.0);
+  return 0.8 *
+      (s <= 0.5 ? smoothstep(0.0, 0.5, s) : 1.0 - smoothstep(0.5, 1.0, s));
+}
 
+/// The view the cloud probes are laid out along: the camera at rest.
+///
+/// The reference gives its cloud material this frustum once and never moves
+/// it, while the sky behind is drawn through each keyframe's own yaw. So the
+/// probes always span the same band — from just under the horizon to some
+/// nineteen degrees up — however far a rain or snow keyframe tilts the view
+/// above it. Following the keyframe's yaw instead pushes every probe up into
+/// sky that is darker than anything on screen, and the deck goes dark with it.
+final Frustum cloudFrustum = buildFrustum(0);
+
+/// The sky-LUT v a cloud probe reads.
+///
+/// [picker] is a position along [frustum], not an elevation: 0 is the ray
+/// along its bottom edge and 1 the ray along its top, and the whole of it is
+/// only some twenty degrees tall. So every probe lands in the pale sky near
+/// the horizon and none of them ever reads the deep blue overhead. Reading
+/// `picker` as a fraction of the way to the zenith is what turned the deck
+/// blue at noon.
+///
+/// [lift] is added to v after the mapping, before the LUT's own row offset.
+double cloudProbeV(Frustum frustum, double picker, [double lift = 0]) {
+  final t = 1.0 - picker.clamp(0.0, 1.0);
+  final x = _mix(frustum.top[0], frustum.bottom[0], t);
+  final y = _mix(frustum.top[1], frustum.bottom[1], t);
+  final theta = math.asin((y / math.sqrt(x * x + y * y)).clamp(-1.0, 1.0));
+  final v =
+      0.5 + 0.5 * theta.sign * math.sqrt(theta.abs() * 2.0 / math.pi) + lift;
+  return ((v * 256.0 - 115.0) / 141.0).clamp(0.0, 1.0);
+}
+
+/// Reads the keyframe's light probes out of the sky and mixes each light.
+///
+/// [skyAt] is a bilinear read of the sky-view LUT at `(u, v)`. [fog] is the
+/// shader's `iFogDensity` and [cloudDepth] its `iCloudDepth`, which also
+/// scales how far the base probe is lifted.
+CloudLights resolveCloudLights({
+  required ResolvedSky sky,
+  required double fog,
+  required double cloudDepth,
+  required CloudRgb Function(double u, double v) skyAt,
+}) {
+  final rig = sky.cloud;
+  final frustum = cloudFrustum;
+  final u = sky.sunAngleY.clamp(0.0, 1.0);
+  final warmth = cloudWarmth(sky.sunAngleY);
+  final fogMulti = 1.0 - fog * fog;
+  // Lit faces read lower in the sky and shadowed ones higher.
+  final nudge = _mix(0.05, -0.15, _probeStrength);
+
+  CloudRgb probe(double from, double to, double lift) => skyAt(
+    u,
+    cloudProbeV(frustum, _mix(from, to, _probeStrength), lift + nudge),
+  );
+  CloudRgb lit(CloudRgb sky, CloudRgb warm) => (
+    r: _mix(sky.r, warm.r, warmth) * fogMulti,
+    g: _mix(sky.g, warm.g, warmth) * fogMulti,
+    b: _mix(sky.b, warm.b, warmth) * fogMulti,
+  );
+
+  final sunSky = probe(_sunPicker, _groundPicker, rig.sunLift);
   return (
-    sun: lit(sunSky, lighting.sun.$2, _sunWarm, lighting.sun.$3),
-    ground: lit(groundSky, lighting.ground.$2, _groundWarm, lighting.ground.$3),
-    ambient: lit(
-      ambientSky,
-      lighting.ambient.$2,
-      _ambientWarm,
-      lighting.ambient.$3,
+    base: skyAt(
+      u,
+      cloudProbeV(frustum, _basePicker, rig.baseLift * cloudDepth),
     ),
-    backSky: backSky,
+    haze: skyAt(u, cloudProbeV(frustum, _hazePicker)),
+    sun: lit(sunSky, _sunWarm),
+    ground: lit(
+      probe(_groundPicker, _ambientPicker, rig.groundLift),
+      _groundWarm,
+    ),
+    ambient: lit(probe(_ambientPicker, 1.0, 0), _ambientWarm),
+    // The back light is the sun's own probe; its thin-edge gain and its warm
+    // mix happen per pixel.
+    back: sunSky,
+    warmth: warmth,
   );
 }
+
+/// How much of the sun's authored strength reaches a cloud at [depth]
+/// (0 near … 1 far).
+///
+/// The reference fades its lights to a flat 0.3 over the far end of the deck,
+/// so distant clouds sink toward the sky colour and the near ones stand out
+/// in front of them. The far end here keeps a little more, because this
+/// deck's furthest sprites are still most of the cloud on screen.
+double cloudSunReach(double depth) => 1.0 - 0.6 * smoothstep(0.6, 1.0, depth);
+
+/// The cloud shader's `iCloudDepth`: how much of the thin-edge treatment a
+/// sprite takes. One value for the whole deck.
+const double kCloudDepth = 0.85;
+
+/// How much of the rim erosion is noise rather than an even fade, 0 … 1.
+const double kCloudErosion = 1.0;
+
+/// How fast the rim noise turns over, in noise cells per second. Slow enough
+/// that a wisp is seen to change only when it is watched.
+const double kCloudErosionRate = 0.06;

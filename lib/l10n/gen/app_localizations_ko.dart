@@ -4521,4 +4521,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String notifyOptionWithVolume(String option, String volume) {
     return '$option · $volume';
   }
+
+  @override
+  String get homeDetailDewPoint => '이슬점';
+
+  @override
+  String get homeDetailRainChance => '강수 확률';
+
+  @override
+  String get homeDetailElevation => '고도';
+
+  @override
+  String homeDetailBeaufort(String level) {
+    return '$level급';
+  }
 }

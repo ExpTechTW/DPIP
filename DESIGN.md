@@ -95,9 +95,25 @@ shadow is the one bespoke shadow; add more only with a clear reason.
 Content layered over the weather sky tints through `lib/app/theme/app_glass.dart`
 (`glassSurface` / `glassOnSurface` / `inkOverWeather` …), driven by a `reveal`
 dial: at rest a translucent theme surface, once revealed a pane of the sky
-itself (sky colour at 20 % alpha, HSL-lightness shifted by time of day — see
-`skyCardTint`). Ink follows the sky, not the theme. Shared surfaces built from
+itself: the sky colour behind the card, its HSL lightness moved 0.35 away from
+the ink, at 20–50 % alpha by that sky's luminance — see `skyCardTint`. Ink
+follows the sky, not the theme, and is decided from what is on screen
+(`SkyLutCache.heroAmbient` behind the header, `cardAmbient` behind the cards),
+never from the wall clock. Shared surfaces built from
 it: `shared/widgets/frosted_surface.dart`, `sheet_surface.dart`.
+
+Ink that sits directly on the sky (the home header, the region bar) has two
+more rules, both in the same file. Where the theme's ink and the sky's are of
+opposite polarity it does **not** fade from one to the other with `reveal` —
+ink and ground would cross mid-grey together. It holds the theme's ink until
+the ground is past luminance 0.18 (`inkTakesSky`), then changes sides over
+`AppMotion.fast`; inks of the same polarity keep the fade. And a mid-tone sky
+behind the header is darkened by the **hero scrim** (`heroScrimAlpha`, drawn
+with the scroll dim as one gradient by `heroShade`): up to `kHeroScrimMax`
+black over the top 45 % of the sheet's sky, gone by 62 %, none on a night or
+rain sky. The header reads its ink against that sky as drawn
+(`heroBackdrop`), and scrolling the list does not take its ink back to the
+theme. Set `kHeroScrimMax` to 0 to switch the scrim off.
 
 Frost over the **map** is iOS-only. On Android the map is a platform view and a
 `BackdropFilter` over it is either blind (HCPP) or the reason every map frame

@@ -1,12 +1,12 @@
 /// Compact active-events list for the collapsed home sheet.
 library;
 
-import 'package:dpip/app/theme/app_glass.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/home/presentation/home_active_events_controller.dart';
+import 'package:dpip/features/home/presentation/home_weather_palette.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/widgets/loading_view.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,9 +48,9 @@ class HomeActiveEventsSection extends StatelessWidget {
   /// Sheet is flush full-screen — apply the glass card surface.
   final bool expanded;
 
-  /// The sky colour the card tints itself from — `SkyLutCache.panelAmbient`, or
-  /// null when no backdrop is running. The reference's card is a 20 % pane of the sky,
-  /// so without one there is nothing for it to be a pane *of* and it falls back
+  /// The sky colour the card tints itself from — `SkyLutCache.cardAmbient`, or
+  /// null when no backdrop is running. The card is a film of the sky, so
+  /// without one there is nothing for it to be a film *of* and it falls back
   /// to an opaque plate.
   final Color? sky;
 
@@ -63,20 +63,15 @@ class HomeActiveEventsSection extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    // Card ink follows the sky: once [reveal] dissolves the card to the reference's
-    // 20 % fill it is a pane of the sky, not a plate, and theme on-surface ink
-    // stops being legible. At rest (reveal 0) these resolve to the theme roles.
-    final skyIsLight = skyIsLightFrom(sky, weatherMode);
-    final foreground = glassOnSurface(
+    final palette = HomeWeatherPalette.resolve(
       colors,
       reveal: reveal,
-      skyIsLight: skyIsLight,
+      sky: sky,
+      weatherMode: weatherMode,
     );
-    final secondary = glassOnSurfaceVariant(
-      colors,
-      reveal: reveal,
-      skyIsLight: skyIsLight,
-    );
+    final foreground = palette.foreground;
+    final secondary = palette.secondary;
+    final accent = palette.accent;
     final controller = context.watch<HomeActiveEventsController>();
     final events = controller.events;
     final rowBuilder = events.isEmpty
@@ -90,17 +85,24 @@ class HomeActiveEventsSection extends StatelessWidget {
           children: [
             Icon(
               Icons.notifications_active_outlined,
-              size: 18,
-              color: secondary,
+              size: expanded ? 16 : 18,
+              color: expanded
+                  ? Color.lerp(secondary, accent, reveal)
+                  : secondary,
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
                 l10n.homeActiveEventsTitle,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: foreground,
-                  fontWeight: FontWeight.w700,
-                ),
+                style:
+                    (expanded
+                            ? theme.textTheme.labelLarge
+                            : theme.textTheme.titleSmall)
+                        ?.copyWith(
+                          color: foreground,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: expanded ? 0.3 : null,
+                        ),
               ),
             ),
             if (controller.loading) InlineLoading(size: 14, color: secondary),
@@ -120,24 +122,59 @@ class HomeActiveEventsSection extends StatelessWidget {
               ),
               TextButton(
                 onPressed: controller.refresh,
+                style: TextButton.styleFrom(foregroundColor: accent),
                 child: Text(l10n.commonRetry),
               ),
             ],
           )
         else if (events.isEmpty)
-          Text(
-            l10n.homeActiveEventsEmpty,
-            style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
-          )
+          expanded
+              ? DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: palette.cardInnerFill,
+                    borderRadius: AppRadius.medium,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.md,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.check_circle_outline,
+                          size: 18,
+                          color: accent,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            l10n.homeActiveEventsEmpty,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: secondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : Text(
+                  l10n.homeActiveEventsEmpty,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
+                )
         else
-          for (final card in events)
+          for (var i = 0; i < events.length; i++) ...[
+            if (expanded && i > 0)
+              Divider(height: 1, thickness: 0.7, color: palette.divider),
             rowBuilder!(
               context,
-              card,
+              events[i],
               regionCode: controller.regionCode,
               foreground: foreground,
               secondary: secondary,
             ),
+          ],
       ],
     );
 
@@ -145,8 +182,9 @@ class HomeActiveEventsSection extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: glassSurface(colors, reveal, sky: sky),
-        borderRadius: AppRadius.medium,
+        color: palette.cardFill,
+        borderRadius: AppRadius.large,
+        border: Border.all(color: palette.cardBorder, width: 0.8),
       ),
       child: Padding(padding: const EdgeInsets.all(AppSpacing.lg), child: body),
     );

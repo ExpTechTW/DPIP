@@ -2394,5 +2394,9 @@
   "notifyVolumeChoiceByLevel": "依警報等級",
   "notifyVolumeChoiceByLevelDetail": "重大警報用鬧鐘音量，其他用通知音量",
   "notifyVolumeChoiceDefault": "{volume}（預設）",
-  "notifyOptionWithVolume": "{option} · {volume}"
+  "notifyOptionWithVolume": "{option} · {volume}",
+  "homeDetailDewPoint": "露點",
+  "homeDetailRainChance": "降雨機率",
+  "homeDetailElevation": "海拔",
+  "homeDetailBeaufort": "{level} 級"
 }

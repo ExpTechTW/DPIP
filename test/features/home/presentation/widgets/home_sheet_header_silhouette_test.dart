@@ -1,6 +1,6 @@
 /// Verifies the capture half of [RainOnCard.silhouette] end to end against
 /// real [HomeSheetHeader] content — [silhouetteSurface] itself is unit-tested
-/// against synthetic pixels in `card_water_field_test.dart`, but nothing else
+/// against synthetic pixels in `card_splash_field_test.dart`, but nothing else
 /// confirms actual rendered text and icon glyphs clear the 0.35 alpha
 /// threshold rather than anti-aliasing away to nothing.
 ///
@@ -31,7 +31,7 @@ import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
 import 'package:dpip/features/home/presentation/widgets/home_sheet_header.dart';
-import 'package:dpip/features/home/presentation/widgets/weather_sky/card_water_field.dart';
+import 'package:dpip/features/home/presentation/widgets/weather_sky/card_splash_field.dart';
 import 'package:dpip/features/weather/domain/meteor_weather_repository.dart';
 import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
 import 'package:dpip/features/weather/domain/rain_hour_trend_repository.dart';

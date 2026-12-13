@@ -2402,5 +2402,9 @@
   "notifyVolumeChoiceByLevel": "警報のレベルに応じて",
   "notifyVolumeChoiceByLevelDetail": "重大な警報はアラームの音量、それ以外は通知の音量",
   "notifyVolumeChoiceDefault": "{volume}（デフォルト）",
-  "notifyOptionWithVolume": "{option} · {volume}"
+  "notifyOptionWithVolume": "{option} · {volume}",
+  "homeDetailDewPoint": "露点",
+  "homeDetailRainChance": "降水確率",
+  "homeDetailElevation": "標高",
+  "homeDetailBeaufort": "風力 {level}"
 }

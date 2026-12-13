@@ -26,6 +26,7 @@ import 'package:dpip/features/home/presentation/widgets/home_eew_section.dart';
 import 'package:dpip/features/home/presentation/widgets/home_forecast_section.dart';
 import 'package:dpip/features/home/presentation/widgets/home_rain_trend_section.dart';
 import 'package:dpip/features/home/presentation/widgets/home_sheet_header.dart';
+import 'package:dpip/features/home/presentation/widgets/home_weather_detail_grid.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/rain_on_card.dart';
 import 'package:dpip/features/weather/domain/meteor_weather_repository.dart';
 import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
@@ -596,12 +597,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'initial short layout');
 
-    final details = find.text('Feels like 33°');
+    final details = find.descendant(
+      of: find.byType(HomeForecastSection),
+      matching: find.text('Feels like 33°'),
+    );
     await tester.scrollUntilVisible(
       details,
       120,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(details);
     await tester.pumpAndSettle();
 
     expect(details, findsOneWidget);
@@ -609,12 +615,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  // A tall phone is the case the fixed 200 px reveal ramp could not serve: its
-  // hero block fills the viewport exactly, so the whole scroll range is the
-  // handle, one gap and the empty events card — about 140 px. The card used to
-  // top out near 0.7 at the very bottom of the list and sit there with its last
-  // line of text cut in half. A short phone never showed it, because the 760 px
-  // hero floor hands it scroll distance its own viewport does not have.
+  // Pulling up past the hero on a tall phone opens the forecast card all the
+  // way to its full detail band, and continuing down reaches the Page 2
+  // telemetry Bento dashboard without overflow.
   testWidgets('a tall phone can open the forecast card all the way', (
     tester,
   ) async {
@@ -631,22 +634,23 @@ void main() {
     await tester.pumpAndSettle();
 
     final reach = controller.position.maxScrollExtent;
+    expect(reach, greaterThanOrEqualTo(200));
+
+    controller.jumpTo(200);
+    await tester.pumpAndSettle();
+
+    final forecast = find.byType(HomeForecastSection);
+    expect(tester.widget<HomeForecastSection>(forecast).expansion, 1);
     expect(
-      reach,
-      lessThan(200),
-      reason: 'the case under test: less scroll than the ramp asks for',
+      find
+          .descendant(of: forecast, matching: find.text('Feels like 33°'))
+          .hitTestable(),
+      findsOneWidget,
     );
 
     controller.jumpTo(reach);
     await tester.pumpAndSettle();
-
-    expect(
-      tester
-          .widget<HomeForecastSection>(find.byType(HomeForecastSection))
-          .expansion,
-      1,
-    );
-    expect(find.text('Feels like 33°').hitTestable(), findsOneWidget);
+    expect(find.byType(HomeWeatherDetailGrid), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -674,13 +678,16 @@ void main() {
       controller.jumpTo(reach * fraction);
       await tester.pumpAndSettle();
 
-      final wind = find.text('NE · Force 2'); // the band's last line
+      final forecast = find.byType(HomeForecastSection);
+      if (forecast.evaluate().isEmpty) continue;
+      final wind = find.descendant(
+        of: forecast,
+        matching: find.text('NE · Force 2'),
+      ); // the band's last line
       if (wind.evaluate().isEmpty) continue; // not open yet at this offset
       expect(
         tester.getRect(wind).bottom,
-        lessThanOrEqualTo(
-          tester.getRect(find.byType(HomeForecastSection)).bottom,
-        ),
+        lessThanOrEqualTo(tester.getRect(forecast).bottom),
         reason: 'band drawn past the card edge at $fraction of the scroll',
       );
     }

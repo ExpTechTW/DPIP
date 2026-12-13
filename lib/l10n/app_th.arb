@@ -2402,5 +2402,9 @@
   "notifyVolumeChoiceByLevel": "ตามระดับการเตือนภัย",
   "notifyVolumeChoiceByLevelDetail": "การเตือนภัยร้ายแรงใช้ระดับเสียงนาฬิกาปลุก ที่เหลือใช้ระดับเสียงการแจ้งเตือน",
   "notifyVolumeChoiceDefault": "{volume} (ค่าเริ่มต้น)",
-  "notifyOptionWithVolume": "{option} · {volume}"
+  "notifyOptionWithVolume": "{option} · {volume}",
+  "homeDetailDewPoint": "จุดน้ำค้าง",
+  "homeDetailRainChance": "โอกาสฝนตก",
+  "homeDetailElevation": "ระดับความสูง",
+  "homeDetailBeaufort": "ระดับ {level}"
 }

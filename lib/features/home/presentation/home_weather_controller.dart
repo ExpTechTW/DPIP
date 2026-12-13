@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 
 import 'package:dpip/core/error/failure.dart';
+import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/logging/log.dart';
@@ -14,6 +15,7 @@ import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
 import 'package:dpip/features/weather/domain/rain_hour_trend_repository.dart';
 import 'package:dpip/features/weather/domain/weather_forecast.dart';
 import 'package:dpip/features/weather/domain/weather_realtime.dart';
+import 'package:dpip/features/weather/domain/weather_trend.dart';
 import 'package:flutter/foundation.dart';
 
 typedef RealtimeWeatherLoadedCallback = Future<void> Function(
@@ -60,6 +62,8 @@ class HomeWeatherController extends ChangeNotifier {
 
   WeatherRealtime? _weather;
   String? _weatherCode;
+  WeatherTrend? _stationTrend;
+  String? _stationTrendCode;
   WeatherForecast? _forecast;
   RainHourTrend? _hourTrend;
   bool _loading = false;
@@ -77,6 +81,18 @@ class HomeWeatherController extends ChangeNotifier {
   /// so a stale (previous-area) observation never masquerades as the new one
   /// while its fetch runs.
   String? get weatherCode => _weatherCode;
+
+  /// The nearest station's 24-hour observation trend (`/weather/trend/:id`).
+  ///
+  /// `/weather/realtime` omits barometric pressure (`-99`) on automatic (`C0*`,
+  /// `G2*`) and high-altitude synoptic stations, whereas the station trend
+  /// endpoint supplies real hourly station pressure, 3-hour tendency, and
+  /// exact 1° wind direction for ~850 stations across Taiwan.
+  WeatherTrend? get stationTrend => _stationTrend;
+
+  /// The township code [stationTrend] belongs to — matched against [areaCode]
+  /// so a previous area's trend never bleeds across a region switch.
+  String? get stationTrendCode => _stationTrendCode;
 
   /// The latest township 24h forecast, or null before the first load / no code.
   WeatherForecast? get forecast => _forecast;
@@ -130,6 +146,8 @@ class HomeWeatherController extends ChangeNotifier {
       _requestGeneration += 1;
       _weather = null;
       _weatherCode = null;
+      _stationTrend = null;
+      _stationTrendCode = null;
       _forecast = null;
       _hourTrend = null;
       _loading = false;
@@ -172,8 +190,12 @@ class HomeWeatherController extends ChangeNotifier {
       ok: (value) {
         _weather = value;
         _weatherCode = value == null ? null : code;
-        if (value != null) {
+        if (value == null) {
+          _stationTrend = null;
+          _stationTrendCode = null;
+        } else {
           unawaited(_logRealtime(code, gpsFuture, value));
+          unawaited(_loadStationTrend(requestGeneration, code, value.id));
 
           final callback = onRealtimeLoaded;
           if (callback != null) {
@@ -185,6 +207,8 @@ class HomeWeatherController extends ChangeNotifier {
         _failure = failure;
         _weather = null;
         _weatherCode = null;
+        _stationTrend = null;
+        _stationTrendCode = null;
       },
     );
     forecast.when(
@@ -202,6 +226,40 @@ class HomeWeatherController extends ChangeNotifier {
       },
     );
     notifyListeners();
+  }
+
+  /// Loads the resolved nearest station's 24-hour observation trend in the
+  /// background so Page 1 never waits on it. Tolerates stations absent from
+  /// the trend store (404) and minimal test doubles cleanly.
+  Future<void> _loadStationTrend(
+    int requestGeneration,
+    String code,
+    String stationId,
+  ) async {
+    Result<WeatherTrend> result;
+    try {
+      result = await _repository.trend(stationId, range: '24h');
+    } on UnimplementedError {
+      return;
+    } on NoSuchMethodError {
+      return;
+    }
+    if (requestGeneration != _requestGeneration) return;
+    final previous = _stationTrend;
+    final previousCode = _stationTrendCode;
+    result.when(
+      ok: (value) {
+        _stationTrend = value;
+        _stationTrendCode = code;
+      },
+      err: (_) {
+        _stationTrend = null;
+        _stationTrendCode = null;
+      },
+    );
+    if (_stationTrend != previous || _stationTrendCode != previousCode) {
+      notifyListeners();
+    }
   }
 
   /// Debug line: the GPS fix (3 decimals) plus the nearest-station realtime

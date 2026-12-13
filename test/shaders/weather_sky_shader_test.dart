@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:dpip/shared/fragment_shader_floats.dart';
@@ -71,18 +72,16 @@ void main() {
         0.3, 0.7, 0.45, // iLightDir0 (sun)
         0.0, -1.0, 0.2, // iLightDir1 (ground bounce)
         0.0, 1.0, 0.1, // iLightDir2 (ambient)
-        0.10, 0.90, 1.0, // iBaseCfg
-        0.55, 1.20, 1.0, // iSunCfg
-        0.02, 0.70, 0.5, // iGroundCfg
-        0.90, 0.80, 0.6, // iAmbientCfg
+        1.5, 0.5, 1.5, // iIntensity (sun, ground, ambient)
+        0.8, // iBaseGain
+        0.6, // iWarmth
         1.0, // iOpacity
-        0.05, 0.23, // edges
+        0.8, // iSunReach
+        0.05, 0.23, // iEdge
         1.0, 0.35, 0.85, // progress, smooth, cloudDepth
-        0.8, // iSunIntensity
         0.0, 0.0, // fog, inner
-        0.1, // iWhitePer
-        16, 16, // iLutSize — slot kept; the LUT sampler is gone
-        256, 288, // iTexSize
+        3.0, 1.0, // iErosion (phase, strength)
+        1 / 288, // iSeam
         0.44, 0.50, 0.56, // iBaseSky — CPU-baked base probe
         0.46, 0.52, 0.58, // iHazeSky — CPU-baked haze probe
         0.40, 0.45, 0.50, // iSunLit
@@ -164,14 +163,12 @@ void main() {
       asset: 'shaders/weather/rainbow.frag',
       floats: [
         200, 300, // iResolution
-        0.2, -0.4, 0.9, // iSunDir
+        0.3, -0.45, 0.84, // iAxis (the antisolar point)
         0.8, // iOpacity
-        0.5, // iRadius
-        0.5, // iGap
-        0.85, // iBrightness0
-        0.22, // iBrightness1
-        4.0, // iVisRange
-        1.05, 0.525, // iFov, iPitch
+        0.40, // iBrightness0
+        0.11, // iBrightness1
+        1.22, // iFov
+        0.42, 0.74, // iFade
       ],
       samplers: 0,
     ),
@@ -181,26 +178,57 @@ void main() {
         200, 160, // uSize (engine-set at runtime)
         1080, 1080, // uResolution — the reference's fixed frame
         3.0, // uTime
-        1.0, 1.0, 2.0, // static size / amount / speed  (the rain set, 4..9)
+        1.0, 1.0, 2.0, // static size / amount / speed  (the rain set, 5..10)
         1.4, 1.0, 1.3, // running size / amount / speed
         0.6, // uAlpha
-        0.0, // uMode — refract, sampling the coverage bake
       ],
-      samplers: 2,
+      // uTex, the filtered content. The engine binds it for an image filter;
+      // painted directly, as here, it needs an image like any other sampler.
+      samplers: 1,
     ),
     (
-      asset: 'shaders/weather/card_water.frag',
+      asset: 'shaders/weather/card_film.frag',
       floats: [
-        200, 160, // iResolution — one half of the atlas
+        200, 17.5, // iSize — the band along the edge
+        16.0, // iEdge
+        16.0, // iCorner
+        1 / 3, // iPixel
+        3.0, // iTime
+        0.85, // iWet
+        3.7, // iSeed
         0.36, 0.42, 0.49, // iAmbient — a rainy sky sample
         1.0, // iSpecular
-        0.15, // iThreshold (0.6 × accum scale)
         1.0, // iAlpha
         14.0, // iHour
-        200 / 404, // iFieldScale — half / (half + gutter + half)
-        204 / 404, // iFieldNegOffset
+        100, 0.1, 60, 0.4, // iImpact0 — two hits, as x and age
+        140, 0.9, 0, -1, // iImpact1 — one hit and an empty slot
+        0, -1, 0, -1, // iImpact2
+        0, -1, 0, -1, // iImpact3
       ],
-      samplers: 1,
+      samplers: 0,
+    ),
+    (
+      asset: 'shaders/weather/fog.frag',
+      floats: [
+        200, 300, // iResolution
+        7.0, // iTime
+        0.85, // iDensity
+        0.1, // iWind
+        0.0, // iFlash
+        0.80, 0.83, 0.86, // iColor
+      ],
+      samplers: 0,
+    ),
+    (
+      asset: 'shaders/weather/sand.frag',
+      floats: [
+        200, 300, // iResolution
+        7.0, // iTime
+        0.9, // iDensity
+        0.55, // iWind
+        0.78, 0.66, 0.44, // iColor
+      ],
+      samplers: 0,
     ),
   ];
 
@@ -266,6 +294,98 @@ void main() {
     expect(bright[1], greaterThan(0), reason: 'bright-pass glow layer dark');
     expect(bright[2], greaterThan(0), reason: 'medium-pass layer dark');
     expect(bright[3], greaterThan(0), reason: 'faint-pass layer dark');
+  });
+
+  test('card_film hugs the rounded corner arc instead of floating above it', () async {
+    // Previously `card_film.frag` measured `h = iEdge - p.y` on a flat line
+    // while tapering over `smoothstep(0, iCorner, x)`, leaving a flat-bottomed
+    // wedge of standing water hovering in mid-air above the curved corner.
+    const width = 200;
+    const height = 24;
+    const edge = 16.0;
+    const corner = 24.0;
+    final program = await ui.FragmentProgram.fromAsset(
+      'shaders/weather/card_film.frag',
+    );
+    final shader = program.fragmentShader();
+    final floats = <double>[
+      width.toDouble(), height.toDouble(), // iSize
+      edge, // iEdge
+      corner, // iCorner
+      1.0, // iPixel
+      3.0, // iTime
+      1.0, // iWet — full standing film
+      3.7, // iSeed
+      0.36, 0.42, 0.49, // iAmbient
+      1.0, // iSpecular
+      1.0, // iAlpha
+      14.0, // iHour
+      corner, 0.05, width - corner, 0.05, // iImpact0 — hits right at corners
+      0, -1, 0, -1, // iImpact1
+      0, -1, 0, -1, // iImpact2
+      0, -1, 0, -1, // iImpact3
+    ];
+    for (var i = 0; i < floats.length; i++) {
+      shader.setFloatAt(i, floats[i]);
+    }
+
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder).drawRect(
+      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+      Paint()..shader = shader,
+    );
+    final image = recorder.endRecording().toImageSync(width, height);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    image.dispose();
+    final px = bytes!.buffer.asUint8List();
+
+    int alphaAt(int x, int y) => px[(y * width + x) * 4 + 3];
+
+    // 1. Nothing is painted past the corner shoulder (`0.65 * corner`) on
+    // either side, where the rounded edge drops away steeply.
+    final clearMargin = (corner * 0.65).floor();
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < clearMargin; x++) {
+        expect(alphaAt(x, y), 0, reason: 'floating water at left ($x, $y)');
+        final rx = width - 1 - x;
+        expect(alphaAt(rx, y), 0, reason: 'floating water at right ($rx, $y)');
+      }
+    }
+
+    // 2. Every column that paints water stays anchored to the card's actual
+    // rounded outline (no air gap between the film's bottom and the curve),
+    // and at least one curved-shoulder column paints onto the arc below `edge`.
+    var paintedShoulder = 0;
+    for (var x = 0; x < width; x++) {
+      var hasInk = false;
+      for (var y = 0; y < height; y++) {
+        if (alphaAt(x, y) > 0) {
+          hasInk = true;
+          break;
+        }
+      }
+      if (!hasInk) continue;
+
+      final fx = x + 0.5;
+      final dx = math.max(0.0, math.max(corner - fx, fx - (width - corner)));
+      final drop = corner - math.sqrt(math.max(0.0, corner * corner - dx * dx));
+      final outlineY = edge + drop;
+      final contactAlpha = math.max(
+        alphaAt(x, outlineY.floor()),
+        alphaAt(x, outlineY.ceil().clamp(0, height - 1)),
+      );
+      expect(
+        contactAlpha,
+        greaterThan(0),
+        reason: 'water at x=$x floats above outline y=$outlineY',
+      );
+      if (dx > 2.0 && drop > 0.5) paintedShoulder++;
+    }
+    expect(
+      paintedShoulder,
+      greaterThan(0),
+      reason: 'expected film to hug the gentle upper shoulder of the corner',
+    );
   });
 }
 

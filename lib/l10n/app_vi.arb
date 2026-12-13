@@ -2402,5 +2402,9 @@
   "notifyVolumeChoiceByLevel": "Theo mức cảnh báo",
   "notifyVolumeChoiceByLevelDetail": "Cảnh báo nghiêm trọng dùng âm lượng báo thức, còn lại dùng âm lượng thông báo",
   "notifyVolumeChoiceDefault": "{volume} (mặc định)",
-  "notifyOptionWithVolume": "{option} · {volume}"
+  "notifyOptionWithVolume": "{option} · {volume}",
+  "homeDetailDewPoint": "Điểm sương",
+  "homeDetailRainChance": "Khả năng mưa",
+  "homeDetailElevation": "Độ cao",
+  "homeDetailBeaufort": "Cấp {level}"
 }

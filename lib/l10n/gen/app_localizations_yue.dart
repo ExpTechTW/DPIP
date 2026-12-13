@@ -4478,4 +4478,18 @@ class AppLocalizationsYue extends AppLocalizations {
   String notifyOptionWithVolume(String option, String volume) {
     return '$option · $volume';
   }
+
+  @override
+  String get homeDetailDewPoint => '露點';
+
+  @override
+  String get homeDetailRainChance => '落雨機率';
+
+  @override
+  String get homeDetailElevation => '海拔';
+
+  @override
+  String homeDetailBeaufort(String level) {
+    return '$level 級';
+  }
 }

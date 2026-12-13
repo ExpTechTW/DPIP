@@ -9,7 +9,11 @@ import 'dart:typed_data';
 
 import 'package:dpip/features/home/presentation/widgets/weather_sky/precipitation_field.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_clouds.dart';
+import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_haze.dart';
+import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_rainbow.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_keyframe.dart';
+import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_meteor.dart';
+import 'package:dpip/features/home/presentation/widgets/weather_sky/weather_sky_painter.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_keyframe_data.dart';
 import 'package:dpip/shared/fragment_shader_floats.dart';
@@ -177,7 +181,9 @@ void main() {
       'shaders/weather/sun_flare.frag',
     );
     final rainAtlas = await loadPng('assets/weather/particles/rain_drop.webp');
-    final snowAtlas = await loadPng('assets/weather/particles/snow_flake.webp');
+    final snowFlake = await loadPng('assets/weather/particles/snow_flake.webp');
+    final snowAtlas = PrecipitationField.buildSnowAtlas(snowFlake);
+    snowFlake.dispose();
     final cloudProgram = await ui.FragmentProgram.fromAsset(
       'shaders/cloud/clouds.frag',
     );
@@ -243,8 +249,152 @@ void main() {
       Uint8List;
     }
 
+    // The weathers that are a medium, and the bow that follows the rain.
+    final fogProgram = await ui.FragmentProgram.fromAsset(
+      'shaders/weather/fog.frag',
+    );
+    final sandProgram = await ui.FragmentProgram.fromAsset(
+      'shaders/weather/sand.frag',
+    );
+    final rainbowProgram = await ui.FragmentProgram.fromAsset(
+      'shaders/weather/rainbow.frag',
+    );
+    final hazeCases =
+        <
+          ({
+            String name,
+            List<SkyKeyframe> frames,
+            double pos,
+            CloudLayout layout,
+            double coverage,
+            double fog,
+            double sand,
+            double rainbow,
+            bool meteor,
+          })
+        >[
+          (
+            name: 'night_meteor',
+            frames: sunnyKeyframes,
+            pos: 0,
+            layout: CloudLayout.fair,
+            coverage: 0.35,
+            fog: 0.0,
+            sand: 0.0,
+            rainbow: 0.0,
+            meteor: true,
+          ),
+          (
+            name: 'foggy_day',
+            frames: foggyKeyframes,
+            pos: 1,
+            layout: CloudLayout.overcast,
+            coverage: 0.7,
+            fog: 0.85,
+            sand: 0.0,
+            rainbow: 0.0,
+            meteor: false,
+          ),
+          (
+            name: 'foggy_dusk',
+            frames: foggyKeyframes,
+            pos: 2.6,
+            layout: CloudLayout.overcast,
+            coverage: 0.7,
+            fog: 0.85,
+            sand: 0.0,
+            rainbow: 0.0,
+            meteor: false,
+          ),
+          (
+            name: 'sandy_day',
+            frames: sandyHeavyKeyframes,
+            pos: 1,
+            layout: CloudLayout.overcast,
+            coverage: 0.65,
+            fog: 0.18,
+            sand: 0.85,
+            rainbow: 0.0,
+            meteor: false,
+          ),
+          (
+            name: 'rainbow_morning',
+            frames: cloudyKeyframes,
+            pos: 6,
+            layout: CloudLayout.scattered,
+            coverage: 0.55,
+            fog: 0.0,
+            sand: 0.0,
+            rainbow: 0.85,
+            meteor: false,
+          ),
+          (
+            name: 'rainbow_afternoon',
+            frames: sunnyKeyframes,
+            pos: 10,
+            layout: CloudLayout.fair,
+            coverage: 0.35,
+            fog: 0.0,
+            sand: 0.0,
+            rainbow: 0.85,
+            meteor: false,
+          ),
+        ];
+    // The first meteor of the night, caught about halfway along.
+    var midStreak = MeteorFrame.none;
+    for (var t = 0.0; t < 600 && !midStreak.isActive; t += 0.02) {
+      final m = skyMeteorAt(t);
+      if (m.progress > 0.45 && m.progress < 0.6) midStreak = m;
+    }
+
+    for (final c in hazeCases) {
+      final sky = resolveSky(c.frames, position: c.pos, humidity: 0.6);
+      final trans = _bakeTransmittance(transProgram, sky);
+      final lut = _bakeSkyLut(lutProgram, sky, trans);
+      final image = await _renderScene(
+        viewProgram,
+        cloudProgram,
+        sprites,
+        sky,
+        lut,
+        size,
+        c.layout,
+        c.coverage,
+        rainAtlas,
+        0.0,
+        snowAtlas,
+        0.0,
+        sunProg,
+        sunTex,
+        c.pos,
+        galaxyProg,
+        starMap,
+        fog: c.fog,
+        sand: c.sand,
+        rainbow: c.rainbow * skyRainbowSun(sky.sunAngleY),
+        meteor: c.meteor ? midStreak : MeteorFrame.none,
+        fogProgram: fogProgram,
+        sandProgram: sandProgram,
+        rainbowProgram: rainbowProgram,
+      );
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('${dir.path}/${c.name}.png')
+          .writeAsBytesSync(png!.buffer.asUint8List());
+      // ignore: avoid_print
+      print(
+        '${c.name.padRight(18)} sunAngleY=${sky.sunAngleY.toStringAsFixed(3)} '
+        'bow=${skyRainbowSun(sky.sunAngleY).toStringAsFixed(2)}',
+      );
+      trans.dispose();
+      lut.dispose();
+      image.dispose();
+    }
+
     // ignore: avoid_print
-    print('wrote ${cases.length} frames to ${dir.absolute.path}');
+    print(
+      'wrote ${cases.length + hazeCases.length} frames to '
+      '${dir.absolute.path}',
+    );
   });
 }
 
@@ -347,8 +497,15 @@ Future<ui.Image> _renderScene(
   List<ui.Image> sunTextures,
   double keyframePos,
   ui.FragmentProgram galaxyProgram,
-  ui.Image starMapImage,
-) async {
+  ui.Image starMapImage, {
+  double fog = 0.0,
+  double sand = 0.0,
+  double rainbow = 0.0,
+  MeteorFrame meteor = MeteorFrame.none,
+  ui.FragmentProgram? fogProgram,
+  ui.FragmentProgram? sandProgram,
+  ui.FragmentProgram? rainbowProgram,
+}) async {
   final recorder = ui.PictureRecorder();
   final canvas = ui.Canvas(recorder);
 
@@ -431,7 +588,16 @@ Future<ui.Image> _renderScene(
     );
   }
 
-  final lighting = cloudLighting(sunAngleY: sky.sunAngleY);
+  if (meteor.isActive) {
+    paintMeteor(
+      canvas,
+      size,
+      meteor,
+      Paint(),
+      opacity: SkyFrame.nightAmountFor(sky.sunAngleY),
+    );
+  }
+
   final placed = placeClouds(
     layout,
     width: size.width,
@@ -441,94 +607,72 @@ Future<ui.Image> _renderScene(
     wind: 0.2,
   );
 
-  // The base/haze probes are pixel-independent, so — as in production — their
+  // The light probes are pixel-independent, so — as in production — their
   // colours are read from a CPU LUT readback rather than fetched per pixel.
   final lutBytes = (await lut.toByteData(format: ui.ImageByteFormat.rawRgba))!
       .buffer
       .asUint8List();
-  final lutU = sky.sunAngleY.clamp(0.0, 1.0);
-  final baseSky = _sampleLut(
-    lutBytes,
-    lutU,
-    _skyAtV(0.05 + (lighting.base.$1 - 0.05) * 0.85),
-  );
-  final hazeSky = _sampleLut(lutBytes, lutU, _skyAtV(0.95));
+  CloudRgb skyAt(double u, double v) {
+    final sample = _sampleLut(lutBytes, u, v);
+    return (r: sample.r / 255.0, g: sample.g / 255.0, b: sample.b / 255.0);
+  }
 
+  final lights = resolveCloudLights(
+    sky: sky,
+    fog: fog * 0.5,
+    cloudDepth: kCloudDepth,
+    skyAt: skyAt,
+  );
+  final rig = sky.cloud;
+
+  // Mirrors `WeatherSkyPainter._paintClouds` — keep the two in step or the
+  // preview stops previewing anything.
   for (final p in placed) {
     final sprite = sprites[p.sprite % sprites.length];
     final shader = cloudProgram.fragmentShader();
     var i = 0;
     void f(double v) => shader.setFloatAt(i++, v);
+    void rgb(CloudRgb c) {
+      f(c.r);
+      f(c.g);
+      f(c.b);
+    }
+
+    void dir((double, double, double) d) {
+      f(d.$1);
+      f(d.$2);
+      f(d.$3);
+    }
+
     f(p.width);
     f(p.height);
-    // Sun direction: swings with the sun's height across the sky.
-    final el = (sky.sunAngleY / 0.57).clamp(0.0, 1.0);
-    f(-0.55 + 1.1 * el);
-    f(0.25 + 0.70 * el);
-    f(0.45);
-    f(0.0);
-    f(-1.0);
-    f(0.2); // ground bounce, from below
-    f(0.0);
-    f(1.0);
-    f(0.1); // ambient, from above
-    f(lighting.base.$1);
-    f(lighting.base.$2);
-    f(lighting.base.$3);
-    f(lighting.sun.$1);
-    f(lighting.sun.$2);
-    f(lighting.sun.$3);
-    f(lighting.ground.$1);
-    f(lighting.ground.$2);
-    f(lighting.ground.$3);
-    f(lighting.ambient.$1);
-    f(lighting.ambient.$2);
-    f(lighting.ambient.$3);
+    dir(rig.sunDir);
+    dir(rig.groundDir);
+    dir(rig.ambientDir);
+    f(rig.sun);
+    f(rig.ground);
+    f(rig.ambient);
+    f(rig.baseGain);
+    f(lights.warmth);
     f(p.opacity);
+    f(cloudSunReach(p.depth));
     f(0.05); // start edge
     f(0.23); // end edge
     f(1.0); // progress — fully revealed
     f(0.35); // smooth
-    f(0.85); // cloud depth
-    f(el); // sun intensity
-    f(0.0); // fog
+    f(kCloudDepth);
+    f(fog * 0.5);
     f(0.0); // inner
-    f(lighting.whitePer);
-    // The LUT sampler is the 1×N CPU-extracted column; `.y` is its height.
-    f(SkyConstants.skyLutHeight.toDouble());
-    f(1.0);
-    f(sprite.width.toDouble());
-    f(sprite.height.toDouble());
-    f(baseSky.r / 255.0);
-    f(baseSky.g / 255.0);
-    f(baseSky.b / 255.0);
-    f(hazeSky.r / 255.0);
-    f(hazeSky.g / 255.0);
-    f(hazeSky.b / 255.0);
-    CloudRgb rgb(({int r, int g, int b}) sample) =>
-        (r: sample.r / 255.0, g: sample.g / 255.0, b: sample.b / 255.0);
-    final baked = bakeCloudLights(
-      lighting: lighting,
-      sunIntensity: el,
-      fog: 0.0,
-      sunSky: rgb(_sampleLut(lutBytes, lutU, _skyAtV(lighting.sun.$1))),
-      groundSky: rgb(_sampleLut(lutBytes, lutU, _skyAtV(lighting.ground.$1))),
-      ambientSky: rgb(_sampleLut(lutBytes, lutU, _skyAtV(lighting.ambient.$1))),
-      backSky: rgb(_sampleLut(lutBytes, lutU, _skyAtV(lighting.sun.$1))),
-    );
-    f(baked.sun.r);
-    f(baked.sun.g);
-    f(baked.sun.b);
-    f(baked.ground.r);
-    f(baked.ground.g);
-    f(baked.ground.b);
-    f(baked.ambient.r);
-    f(baked.ambient.g);
-    f(baked.ambient.b);
-    f(baked.backSky.r);
-    f(baked.backSky.g);
-    f(baked.backSky.b);
-    shader.setImageSampler(0, sprite);
+    f(40 * kCloudErosionRate + p.sprite * 7.31);
+    f(kCloudErosion);
+    f(1.0 / sprite.height);
+    rgb(lights.base);
+    rgb(lights.haze);
+    rgb(lights.sun);
+    rgb(lights.ground);
+    rgb(lights.ambient);
+    rgb(lights.back);
+    shader.setImageSampler(0, sprite, filterQuality: FilterQuality.low);
 
     canvas.save();
     canvas.translate(p.left, p.top);
@@ -537,6 +681,33 @@ Future<ui.Image> _renderScene(
       Paint()..shader = shader,
     );
     canvas.restore();
+  }
+
+  // Mirrors `WeatherSkyPainter._paintHaze`. Production draws this into the
+  // 0.4x cloud deck; here it goes straight onto the frame.
+  if (sand > kSkyHazeThreshold && sandProgram != null) {
+    paintSand(
+      canvas,
+      size,
+      sandProgram.fragmentShader(),
+      Paint(),
+      time: 40,
+      density: sand,
+      wind: 0.55,
+      color: sandColor(sky: sky, skyAt: skyAt),
+    );
+  } else if (fog > kSkyHazeThreshold && fogProgram != null) {
+    paintFog(
+      canvas,
+      size,
+      fogProgram.fragmentShader(),
+      Paint(),
+      time: 40,
+      density: fog,
+      wind: 0.1,
+      flash: 0.0,
+      color: fogColor(sky: sky, skyAt: skyAt),
+    );
   }
 
   if (rain > 0.002) {
@@ -587,7 +758,9 @@ Future<ui.Image> _renderScene(
     final field = PrecipitationField(
       atlas: snowAtlas,
       capacity: PrecipitationField.highSnowCapacity,
-      cell: const Size(40, 40),
+      variants: PrecipitationField.snowVariants,
+      variantScale: PrecipitationField.snowVariantScale,
+      cell: const Size.square(PrecipitationField.snowCell),
       tumble: true,
       seed: 11,
     );
@@ -623,6 +796,18 @@ Future<ui.Image> _renderScene(
     );
   }
 
+  if (rainbow > 0.002 && rainbowProgram != null) {
+    paintRainbow(
+      canvas,
+      size,
+      rainbowProgram.fragmentShader(),
+      Paint(),
+      opacity: rainbow,
+      day: ((sky.sunAngleY - 0.02) / 0.42).clamp(0.0, 1.0),
+      sunX: sky.cloud.sunDir.$1,
+    );
+  }
+
   return recorder.endRecording().toImageSync(
     size.width.toInt(),
     size.height.toInt(),
@@ -654,11 +839,6 @@ ui.FragmentShader _skyShader(
   s.setImageSampler(0, lut);
   return s;
 }
-
-/// The cloud shader's `skyAt` picker→LUT-v mapping — mirrors the painter's
-/// helper (`WeatherSkyPainter._skyAtV`) so the preview bakes the same probes.
-double _skyAtV(double picker) =>
-    (math.sqrt(picker.clamp(0.0, 1.0)) + 0.1015625) / 1.1015625;
 
 /// Bilinear LUT read on the CPU, in the shaders' texel-centre convention —
 /// `uv · size − 0.5` with edge clamping. Mirrors `SkyLutCache.skyAt`.

@@ -1,19 +1,13 @@
 #!/usr/bin/env python3
 """Generate every particle texture the weather scene draws.
 
-All four are DPIP's own artwork, generated rather than extracted. Two of them
-(`particle_blurred`, `drop_normal`) are not artwork at all once you look at
-them — they are a blurred disc and an analytic hemisphere — so they are
-reproduced from the maths directly and land within a couple of levels of the
-textures they replace. The other two are drawn to the same *character* as the
-originals without being the same picture.
+Both are DPIP's own artwork, generated rather than extracted: drawn to the
+same *character* as the originals without being the same picture.
 
-Outputs, all into `assets/weather/particles/`:
+Outputs, both into `assets/weather/particles/`:
 
     rain_drop.webp        128x68  4 width variants of a motion-blurred streak
     snow_flake.webp        40x40  a soft out-of-focus flake
-    particle_blurred.webp  64x64  the metaball kernel the card water splats
-    drop_normal.webp     128x128  hemisphere normal map for one water drop
 
 Run: `python3 tool/gen/particle_sprites.py` (needs numpy, scipy, pillow).
 """
@@ -52,8 +46,6 @@ HEAD = 0.06
 TAIL_GAMMA = 1.3
 
 FLAKE = 40
-KERNEL = 64
-NORMAL = 128
 
 
 def _cross_section(u):
@@ -143,53 +135,6 @@ def snow_flake(seed=7):
     return Image.fromarray(rgba, "RGBA")
 
 
-# ---------------------------------------------------------------------------
-# card-water particle
-# ---------------------------------------------------------------------------
-# The kernel the card-water pass splats per particle, then thresholds to get a
-# metaball. Fitting the texture it replaces recovers exactly what its name
-# says: a hard disc, blurred. Radius and sigma below are that fit (RMSE 0.023
-# over the whole 64x64), so this is the same function, not a copy of the file.
-KERNEL_RADIUS = 26.23
-KERNEL_SIGMA = 3.30
-
-
-def particle_kernel():
-    yy, xx = np.mgrid[0:KERNEL, 0:KERNEL].astype(np.float32)
-    c = (KERNEL - 1) / 2.0
-    r = np.hypot(xx - c, yy - c)
-    disc = np.clip(KERNEL_RADIUS + 0.5 - r, 0.0, 1.0)  # antialiased edge
-    alpha = np.clip(gaussian_filter(disc, KERNEL_SIGMA), 0.0, 1.0)
-
-    rgba = np.zeros((KERNEL, KERNEL, 4), dtype=np.uint8)
-    rgba[..., :3] = 255
-    rgba[..., 3] = np.clip(alpha * 255.0, 0, 255).astype(np.uint8)
-    return Image.fromarray(rgba, "RGBA")
-
-
-def drop_normal():
-    """The per-drop normal map: a plain hemisphere, `n = (x, y, sqrt(1-r^2))`.
-
-    Verified against the texture it replaces rather than guessed — that one is
-    the analytic hemisphere to the level: at r = 0.9375 it stores (8, 128, 173)
-    and this returns (8, 128, 173). There is no artwork here to infringe.
-    """
-    yy, xx = np.mgrid[0:NORMAL, 0:NORMAL].astype(np.float64)
-    c = (NORMAL - 1) / 2.0
-    x = (xx - c) / (NORMAL / 2.0)
-    y = (yy - c) / (NORMAL / 2.0)
-    r2 = x * x + y * y
-    inside = r2 <= 1.0
-    z = np.sqrt(np.clip(1.0 - r2, 0.0, None))
-
-    rgba = np.zeros((NORMAL, NORMAL, 4), dtype=np.uint8)
-    for i, comp in enumerate((x, y, z)):
-        rgba[..., i] = np.clip((comp * 0.5 + 0.5) * 255.0, 0, 255).astype(np.uint8)
-    rgba[..., 3] = np.where(inside, 255, 0).astype(np.uint8)
-    rgba[~inside, :3] = 0
-    return Image.fromarray(rgba, "RGBA")
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="assets/weather/particles")
@@ -199,8 +144,6 @@ def main():
     for name, image in (
         ("rain_drop.webp", rain_atlas()),
         ("snow_flake.webp", snow_flake()),
-        ("particle_blurred.webp", particle_kernel()),
-        ("drop_normal.webp", drop_normal()),
     ):
         path = os.path.join(args.out, name)
         image.save(path, **WEBP)

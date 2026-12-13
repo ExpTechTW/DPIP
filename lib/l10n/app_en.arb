@@ -5768,5 +5768,26 @@
         "example": "Alarm volume"
       }
     }
+  },
+  "homeDetailDewPoint": "Dew point",
+  "@homeDetailDewPoint": {
+    "description": "Label for dew point temperature on the expanded Home weather dashboard."
+  },
+  "homeDetailRainChance": "Rain chance",
+  "@homeDetailRainChance": {
+    "description": "Label for 24-hour peak precipitation probability on the expanded Home weather dashboard."
+  },
+  "homeDetailElevation": "Elevation",
+  "@homeDetailElevation": {
+    "description": "Label for weather station elevation above sea level on the expanded Home weather dashboard."
+  },
+  "homeDetailBeaufort": "Force {level}",
+  "@homeDetailBeaufort": {
+    "description": "Beaufort wind force number without direction on the expanded Home weather dashboard.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
   }
 }

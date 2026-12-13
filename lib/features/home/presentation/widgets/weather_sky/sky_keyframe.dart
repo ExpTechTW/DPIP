@@ -1,5 +1,101 @@
 import 'dart:math' as math;
 
+/// The cloud light rig authored for one keyframe.
+///
+/// The cloud shader has no palette: every light's colour is the sky LUT read
+/// at a probe, so a cloud agrees with the sky at any hour. What is authored
+/// is only what the sky cannot supply — how strong each light is, how far the
+/// probes are nudged, and where the three lights point.
+///
+/// The probes themselves do not move between keyframes: the body reads the
+/// sky 5% of the way up the *view*, the sun light reads the bottom of it, the
+/// ground light 20% and the ambient light 70% up. They are positions in the
+/// visible band of sky, not elevations — see `cloudProbeV`.
+class CloudRig {
+  /// Gain on the cloud body's base colour.
+  final double baseGain;
+
+  /// Offset on the base probe's LUT v, toward the zenith.
+  final double baseLift;
+
+  /// Strength of the sun light.
+  final double sun;
+
+  /// Offset on the sun probe's LUT v.
+  final double sunLift;
+
+  /// Strength of the light bounced off the ground.
+  final double ground;
+
+  /// Offset on the ground probe's LUT v.
+  final double groundLift;
+
+  /// Strength of the dome fill.
+  final double ambient;
+
+  /// Unit light directions in the sprite's normal space: x to the right, y
+  /// up, z toward the viewer.
+  final (double, double, double) sunDir;
+  final (double, double, double) groundDir;
+  final (double, double, double) ambientDir;
+
+  const CloudRig({
+    required this.baseGain,
+    required this.baseLift,
+    required this.sun,
+    required this.sunLift,
+    required this.ground,
+    required this.groundLift,
+    required this.ambient,
+    required this.sunDir,
+    required this.groundDir,
+    required this.ambientDir,
+  });
+
+  /// A plain midday rig, for a sky built without a keyframe table.
+  static const CloudRig daylight = CloudRig(
+    baseGain: 0.8,
+    baseLift: 0.1,
+    sun: 1.5,
+    sunLift: 0,
+    ground: 0.5,
+    groundLift: 0,
+    ambient: 1.5,
+    sunDir: (-0.1, 0.82, 0.56),
+    groundDir: (-0.5, -0.09, 0.86),
+    ambientDir: (0, 0.83, -0.55),
+  );
+
+  /// Blends two rigs. Directions are blended and then renormalised, so a
+  /// light swings between keyframes instead of shrinking through the chord.
+  static CloudRig lerp(CloudRig a, CloudRig b, double t) => CloudRig(
+    baseGain: _lerp(a.baseGain, b.baseGain, t),
+    baseLift: _lerp(a.baseLift, b.baseLift, t),
+    sun: _lerp(a.sun, b.sun, t),
+    sunLift: _lerp(a.sunLift, b.sunLift, t),
+    ground: _lerp(a.ground, b.ground, t),
+    groundLift: _lerp(a.groundLift, b.groundLift, t),
+    ambient: _lerp(a.ambient, b.ambient, t),
+    sunDir: _slerpish(a.sunDir, b.sunDir, t),
+    groundDir: _slerpish(a.groundDir, b.groundDir, t),
+    ambientDir: _slerpish(a.ambientDir, b.ambientDir, t),
+  );
+
+  static (double, double, double) _slerpish(
+    (double, double, double) a,
+    (double, double, double) b,
+    double t,
+  ) {
+    final x = _lerp(a.$1, b.$1, t);
+    final y = _lerp(a.$2, b.$2, t);
+    final z = _lerp(a.$3, b.$3, t);
+    final length = math.sqrt(x * x + y * y + z * z);
+    // Two opposed lights meet at zero halfway; hold the nearer one there.
+    if (length < 1e-6) return t < 0.5 ? a : b;
+    return (x / length, y / length, z / length);
+  }
+}
+
 /// One keyframe of the reference scene: the atmosphere, the light rig and
 /// the fog/cloud colours at a single point in the day.
 ///
@@ -40,6 +136,9 @@ class SkyKeyframe {
   final (double, double) humidMieHeight;
   final (double, double) humidMieAsymmetry;
 
+  /// The light rig the clouds are shaded with at this keyframe.
+  final CloudRig cloud;
+
   const SkyKeyframe({
     required this.time,
     required this.sunAngleY,
@@ -52,6 +151,7 @@ class SkyKeyframe {
     required this.humidMieAbsorb,
     required this.humidMieHeight,
     required this.humidMieAsymmetry,
+    required this.cloud,
   });
 }
 
@@ -115,6 +215,10 @@ class ResolvedSky {
   final double ozoneThickness;
   final (double, double, double, double, double) postColor;
 
+  /// The cloud light rig, blended between the two keyframes. Nothing in the
+  /// LUT bake reads it, so it is deliberately absent from [needsRebake].
+  final CloudRig cloud;
+
   const ResolvedSky({
     required this.sunAngleY,
     required this.cameraYaw,
@@ -126,6 +230,7 @@ class ResolvedSky {
     required this.mieAsymmetry,
     required this.ozoneThickness,
     required this.postColor,
+    this.cloud = CloudRig.daylight,
   });
 
   /// Whether the stage-1 transmittance LUT depends on a value that changed.
@@ -201,6 +306,7 @@ ResolvedSky resolveSky(
       _lerp(a.postColor.$4, b.postColor.$4, t),
       _lerp(a.postColor.$5, b.postColor.$5, t),
     ),
+    cloud: CloudRig.lerp(a.cloud, b.cloud, t),
   );
 }
 
