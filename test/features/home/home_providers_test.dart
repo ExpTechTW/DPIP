@@ -208,6 +208,14 @@ void main() {
         ),
       );
       await coordinator.publish(regionCode: '660', weather: _weather());
+      // Switch only the source, keeping the same valid township.
+      regions.setCurrentCode('660');
+      regions.select(1);
+      await tester.pump();
+      expect(writer.clears, isEmpty);
+      expect(writer.blanketClears, 0);
+      regions.select(2);
+      await tester.pump();
       final cached = writer.currentWeatherSnapshots['region:660'];
       expect(cached, isNotNull);
       // Seed the separate native current-location target.
