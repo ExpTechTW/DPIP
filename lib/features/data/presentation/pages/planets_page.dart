@@ -13,6 +13,7 @@ import 'dart:math' as math;
 
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
+import 'package:dpip/core/a11y/color_vision.dart';
 import 'package:dpip/core/astro/planet_ephemeris.dart';
 import 'package:dpip/core/astro/sky_position.dart';
 import 'package:dpip/core/realtime/app_time.dart';
@@ -20,8 +21,8 @@ import 'package:dpip/features/data/presentation/observer_place.dart';
 import 'package:dpip/features/data/presentation/widgets/astro_card.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 const Duration _taiwanOffset = Duration(hours: 8);
 
@@ -93,7 +94,7 @@ class PlanetsPage extends StatelessWidget {
           ),
           for (final entry in entries)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
               child: AstroCard(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: _PlanetTile(entry: entry, clock: _clock),
@@ -142,6 +143,7 @@ class _PlanetTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
     final body = entry.body;
 
     final status = entry.isInGlare
@@ -163,6 +165,13 @@ class _PlanetTile extends StatelessWidget {
       children: [
         Row(
           children: [
+            SizedBox.square(
+              dimension: 34,
+              child: CustomPaint(
+                painter: _PlanetOrbPainter(planet: entry.planet),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Text(
                 planetName(l10n, entry.planet),
@@ -173,24 +182,47 @@ class _PlanetTile extends StatelessWidget {
             ),
             Container(
               padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: 2,
+                horizontal: AppSpacing.sm + 2,
+                vertical: 4,
               ),
               decoration: BoxDecoration(
-                color: statusColor.withValues(alpha: 0.14),
-                borderRadius: AppRadius.small,
+                color: statusColor.withValues(alpha: isDark ? 0.18 : 0.12),
+                borderRadius: AppRadius.large,
+                border: Border.all(
+                  color: statusColor.withValues(alpha: isDark ? 0.34 : 0.24),
+                  width: 0.8,
+                ),
               ),
-              child: Text(
-                status,
-                style: theme.textTheme.labelSmall?.copyWith(color: statusColor),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (entry.isUp && !entry.isInGlare) ...[
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs + 1),
+                  ],
+                  Text(
+                    status,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: statusColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.md),
         Wrap(
-          spacing: AppSpacing.lg,
-          runSpacing: AppSpacing.xs,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
           children: [
             _Fact(
               label: l10n.planetMagnitude,
@@ -219,33 +251,157 @@ class _PlanetTile extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
-        Row(
-          children: [
-            Icon(Icons.arrow_upward, size: 14, color: colors.onSurfaceVariant),
-            const SizedBox(width: AppSpacing.xs),
-            Text(time(entry.events?.rise), style: theme.textTheme.bodySmall),
-            const SizedBox(width: AppSpacing.md),
-            Icon(
-              Icons.vertical_align_top,
-              size: 14,
-              color: colors.onSurfaceVariant,
+        const SizedBox(height: AppSpacing.md),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerHighest.withValues(
+              alpha: isDark ? 0.36 : 0.55,
             ),
-            const SizedBox(width: AppSpacing.xs),
-            Text(time(entry.events?.transit), style: theme.textTheme.bodySmall),
-            const SizedBox(width: AppSpacing.md),
-            Icon(
-              Icons.arrow_downward,
-              size: 14,
-              color: colors.onSurfaceVariant,
+            borderRadius: AppRadius.small,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
             ),
-            const SizedBox(width: AppSpacing.xs),
-            Text(time(entry.events?.set), style: theme.textTheme.bodySmall),
-          ],
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _TimePoint(
+                  icon: Icons.arrow_upward,
+                  text: time(entry.events?.rise),
+                ),
+                _TimePoint(
+                  icon: Icons.vertical_align_top,
+                  text: time(entry.events?.transit),
+                ),
+                _TimePoint(
+                  icon: Icons.arrow_downward,
+                  text: time(entry.events?.set),
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     );
   }
+}
+
+class _TimePoint extends StatelessWidget {
+  const _TimePoint({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: colors.onSurfaceVariant),
+        const SizedBox(width: AppSpacing.xs),
+        Text(
+          text,
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontWeight: FontWeight.w600,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Custom-painted miniature planet disc with shaded sphere + Saturn's ring.
+class _PlanetOrbPainter extends CustomPainter {
+  const _PlanetOrbPainter({required this.planet});
+
+  final Planet planet;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final (Color lit, Color shade, bool ringed) = switch (planet) {
+      Planet.mercury => (
+        const Color(0xFFCBD5E1).vision,
+        const Color(0xFF64748B).vision,
+        false,
+      ),
+      Planet.venus => (
+        const Color(0xFFFEF3C7).vision,
+        const Color(0xFFD97706).vision,
+        false,
+      ),
+      Planet.mars => (
+        const Color(0xFFFCA5A5).vision,
+        const Color(0xFFB91C1C).vision,
+        false,
+      ),
+      Planet.jupiter => (
+        const Color(0xFFFDE68A).vision,
+        const Color(0xFFB45309).vision,
+        false,
+      ),
+      Planet.saturn => (
+        const Color(0xFFFEF08A).vision,
+        const Color(0xFFA16207).vision,
+        true,
+      ),
+      Planet.uranus => (
+        const Color(0xFFA5F3FC).vision,
+        const Color(0xFF0891B2).vision,
+        false,
+      ),
+      Planet.neptune => (
+        const Color(0xFF93C5FD).vision,
+        const Color(0xFF1D4ED8).vision,
+        false,
+      ),
+    };
+
+    final r = ringed ? size.width * 0.29 : size.width * 0.38;
+
+    // Soft atmospheric halo.
+    canvas.drawCircle(
+      center,
+      r + 3.2,
+      Paint()..color = lit.withValues(alpha: 0.16),
+    );
+
+    // Back half of Saturn's ring.
+    if (ringed) {
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(-0.34);
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset.zero, width: r * 3.1, height: r * 0.95),
+        Paint()
+          ..color = lit.withValues(alpha: 0.72)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0,
+      );
+      canvas.restore();
+    }
+
+    // Lit planetary sphere.
+    final rect = Rect.fromCircle(center: center, radius: r);
+    canvas.drawCircle(
+      center,
+      r,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.35, -0.35),
+          radius: 0.95,
+          colors: [lit, shade],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PlanetOrbPainter old) => old.planet != planet;
 }
 
 class _Fact extends StatelessWidget {
@@ -257,22 +413,39 @@ class _Fact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+    final colors = theme.colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest.withValues(
+          alpha: isDark ? 0.36 : 0.55,
         ),
-        Text(
-          value,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
+        borderRadius: AppRadius.small,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm + 2,
+          vertical: AppSpacing.xs + 2,
         ),
-      ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            Text(
+              value,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

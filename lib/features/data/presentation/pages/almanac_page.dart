@@ -6,16 +6,19 @@
 /// span someone once pasted in.
 library;
 
+import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/astro/eclipse.dart';
 import 'package:dpip/core/astro/lunisolar_calendar.dart';
+import 'package:dpip/core/astro/moon_phase.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/data/presentation/observer_place.dart';
 import 'package:dpip/features/data/presentation/widgets/astro_card.dart';
+import 'package:dpip/features/data/presentation/widgets/moon_glyph.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AlmanacPage extends StatefulWidget {
   const AlmanacPage({super.key});
@@ -108,9 +111,13 @@ class _AlmanacPageState extends State<AlmanacPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
     final town = observerTown(context);
     final now = AppTime.utc;
     final lunar = LunisolarCalendar.of(now);
+    final moonAngle = MoonPhase.angleAt(now);
     final lunarEclipses = _lunarEclipses(now);
     final solarEclipses = town == null
         ? const <Eclipse>[]
@@ -124,32 +131,79 @@ class _AlmanacPageState extends State<AlmanacPage> {
         ),
         children: [
           SectionHeader(l10n.almanacSectionToday),
-          AstroReadings(
-            rows: [
-              (
-                Icons.today_outlined,
-                l10n.almanacGregorian,
-                _date.format(AppTime.utc8),
-              ),
-              (
-                Icons.brightness_3_outlined,
-                l10n.almanacLunar,
-                _lunarLabel(l10n, lunar),
-              ),
-              (
-                Icons.filter_vintage_outlined,
-                l10n.almanacYear,
-                // l10n-ignore: the sexagenary pair is a proper name in Chinese
-                '${lunar.sexagenaryYear} · ${_zodiac(l10n, lunar.zodiacIndex)}',
-              ),
-              (
-                Icons.event_outlined,
-                l10n.almanacMonthLength,
-                lunar.monthLength == 30
-                    ? l10n.almanacLongMonth
-                    : l10n.almanacShortMonth,
-              ),
-            ],
+          AstroCard(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: colors.primary.withValues(
+                          alpha: isDark ? 0.14 : 0.09,
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: MoonGlyph(
+                          angle: moonAngle,
+                          size: 40,
+                          lit: const Color(0xFFFFFAEB),
+                          dark: colors.onSurface.withValues(
+                            alpha: isDark ? 0.24 : 0.34,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md + 2),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _lunarLabel(l10n, lunar),
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            // l10n-ignore: the sexagenary pair is a proper name in Chinese
+                            '${lunar.sexagenaryYear} · ${_zodiac(l10n, lunar.zodiacIndex)}',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs + 2,
+                  children: [
+                    _AlmanacFactPill(
+                      icon: Icons.today_outlined,
+                      label: l10n.almanacGregorian,
+                      value: _date.format(AppTime.utc8),
+                    ),
+                    _AlmanacFactPill(
+                      icon: Icons.event_outlined,
+                      label: l10n.almanacMonthLength,
+                      value: lunar.monthLength == 30
+                          ? l10n.almanacLongMonth
+                          : l10n.almanacShortMonth,
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
           SectionHeader(l10n.almanacSectionLunarEclipses),
           AstroReadings(
@@ -170,8 +224,8 @@ class _AlmanacPageState extends State<AlmanacPage> {
                 ? null
                 : Text(
                     town.fullName,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
           ),
@@ -230,4 +284,58 @@ class _AlmanacPageState extends State<AlmanacPage> {
         EclipseKind.penumbral => l10n.eclipsePenumbral,
         EclipseKind.none => l10n.moonNoEvent,
       };
+}
+
+class _AlmanacFactPill extends StatelessWidget {
+  const _AlmanacFactPill({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest.withValues(
+          alpha: isDark ? 0.45 : 0.65,
+        ),
+        borderRadius: AppRadius.small,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs + 2,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: colors.primary),
+            const SizedBox(width: AppSpacing.xs + 1),
+            Text(
+              label,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs + 2),
+            Text(
+              value,
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
