@@ -342,8 +342,9 @@ struct CurrentWeatherSnapshotStorage: Sendable {
                 let matchingSince = ordering.committedSnapshot.flatMap {
                     $0.regionCode == regionCode ? ($0.regionChangedAtGeneration ?? 0) : nil
                 }
-                try fence.recordCurrentLocation(regionCode, generation: token.generation, state: &identity,
-                                                matchingSince: matchingSince)
+                guard try fence.recordCurrentLocation(regionCode, generation: token.generation, state: &identity,
+                                                      matchingSince: matchingSince)
+                else { throw CurrentWeatherSnapshotStorageError.invalidWriteToken }
             }
         }
     }

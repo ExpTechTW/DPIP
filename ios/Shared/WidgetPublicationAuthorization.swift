@@ -9,6 +9,7 @@ final class WidgetPublicationAuthorization: @unchecked Sendable {
     private let lock = NSLock()
     private let now: @Sendable () -> UInt64
     private let deadline: UInt64
+    private let parent: WidgetPublicationAuthorization?
     private var revoked = false
 
     init(
@@ -16,8 +17,22 @@ final class WidgetPublicationAuthorization: @unchecked Sendable {
         now: @escaping @Sendable () -> UInt64 = { clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) }
     ) {
         self.now = now
+        parent = nil
         let (deadline, overflow) = now().addingReportingOverflow(budgetNanoseconds)
         self.deadline = overflow ? UInt64.max : deadline
+    }
+
+    private init(parent: WidgetPublicationAuthorization) {
+        self.parent = parent
+        now = parent.now
+        deadline = parent.deadline
+    }
+
+    /// A refresh can stop weather publication while its original lease still
+    /// permits writing the revocation fence. Admission also checks the parent
+    /// under lock so either lease can close the publication window.
+    func child() -> WidgetPublicationAuthorization {
+        Self(parent: self)
     }
 
     var remainingNanoseconds: UInt64 {
@@ -26,7 +41,7 @@ final class WidgetPublicationAuthorization: @unchecked Sendable {
     }
 
     var isEligible: Bool {
-        lock.withLock { !revoked && !Task.isCancelled && now() < deadline }
+        lock.withLock { !revoked && !Task.isCancelled && now() < deadline } && (parent?.isEligible ?? true)
     }
 
     func revoke() {
@@ -37,10 +52,14 @@ final class WidgetPublicationAuthorization: @unchecked Sendable {
     /// publication mutation. Admission here linearizes against revocation.
     /// A synchronous transaction admitted here can finish while revoke waits.
     func publish<T>(_ action: () throws -> T) rethrows -> T? {
-        try lock.withLock {
-            guard !revoked, !Task.isCancelled, now() < deadline else { return nil }
-            return try action()
+        func publishIfEligible() throws -> T? {
+            try lock.withLock {
+                guard !revoked, !Task.isCancelled, now() < deadline else { return nil }
+                return try action()
+            }
         }
+        if let parent { return try parent.publish(publishIfEligible) ?? nil }
+        return try publishIfEligible()
     }
 
     /// Keep timer coalescing from consuming a significant part of the

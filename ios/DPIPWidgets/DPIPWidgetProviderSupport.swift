@@ -284,9 +284,13 @@ struct DPIPWidgetTimelinePlanner: Sendable {
                                       reloadDate: reloadDate, refresh: report)
     }
 
+    static func recoveryFloor(interval: TimeInterval) -> TimeInterval {
+        min(300, interval)
+    }
+
     static func reloadDate(for report: WeatherWidgetRefreshReport, interval: TimeInterval) -> Date {
         let now = report.clock.device
-        let floor = min(300, interval)
+        let floor = recoveryFloor(interval: interval)
         func delay(_ product: WeatherWidgetProductRefresh) -> TimeInterval {
             if let date = product.nextEligible {
                 let seconds = date.timeIntervalSince(now)

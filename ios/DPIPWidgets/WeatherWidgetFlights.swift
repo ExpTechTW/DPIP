@@ -13,14 +13,18 @@ struct WeatherWidgetTransferIdentity: Sendable {
 /// transport actually returns, including transports that ignore cancellation.
 actor WeatherWidgetFlights<Key: Hashable & Sendable, Output: Sendable> {
     private struct Waiter {
+        let authorization: WidgetPublicationAuthorization
         let stream: AsyncStream<Output>.Continuation
         let allowed: @Sendable () async -> Bool
         let completed: @Sendable (Output, WidgetPublicationAuthorization) -> Void
     }
+    typealias AdmissionCheck = @Sendable () -> Output?
+
     private struct Flight {
         let id: UUID
         let beforeDeadline: @Sendable () -> Bool
         let operation: @Sendable () async -> Output
+        let prepareAdmission: @Sendable () async -> AdmissionCheck
         let timer: Task<Void, Never>
         let onTimeout: @Sendable () -> Void
         var waiters: [UUID: Waiter]
@@ -46,13 +50,14 @@ actor WeatherWidgetFlights<Key: Hashable & Sendable, Output: Sendable> {
         authorization: WidgetPublicationAuthorization,
         binding: WeatherWidgetTransferIdentity? = nil,
         canStart: @escaping @Sendable () async -> Bool = { true },
+        prepareAdmission: @escaping @Sendable () async -> AdmissionCheck = { { nil } },
         onResult: @escaping @Sendable (Output, WidgetPublicationAuthorization) -> Void = { _, _ in },
         onTimeout: @escaping @Sendable () -> Void = {},
         operation: @escaping @Sendable () async -> Output
     ) async -> Output? {
         guard authorization.isEligible else { return nil }
         let (stream, continuation) = AsyncStream<Output>.makeStream(bufferingPolicy: .bufferingOldest(1))
-        let waiter = Waiter(stream: continuation, allowed: canStart, completed: onResult)
+        let waiter = Waiter(authorization: authorization, stream: continuation, allowed: canStart, completed: onResult)
         let subscriber = UUID()
         let id: UUID
         if let existing = flights[key] {
@@ -83,7 +88,8 @@ actor WeatherWidgetFlights<Key: Hashable & Sendable, Output: Sendable> {
                 stop(key, id: id)
             }
             flights[key] = Flight(id: id, beforeDeadline: { authorization.remainingNanoseconds > 0 },
-                                  operation: operation, timer: timer, onTimeout: onTimeout, waiters: [subscriber: waiter],
+                                  operation: operation, prepareAdmission: prepareAdmission,
+                                  timer: timer, onTimeout: onTimeout, waiters: [subscriber: waiter],
                                   deadline: authorization)
             if let binding { flights[key]?.bindings[binding.source] = binding }
             pending.append(key)
@@ -99,14 +105,19 @@ actor WeatherWidgetFlights<Key: Hashable & Sendable, Output: Sendable> {
         return authorization.isEligible ? result : nil
     }
 
-    private func hasSubscriber(_ key: Key, id: UUID) async -> Bool {
+    private func admission(
+        for key: Key, id: UUID, checkHold: AdmissionCheck
+    ) async -> (allowed: Bool, held: Output?) {
         var checked = Set<UUID>()
-        while let flight = flights[key], flight.id == id, !Task.isCancelled,
+        while let flight = flights[key], flight.id == id, !Task.isCancelled, flight.beforeDeadline(),
               let (subscriber, permission) = flight.waiters.first(where: { !checked.contains($0.key) }) {
             checked.insert(subscriber)
-            if await permission.allowed(), flights[key]?.id == id, flights[key]?.waiters[subscriber] != nil { return true }
+            guard await permission.allowed(), flights[key]?.id == id, flights[key]?.waiters[subscriber] != nil
+            else { continue }
+            let held = checkHold()
+            if permission.authorization.isEligible { return (true, held) }
         }
-        return false
+        return (false, nil)
     }
 
     private func startPending() {
@@ -121,9 +132,18 @@ actor WeatherWidgetFlights<Key: Hashable & Sendable, Output: Sendable> {
             let id = flight.id
             let beforeDeadline = flight.beforeDeadline
             let operation = flight.operation
+            let prepareAdmission = flight.prepareAdmission
             flights[key]?.worker = Task {
-                guard await hasSubscriber(key, id: id), !Task.isCancelled, beforeDeadline() else {
+                // Gather any asynchronous inputs before checking subscribers.
+                // Evaluate the transport hold just before dispatch.
+                let checkHold = await prepareAdmission()
+                let (allowed, held) = await admission(for: key, id: id, checkHold: checkHold)
+                guard allowed, !Task.isCancelled, beforeDeadline() else {
                     finish(key, id: id, result: nil)
+                    return
+                }
+                if let held {
+                    finish(key, id: id, result: held)
                     return
                 }
                 let result = await operation()
