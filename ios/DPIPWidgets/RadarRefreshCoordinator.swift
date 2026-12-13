@@ -141,7 +141,18 @@ actor RadarRefreshCoordinator {
         func perform() async throws -> RadarRefreshOutcome {
             guard let store else { return .storageFailure }
             try checkDeadline()
-            guard let writer = try store.tryAcquireWriter() else {
+            let acquired: RadarObservationStore.Writer?
+            do {
+                acquired = try store.tryAcquireWriter()
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                // The coordination directory can fail independently of the
+                // two read-only cache slots. Never recover or reserve here.
+                cached = cachedObservation(at: await clock.now())
+                return .storageFailure
+            }
+            guard let writer = acquired else {
                 let now = await clock.now()
                 cached = try store.loadLatest { policy.accepts($0, at: now) }
                 return .lockContention

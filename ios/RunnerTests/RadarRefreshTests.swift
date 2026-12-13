@@ -147,6 +147,96 @@ final class RadarRefreshTests: XCTestCase {
         }
     }
 
+    func testWriterOpenFailureUsesOnlyValidReadOnlyCache() async throws {
+        enum Cache { case valid, corrupt, incomplete, missing, wrongSource }
+        let cases: [(Cache, TimeInterval, Freshness)] = [
+            (.valid, 0, .fresh), (.valid, 1_800, .stale), (.valid, 3_599, .stale),
+            (.valid, 3_600, .unavailable), (.valid, 3_601, .unavailable), (.valid, -1, .unavailable),
+            (.corrupt, 0, .unavailable), (.incomplete, 0, .unavailable),
+            (.missing, 0, .unavailable), (.wrongSource, 0, .unavailable),
+        ]
+        for (cache, age, freshness) in cases {
+            let fixture = try Fixture()
+            let files = WeatherImageryObservationFiles(containerURL: fixture.directory, namespace: "RadarWidget")
+            let slot = files.slots[0]
+            let lock = files.coordinationDirectory.appendingPathComponent("refresh.lock")
+            let manager = FileManager.default
+            if cache != .missing {
+                let observation = try XCTUnwrap(RadarObservation(
+                    observedAtUnixSeconds: Self.timestamp, sourceNode: cache == .wrongSource ? .tyo1 : .tnn1
+                ))
+                let tiles = try WeatherImageryGrid.coordinates.map {
+                    try RadarTile(observation: observation, coordinate: $0, data: Self.transparent, mimeType: "image/gif")
+                }
+                let mosaic = try RadarMosaicComposer().compose(tiles)
+                try fixture.store.save(mosaic, downloadCompletedAt: fixture.time.wall, committedAt: fixture.time.wall)
+                try manager.moveItem(at: lock, to: lock.appendingPathExtension("original"))
+                if cache == .corrupt || cache == .incomplete {
+                    var bytes = try Data(contentsOf: slot)
+                    if cache == .corrupt { bytes[bytes.count - 1] ^= 1 } else { bytes.removeLast(40) }
+                    try bytes.write(to: slot)
+                }
+            }
+            try manager.createDirectory(at: lock, withIntermediateDirectories: true)
+            XCTAssertThrowsError(try fixture.store.tryAcquireWriter())
+            let attempt = files.coordinationDirectory.appendingPathComponent("refresh.json")
+            let pending = files.coordinationDirectory.appendingPathComponent("refresh.pending")
+            try Data("unchanged".utf8).write(to: attempt)
+            try Data("pending".utf8).write(to: pending)
+            let paths = files.slots + [attempt, pending]
+            let before = paths.map { try? Data(contentsOf: $0) }
+            fixture.time.advance(0, wall: age)
+            let transport = Transport()
+            let coordinator = fixture.coordinator(transport)
+            let now = fixture.time.wall
+            let readable = await coordinator.cachedObservation(at: now)
+            XCTAssertEqual(readable != nil, freshness != .unavailable)
+            let result = await coordinator.refresh()
+            XCTAssertEqual(result.outcome, .storageFailure)
+            XCTAssertEqual(result.observation?.png, readable?.png)
+            let entry = RadarTimelinePlanner.entry(
+                observation: result.observation, effectiveNow: now, deviceNow: now, policy: .init()
+            )
+            XCTAssertEqual(entry.freshness, freshness, "cache=\(cache), age=\(age)")
+            XCTAssertEqual(result.diagnostics.requests, 0)
+            XCTAssertTrue(transport.urls.isEmpty)
+            XCTAssertEqual(paths.map { try? Data(contentsOf: $0) }, before)
+            XCTAssertTrue(try lock.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true)
+        }
+    }
+
+    func testFailedRadarLockIsIndependentOfSatelliteWriter() async throws {
+        let fixture = try Fixture()
+        let seed = await fixture.coordinator(Transport()).refresh()
+        let lock = fixture.directory.appendingPathComponent("Library/Application Support/RadarWidget/v1/refresh.lock")
+        try FileManager.default.moveItem(at: lock, to: lock.appendingPathExtension("original"))
+        try FileManager.default.createDirectory(at: lock, withIntermediateDirectories: false)
+        let started = expectation(description: "Satellite writer reached the list request")
+        let gate = AsyncStream<Void>.makeStream()
+        let satelliteStore = SatelliteObservationStore(containerURL: fixture.directory)
+        let satellite = SatelliteRefreshCoordinator(
+            store: satelliteStore,
+            transport: SatelliteTransport(probe: TransferProbe(), shouldFail: false, beforeList: {
+                started.fulfill()
+                for await _ in gate.stream {}
+            }),
+            clock: fixture.time.clock
+        )
+        async let update = satellite.refresh()
+        await fulfillment(of: [started], timeout: 3)
+        XCTAssertNil(try satelliteStore.tryAcquireWriter())
+        let transport = Transport()
+        let result = await fixture.coordinator(transport).refresh()
+        XCTAssertNil(try satelliteStore.tryAcquireWriter())
+        gate.continuation.finish()
+        let other = await update
+        XCTAssertEqual(other.outcome, .refreshed)
+        XCTAssertEqual(result.outcome, .storageFailure)
+        XCTAssertNotNil(seed.observation)
+        XCTAssertEqual(result.observation?.png, seed.observation?.png)
+        XCTAssertTrue(transport.urls.isEmpty)
+    }
+
     func testContendedWriterUsesCacheWithoutNetwork() async throws {
         let fixture = try Fixture()
         let seed = await fixture.coordinator(Transport()).refresh()
@@ -482,10 +572,13 @@ final class RadarRefreshTests: XCTestCase {
     private struct SatelliteTransport: SatelliteHTTPTransport {
         let probe: TransferProbe
         let shouldFail: Bool
+        var beforeList: (@Sendable () async -> Void)? = nil
+
         func data(for request: URLRequest, maximumBytes: Int, mimeType: String,
                   accountBytes: (@Sendable (Int) throws -> Void)?) async throws -> Data {
             probe.begin()
             defer { probe.end() }
+            if mimeType == "application/json" { await beforeList?() }
             try await Task.sleep(nanoseconds: 15_000_000)
             if shouldFail { throw WeatherImageryTileError.httpStatus(403) }
             let bytes = mimeType == "application/json" ? Data("[\(RadarRefreshTests.timestamp)]".utf8) : RadarRefreshTests.cloud
