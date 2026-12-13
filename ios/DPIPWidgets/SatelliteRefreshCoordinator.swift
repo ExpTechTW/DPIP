@@ -175,6 +175,16 @@ actor SatelliteRefreshCoordinator {
         await clock.timelineTime()
     }
 
+    func timelineSchedule() async -> (effective: Date, device: Date, next: Date?) {
+        // No second actor hop between the wall sample and elapsed-time projection.
+        let time = await clock.timelineTime()
+        return (time.effective, time.device, nextEligibleRefresh(at: time.effective))
+    }
+
+    private func nextEligibleRefresh(at now: Date) -> Date? {
+        AttemptState.nextAttempt(in: store, at: now, instant: clock.instant(), tolerance: policy.futureTolerance)
+    }
+
     func cachedObservation(at now: Date) -> SatelliteStoredObservation? {
         try? store?.loadLatest { policy.accepts($0, at: now) }
     }
@@ -184,8 +194,7 @@ actor SatelliteRefreshCoordinator {
         let cached = cachedObservation(at: now)
         let result = Task.isCancelled ? SatelliteRefreshOutcome.cancelled : outcome
         Self.log.debug("Refresh caller outcome=\(result.rawValue, privacy: .public)")
-        let next = AttemptState.nextAttempt(in: store, at: now, instant: clock.instant(),
-                                            tolerance: policy.futureTolerance)
+        let next = nextEligibleRefresh(at: now)
         return .init(observation: cached, outcome: result, nextEligibleRefresh: next,
                      diagnostics: .init(cacheHit: cached != nil))
     }

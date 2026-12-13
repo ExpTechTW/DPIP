@@ -1,4 +1,5 @@
 import Foundation
+import WidgetKit
 import XCTest
 
 final class SatelliteRefreshCoordinatorTests: XCTestCase {
@@ -25,6 +26,38 @@ final class SatelliteRefreshCoordinatorTests: XCTestCase {
                 XCTAssertEqual(rebuilt.outcome, .throttled)
                 XCTAssertEqual(rebuilt.diagnostics.requests, 0)
                 XCTAssertEqual(rebuilt.nextEligibleRefresh, expected)
+            }
+        }
+    }
+
+    func testTimelineReprojectsStoredWaitAfterFinalCalibration() async throws {
+        for correction: TimeInterval in [-86_400, -3_600, 3_600, 86_400] {
+            for hold in [1_200, 7_200] {
+                let fixture = makeFixture(offsets: [])
+                let time = fixture.time
+                let transport = RefreshTransport { _ in
+                    if hold == 7_200 { throw SatelliteTileError.httpRetryAfter(status: 429, value: "7200") }
+                    return .body(Self.list([]))
+                }
+                let first = await fixture.coordinator(transport: transport).refresh()
+                XCTAssertEqual(first.nextEligibleRefresh, time.wall.addingTimeInterval(Double(hold)))
+                let writer = try XCTUnwrap(fixture.store.tryAcquireWriter())
+                let device = time.wall
+                let clock = SatelliteRefreshClock(now: { time.wall }, deviceNow: { device }, instant: { time.elapsed })
+                // On contention the result reads the attempt once, then the provider
+                // samples time again. Change calibration exactly between these reads.
+                let storage = RevalidatingStorage(store: fixture.store, beforeLock: {}, afterAttemptRead: {
+                    if time.wall == device { time.advanceWall(by: correction) }
+                })
+                let provider = SatelliteTimelineProvider(coordinator: fixture.coordinator(clock: clock, storage: storage))
+                let timeline = await withCheckedContinuation { continuation in
+                    provider.getTimeline { continuation.resume(returning: $0) }
+                }
+                withExtendedLifetime(writer) {}
+                XCTAssertEqual(time.wall, device.addingTimeInterval(correction))
+                XCTAssertEqual(timeline.policy, .after(device.addingTimeInterval(Double(hold))))
+                let requests = await fixture.transport.requests
+                XCTAssertTrue(requests.isEmpty)
             }
         }
     }
@@ -328,9 +361,9 @@ final class SatelliteRefreshCoordinatorTests: XCTestCase {
 
     func testWriterRevalidatesCacheAfterAcquiringLock() async throws {
         let fixture = makeFixture()
-        let storage = RevalidatingStorage(store: fixture.store) {
+        let storage = RevalidatingStorage(store: fixture.store, beforeLock: {
             try fixture.seed(0)
-        }
+        })
         let result = await fixture.coordinator(storage: storage).refresh()
         XCTAssertEqual(result.outcome, .noUpdate)
         XCTAssertEqual(result.diagnostics.requests, 1)
@@ -857,13 +890,15 @@ private struct RefreshFixture: Sendable {
 private struct RevalidatingStorage: SatelliteRefreshStorage {
     let store: SatelliteObservationStore
     let beforeLock: @Sendable () throws -> Void
+    var afterAttemptRead: (@Sendable () -> Void)? = nil
 
     func loadLatest(accepting: (SatelliteObservation) -> Bool) throws -> SatelliteStoredObservation? {
         try store.loadLatest(accepting: accepting)
     }
 
     func loadAttemptState() throws -> Data? {
-        try store.loadAttemptState()
+        defer { afterAttemptRead?() }
+        return try store.loadAttemptState()
     }
 
     func tryAcquireWriter() throws -> SatelliteObservationStore.Writer? {
