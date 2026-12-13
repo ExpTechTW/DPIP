@@ -146,6 +146,27 @@ final class CurrentLocationCurrentWeatherWidgetRefreshServiceTests:
         }
     }
 
+    func testDeniedLocationReturnsFailedWhenRevocationThrows() async throws {
+        let weather = ScriptedCurrentWeather(result: .success(try makeObservation()))
+        let writer = CurrentWeatherSnapshotWriterSpy()
+        for (location, expected) in [(WidgetCurrentLocationResult.unavailable, CurrentWeatherWidgetRefreshResult.failed),
+                                     (.timedOut, .unavailable)] {
+            let service = makeService(
+                locationResult: location, weather: weather,
+                recordLocation: { region, _, _ in
+                    XCTAssertNil(region)
+                    throw CocoaError(.fileWriteNoPermission)
+                },
+                writeSnapshot: writer.write
+            )
+            let result = await service.refresh()
+            XCTAssertEqual(result, expected)
+        }
+        let calls = await weather.callCount
+        XCTAssertEqual(calls, 0)
+        XCTAssertEqual(writer.writeCount, 0)
+    }
+
     func testTownshipResolutionFailureDoesNotStartNetworkOrWrite()
         async throws
     {
@@ -327,6 +348,7 @@ final class CurrentLocationCurrentWeatherWidgetRefreshServiceTests:
                         calibratedTimeOffsetMilliseconds: 321
                     )
                 },
+        recordLocation: @escaping CurrentLocationCurrentWeatherWidgetRefreshService.RecordLocation = { _, _, _ in },
         writeSnapshot: @escaping @Sendable (
             CurrentWeatherWidgetSnapshot
         ) throws -> Void
@@ -357,6 +379,7 @@ final class CurrentLocationCurrentWeatherWidgetRefreshServiceTests:
                     generation: 1
                 )
             },
+            recordLocation: recordLocation,
             pipeline: CurrentWeatherWidgetRefreshPipeline(
                 fetchWeather: { latitude, longitude in
                     try await weather.fetch(

@@ -92,8 +92,12 @@ struct CurrentLocationCurrentWeatherWidgetRefreshService: Sendable {
         case .unavailable:
             // Preserve display cache while preventing future publication from
             // a fix obtained before authorization was withdrawn.
-            try? recordLocation(nil, writeToken, authorization)
-            return .unavailable
+            do {
+                try recordLocation(nil, writeToken, authorization)
+                return .unavailable
+            } catch {
+                return .failed
+            }
         case .timedOut:
             return .unavailable
         case .failed:

@@ -168,17 +168,19 @@ struct WeatherPublicationFence: Sendable {
             .appendingPathComponent(address.filename))
     }
 
+    @discardableResult
     func recordCurrentLocation(
         _ regionCode: String?, generation: Int64, state: inout State, matchingSince: Int64? = nil
-    ) throws {
+    ) throws -> Bool {
         if let current = state.currentLocation,
-           generation < (current.latestFixGeneration ?? current.changedAtGeneration) { return }
+           generation < (current.latestFixGeneration ?? current.changedAtGeneration) { return false }
         let changed = state.currentLocation.flatMap { $0.regionCode == regionCode ? $0.changedAtGeneration : nil }
         let initial = state.currentLocation == nil ? matchingSince : nil
         state.currentLocation = Location(regionCode: regionCode, changedAtGeneration: changed ?? generation,
                                          latestFixGeneration: generation,
                                          matchingSince: changed == nil ? initial : state.currentLocation?.matchingSince)
         try persist(state)
+        return true
     }
 
     private func persist(_ state: State) throws {

@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import XCTest
 
@@ -384,6 +385,25 @@ final class WeatherWidgetRefreshCoordinatorTests: XCTestCase {
         XCTAssertEqual(empty.active + empty.pending + empty.waiters, 0)
     }
 
+    func testClosedWaiterLeaseCannotAdmitTransferAfterCheckingHold() async {
+        let flights = WeatherWidgetFlights<String, Int>(activeLimit: 1, pendingLimit: 1)
+        let lease = WidgetPublicationAuthorization(budgetNanoseconds: 12_000_000_000)
+        let child = lease.child()
+        let calls = RefreshCalls()
+        let result = await flights.value(for: "observation", authorization: child, prepareAdmission: {
+            {
+                child.revoke()
+                return nil
+            }
+        }) {
+            calls.append("fetch")
+            return 1
+        }
+        XCTAssertNil(result)
+        XCTAssertEqual(calls.requests, [])
+        XCTAssertTrue(lease.isEligible)
+    }
+
     func testExpiredQueuedFlightNeverStarts() async {
         let flights = WeatherWidgetFlights<String, Int>(activeLimit: 1, pendingLimit: 1)
         let gate = RefreshTestGate()
@@ -657,6 +677,80 @@ final class WeatherWidgetRefreshCoordinatorTests: XCTestCase {
         XCTAssertEqual(temporary.calls.requests.sorted(), ["forecast:242", "location"])
     }
 
+    func testDeniedLocationLockContentionRecoversOnTimelineFloor() async throws {
+        let fixture = try RefreshFixture()
+        try fixture.seedObservation(.currentLocation, age: 100)
+        let fence = WeatherPublicationFence(containerURL: fixture.directory)
+        let lease = WidgetPublicationAuthorization(budgetNanoseconds: 12_000_000_000)
+        let storage = CurrentWeatherSnapshotStorage(containerURL: fixture.directory)
+        let token = try storage.beginWrite(for: .currentLocation, authorization: lease)
+        try storage.recordCurrentLocation("242", using: token, authorization: lease)
+        let before = try fence.refreshIdentity(for: .currentLocation)
+        let fd = open(fence.directory.appendingPathComponent("weather-publication.lock").path, O_RDWR)
+        XCTAssertGreaterThanOrEqual(fd, 0)
+        defer { close(fd) }
+        let blocked = fixture.coordinator(locationAllowed: false, checkPermission: {
+            XCTAssertEqual(flock(fd, LOCK_EX | LOCK_NB), 0)
+        })
+        let report = await blocked.refresh(target: .currentLocation, wantsForecast: true)
+        XCTAssertEqual(flock(fd, LOCK_UN), 0)
+        XCTAssertEqual(report.observation.outcome, .failed)
+        XCTAssertEqual(report.forecast.outcome, .failed)
+        XCTAssertEqual(report.locationRevocation, .failed)
+        XCTAssertEqual(try fence.refreshIdentity(for: .currentLocation), before)
+        let current = fixture.observation(.currentLocation)
+        XCTAssertNotNil(current)
+
+        // Also reproject after a device wall-clock correction.
+        fixture.time.advance(milliseconds: 1_000, wallChange: 3_600_000)
+        let revalidated = await blocked.revalidated(report, target: .currentLocation, observation: current, forecast: nil)
+        let retryDate = revalidated.clock.device.addingTimeInterval(300)
+        XCTAssertEqual(revalidated.observation.nextEligible, retryDate)
+        XCTAssertEqual(revalidated.forecast.nextEligible, retryDate)
+        XCTAssertEqual(DPIPWidgetTimelinePlanner.reloadDate(for: revalidated, interval: 1_200), retryDate)
+
+        let recovered = fixture.coordinator(locationAllowed: false)
+        let result = await recovered.refresh(target: .currentLocation, wantsForecast: true)
+        XCTAssertEqual(result.observation.outcome, .invalidated)
+        XCTAssertEqual(result.forecast.outcome, .invalidated)
+        XCTAssertNil(try fence.refreshIdentity(for: .currentLocation).locationRegion)
+        XCTAssertNil(try fixture.forecastPublicationForCurrent())
+        XCTAssertNotNil(fixture.observation(.currentLocation))
+        XCTAssertEqual(result.locationRevocation, .persisted)
+        let repeated = await recovered.refresh(target: .currentLocation, wantsForecast: true)
+        XCTAssertEqual(repeated.locationRevocation, .alreadyInvalidated)
+        let oldData = try CurrentWeatherWidgetTestFixtures.cachedData(
+            at: .currentLocation, containerURL: fixture.directory
+        )
+        XCTAssertThrowsError(try storage.replace(oldData, using: token, authorization: lease))
+        XCTAssertEqual(fixture.calls.requests, [])
+    }
+
+    func testUnavailableFixReportsPersistenceFailureAfterObtainingToken() async throws {
+        let fixture = try RefreshFixture()
+        try fixture.seedObservation(.currentLocation, age: 2_000)
+        let fence = WeatherPublicationFence(containerURL: fixture.directory)
+        let before = try fence.refreshIdentity(for: .currentLocation)
+        defer { chmod(fence.directory.path, 0o700) }
+        let coordinator = fixture.coordinator(locationResult: .unavailable, onAcquireLocation: {
+            XCTAssertEqual(chmod(fence.directory.path, 0o500), 0)
+        })
+        let result = await coordinator.refresh(target: .currentLocation, wantsForecast: true)
+        XCTAssertEqual(chmod(fence.directory.path, 0o700), 0)
+        XCTAssertEqual(result.observation.outcome, .failed)
+        XCTAssertEqual(result.forecast.outcome, .failed)
+        XCTAssertEqual(try fence.refreshIdentity(for: .currentLocation), before)
+        XCTAssertEqual(fixture.calls.requests, ["location"])
+
+        let recovered = await fixture.coordinator(locationResult: .unavailable)
+            .refresh(target: .currentLocation, wantsForecast: true)
+        XCTAssertEqual(recovered.observation.outcome, .invalidated)
+        XCTAssertEqual(recovered.forecast.outcome, .invalidated)
+        XCTAssertNotEqual(try fence.refreshIdentity(for: .currentLocation), before)
+        XCTAssertNotNil(fixture.observation(.currentLocation))
+        XCTAssertEqual(fixture.calls.requests, ["location", "location"])
+    }
+
     func testDifferentLocationRequestsDoNotShareObservation() async throws {
         let fixture = try RefreshFixture()
         let coordinator = fixture.coordinator()
@@ -848,6 +942,162 @@ final class WeatherWidgetRefreshCoordinatorTests: XCTestCase {
         XCTAssertNil(try fixture.forecastPublicationForCurrent())
         XCTAssertEqual(fixture.observation(.currentLocation)?.observationTime, RefreshFixture.seconds - 2_000)
         XCTAssertEqual(fixture.calls.requests.filter { $0.hasPrefix("observation:") }.count, 1)
+    }
+
+    func testQueuedRevocationFailureLeavesSharedSavedSubscriberEligible() async throws {
+        let fixture = try RefreshFixture()
+        try fixture.seedObservation(.currentLocation, age: 2_000)
+        let gate = RefreshTestGate()
+        let coordinator = fixture.coordinator(transferGate: gate, activeTransfers: 1)
+        let blocker = Task { await coordinator.refresh(target: .saved(regionCode: "433"), wantsForecast: false) }
+        let started = await eventually { fixture.calls.requests == ["observation:24.0"] }
+        XCTAssertTrue(started)
+        let current = Task { await coordinator.refresh(target: .currentLocation, wantsForecast: false) }
+        let queued = await eventually { await coordinator.transferCounts.pending == 1 }
+        XCTAssertTrue(queued)
+        let saved = Task { await coordinator.refresh(target: .saved(regionCode: "242"), wantsForecast: false) }
+        let joined = await eventually { await coordinator.transferCounts.waiters == 3 }
+        XCTAssertTrue(joined)
+
+        let state = fixture.publicationStatePath
+        XCTAssertEqual(chflags(state, UInt32(UF_IMMUTABLE)), 0)
+        defer { chflags(state, 0) }
+        fixture.calls.append("revoked")
+        await gate.open()
+        let currentResult = await current.value
+        let savedResult = await saved.value
+        let blockerResult = await blocker.value
+        XCTAssertEqual(currentResult.observation.outcome, .failed)
+        XCTAssertEqual(savedResult.observation.outcome, .updated)
+        XCTAssertEqual(blockerResult.observation.outcome, .updated)
+        XCTAssertEqual(fixture.observation(.currentLocation)?.observationTime, RefreshFixture.seconds - 2_000)
+        XCTAssertEqual(fixture.observation(.saved(regionCode: "242"))?.observationTime, RefreshFixture.seconds)
+        XCTAssertEqual(fixture.calls.requests.filter { $0 == "observation:25.0" }.count, 1)
+    }
+
+    func testDeniedAfterSharedHTTPSuccessOrFailureSchedulesOnlyLocalRecovery() async throws {
+        for error in [nil, WeatherWidgetRetryAfter.seconds(3_600)] {
+            let fixture = try RefreshFixture()
+            try fixture.seedObservation(.currentLocation, age: 2_000)
+            let gate = RefreshTestGate()
+            let coordinator = fixture.coordinator(transferGate: gate, observationError: error)
+            let target = WidgetLocationTarget.saved(regionCode: "242")
+            let saved = Task { await coordinator.refresh(target: target, wantsForecast: false) }
+            let started = await eventually { fixture.calls.requests == ["observation:25.0"] }
+            XCTAssertTrue(started)
+            let current = Task { await coordinator.refresh(target: .currentLocation, wantsForecast: false) }
+            let joined = await eventually { await coordinator.transferCounts.waiters == 2 }
+            XCTAssertTrue(joined)
+
+            let state = fixture.publicationStatePath
+            XCTAssertEqual(chflags(state, UInt32(UF_IMMUTABLE)), 0)
+            defer { chflags(state, 0) }
+            fixture.calls.append("revoked")
+            await gate.open()
+            let result = await current.value
+            let savedResult = await saved.value
+            XCTAssertEqual(result.observation.outcome, .failed)
+            XCTAssertEqual(result.observation.nextEligible, fixture.time.now().addingTimeInterval(300))
+            XCTAssertEqual(savedResult.observation.outcome, error == nil ? .updated : .failed)
+            XCTAssertEqual(fixture.observation(.currentLocation)?.observationTime, RefreshFixture.seconds - 2_000)
+            XCTAssertNotNil(try fixture.forecastPublicationForCurrent())
+            XCTAssertEqual(chflags(state, 0), 0)
+            fixture.time.advance(milliseconds: 300_000)
+
+            let recovered = await fixture.coordinator().refresh(target: .currentLocation, wantsForecast: false)
+            XCTAssertEqual(recovered.observation.outcome, .invalidated)
+            XCTAssertNil(try fixture.forecastPublicationForCurrent())
+            if error != nil {
+                let held = await fixture.coordinator().refresh(target: target, wantsForecast: false)
+                XCTAssertEqual(held.observation.outcome, .backoff)
+                XCTAssertEqual(held.observation.nextEligible, fixture.time.now().addingTimeInterval(3_300))
+            }
+            XCTAssertEqual(fixture.calls.requests.filter { $0 == "observation:25.0" }.count, 1)
+        }
+    }
+
+    func testForecastFallbackCannotMaskFailedRevocation() async throws {
+        let fixture = try RefreshFixture()
+        try fixture.seedObservation(.currentLocation, age: 100)
+        try fixture.seedForecast(.currentLocation, age: 2_000)
+        let gate = RefreshTestGate()
+        let coordinator = fixture.coordinator(transferGate: gate, responseAge: 2_000)
+        let planner = DPIPWidgetTimelinePlanner(
+            staleAfter: CurrentWeatherWidgetTimeline.defaultStaleAfter, refreshInterval: 1_200,
+            loadSnapshot: { fixture.observation($0) }, loadForecast: { target, region, _ in
+                fixture.forecast(target, region: region)
+            }, now: { fixture.time.now() }, coordinator: coordinator
+        )
+        let task = Task { await planner.plan(for: .currentLocation, family: .systemMedium) }
+        let started = await eventually { fixture.calls.requests.contains("forecast:242") }
+        XCTAssertTrue(started)
+
+        let state = fixture.publicationStatePath
+        XCTAssertEqual(chflags(state, UInt32(UF_IMMUTABLE)), 0)
+        defer { chflags(state, 0) }
+        fixture.calls.append("revoked")
+        await gate.open()
+        let plan = await task.value
+        XCTAssertEqual(plan.refresh?.observation.outcome, .failed)
+        XCTAssertEqual(plan.refresh?.forecast.outcome, .failed)
+        XCTAssertEqual(plan.reloadDate, fixture.time.now().addingTimeInterval(300))
+        XCTAssertEqual(plan.snapshot?.observationTime, RefreshFixture.seconds - 100)
+        XCTAssertEqual(plan.forecast?.updateTime, Int64(RefreshFixture.seconds - 2_000) * 1_000)
+        XCTAssertEqual(fixture.calls.requests, ["location", "forecast:242", "revoked"])
+    }
+
+    func testColdForecastAwaitingRebindKeepsObservationRevocationFailure() async throws {
+        let fixture = try RefreshFixture()
+        let gate = RefreshTestGate()
+        let coordinator = fixture.coordinator(observationGate: gate)
+        let task = Task { await coordinator.refresh(target: .currentLocation, wantsForecast: true) }
+        let waitingForObservation = await eventually {
+            let calls = fixture.calls.requests
+            let waiting = await coordinator.transferCounts.waiters
+            return calls.contains("forecast:242") && calls.contains("observation:25.0") && waiting == 1
+        }
+        XCTAssertTrue(waitingForObservation)
+
+        let state = fixture.publicationStatePath
+        XCTAssertEqual(chflags(state, UInt32(UF_IMMUTABLE)), 0)
+        defer { chflags(state, 0) }
+        fixture.calls.append("revoked")
+        await gate.open()
+        let result = await task.value
+        XCTAssertEqual(result.locationRevocation, .failed)
+        XCTAssertEqual(result.observation.outcome, .failed)
+        XCTAssertEqual(result.forecast.outcome, .failed)
+        XCTAssertNil(fixture.observation(.currentLocation))
+        XCTAssertNil(fixture.forecast(.currentLocation, region: "242"))
+    }
+
+    func testDeniedRevocationWithSupersededOrExpiredLeasePreservesNewerIdentity() async throws {
+        for expired in [false, true] {
+            let fixture = try RefreshFixture()
+            let storage = CurrentWeatherSnapshotStorage(containerURL: fixture.directory)
+            let fence = WeatherPublicationFence(containerURL: fixture.directory)
+            let lease = WidgetPublicationAuthorization(budgetNanoseconds: 12_000_000_000)
+            let token = try storage.beginWrite(for: .currentLocation, authorization: lease)
+            try storage.recordCurrentLocation("242", using: token, authorization: lease)
+            let denied = fixture.coordinator(locationAllowed: false, checkPermission: {
+                if expired {
+                    fixture.time.advance(milliseconds: 12_000)
+                } else {
+                    do {
+                        let newer = try storage.beginWrite(for: .currentLocation, authorization: lease)
+                        try storage.recordCurrentLocation("433", using: newer, authorization: lease)
+                    } catch {
+                        XCTFail("Could not establish the newer location: \(error)")
+                    }
+                }
+            })
+            let report = await denied.refresh(target: .currentLocation, wantsForecast: true)
+            XCTAssertEqual(report.observation.outcome, expired ? .cancelled : .superseded)
+            XCTAssertEqual(report.forecast.outcome, expired ? .cancelled : .superseded)
+            XCTAssertEqual(report.locationRevocation, expired ? .cancelled : .superseded)
+            XCTAssertEqual(try fence.refreshIdentity(for: .currentLocation).locationRegion, expired ? "242" : "433")
+            XCTAssertEqual(fixture.calls.requests, [])
+        }
     }
 
     func testPermissionLossDuringTransferPreventsBothPublications() async throws {
@@ -1090,6 +1340,10 @@ private final class RefreshFixture: Sendable {
         ForecastWidgetSnapshotStore(containerURL: directory).loadCandidate(for: target, regionCode: region)
     }
 
+    var publicationStatePath: String {
+        WeatherPublicationFence(containerURL: directory).directory.appendingPathComponent("weather-publication.json").path
+    }
+
     func forecastPublicationForCurrent() throws -> ForecastWidgetRefreshService.Publication? {
         try ForecastWidgetSnapshotStore(containerURL: directory).beginPublication(for: .currentLocation)
     }
@@ -1144,7 +1398,9 @@ private final class RefreshFixture: Sendable {
         deadline: RefreshTestGate? = nil, observationError: (any Error)? = nil, forecastError: (any Error)? = nil,
         activeTransfers: Int = 4, region: String = "242", clockSource: (any WidgetServerTimeSource)? = nil,
         budget: UInt64 = WidgetPublicationAuthorization.weatherRefreshBudget,
-        responseAge: Int = 0, locationAllowed: Bool = true, locationResult: WidgetCurrentLocationResult? = nil
+        responseAge: Int = 0, locationAllowed: Bool = true, locationResult: WidgetCurrentLocationResult? = nil,
+        checkPermission: @escaping @MainActor @Sendable () -> Void = {},
+        onAcquireLocation: @escaping @MainActor @Sendable () -> Void = {}
     ) -> WeatherWidgetRefreshCoordinator {
         WeatherWidgetRefreshCoordinator(
             containerURL: directory, interval: 1_200,
@@ -1160,9 +1416,13 @@ private final class RefreshFixture: Sendable {
                     else { return .removed }
                     return .configured(location)
                 },
-                locationAuthorized: { locationAllowed && !self.calls.requests.contains("revoked") },
+                locationAuthorized: {
+                    checkPermission()
+                    return locationAllowed && !self.calls.requests.contains("revoked")
+                },
                 acquireLocation: {
                     self.calls.append("location")
+                    onAcquireLocation()
                     return locationResult ?? .acquired(.init(latitude: 25, longitude: 121)!)
                 },
                 resolveTownship: { _ in self.current(region) },
