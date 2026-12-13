@@ -132,10 +132,11 @@ struct SatelliteTimelineProvider: TimelineProvider {
     func getTimeline(completion: @escaping (Timeline<SatelliteEntry>) -> Void) -> Task<Void, Never> {
         Task {
             let result = await coordinator.refresh()
-            let time = await coordinator.timelineTime()
+            // Calibration may have changed since refresh returned.
+            let time = await coordinator.timelineSchedule()
             completion(SatelliteTimelinePlanner.timeline(
                 observation: result.observation, effectiveNow: time.effective, deviceNow: time.device,
-                nextEligibleRefresh: result.nextEligibleRefresh, policy: coordinator.policy
+                nextEligibleRefresh: time.next, policy: coordinator.policy
             ))
         }
     }
