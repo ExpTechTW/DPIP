@@ -1112,6 +1112,40 @@ class _ScrollMetricsScope extends InheritedWidget {
 /// Only the list's own shell is rebuilt when the factor moves. [children] is
 /// handed over as the same list each time, and a list view that is given the
 /// very list it already has does not rebuild what is in it.
+/// The platform's own scroll physics, except that the list stops dead at its
+/// last card.
+///
+/// Past the last card there is only the sky behind the sheet, and iOS's
+/// default bounce let the list be pulled most of a screen into it — its
+/// friction fades to nothing as the overscroll nears the viewport height, so
+/// it read as endless.
+///
+/// Only that edge, and nothing else about the parent: the sheet is dragged and
+/// snapped through this list, and swapping the whole physics for
+/// [ClampingScrollPhysics] also changed what the drags and flings that move
+/// the sheet feel like on iOS. The top edge needs nothing — pulling down there
+/// drags the sheet itself, which its scroll position handles before physics is
+/// consulted.
+class _ClampedBottomPhysics extends ScrollPhysics {
+  const _ClampedBottomPhysics({super.parent});
+
+  @override
+  _ClampedBottomPhysics applyTo(ScrollPhysics? ancestor) =>
+      _ClampedBottomPhysics(parent: buildParent(ancestor));
+
+  @override
+  double applyBoundaryConditions(ScrollMetrics position, double value) {
+    final max = position.maxScrollExtent;
+    // Already at (or past) the end and moving further: refuse all of it.
+    if (position.pixels >= max && value > position.pixels) {
+      return value - position.pixels;
+    }
+    // Crossing the end in this step: keep the part up to it.
+    if (position.pixels < max && value > max) return value - max;
+    return super.applyBoundaryConditions(position, value);
+  }
+}
+
 class _DashboardList extends StatefulWidget {
   const _DashboardList({
     required this.controller,
@@ -1159,6 +1193,7 @@ class _DashboardListState extends State<_DashboardList> {
             valueListenable: widget.topInsetFactor,
             builder: (context, factor, _) => ListView(
               controller: widget.controller,
+              physics: const _ClampedBottomPhysics(),
               padding: EdgeInsets.fromLTRB(
                 AppSpacing.lg,
                 widget.topInset * factor,
