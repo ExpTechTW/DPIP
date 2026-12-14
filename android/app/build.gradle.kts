@@ -201,7 +201,8 @@ androidComponents {
 // rather than shipping a patch nobody checked against it — see the class.
 run {
     val verified = "0.12.1"
-    val lock = rootProject.file("../pubspec.lock").readText()
+    // Git can check out the lockfile with CRLF on Windows; match normalized LF.
+    val lock = rootProject.file("../pubspec.lock").readText().replace("\r\n", "\n")
     val resolved = Regex("""\n  awesome_notifications:\n(?:    .*\n)*?    version: "([^"]+)"""")
         .find(lock)?.groupValues?.get(1)
     check(resolved == verified) {
