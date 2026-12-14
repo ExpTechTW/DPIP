@@ -668,6 +668,45 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // The detail grid is the last card. Past it there is only the sky behind
+  // the sheet, and iOS's default bounce let the list be pulled most of a
+  // screen into that empty space — the friction fades to nothing as the
+  // overscroll nears the viewport height, so it felt endless.
+  testWidgets(
+    'the list stops at its last card instead of bouncing past it',
+    (tester) async {
+      tester.view.physicalSize = const Size(1284, 2778); // 428 × 926 at 3×
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        await _dryHeroApp(textScale: 1, controller: controller),
+      );
+      await tester.pumpAndSettle();
+
+      final reach = controller.position.maxScrollExtent;
+      controller.jumpTo(reach);
+      await tester.pumpAndSettle();
+
+      // A long pull up, held: measured before the finger lifts, while a
+      // bounce would still be stretched open.
+      final gesture = await tester.startGesture(const Offset(214, 700));
+      for (var step = 0; step < 12; step++) {
+        await gesture.moveBy(const Offset(0, -50));
+        await tester.pump();
+      }
+      expect(controller.position.pixels, lessThanOrEqualTo(reach));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+    // The bounce is iOS's default; everywhere else already clamps.
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   // The scroll rests wherever the finger leaves it, so every offset in between
   // is a state someone sits and reads. The detail band is text: a fraction of
   // a line of text is a line cut in half, which is why it snaps open rather
