@@ -4721,6 +4721,26 @@ class AppLocalizationsVi extends AppLocalizations {
   String get homeDetailRainChance => 'Khả năng mưa';
 
   @override
+  String homeDetailRainSummary(String pop, String humidity) {
+    return 'Cao nhất $pop% · Độ ẩm TB $humidity%';
+  }
+
+  @override
+  String homeDetailRainPeakTime(String time) {
+    return 'Mưa nhiều nhất $time';
+  }
+
+  @override
+  String homeDetailPeakWind(String wind) {
+    return 'Gió mạnh nhất $wind';
+  }
+
+  @override
+  String homeDetailFeelsLikeRange(String min, String max) {
+    return 'Cảm giác $min°–$max°';
+  }
+
+  @override
   String get homeDetailElevation => 'Độ cao';
 
   @override

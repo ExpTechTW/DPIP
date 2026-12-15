@@ -4750,6 +4750,26 @@ class AppLocalizationsFil extends AppLocalizations {
   String get homeDetailRainChance => 'Tyansa ng ulan';
 
   @override
+  String homeDetailRainSummary(String pop, String humidity) {
+    return 'Pinakamataas $pop% · Avg na halumigmig $humidity%';
+  }
+
+  @override
+  String homeDetailRainPeakTime(String time) {
+    return 'Rurok ng ulan $time';
+  }
+
+  @override
+  String homeDetailPeakWind(String wind) {
+    return 'Pinakamalakas na hangin $wind';
+  }
+
+  @override
+  String homeDetailFeelsLikeRange(String min, String max) {
+    return 'Pakiramdam $min°–$max°';
+  }
+
+  @override
   String get homeDetailElevation => 'Taas';
 
   @override

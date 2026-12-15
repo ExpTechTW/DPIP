@@ -808,7 +808,15 @@ class _CardTitleRow extends StatelessWidget {
         ),
         if (trailing case final widget?) ...[
           const SizedBox(width: AppSpacing.xs),
-          Flexible(child: widget),
+          // Aligned within its slot, not just text-aligned: the Flexible's
+          // slot is half the row, and a widget left at its start sat mid-card
+          // instead of against the edge.
+          Flexible(
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: widget,
+            ),
+          ),
         ],
       ],
     );
@@ -1601,7 +1609,10 @@ class _RainWindProfileCard extends StatelessWidget {
             title: l10n.homeDetailRainChance,
             palette: palette,
             trailing: Text(
-              '${summary.maxPop}% · ${l10n.homeForecastHumidity(summary.avgHumidity.toString())}',
+              l10n.homeDetailRainSummary(
+                summary.maxPop.toString(),
+                summary.avgHumidity.toString(),
+              ),
               textAlign: TextAlign.end,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: palette.secondary,
@@ -1612,7 +1623,30 @@ class _RainWindProfileCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
+          // The chart draws two series on one box — rain chance as bars,
+          // humidity as the line — and without a key the line read as rain.
+          // A Wrap, so a narrow phone at a large text step folds the key onto
+          // a second line instead of running it off the card.
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.xs,
+            children: [
+              _ChartLegendItem(
+                swatch: _LegendSwatch.bar,
+                color: palette.accent,
+                label: l10n.homeDetailRainChance,
+                palette: palette,
+              ),
+              _ChartLegendItem(
+                swatch: _LegendSwatch.line,
+                color: palette.foreground.withValues(alpha: 0.72),
+                label: l10n.weatherHumidity,
+                palette: palette,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
           SizedBox(
             height: 68,
             child: CustomPaint(
@@ -1649,27 +1683,85 @@ class _RainWindProfileCard extends StatelessWidget {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.xs + 2,
             children: [
+              // Each chip says what its number is: bare, "20% (00:00)" read as
+              // a second copy of the title row and "17°–23°" as the air
+              // temperature, when they are the rain peak's hour and the
+              // feels-like range.
               _CompactStatChip(
                 icon: Icons.water_drop_outlined,
-                label: '${summary.maxPop}% (${summary.peakPopTime})',
+                label: l10n.homeDetailRainPeakTime(summary.peakPopTime),
                 palette: palette,
               ),
               _CompactStatChip(
                 icon: Icons.air_outlined,
-                label:
-                    '${l10n.homeForecastWind(summary.peakWind.direction, summary.peakWind.beaufort.toString())} · ${summary.peakWind.speed.toStringAsFixed(1)} m/s',
+                label: l10n.homeDetailPeakWind(
+                  '${l10n.homeForecastWind(summary.peakWind.direction, summary.peakWind.beaufort.toString())} · ${summary.peakWind.speed.toStringAsFixed(1)} m/s',
+                ),
                 palette: palette,
               ),
               _CompactStatChip(
                 icon: Icons.thermostat_outlined,
-                label:
-                    '${summary.minApparent.round()}°–${summary.maxApparent.round()}°',
+                label: l10n.homeDetailFeelsLikeRange(
+                  summary.minApparent.round().toString(),
+                  summary.maxApparent.round().toString(),
+                ),
                 palette: palette,
               ),
             ],
           ),
         ],
       ),
+    );
+  }
+}
+
+enum _LegendSwatch { bar, line }
+
+/// One entry of a chart's key: a swatch drawn the way its series is (a short
+/// bar, or a stroke) beside the series' name.
+class _ChartLegendItem extends StatelessWidget {
+  const _ChartLegendItem({
+    required this.swatch,
+    required this.color,
+    required this.label,
+    required this.palette,
+  });
+
+  final _LegendSwatch swatch;
+  final Color color;
+  final String label;
+  final HomeWeatherPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        switch (swatch) {
+          _LegendSwatch.bar => Container(
+            width: 6,
+            height: 10,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          _LegendSwatch.line => Container(
+            width: 12,
+            height: 2,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(1),
+            ),
+          ),
+        },
+        const SizedBox(width: AppSpacing.xs),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: palette.secondary, fontSize: 10),
+        ),
+      ],
     );
   }
 }

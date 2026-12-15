@@ -2442,6 +2442,10 @@
   "notifyOptionWithVolume": "{option} · {volume}",
   "homeDetailDewPoint": "Titik embun",
   "homeDetailRainChance": "Peluang hujan",
+  "homeDetailRainSummary": "Tertinggi {pop}% · Rata-rata kelembapan {humidity}%",
+  "homeDetailRainPeakTime": "Puncak hujan {time}",
+  "homeDetailPeakWind": "Angin terkuat {wind}",
+  "homeDetailFeelsLikeRange": "Terasa {min}°–{max}°",
   "homeDetailElevation": "Ketinggian",
   "homeDetailBeaufort": "Skala {level}"
 }

@@ -2442,6 +2442,10 @@
   "notifyOptionWithVolume": "{option} · {volume}",
   "homeDetailDewPoint": "露点",
   "homeDetailRainChance": "降雨概率",
+  "homeDetailRainSummary": "最高 {pop}% · 平均湿度 {humidity}%",
+  "homeDetailRainPeakTime": "降雨高峰 {time}",
+  "homeDetailPeakWind": "最强风 {wind}",
+  "homeDetailFeelsLikeRange": "体感 {min}°–{max}°",
   "homeDetailElevation": "海拔",
   "homeDetailBeaufort": "{level} 级"
 }

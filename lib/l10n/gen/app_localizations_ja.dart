@@ -4592,6 +4592,26 @@ class AppLocalizationsJa extends AppLocalizations {
   String get homeDetailRainChance => '降水確率';
 
   @override
+  String homeDetailRainSummary(String pop, String humidity) {
+    return '最高 $pop% · 平均湿度 $humidity%';
+  }
+
+  @override
+  String homeDetailRainPeakTime(String time) {
+    return '降水のピーク $time';
+  }
+
+  @override
+  String homeDetailPeakWind(String wind) {
+    return '最大風 $wind';
+  }
+
+  @override
+  String homeDetailFeelsLikeRange(String min, String max) {
+    return '体感 $min°–$max°';
+  }
+
+  @override
   String get homeDetailElevation => '標高';
 
   @override

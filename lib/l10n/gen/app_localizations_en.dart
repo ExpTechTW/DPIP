@@ -4714,6 +4714,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeDetailRainChance => 'Rain chance';
 
   @override
+  String homeDetailRainSummary(String pop, String humidity) {
+    return 'Peak $pop% · Avg humidity $humidity%';
+  }
+
+  @override
+  String homeDetailRainPeakTime(String time) {
+    return 'Rain peak $time';
+  }
+
+  @override
+  String homeDetailPeakWind(String wind) {
+    return 'Strongest wind $wind';
+  }
+
+  @override
+  String homeDetailFeelsLikeRange(String min, String max) {
+    return 'Feels like $min°–$max°';
+  }
+
+  @override
   String get homeDetailElevation => 'Elevation';
 
   @override

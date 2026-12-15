@@ -4731,6 +4731,26 @@ class AppLocalizationsId extends AppLocalizations {
   String get homeDetailRainChance => 'Peluang hujan';
 
   @override
+  String homeDetailRainSummary(String pop, String humidity) {
+    return 'Tertinggi $pop% · Rata-rata kelembapan $humidity%';
+  }
+
+  @override
+  String homeDetailRainPeakTime(String time) {
+    return 'Puncak hujan $time';
+  }
+
+  @override
+  String homeDetailPeakWind(String wind) {
+    return 'Angin terkuat $wind';
+  }
+
+  @override
+  String homeDetailFeelsLikeRange(String min, String max) {
+    return 'Terasa $min°–$max°';
+  }
+
+  @override
   String get homeDetailElevation => 'Ketinggian';
 
   @override
