@@ -1117,6 +1117,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get defaultMapLayerSettings => 'Lapisan peta bawaan';
 
   @override
+  String get mapRecenterTaiwanTitle => 'Pusatkan di Taiwan';
+
+  @override
+  String get mapRecenterTaiwanSubtitle =>
+      'Tampilkan kembali seluruh Taiwan setiap kali peta dibuka';
+
+  @override
   String get eewSourceSettings => 'Sumber EEW';
 
   @override

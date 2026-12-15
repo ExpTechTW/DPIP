@@ -1085,6 +1085,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get defaultMapLayerSettings => '地図の初期レイヤー';
 
   @override
+  String get mapRecenterTaiwanTitle => '台湾を中央に表示';
+
+  @override
+  String get mapRecenterTaiwanSubtitle => '地図を開くたびに台湾全体を表示します';
+
+  @override
   String get eewSourceSettings => '緊急地震速報の情報源';
 
   @override

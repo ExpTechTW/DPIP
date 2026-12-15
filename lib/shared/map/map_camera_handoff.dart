@@ -15,7 +15,10 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 ///
 /// [layerId] is optional: Home's backdrop tap forces radar (`radar`); the nav
 /// bar passes the user's [DefaultMapLayerController] id so a re-tap resets the
-/// overlay to match the bar icon (e.g. 衛星 while viewing 雷達).
+/// overlay to match the bar icon (e.g. 衛星 while viewing 雷達). With the
+/// 台灣置中 setting off, the nav bar sends only that overlay ([requestLayer]):
+/// the map frames the island on its first open by itself, and a return keeps
+/// the user's camera.
 class MapCameraHandoff extends ChangeNotifier {
   /// The fit box the home backdrop currently frames (nationwide island, or the
   /// selected township). Only the *geography* is handed over — the map re-fits it
@@ -25,9 +28,13 @@ class MapCameraHandoff extends ChangeNotifier {
 
   LatLngBounds? _pending;
   String? _pendingLayerId;
+  CameraPosition? _pendingCamera;
+  bool _requested = false;
 
-  /// Whether a request is waiting to be consumed by a ready map.
-  bool get hasPending => _pending != null;
+  /// Whether a framing is waiting to be consumed by a ready map. A layer-only
+  /// request ([requestLayer]) is not one: it must not stop the map restoring
+  /// its own camera.
+  bool get hasPending => _pending != null || _pendingCamera != null;
 
   /// Requests the map open framed on the home backdrop's current view. No-op if
   /// the backdrop hasn't framed anything yet.
@@ -44,26 +51,59 @@ class MapCameraHandoff extends ChangeNotifier {
   void request(LatLngBounds bounds, {String? layerId}) {
     _pending = bounds;
     _pendingLayerId = layerId;
+    _pendingCamera = null;
+    _requested = true;
+    notifyListeners();
+  }
+
+  /// Requests the map open on exactly [camera] (the 台灣置中 overview) rather
+  /// than a fit to bounds.
+  void requestCamera(CameraPosition camera, {String? layerId}) {
+    _pending = null;
+    _pendingLayerId = layerId;
+    _pendingCamera = camera;
+    _requested = true;
+    notifyListeners();
+  }
+
+  /// Requests the map switch to [layerId] without moving its camera.
+  void requestLayer(String layerId) {
+    _pending = null;
+    _pendingLayerId = layerId;
+    _pendingCamera = null;
+    _requested = true;
     notifyListeners();
   }
 
   /// Consumes the pending request, or null when there is none (so the map keeps
   /// its current view / overlay).
   MapCameraRequest? takePending() {
-    final bounds = _pending;
-    final layerId = _pendingLayerId;
+    if (!_requested) return null;
+    final request = MapCameraRequest(
+      bounds: _pending,
+      layerId: _pendingLayerId,
+      camera: _pendingCamera,
+    );
     _pending = null;
     _pendingLayerId = null;
-    if (bounds == null) return null;
-    return MapCameraRequest(bounds: bounds, layerId: layerId);
+    _pendingCamera = null;
+    _requested = false;
+    return request;
   }
 }
 
 /// Immutable payload returned by [MapCameraHandoff.takePending].
 class MapCameraRequest {
-  const MapCameraRequest({required this.bounds, this.layerId});
+  const MapCameraRequest({this.bounds, this.layerId, this.camera});
 
-  final LatLngBounds bounds;
+  /// What to frame, or null to keep the map's current camera (unless [camera]
+  /// is set).
+  final LatLngBounds? bounds;
+
+  /// An exact camera to move to instead of fitting [bounds] — the 台灣置中
+  /// overview. It is the whole map's view, so it is not refitted when the
+  /// layer's timeline or sheet is measured.
+  final CameraPosition? camera;
 
   /// Optional `MapLayer.id` to switch to (e.g. `radar` from Home).
   final String? layerId;

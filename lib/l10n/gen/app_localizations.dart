@@ -2103,6 +2103,18 @@ abstract class AppLocalizations {
   /// **'Default map layer'**
   String get defaultMapLayerSettings;
 
+  /// More > Display: switch that makes every nav-bar entry to the Map tab re-frame the whole island (off by default).
+  ///
+  /// In en, this message translates to:
+  /// **'Center on Taiwan'**
+  String get mapRecenterTaiwanTitle;
+
+  /// Subtitle of that switch: what turning it on does.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-frame the whole island every time you open the map'**
+  String get mapRecenterTaiwanSubtitle;
+
   /// No description provided for @eewSourceSettings.
   ///
   /// In en, this message translates to:

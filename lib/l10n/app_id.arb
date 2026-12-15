@@ -483,6 +483,8 @@
   "meshtasticClearMessages": "Hapus pesan",
   "meshtasticNotifyMessages": "Beri tahu saat pesan baru",
   "defaultMapLayerSettings": "Lapisan peta bawaan",
+  "mapRecenterTaiwanTitle": "Pusatkan di Taiwan",
+  "mapRecenterTaiwanSubtitle": "Tampilkan kembali seluruh Taiwan setiap kali peta dibuka",
   "eewSourceSettings": "Sumber EEW",
   "eewSourceSubtitle": "Pilih badan penerbit peringatan dini gempa yang ingin ditampilkan.",
   "eewSourceAll": "Semua sumber",

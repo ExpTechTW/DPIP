@@ -360,15 +360,22 @@ class _MainShellState extends State<MainShell>
     // Re-entering Home (including re-tapping it while active) snaps its sheet
     // back to rest; the build-time guard above covers programmatic entry.
     if (index == 0) context.read<HomeResetSignal>().fire();
-    // Opening / re-tapping the map tab: nationwide framing + the user's
-    // configured default overlay (nav icon). Without the layerId, a session that
-    // switched to radar (etc.) would stay there while the bar still shows 衛星.
+    // Opening / re-tapping the map tab: the user's configured default overlay
+    // (nav icon) — without the layerId, a session that switched to radar (etc.)
+    // would stay there while the bar still shows 衛星 — and, with 台灣置中 on,
+    // the nationwide framing. Off, the camera is left alone: the map frames the
+    // island on its first open by itself, and a return keeps the last view.
     if (index == 2) {
-      final layerId = context.read<DefaultMapLayerController>().layer.id;
-      context.read<MapCameraHandoff>().request(
-        BaseMap.taiwanBounds,
-        layerId: layerId,
-      );
+      final mapDefaults = context.read<DefaultMapLayerController>();
+      final handoff = context.read<MapCameraHandoff>();
+      final layerId = mapDefaults.layer.id;
+      if (mapDefaults.recentersOnTaiwan) {
+        // v3's fixed overview, in the middle of the whole map — not a fit
+        // lifted above the layer's timeline or sheet.
+        handoff.requestCamera(BaseMap.taiwanOverviewCamera, layerId: layerId);
+      } else {
+        handoff.requestLayer(layerId);
+      }
     }
     // Leaving the data branch while its replay page is on top closes it first.
     // The industry-recognised way to clear a StatefulShellBranch's child

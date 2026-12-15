@@ -483,6 +483,8 @@
   "meshtasticClearMessages": "清除訊息",
   "meshtasticNotifyMessages": "新訊息通知",
   "defaultMapLayerSettings": "地圖預設圖層",
+  "mapRecenterTaiwanTitle": "台灣置中",
+  "mapRecenterTaiwanSubtitle": "每次進入地圖都拉回整個台灣",
   "eewSourceSettings": "地震速報來源",
   "eewSourceSubtitle": "選擇要顯示哪些機構發布的地震速報。",
   "eewSourceAll": "所有來源",

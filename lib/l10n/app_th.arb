@@ -483,6 +483,8 @@
   "meshtasticClearMessages": "ล้างข้อความ",
   "meshtasticNotifyMessages": "แจ้งเตือนข้อความใหม่",
   "defaultMapLayerSettings": "ชั้นแผนที่เริ่มต้น",
+  "mapRecenterTaiwanTitle": "จัดไต้หวันไว้กึ่งกลาง",
+  "mapRecenterTaiwanSubtitle": "แสดงไต้หวันทั้งเกาะทุกครั้งที่เปิดแผนที่",
   "eewSourceSettings": "แหล่งที่มาของ EEW",
   "eewSourceSubtitle": "เลือกหน่วยงานที่ต้องการแสดงการแจ้งเตือนแผ่นดินไหวล่วงหน้า",
   "eewSourceAll": "ทุกแหล่งที่มา",

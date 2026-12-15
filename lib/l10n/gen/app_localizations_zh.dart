@@ -1076,6 +1076,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get defaultMapLayerSettings => '地圖預設圖層';
 
   @override
+  String get mapRecenterTaiwanTitle => '台灣置中';
+
+  @override
+  String get mapRecenterTaiwanSubtitle => '每次進入地圖都拉回整個台灣';
+
+  @override
   String get eewSourceSettings => '地震速報來源';
 
   @override
@@ -5616,6 +5622,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get defaultMapLayerSettings => '地图默认图层';
+
+  @override
+  String get mapRecenterTaiwanTitle => '台湾居中';
+
+  @override
+  String get mapRecenterTaiwanSubtitle => '每次进入地图都拉回整个台湾';
 
   @override
   String get eewSourceSettings => '地震速报来源';
@@ -10159,6 +10171,12 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get defaultMapLayerSettings => '地圖預設圖層';
 
   @override
+  String get mapRecenterTaiwanTitle => '台灣置中';
+
+  @override
+  String get mapRecenterTaiwanSubtitle => '每次進入地圖都拉回整個台灣';
+
+  @override
   String get eewSourceSettings => '地震速報來源';
 
   @override
@@ -14699,6 +14717,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get defaultMapLayerSettings => '地圖預設圖層';
+
+  @override
+  String get mapRecenterTaiwanTitle => '台灣置中';
+
+  @override
+  String get mapRecenterTaiwanSubtitle => '每次進入地圖都拉回整個台灣';
 
   @override
   String get eewSourceSettings => '地震速報來源';
