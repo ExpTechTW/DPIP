@@ -38,6 +38,7 @@ void main() {
       );
       expect(bindings.sharePngV3Unavailable(), isNull);
       expect(bindings.supportsProductionStory9By16, isTrue);
+      expect(bindings.supportsLegacyIntensity, isTrue);
       renderer = EqReportPic.create(bindings, [
         for (final font in [
           'mplus-2p-bold.ttf',
@@ -59,22 +60,6 @@ void main() {
             File('$_fixtures/raw/$id.json').readAsBytesSync(),
             requestedReportId: id,
           );
-      if (entry['eligible'] != true) {
-        test('$id is ineligible', () {
-          expect(
-            () => adaptEarthquakeShareSnapshotV3(snapshot()),
-            throwsA(
-              isA<EarthquakeReportSourceException>().having(
-                (error) => error.code,
-                'code',
-                EarthquakeReportSourceError.unsupportedProfile,
-              ),
-            ),
-          );
-        });
-        continue;
-      }
-
       late final input = adaptEarthquakeShareSnapshotV3(snapshot());
       for (final (format, layout) in [
         (EqShareFormat.landscape16By9, '16x9'),

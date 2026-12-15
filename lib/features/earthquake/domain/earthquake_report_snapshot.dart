@@ -10,7 +10,6 @@ enum EarthquakeReportSourceError {
   invalidField,
   identityMismatch,
   missingEvidence,
-  unsupportedProfile,
   conflictingIntensity,
   inputLimit,
 }
@@ -48,6 +47,11 @@ final class CoreEarthquakeReportSnapshot {
   final Uint8List body;
   final String reportId;
   final int originTimeUnixMs;
+
+  /// Core v2 detail contract only. The full ID and its Taipei timestamp
+  /// have already been checked against the origin time by [decode].
+  bool get usesLegacyIntensity => originTimeUnixMs < 1577808000000;
+
   final Map<String, String> sourceNumbers;
   final Uri? endpoint;
 

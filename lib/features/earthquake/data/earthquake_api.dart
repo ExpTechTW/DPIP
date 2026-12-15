@@ -164,15 +164,13 @@ class EarthquakeApi {
         bytes,
         requestedReportId: reportId,
       );
-      try {
-        adaptEarthquakeShareSnapshotV3(snapshot);
-      } on EarthquakeReportSourceException catch (error) {
-        if (error.code != EarthquakeReportSourceError.unsupportedProfile) {
-          rethrow;
-        }
-        // Historical detail is still useful as an ordinary report, with its
-        // existing display schema. V3 eligibility is always checked separately.
+      if (snapshot.usesLegacyIntensity) {
+        // Keep the existing display contract for historical HTTP cache rows.
+        // A readable report can still contain ambiguous wire codes. The
+        // share adapter validates the exact displayed bytes separately.
         EarthquakeReportSnapshot.decode(bytes, requestedReportId: reportId);
+      } else {
+        adaptEarthquakeShareSnapshotV3(snapshot);
       }
     },
   );
