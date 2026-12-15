@@ -5861,8 +5861,50 @@
     "description": "Label for dew point temperature on the expanded Home weather dashboard."
   },
   "homeDetailRainChance": "Rain chance",
+  "homeDetailRainSummary": "Peak {pop}% · Avg humidity {humidity}%",
+  "homeDetailRainPeakTime": "Rain peak {time}",
+  "homeDetailPeakWind": "Strongest wind {wind}",
+  "homeDetailFeelsLikeRange": "Feels like {min}°–{max}°",
   "@homeDetailRainChance": {
     "description": "Label for 24-hour peak precipitation probability on the expanded Home weather dashboard."
+  },
+  "@homeDetailRainSummary": {
+    "description": "Rain-chance card header: the next 24 h's highest rain chance and average humidity.",
+    "placeholders": {
+      "pop": {
+        "type": "String"
+      },
+      "humidity": {
+        "type": "String"
+      }
+    }
+  },
+  "@homeDetailRainPeakTime": {
+    "description": "Rain-chance card chip: the hour the rain chance peaks.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@homeDetailPeakWind": {
+    "description": "Rain-chance card chip: the strongest wind in the next 24 h (direction, Beaufort level and speed, already formatted).",
+    "placeholders": {
+      "wind": {
+        "type": "String"
+      }
+    }
+  },
+  "@homeDetailFeelsLikeRange": {
+    "description": "Rain-chance card chip: the feels-like temperature range over the next 24 h.",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
   },
   "homeDetailElevation": "Elevation",
   "@homeDetailElevation": {

@@ -2442,6 +2442,10 @@
   "notifyOptionWithVolume": "{option} · {volume}",
   "homeDetailDewPoint": "Điểm sương",
   "homeDetailRainChance": "Khả năng mưa",
+  "homeDetailRainSummary": "Cao nhất {pop}% · Độ ẩm TB {humidity}%",
+  "homeDetailRainPeakTime": "Mưa nhiều nhất {time}",
+  "homeDetailPeakWind": "Gió mạnh nhất {wind}",
+  "homeDetailFeelsLikeRange": "Cảm giác {min}°–{max}°",
   "homeDetailElevation": "Độ cao",
   "homeDetailBeaufort": "Cấp {level}"
 }

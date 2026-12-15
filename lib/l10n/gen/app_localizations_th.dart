@@ -4707,6 +4707,26 @@ class AppLocalizationsTh extends AppLocalizations {
   String get homeDetailRainChance => 'โอกาสฝนตก';
 
   @override
+  String homeDetailRainSummary(String pop, String humidity) {
+    return 'สูงสุด $pop% · ความชื้นเฉลี่ย $humidity%';
+  }
+
+  @override
+  String homeDetailRainPeakTime(String time) {
+    return 'ฝนตกหนักสุด $time';
+  }
+
+  @override
+  String homeDetailPeakWind(String wind) {
+    return 'ลมแรงสุด $wind';
+  }
+
+  @override
+  String homeDetailFeelsLikeRange(String min, String max) {
+    return 'รู้สึกเหมือน $min°–$max°';
+  }
+
+  @override
   String get homeDetailElevation => 'ระดับความสูง';
 
   @override

@@ -8661,6 +8661,30 @@ abstract class AppLocalizations {
   /// **'Rain chance'**
   String get homeDetailRainChance;
 
+  /// Rain-chance card header: the next 24 h's highest rain chance and average humidity.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak {pop}% · Avg humidity {humidity}%'**
+  String homeDetailRainSummary(String pop, String humidity);
+
+  /// Rain-chance card chip: the hour the rain chance peaks.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain peak {time}'**
+  String homeDetailRainPeakTime(String time);
+
+  /// Rain-chance card chip: the strongest wind in the next 24 h (direction, Beaufort level and speed, already formatted).
+  ///
+  /// In en, this message translates to:
+  /// **'Strongest wind {wind}'**
+  String homeDetailPeakWind(String wind);
+
+  /// Rain-chance card chip: the feels-like temperature range over the next 24 h.
+  ///
+  /// In en, this message translates to:
+  /// **'Feels like {min}°–{max}°'**
+  String homeDetailFeelsLikeRange(String min, String max);
+
   /// Label for weather station elevation above sea level on the expanded Home weather dashboard.
   ///
   /// In en, this message translates to:

@@ -2442,6 +2442,10 @@
   "notifyOptionWithVolume": "{option} · {volume}",
   "homeDetailDewPoint": "露点",
   "homeDetailRainChance": "降水確率",
+  "homeDetailRainSummary": "最高 {pop}% · 平均湿度 {humidity}%",
+  "homeDetailRainPeakTime": "降水のピーク {time}",
+  "homeDetailPeakWind": "最大風 {wind}",
+  "homeDetailFeelsLikeRange": "体感 {min}°–{max}°",
   "homeDetailElevation": "標高",
   "homeDetailBeaufort": "風力 {level}"
 }

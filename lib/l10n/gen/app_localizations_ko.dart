@@ -4598,6 +4598,26 @@ class AppLocalizationsKo extends AppLocalizations {
   String get homeDetailRainChance => '강수 확률';
 
   @override
+  String homeDetailRainSummary(String pop, String humidity) {
+    return '최고 $pop% · 평균 습도 $humidity%';
+  }
+
+  @override
+  String homeDetailRainPeakTime(String time) {
+    return '강수 최고 $time';
+  }
+
+  @override
+  String homeDetailPeakWind(String wind) {
+    return '최대 풍속 $wind';
+  }
+
+  @override
+  String homeDetailFeelsLikeRange(String min, String max) {
+    return '체감 $min°–$max°';
+  }
+
+  @override
   String get homeDetailElevation => '고도';
 
   @override

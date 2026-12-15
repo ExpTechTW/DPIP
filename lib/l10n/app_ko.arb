@@ -2442,6 +2442,10 @@
   "notifyOptionWithVolume": "{option} · {volume}",
   "homeDetailDewPoint": "이슬점",
   "homeDetailRainChance": "강수 확률",
+  "homeDetailRainSummary": "최고 {pop}% · 평균 습도 {humidity}%",
+  "homeDetailRainPeakTime": "강수 최고 {time}",
+  "homeDetailPeakWind": "최대 풍속 {wind}",
+  "homeDetailFeelsLikeRange": "체감 {min}°–{max}°",
   "homeDetailElevation": "고도",
   "homeDetailBeaufort": "{level}급"
 }

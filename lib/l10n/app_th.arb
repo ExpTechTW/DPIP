@@ -2442,6 +2442,10 @@
   "notifyOptionWithVolume": "{option} · {volume}",
   "homeDetailDewPoint": "จุดน้ำค้าง",
   "homeDetailRainChance": "โอกาสฝนตก",
+  "homeDetailRainSummary": "สูงสุด {pop}% · ความชื้นเฉลี่ย {humidity}%",
+  "homeDetailRainPeakTime": "ฝนตกหนักสุด {time}",
+  "homeDetailPeakWind": "ลมแรงสุด {wind}",
+  "homeDetailFeelsLikeRange": "รู้สึกเหมือน {min}°–{max}°",
   "homeDetailElevation": "ระดับความสูง",
   "homeDetailBeaufort": "ระดับ {level}"
 }

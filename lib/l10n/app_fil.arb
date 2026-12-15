@@ -2442,6 +2442,10 @@
   "notifyOptionWithVolume": "{option} · {volume}",
   "homeDetailDewPoint": "Punto ng hamog",
   "homeDetailRainChance": "Tyansa ng ulan",
+  "homeDetailRainSummary": "Pinakamataas {pop}% · Avg na halumigmig {humidity}%",
+  "homeDetailRainPeakTime": "Rurok ng ulan {time}",
+  "homeDetailPeakWind": "Pinakamalakas na hangin {wind}",
+  "homeDetailFeelsLikeRange": "Pakiramdam {min}°–{max}°",
   "homeDetailElevation": "Taas",
   "homeDetailBeaufort": "Antas {level}"
 }

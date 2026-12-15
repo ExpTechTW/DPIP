@@ -4553,6 +4553,26 @@ class AppLocalizationsYue extends AppLocalizations {
   String get homeDetailRainChance => '落雨機率';
 
   @override
+  String homeDetailRainSummary(String pop, String humidity) {
+    return '最高 $pop% · 平均濕度 $humidity%';
+  }
+
+  @override
+  String homeDetailRainPeakTime(String time) {
+    return '落雨高峰 $time';
+  }
+
+  @override
+  String homeDetailPeakWind(String wind) {
+    return '最強風 $wind';
+  }
+
+  @override
+  String homeDetailFeelsLikeRange(String min, String max) {
+    return '體感 $min°–$max°';
+  }
+
+  @override
   String get homeDetailElevation => '海拔';
 
   @override
