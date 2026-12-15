@@ -19,7 +19,7 @@ Xcode 與 Android NDK `28.2.13676358`。Flutter Hot Reload 沿用該次建置的
 
 ```sh
 rust_checkout="$(cd ../eq-report-pic && pwd -P)"
-export DPIP_EQR_BUILD="$rust_checkout/target/pr20-post-merge-068ce56"
+export DPIP_EQR_BUILD="$rust_checkout/target/native-$(python3 tool/internal/verify_report_picture_package.py identity | cut -d' ' -f1)"
 
 tool/dev/run_report_sharing.sh ios qa "$ios_device_id" "$rust_checkout" \
   "$DPIP_EQR_BUILD/packages/qa" "$DPIP_EQR_BUILD/trusted/qa.json" --no-pub --route "$report_route"
@@ -129,6 +129,9 @@ tool/dev/qa_report_picture.sh "$device_id" --smoke-matrix --qa
 
 主機矩陣從 DPIP corpus 取六份現代報告，每份驗證十四種格式、模式及主題組合。
 每個 profile 比對 84 張核准 PNG，另驗證三份歷史報告被拒絕，共 87 項。
+請從核准版本的 Rust 測試 `render_complete_v3_corpus` 產生對應 profile 的
+`EQR_V3_PNG_DIR`，分別設為下方的 `production_reference` 和 `qa_reference`。
+Rust 矩陣另含三份舊制報告的 42 張圖，DPIP 仍須在轉接層拒絕這三份報告。
 QA 參考目錄的六張 `-before-v2.png` 屬於歷史比較。
 `qa_host_library` 須指向以相同核准來源和 `qa-story-ffi` 建置的 macOS 函式庫。
 
@@ -136,11 +139,11 @@ QA 參考目錄的六張 `-before-v2.png` 屬於歷史比較。
 ulimit -Sn 65536
 matrix_test=test/shared/seismic/report_picture_v3_matrix_test.dart
 DPIP_EQR_MATRIX_PROFILE=production \
-  DPIP_EQR_MATRIX_REFERENCE="$rust_checkout/out/pr20-correction/matrix-default" \
+  DPIP_EQR_MATRIX_REFERENCE="$production_reference" \
   DPIP_EQR_MATRIX_LIBRARY="$DPIP_EQR_BUILD/target-host/release/libeq_report_pic.dylib" \
   tool/dev/test.sh "$matrix_test"
 DPIP_EQR_MATRIX_PROFILE=qa \
-  DPIP_EQR_MATRIX_REFERENCE="$rust_checkout/out/pr20-correction/matrix-qa-story-ffi" \
+  DPIP_EQR_MATRIX_REFERENCE="$qa_reference" \
   DPIP_EQR_MATRIX_LIBRARY="$qa_host_library" \
   tool/dev/test.sh "$matrix_test"
 ```
@@ -162,8 +165,10 @@ iOS 請使用同次建置的 `Runner-LinkMap-normal-arm64.txt`。未簽名的 Ap
 
 正式清單固定在 [approved.json](../../native/eq_report_pic/approved.json)。
 清單包含來源 revision、Git tree、內嵌底圖、函式庫、字型及授權聲明的雜湊。
-ABI 為 1.4，production 遮罩為 `0xf1f`、匯出 11 個符號，QA 遮罩為
-`0x1f1f`、匯出 13 個符號。兩者都用 `eqr_render_share_png_v3` 提供三種版型。
+ABI 為 1.4，production 遮罩為 `0x2f1f`、匯出 11 個符號，QA 遮罩為
+`0x3f1f`、匯出 13 個符號。兩者都用 `eqr_render_share_png_v3` 提供三種版型。
+兩者的 bit 13（`EQR_CAP_SHARE_INPUT_V3_CWA_LEGACY`）只表示原生端支援舊制。
+現代報告的圖上應標示「採用109年新制10級震度分級」。DPIP 仍拒絕 2020 年前的報告。
 在 DPIP 的 Debug info 裡，`eq-report-pic` 顯示載入的 `eqr_version()`。
 目前正式套件版本是 `0.1.0`。同一頁的 `Copy all` 會帶上這一列。
 
