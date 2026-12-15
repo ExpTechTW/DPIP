@@ -7923,11 +7923,29 @@ abstract class AppLocalizations {
   /// **'Don\'t set your location by hand unless you must'**
   String get locationModeWarningTitle;
 
-  /// Body of that warning: every alert, earthquake early warnings included, will follow the chosen township instead of where the user is.
+  /// First point of the manual-location warning: GPS turns off and the location stops following the user.
   ///
   /// In en, this message translates to:
-  /// **'Setting it by hand turns GPS off. Every alert — earthquake early warnings, tsunami warnings and weather warnings included — is then sent for the township you pick, not for where you actually are.\n\nWhenever you are not in that township, you may miss emergency alerts for where you are, and get alerts meant for somewhere else.\n\nKeep it automatic unless you know exactly what you are doing (for example, your phone cannot get a location).'**
-  String get locationModeWarningBody;
+  /// **'GPS turns off, and your location no longer follows you'**
+  String get locationModeWarningGpsOff;
+
+  /// Second point: every alert, earthquake early warnings included, follows only the chosen township.
+  ///
+  /// In en, this message translates to:
+  /// **'Every alert — earthquake early warnings included — goes only to the township you pick'**
+  String get locationModeWarningFixedTown;
+
+  /// Third point: away from that township the user may miss emergency alerts for where they are.
+  ///
+  /// In en, this message translates to:
+  /// **'Away from that township, you may miss emergency alerts for where you are'**
+  String get locationModeWarningMayMiss;
+
+  /// Closing line of the warning: keep automatic unless the phone cannot be located.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it automatic unless your phone cannot get a location.'**
+  String get locationModeWarningHint;
 
   /// Checkbox the user must tick before the manual setting is allowed.
   ///

@@ -4163,8 +4163,16 @@ class AppLocalizationsYue extends AppLocalizations {
   String get locationModeWarningTitle => '除非必要，唔好手動設定';
 
   @override
-  String get locationModeWarningBody =>
-      '手動設定之後，App 會停用 GPS。地震速報、海嘯、各種警報同特報等所有通知，都只會跟你揀嘅鄉鎮發出，唔會跟住你實際嘅位置改變。\n\n只要你唔喺呢個鄉鎮，就可能收唔到所在地嘅緊急警報，亦可能收到其他地區嘅通知。\n\n除非你好清楚自己做緊乜（例如部手機定唔到位），否則請保持自動。';
+  String get locationModeWarningGpsOff => 'GPS 會停用，所在地唔會再跟住你移動';
+
+  @override
+  String get locationModeWarningFixedTown => '地震速報、海嘯、警報同特報等所有通知，都只會跟你揀嘅鄉鎮發出';
+
+  @override
+  String get locationModeWarningMayMiss => '唔喺呢個鄉鎮嘅時候，可能收唔到所在地嘅緊急警報';
+
+  @override
+  String get locationModeWarningHint => '除非部手機定唔到位，否則請保持自動。';
 
   @override
   String get locationModeWarningAcknowledge => '我明白手動設定可能令我收唔到所在地嘅緊急警報';

@@ -5275,7 +5275,10 @@
   "locationModeSwitchToAuto": "Switch back to automatic (GPS)",
   "locationModeChangeTown": "Change township",
   "locationModeWarningTitle": "Don't set your location by hand unless you must",
-  "locationModeWarningBody": "Setting it by hand turns GPS off. Every alert — earthquake early warnings, tsunami warnings and weather warnings included — is then sent for the township you pick, not for where you actually are.\n\nWhenever you are not in that township, you may miss emergency alerts for where you are, and get alerts meant for somewhere else.\n\nKeep it automatic unless you know exactly what you are doing (for example, your phone cannot get a location).",
+  "locationModeWarningGpsOff": "GPS turns off, and your location no longer follows you",
+  "locationModeWarningFixedTown": "Every alert — earthquake early warnings included — goes only to the township you pick",
+  "locationModeWarningMayMiss": "Away from that township, you may miss emergency alerts for where you are",
+  "locationModeWarningHint": "Keep it automatic unless your phone cannot get a location.",
   "locationModeWarningAcknowledge": "I understand I may miss emergency alerts for where I am",
   "locationModeWarningContinue": "Set by hand anyway",
   "locationModeKeepAuto": "Keep automatic",
@@ -5324,8 +5327,17 @@
   "@locationModeWarningTitle": {
     "description": "Title of the strong warning shown before setting the location by hand."
   },
-  "@locationModeWarningBody": {
-    "description": "Body of that warning: every alert, earthquake early warnings included, will follow the chosen township instead of where the user is."
+  "@locationModeWarningGpsOff": {
+    "description": "First point of the manual-location warning: GPS turns off and the location stops following the user."
+  },
+  "@locationModeWarningFixedTown": {
+    "description": "Second point: every alert, earthquake early warnings included, follows only the chosen township."
+  },
+  "@locationModeWarningMayMiss": {
+    "description": "Third point: away from that township the user may miss emergency alerts for where they are."
+  },
+  "@locationModeWarningHint": {
+    "description": "Closing line of the warning: keep automatic unless the phone cannot be located."
   },
   "@locationModeWarningAcknowledge": {
     "description": "Checkbox the user must tick before the manual setting is allowed."

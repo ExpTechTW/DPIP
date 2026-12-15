@@ -4202,8 +4202,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get locationModeWarningTitle => '꼭 필요한 경우가 아니면 직접 지정하지 마세요';
 
   @override
-  String get locationModeWarningBody =>
-      '직접 지정하면 GPS가 꺼집니다. 지진 조기경보, 쓰나미, 각종 기상 특보 등 모든 알림이 실제 위치가 아닌 선택한 읍·면·동을 기준으로 발송됩니다.\n\n그 지역에 있지 않으면 현재 위치의 긴급 경보를 받지 못할 수 있고, 다른 지역의 알림을 받을 수도 있습니다.\n\n무엇을 하는지 정확히 아는 경우(예: 휴대전화로 위치를 확인할 수 없는 경우)가 아니라면 자동으로 두세요.';
+  String get locationModeWarningGpsOff => 'GPS가 꺼지고, 위치가 더 이상 이동에 따라 바뀌지 않습니다';
+
+  @override
+  String get locationModeWarningFixedTown =>
+      '지진 조기경보, 쓰나미, 각종 기상 특보 등 모든 알림이 선택한 읍·면·동 기준으로만 발송됩니다';
+
+  @override
+  String get locationModeWarningMayMiss =>
+      '그 지역에 있지 않으면 현재 위치의 긴급 경보를 받지 못할 수 있습니다';
+
+  @override
+  String get locationModeWarningHint => '휴대전화로 위치를 확인할 수 없는 경우가 아니라면 자동으로 두세요.';
 
   @override
   String get locationModeWarningAcknowledge =>

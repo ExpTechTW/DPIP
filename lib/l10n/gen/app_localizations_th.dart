@@ -4295,8 +4295,20 @@ class AppLocalizationsTh extends AppLocalizations {
   String get locationModeWarningTitle => 'อย่ากำหนดตำแหน่งเองหากไม่จำเป็น';
 
   @override
-  String get locationModeWarningBody =>
-      'เมื่อกำหนดเอง GPS จะถูกปิด การแจ้งเตือนทั้งหมด รวมถึงการเตือนภัยแผ่นดินไหวล่วงหน้า สึนามิ และการเตือนภัยสภาพอากาศ จะถูกส่งตามตำบลที่คุณเลือก ไม่ใช่ตามตำแหน่งที่คุณอยู่จริง\n\nเมื่อใดก็ตามที่คุณไม่ได้อยู่ในตำบลนั้น คุณอาจพลาดการแจ้งเตือนฉุกเฉินของพื้นที่ที่คุณอยู่ และได้รับการแจ้งเตือนของพื้นที่อื่นแทน\n\nโปรดใช้แบบอัตโนมัติไว้ เว้นแต่คุณรู้แน่ชัดว่ากำลังทำอะไร (เช่น โทรศัพท์ระบุตำแหน่งไม่ได้)';
+  String get locationModeWarningGpsOff =>
+      'GPS จะถูกปิด และตำแหน่งของคุณจะไม่เปลี่ยนตามที่คุณเคลื่อนที่อีก';
+
+  @override
+  String get locationModeWarningFixedTown =>
+      'การแจ้งเตือนทั้งหมด รวมถึงการเตือนภัยแผ่นดินไหวล่วงหน้า จะส่งตามตำบลที่คุณเลือกเท่านั้น';
+
+  @override
+  String get locationModeWarningMayMiss =>
+      'เมื่อไม่ได้อยู่ในตำบลนั้น คุณอาจพลาดการแจ้งเตือนฉุกเฉินของพื้นที่ที่คุณอยู่';
+
+  @override
+  String get locationModeWarningHint =>
+      'โปรดใช้แบบอัตโนมัติไว้ เว้นแต่โทรศัพท์ระบุตำแหน่งไม่ได้';
 
   @override
   String get locationModeWarningAcknowledge =>

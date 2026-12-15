@@ -4162,8 +4162,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get locationModeWarningTitle => '除非必要，請勿手動設定';
 
   @override
-  String get locationModeWarningBody =>
-      '手動設定後，App 會停用 GPS。地震速報、海嘯、各種警特報等所有通知，都只會依你選的鄉鎮發送，不會隨你的實際位置改變。\n\n只要你不在這個鄉鎮，就可能收不到所在地的緊急警報，也可能收到其他地區的通知。\n\n除非你清楚知道自己在做什麼（例如手機無法定位），否則請保持自動。';
+  String get locationModeWarningGpsOff => 'GPS 會停用，所在地不再隨你移動';
+
+  @override
+  String get locationModeWarningFixedTown => '地震速報、海嘯、警特報等所有通知，都只依你選的鄉鎮發送';
+
+  @override
+  String get locationModeWarningMayMiss => '不在這個鄉鎮時，可能收不到所在地的緊急警報';
+
+  @override
+  String get locationModeWarningHint => '除非手機無法定位，否則請保持自動。';
 
   @override
   String get locationModeWarningAcknowledge => '我了解手動設定可能讓我收不到所在地的緊急警報';
@@ -8671,8 +8679,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get locationModeWarningTitle => '除非必要，请勿手动设置';
 
   @override
-  String get locationModeWarningBody =>
-      '手动设置后，App 会停用 GPS。地震速报、海啸、各种警特报等所有通知，都只会按你选择的乡镇发送，不会随你的实际位置改变。\n\n只要你不在这个乡镇，就可能收不到所在地的紧急警报，也可能收到其他地区的通知。\n\n除非你清楚知道自己在做什么（例如手机无法定位），否则请保持自动。';
+  String get locationModeWarningGpsOff => 'GPS 会停用，所在地不再随你移动';
+
+  @override
+  String get locationModeWarningFixedTown => '地震速报、海啸、警特报等所有通知，都只按你选择的乡镇发送';
+
+  @override
+  String get locationModeWarningMayMiss => '不在这个乡镇时，可能收不到所在地的紧急警报';
+
+  @override
+  String get locationModeWarningHint => '除非手机无法定位，否则请保持自动。';
 
   @override
   String get locationModeWarningAcknowledge => '我了解手动设置可能让我收不到所在地的紧急警报';
@@ -13181,8 +13197,16 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get locationModeWarningTitle => '除非必要，請勿手動設定';
 
   @override
-  String get locationModeWarningBody =>
-      '手動設定後，App 會停用 GPS。地震速報、海嘯、各種警特報等所有通知，都只會依你選的鄉鎮發送，不會隨你的實際位置改變。\n\n只要你不在這個鄉鎮，就可能收不到所在地的緊急警報，也可能收到其他地區的通知。\n\n除非你清楚知道自己在做什麼（例如手機無法定位），否則請保持自動。';
+  String get locationModeWarningGpsOff => 'GPS 會停用，所在地不再隨你移動';
+
+  @override
+  String get locationModeWarningFixedTown => '地震速報、海嘯、警特報等所有通知，都只依你選的鄉鎮發送';
+
+  @override
+  String get locationModeWarningMayMiss => '不在這個鄉鎮時，可能收不到所在地的緊急警報';
+
+  @override
+  String get locationModeWarningHint => '除非手機無法定位，否則請保持自動。';
 
   @override
   String get locationModeWarningAcknowledge => '我了解手動設定可能讓我收不到所在地的緊急警報';
@@ -17691,8 +17715,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get locationModeWarningTitle => '除非必要，請勿手動設定';
 
   @override
-  String get locationModeWarningBody =>
-      '手動設定後，App 會停用 GPS。地震速報、海嘯、各種警特報等所有通知，都只會依你選的鄉鎮發送，不會隨你的實際位置改變。\n\n只要你不在這個鄉鎮，就可能收不到所在地的緊急警報，也可能收到其他地區的通知。\n\n除非你清楚知道自己在做什麼（例如手機無法定位），否則請保持自動。';
+  String get locationModeWarningGpsOff => 'GPS 會停用，所在地不再隨你移動';
+
+  @override
+  String get locationModeWarningFixedTown => '地震速報、海嘯、警特報等所有通知，都只依你選的鄉鎮發送';
+
+  @override
+  String get locationModeWarningMayMiss => '不在這個鄉鎮時，可能收不到所在地的緊急警報';
+
+  @override
+  String get locationModeWarningHint => '除非手機無法定位，否則請保持自動。';
 
   @override
   String get locationModeWarningAcknowledge => '我了解手動設定可能讓我收不到所在地的緊急警報';
