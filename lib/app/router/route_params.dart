@@ -35,6 +35,11 @@ int? replayTimestampOf(GoRouterState state) =>
 int? bugThreadIdOf(GoRouterState state) =>
     positiveIntParam(state.pathParameters['id']);
 
+/// The year (`?year=`) of an [AppRoutes.yearReview] location, or null when the
+/// link does not name one — the page then reviews the current year.
+int? yearReviewYearOf(GoRouterState state) =>
+    positiveIntParam(state.uri.queryParameters['year']);
+
 /// The card id (`:id`) of an [AppRoutes.eventDetail] location.
 int? eventDetailIdOf(GoRouterState state) =>
     positiveIntParam(state.pathParameters['id']);

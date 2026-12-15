@@ -4,6 +4,7 @@ import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/logging/log.dart';
+import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/geo/location_mode.dart';
 import 'package:dpip/core/geo/town.dart';
 import 'package:dpip/core/geo/town_directory.dart';
@@ -74,6 +75,10 @@ class MorePage extends StatelessWidget {
                 ),
               ),
             ),
+            // Under the header, above the hero cards, and only while there is a
+            // year to look back on: December reviews the one ending, January the
+            // one just ended.
+            const _YearReviewBanner(),
             // The four cards above the menu, one block: version fills the left
             // half of the line, support takes the top half of the right column,
             // and Discord and announcements split the bottom half of it.
@@ -1367,6 +1372,89 @@ class _HeroCards extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The year-in-review entry, above the hero cards.
+///
+/// Shown in December (the year being reviewed is the one ending) and January
+/// (the one just ended), and nowhere else: a review of a year still in progress
+/// is a moving target, and a banner that stayed all year would be permanently
+/// in the way of the menu.
+class _YearReviewBanner extends StatelessWidget {
+  const _YearReviewBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final now = AppTime.utc8;
+    final year = switch (now.month) {
+      12 => now.year,
+      1 => now.year - 1,
+      _ => null,
+    };
+    if (year == null) return const SizedBox.shrink();
+
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final ink = scheme.onPrimaryContainer;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: AppRadius.medium,
+          onTap: () => context.pushNamed(
+            AppRoutes.yearReview,
+            queryParameters: {'year': '$year'},
+          ),
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: AppRadius.medium,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [scheme.primaryContainer, scheme.tertiaryContainer],
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Row(
+                children: [
+                  Icon(Icons.auto_awesome_outlined, color: ink),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.yearReviewTitle(year),
+                          style: textTheme.titleMedium?.copyWith(color: ink),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          l10n.yearReviewBannerSubtitle,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: ink.withValues(alpha: 0.75),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, color: ink),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

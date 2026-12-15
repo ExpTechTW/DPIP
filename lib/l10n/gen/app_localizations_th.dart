@@ -4644,4 +4644,299 @@ class AppLocalizationsTh extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return 'ระดับ $level';
   }
+
+  @override
+  String yearReviewTitle(int year) {
+    return 'ย้อนดูปี $year ของคุณ';
+  }
+
+  @override
+  String get yearReviewBannerSubtitle => 'ดูปีที่คุณใช้ DPIP ไปด้วยกัน';
+
+  @override
+  String get yearReviewClose => 'ปิด';
+
+  @override
+  String yearReviewIntroHeadline(int year) {
+    return 'ย้อนดูปี $year ของคุณ';
+  }
+
+  @override
+  String get yearReviewIntroBody =>
+      'ตลอดปีนี้ DPIP อยู่เคียงข้างคุณทั้งเรื่องแผ่นดินไหวและอากาศ';
+
+  @override
+  String get yearReviewTapHint => 'แตะเพื่อไปต่อ';
+
+  @override
+  String get yearReviewPrivacyNote =>
+      'ข้อมูลในเครื่องจะไม่ถูกอัปโหลดไปยังเซิร์ฟเวอร์';
+
+  @override
+  String get yearReviewUsageTitle => 'การใช้งานแอป';
+
+  @override
+  String get yearReviewUsageEmpty => 'ยังไม่มีบันทึกการใช้งาน แล้วพบกันปีหน้า';
+
+  @override
+  String yearReviewUsageEmptyDate(String date) {
+    return 'เริ่มบันทึกตั้งแต่ $date แล้วพบกันปีหน้า';
+  }
+
+  @override
+  String get yearReviewUsageOpens => 'จำนวนครั้งที่เปิด';
+
+  @override
+  String get yearReviewUsageActiveDays => 'จำนวนวันที่ใช้งาน';
+
+  @override
+  String get yearReviewUsageMinutes => 'เวลาใช้งาน';
+
+  @override
+  String get yearReviewUsageBusiestHour => 'ช่วงเวลาที่เปิดบ่อยที่สุด';
+
+  @override
+  String yearReviewUsageHour(int hour) {
+    return '$hour:00';
+  }
+
+  @override
+  String get yearReviewUsageTopScreen => 'หน้าจอที่เปิดบ่อยที่สุด';
+
+  @override
+  String yearReviewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count วัน',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count นาที',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackTitle => 'สถานที่ที่ไปมา';
+
+  @override
+  String get yearReviewTrackEmpty =>
+      'ระบบจะบันทึกเส้นทางเมื่อเปิดตำแหน่งเบื้องหลัง';
+
+  @override
+  String get yearReviewTrackKmLabel => 'ระยะทาง (กม.)';
+
+  @override
+  String yearReviewTrackLoop(String laps) {
+    return 'เทียบเท่าเดินรอบไต้หวัน $laps รอบ';
+  }
+
+  @override
+  String get yearReviewTrackPlaces => 'สถานที่ที่ไป';
+
+  @override
+  String yearReviewPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count แห่ง',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackFixes => 'จุดพิกัด';
+
+  @override
+  String yearReviewFixes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count จุด',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackBusiestMonth => 'เดือนที่ออกเดินทางมากที่สุด';
+
+  @override
+  String yearReviewTrackMonth(int month) {
+    return 'เดือน $month';
+  }
+
+  @override
+  String get yearReviewTrackNorth => 'เหนือสุด';
+
+  @override
+  String get yearReviewTrackSouth => 'ใต้สุด';
+
+  @override
+  String get yearReviewTrackEast => 'ตะวันออกสุด';
+
+  @override
+  String get yearReviewTrackWest => 'ตะวันตกสุด';
+
+  @override
+  String yearReviewCoordinate(String lat, String lng) {
+    return '$lat°N $lng°E';
+  }
+
+  @override
+  String get yearReviewQuakesTitle => 'แผ่นดินไหวที่รู้สึกได้';
+
+  @override
+  String get yearReviewQuakesEmpty => 'ตั้งตำแหน่งที่อยู่เพื่อดูข้อมูลนี้';
+
+  @override
+  String get yearReviewQuakesFelt => 'จำนวนครั้งที่ความรุนแรง 1 ขึ้นไป';
+
+  @override
+  String get yearReviewQuakesNone => 'ปีนี้ไม่มีแผ่นดินไหวที่รู้สึกได้';
+
+  @override
+  String get yearReviewQuakesMaxIntensity => 'ความรุนแรงสูงสุด';
+
+  @override
+  String get yearReviewQuakesStrongest => 'ครั้งที่แรงที่สุด';
+
+  @override
+  String get yearReviewQuakesMagnitudeLabel => 'ขนาด';
+
+  @override
+  String yearReviewQuakesCity(String city) {
+    return 'คำนวณสำหรับ$city';
+  }
+
+  @override
+  String yearReviewSummaryTitle(int year) {
+    return '$year ของคุณกับ DPIP';
+  }
+
+  @override
+  String get yearReviewSummaryOpens => 'จำนวนครั้งที่เปิด';
+
+  @override
+  String get yearReviewSummaryDistance => 'ระยะทาง';
+
+  @override
+  String get yearReviewSummaryQuakes => 'แผ่นดินไหวที่รู้สึกได้';
+
+  @override
+  String get yearReviewSummaryNoData => 'ยังไม่มีข้อมูล';
+
+  @override
+  String yearReviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ครั้ง',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewTrackKm(String km) {
+    return '$km กม.';
+  }
+
+  @override
+  String get yearReviewShare => 'แชร์';
+
+  @override
+  String get yearReviewShareFailed => 'แชร์ไม่สำเร็จ ลองอีกครั้ง';
+
+  @override
+  String yearReviewShareSubject(int year) {
+    return 'ย้อนดูปี $year ของฉัน';
+  }
+
+  @override
+  String get yearReviewPlacesTitle => 'สถานที่ที่คุณอยู่';
+
+  @override
+  String get yearReviewPlacesCounties => 'จังหวัด';
+
+  @override
+  String get yearReviewPlacesTowns => 'ตำบลที่ไปมา';
+
+  @override
+  String get yearReviewPlacesTopTitle => 'อยู่ที่นานที่สุด';
+
+  @override
+  String yearReviewPlacesHours(String hours) {
+    return '$hours ชม.';
+  }
+
+  @override
+  String yearReviewPlacesRow(String town, String city) {
+    return '$town ($city)';
+  }
+
+  @override
+  String get yearReviewPlacesOvernight => 'ค้างคืนบ่อยที่สุด';
+
+  @override
+  String get yearReviewPlacesEmpty =>
+      'ระบบจะบันทึกสถานที่ที่ไปเมื่อเปิดตำแหน่งเบื้องหลัง';
+
+  @override
+  String get yearReviewWeatherTitle => 'อากาศ ณ ที่อยู่ของคุณ';
+
+  @override
+  String get yearReviewWeatherHottest => 'ร้อนที่สุด';
+
+  @override
+  String get yearReviewWeatherColdest => 'หนาวที่สุด';
+
+  @override
+  String get yearReviewWeatherWettest => 'ฝนสูงสุดในหนึ่งชั่วโมง (มม.)';
+
+  @override
+  String get yearReviewWeatherDays => 'จำนวนวันที่บันทึก';
+
+  @override
+  String get yearReviewWeatherEmpty => 'ยังไม่มีบันทึกอากาศ';
+
+  @override
+  String yearReviewWeatherEmptyDate(String date) {
+    return 'เริ่มบันทึกตั้งแต่ $date แล้วพบกันปีหน้า';
+  }
+
+  @override
+  String get yearReviewQuakeMonthsTitle => 'แผ่นดินไหวที่รู้สึกได้รายเดือน';
+
+  @override
+  String get yearReviewQuakeMonthsByMonth => 'จำนวนรายเดือน';
+
+  @override
+  String get yearReviewQuakeDistribution => 'การกระจายตามความรุนแรง';
+
+  @override
+  String get yearReviewQuakeLatest => 'ครั้งล่าสุด';
+
+  @override
+  String yearReviewMonthNumber(int month) {
+    return '$month';
+  }
+
+  @override
+  String get yearReviewSummaryCounties => 'จังหวัดที่ไปมา';
+
+  @override
+  String yearReviewCounties(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count จังหวัด',
+    );
+    return '$_temp0';
+  }
 }

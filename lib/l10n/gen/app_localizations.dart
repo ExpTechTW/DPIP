@@ -8558,6 +8558,444 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Force {level}'**
   String homeDetailBeaufort(String level);
+
+  /// Title of the More tab's year-in-review banner, with the year it reviews
+  ///
+  /// In en, this message translates to:
+  /// **'Your {year} in Review'**
+  String yearReviewTitle(int year);
+
+  /// Subtitle of the More tab's year-in-review banner
+  ///
+  /// In en, this message translates to:
+  /// **'See the year you spent with DPIP'**
+  String get yearReviewBannerSubtitle;
+
+  /// Tooltip of the close button on the year-in-review story
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get yearReviewClose;
+
+  /// First card of the year-in-review story: the year being reviewed
+  ///
+  /// In en, this message translates to:
+  /// **'Your {year} in review'**
+  String yearReviewIntroHeadline(int year);
+
+  /// First card of the year-in-review story: one line about what the year held
+  ///
+  /// In en, this message translates to:
+  /// **'A year of earthquakes, weather and everything DPIP watched with you.'**
+  String get yearReviewIntroBody;
+
+  /// Hint on the first card: tap to move to the next card
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to continue'**
+  String get yearReviewTapHint;
+
+  /// Footer of the first card: the numbers were computed on this device and never uploaded
+  ///
+  /// In en, this message translates to:
+  /// **'Your local data is never uploaded to a server.'**
+  String get yearReviewPrivacyNote;
+
+  /// Usage card: title
+  ///
+  /// In en, this message translates to:
+  /// **'How you used the app'**
+  String get yearReviewUsageTitle;
+
+  /// Usage card: empty state when the device has no usage history at all
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing recorded yet — see you next year.'**
+  String get yearReviewUsageEmpty;
+
+  /// Usage card: empty state when recording has started but this year has no opens
+  ///
+  /// In en, this message translates to:
+  /// **'Recording since {date} — see you next year.'**
+  String yearReviewUsageEmptyDate(String date);
+
+  /// Usage card: caption under the number of times the app was opened
+  ///
+  /// In en, this message translates to:
+  /// **'App opens'**
+  String get yearReviewUsageOpens;
+
+  /// Usage card: days the app was opened at least once
+  ///
+  /// In en, this message translates to:
+  /// **'Active days'**
+  String get yearReviewUsageActiveDays;
+
+  /// Usage card: minutes spent in the app
+  ///
+  /// In en, this message translates to:
+  /// **'Time in the app'**
+  String get yearReviewUsageMinutes;
+
+  /// Usage card: the hour of the day the app was opened most often
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest hour'**
+  String get yearReviewUsageBusiestHour;
+
+  /// An hour of the day as a clock time, e.g. 9:00
+  ///
+  /// In en, this message translates to:
+  /// **'{hour}:00'**
+  String yearReviewUsageHour(int hour);
+
+  /// Usage card: the screen that was opened most often
+  ///
+  /// In en, this message translates to:
+  /// **'Most opened screen'**
+  String get yearReviewUsageTopScreen;
+
+  /// A number of days, used on its own
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String yearReviewDays(int count);
+
+  /// A number of minutes, used on its own
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  String yearReviewMinutes(int count);
+
+  /// GPS card: title
+  ///
+  /// In en, this message translates to:
+  /// **'Where you went'**
+  String get yearReviewTrackTitle;
+
+  /// GPS card: empty state when no movement track was recorded
+  ///
+  /// In en, this message translates to:
+  /// **'Your track is recorded once background location is on.'**
+  String get yearReviewTrackEmpty;
+
+  /// GPS card: caption under the distance in kilometres
+  ///
+  /// In en, this message translates to:
+  /// **'Distance (km)'**
+  String get yearReviewTrackKmLabel;
+
+  /// GPS card: the distance compared with one lap around Taiwan (~1,200 km)
+  ///
+  /// In en, this message translates to:
+  /// **'{laps} laps around Taiwan'**
+  String yearReviewTrackLoop(String laps);
+
+  /// GPS card: distinct ~1 km grid cells visited
+  ///
+  /// In en, this message translates to:
+  /// **'Places visited'**
+  String get yearReviewTrackPlaces;
+
+  /// A number of places, used on its own
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 place} other{{count} places}}'**
+  String yearReviewPlaces(int count);
+
+  /// GPS card: recorded location fixes
+  ///
+  /// In en, this message translates to:
+  /// **'Location fixes'**
+  String get yearReviewTrackFixes;
+
+  /// A number of location fixes, used on its own
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 fix} other{{count} fixes}}'**
+  String yearReviewFixes(int count);
+
+  /// GPS card: the month with the most distance travelled
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest month'**
+  String get yearReviewTrackBusiestMonth;
+
+  /// A month of the year, e.g. 3 for March
+  ///
+  /// In en, this message translates to:
+  /// **'Month {month}'**
+  String yearReviewTrackMonth(int month);
+
+  /// GPS card: the northernmost point visited
+  ///
+  /// In en, this message translates to:
+  /// **'Northernmost'**
+  String get yearReviewTrackNorth;
+
+  /// GPS card: the southernmost point visited
+  ///
+  /// In en, this message translates to:
+  /// **'Southernmost'**
+  String get yearReviewTrackSouth;
+
+  /// GPS card: the easternmost point visited
+  ///
+  /// In en, this message translates to:
+  /// **'Easternmost'**
+  String get yearReviewTrackEast;
+
+  /// GPS card: the westernmost point visited
+  ///
+  /// In en, this message translates to:
+  /// **'Westernmost'**
+  String get yearReviewTrackWest;
+
+  /// A coordinate, latitude then longitude
+  ///
+  /// In en, this message translates to:
+  /// **'{lat}°N {lng}°E'**
+  String yearReviewCoordinate(String lat, String lng);
+
+  /// Earthquake card: title
+  ///
+  /// In en, this message translates to:
+  /// **'Felt earthquakes'**
+  String get yearReviewQuakesTitle;
+
+  /// Earthquake card: empty state when the user's city is not known
+  ///
+  /// In en, this message translates to:
+  /// **'Set your location to see this.'**
+  String get yearReviewQuakesEmpty;
+
+  /// Earthquake card: caption under the number of felt earthquakes
+  ///
+  /// In en, this message translates to:
+  /// **'Times at intensity 1 or above'**
+  String get yearReviewQuakesFelt;
+
+  /// Earthquake card: the city felt no earthquake this year
+  ///
+  /// In en, this message translates to:
+  /// **'No felt earthquakes this year'**
+  String get yearReviewQuakesNone;
+
+  /// Earthquake card: the highest intensity the city felt
+  ///
+  /// In en, this message translates to:
+  /// **'Strongest intensity'**
+  String get yearReviewQuakesMaxIntensity;
+
+  /// Earthquake card: the strongest of the year's earthquakes
+  ///
+  /// In en, this message translates to:
+  /// **'The strongest one'**
+  String get yearReviewQuakesStrongest;
+
+  /// Earthquake card: the strongest earthquake's magnitude
+  ///
+  /// In en, this message translates to:
+  /// **'Magnitude'**
+  String get yearReviewQuakesMagnitudeLabel;
+
+  /// Earthquake card: the city the felt count was computed for
+  ///
+  /// In en, this message translates to:
+  /// **'Counted for {city}'**
+  String yearReviewQuakesCity(String city);
+
+  /// Last card: all the headline numbers together
+  ///
+  /// In en, this message translates to:
+  /// **'Your {year} with DPIP'**
+  String yearReviewSummaryTitle(int year);
+
+  /// Last card: number of app opens
+  ///
+  /// In en, this message translates to:
+  /// **'App opens'**
+  String get yearReviewSummaryOpens;
+
+  /// Last card: distance travelled
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get yearReviewSummaryDistance;
+
+  /// Last card: number of felt earthquakes
+  ///
+  /// In en, this message translates to:
+  /// **'Felt earthquakes'**
+  String get yearReviewSummaryQuakes;
+
+  /// Last card: stands in for a number the device has no data for
+  ///
+  /// In en, this message translates to:
+  /// **'No data yet'**
+  String get yearReviewSummaryNoData;
+
+  /// A number of times something happened, used on its own
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 time} other{{count} times}}'**
+  String yearReviewCount(int count);
+
+  /// A distance in kilometres with its unit
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String yearReviewTrackKm(String km);
+
+  /// Last card: button that exports the card as an image and opens the share sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get yearReviewShare;
+
+  /// Snackbar when exporting or sharing the year-in-review card failed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t share. Please try again.'**
+  String get yearReviewShareFailed;
+
+  /// Text shared alongside the year-in-review image
+  ///
+  /// In en, this message translates to:
+  /// **'My {year} in review'**
+  String yearReviewShareSubject(int year);
+
+  /// Places card: title — the townships the year was spent in
+  ///
+  /// In en, this message translates to:
+  /// **'Where you stayed'**
+  String get yearReviewPlacesTitle;
+
+  /// Places card: caption under the number of counties visited
+  ///
+  /// In en, this message translates to:
+  /// **'counties'**
+  String get yearReviewPlacesCounties;
+
+  /// Places card: distinct townships visited
+  ///
+  /// In en, this message translates to:
+  /// **'Townships visited'**
+  String get yearReviewPlacesTowns;
+
+  /// Places card: header above the five longest stays
+  ///
+  /// In en, this message translates to:
+  /// **'Longest stays'**
+  String get yearReviewPlacesTopTitle;
+
+  /// Places card: hours spent in one township
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String yearReviewPlacesHours(String hours);
+
+  /// Places card: one township row, township then county
+  ///
+  /// In en, this message translates to:
+  /// **'{town} ({city})'**
+  String yearReviewPlacesRow(String town, String city);
+
+  /// Places card: the township with the most small-hours time
+  ///
+  /// In en, this message translates to:
+  /// **'Most nights'**
+  String get yearReviewPlacesOvernight;
+
+  /// Places card: empty state when no movement track was recorded
+  ///
+  /// In en, this message translates to:
+  /// **'Your stops are recorded once background location is on.'**
+  String get yearReviewPlacesEmpty;
+
+  /// Weather card: title
+  ///
+  /// In en, this message translates to:
+  /// **'Your local weather'**
+  String get yearReviewWeatherTitle;
+
+  /// Weather card: the year's highest temperature
+  ///
+  /// In en, this message translates to:
+  /// **'Hottest'**
+  String get yearReviewWeatherHottest;
+
+  /// Weather card: the year's lowest temperature
+  ///
+  /// In en, this message translates to:
+  /// **'Coldest'**
+  String get yearReviewWeatherColdest;
+
+  /// Weather card: the wettest hour, in millimetres
+  ///
+  /// In en, this message translates to:
+  /// **'Wettest hour (mm)'**
+  String get yearReviewWeatherWettest;
+
+  /// Weather card: days with at least one observation
+  ///
+  /// In en, this message translates to:
+  /// **'Days recorded'**
+  String get yearReviewWeatherDays;
+
+  /// Weather card: empty state when nothing has ever been recorded
+  ///
+  /// In en, this message translates to:
+  /// **'No weather recorded yet'**
+  String get yearReviewWeatherEmpty;
+
+  /// Weather card: empty state for a year with no rows, given the day recording began
+  ///
+  /// In en, this message translates to:
+  /// **'Recording since {date} — see you next year.'**
+  String yearReviewWeatherEmptyDate(String date);
+
+  /// Earthquake-by-month card: title
+  ///
+  /// In en, this message translates to:
+  /// **'Felt earthquakes by month'**
+  String get yearReviewQuakeMonthsTitle;
+
+  /// Earthquake-by-month card: header above the monthly bars
+  ///
+  /// In en, this message translates to:
+  /// **'Count per month'**
+  String get yearReviewQuakeMonthsByMonth;
+
+  /// Earthquake-by-month card: header above the intensity chips
+  ///
+  /// In en, this message translates to:
+  /// **'By intensity'**
+  String get yearReviewQuakeDistribution;
+
+  /// Earthquake-by-month card: header above the most recent felt earthquake
+  ///
+  /// In en, this message translates to:
+  /// **'Most recent'**
+  String get yearReviewQuakeLatest;
+
+  /// A month of the year as a chart label, 1 to 12
+  ///
+  /// In en, this message translates to:
+  /// **'{month}'**
+  String yearReviewMonthNumber(int month);
+
+  /// Last card: counties visited
+  ///
+  /// In en, this message translates to:
+  /// **'Counties visited'**
+  String get yearReviewSummaryCounties;
+
+  /// A number of counties, used on its own
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 county} other{{count} counties}}'**
+  String yearReviewCounties(int count);
 }
 
 class _AppLocalizationsDelegate

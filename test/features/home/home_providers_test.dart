@@ -7,11 +7,14 @@ import 'dart:convert';
 
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
+import 'package:dpip/core/geo/location_mode.dart';
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/location_status.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
+import 'package:dpip/core/storage/weather_day_store.dart';
+import 'package:dpip/core/weather/weather_day_recorder.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
 import 'package:dpip/features/home/home_providers.dart';
@@ -197,6 +200,12 @@ void main() {
             ChangeNotifierProvider<RegionStore>.value(value: regions),
             Provider<TownDirectory>.value(value: directory),
             Provider<LocationService>.value(value: location),
+            Provider<WeatherDayRecorder>.value(
+              value: WeatherDayRecorder(const WeatherDayStore(null)),
+            ),
+            ChangeNotifierProvider<LocationMode>.value(
+              value: LocationMode(SettingsStore.inMemory(), directory),
+            ),
             ...homeProviders(),
           ],
           child: Builder(
@@ -314,6 +323,12 @@ void main() {
           ChangeNotifierProvider<RegionStore>.value(value: store),
           Provider<TownDirectory>.value(value: directory),
           Provider<LocationService>.value(value: location),
+          Provider<WeatherDayRecorder>.value(
+            value: WeatherDayRecorder(const WeatherDayStore(null)),
+          ),
+          ChangeNotifierProvider<LocationMode>.value(
+            value: LocationMode(SettingsStore.inMemory(), directory),
+          ),
           Provider<EventRepository>.value(value: _Events()),
           ...homeProviders(),
         ],

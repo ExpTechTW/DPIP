@@ -4669,4 +4669,300 @@ class AppLocalizationsId extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return 'Skala $level';
   }
+
+  @override
+  String yearReviewTitle(int year) {
+    return 'Kilas Balik $year Anda';
+  }
+
+  @override
+  String get yearReviewBannerSubtitle => 'Lihat setahun Anda bersama DPIP';
+
+  @override
+  String get yearReviewClose => 'Tutup';
+
+  @override
+  String yearReviewIntroHeadline(int year) {
+    return 'Kilas balik $year Anda';
+  }
+
+  @override
+  String get yearReviewIntroBody =>
+      'Setahun gempa dan cuaca yang Anda pantau bersama DPIP.';
+
+  @override
+  String get yearReviewTapHint => 'Ketuk untuk lanjut';
+
+  @override
+  String get yearReviewPrivacyNote =>
+      'Data lokal tidak pernah diunggah ke server.';
+
+  @override
+  String get yearReviewUsageTitle => 'Cara Anda memakai aplikasi';
+
+  @override
+  String get yearReviewUsageEmpty =>
+      'Belum ada riwayat penggunaan — sampai jumpa tahun depan.';
+
+  @override
+  String yearReviewUsageEmptyDate(String date) {
+    return 'Mulai direkam sejak $date — sampai jumpa tahun depan.';
+  }
+
+  @override
+  String get yearReviewUsageOpens => 'Jumlah dibuka';
+
+  @override
+  String get yearReviewUsageActiveDays => 'Hari aktif';
+
+  @override
+  String get yearReviewUsageMinutes => 'Waktu di aplikasi';
+
+  @override
+  String get yearReviewUsageBusiestHour => 'Jam tersibuk';
+
+  @override
+  String yearReviewUsageHour(int hour) {
+    return 'Pukul $hour:00';
+  }
+
+  @override
+  String get yearReviewUsageTopScreen => 'Layar tersering dibuka';
+
+  @override
+  String yearReviewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hari',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count menit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackTitle => 'Tempat yang dikunjungi';
+
+  @override
+  String get yearReviewTrackEmpty =>
+      'Jejak direkam setelah lokasi latar belakang diaktifkan.';
+
+  @override
+  String get yearReviewTrackKmLabel => 'Jarak (km)';
+
+  @override
+  String yearReviewTrackLoop(String laps) {
+    return 'Setara $laps kali keliling Taiwan';
+  }
+
+  @override
+  String get yearReviewTrackPlaces => 'Jumlah tempat';
+
+  @override
+  String yearReviewPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tempat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackFixes => 'Titik lokasi';
+
+  @override
+  String yearReviewFixes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titik',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackBusiestMonth => 'Bulan tersibuk';
+
+  @override
+  String yearReviewTrackMonth(int month) {
+    return 'Bulan $month';
+  }
+
+  @override
+  String get yearReviewTrackNorth => 'Paling utara';
+
+  @override
+  String get yearReviewTrackSouth => 'Paling selatan';
+
+  @override
+  String get yearReviewTrackEast => 'Paling timur';
+
+  @override
+  String get yearReviewTrackWest => 'Paling barat';
+
+  @override
+  String yearReviewCoordinate(String lat, String lng) {
+    return '$lat°LU $lng°BT';
+  }
+
+  @override
+  String get yearReviewQuakesTitle => 'Gempa yang terasa';
+
+  @override
+  String get yearReviewQuakesEmpty => 'Atur lokasi Anda untuk melihat ini.';
+
+  @override
+  String get yearReviewQuakesFelt => 'Kali intensitas 1 ke atas';
+
+  @override
+  String get yearReviewQuakesNone => 'Tidak ada gempa yang terasa tahun ini';
+
+  @override
+  String get yearReviewQuakesMaxIntensity => 'Intensitas terkuat';
+
+  @override
+  String get yearReviewQuakesStrongest => 'Yang paling kuat';
+
+  @override
+  String get yearReviewQuakesMagnitudeLabel => 'Magnitudo';
+
+  @override
+  String yearReviewQuakesCity(String city) {
+    return 'Dihitung untuk $city';
+  }
+
+  @override
+  String yearReviewSummaryTitle(int year) {
+    return '$year Anda bersama DPIP';
+  }
+
+  @override
+  String get yearReviewSummaryOpens => 'Jumlah dibuka';
+
+  @override
+  String get yearReviewSummaryDistance => 'Jarak';
+
+  @override
+  String get yearReviewSummaryQuakes => 'Gempa terasa';
+
+  @override
+  String get yearReviewSummaryNoData => 'Belum ada data';
+
+  @override
+  String yearReviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kali',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewTrackKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String get yearReviewShare => 'Bagikan';
+
+  @override
+  String get yearReviewShareFailed => 'Gagal membagikan. Coba lagi.';
+
+  @override
+  String yearReviewShareSubject(int year) {
+    return 'Kilas balik $year saya';
+  }
+
+  @override
+  String get yearReviewPlacesTitle => 'Tempat Anda tinggal';
+
+  @override
+  String get yearReviewPlacesCounties => 'kabupaten/kota';
+
+  @override
+  String get yearReviewPlacesTowns => 'Kecamatan yang dikunjungi';
+
+  @override
+  String get yearReviewPlacesTopTitle => 'Paling lama di';
+
+  @override
+  String yearReviewPlacesHours(String hours) {
+    return '$hours jam';
+  }
+
+  @override
+  String yearReviewPlacesRow(String town, String city) {
+    return '$town ($city)';
+  }
+
+  @override
+  String get yearReviewPlacesOvernight => 'Paling sering menginap';
+
+  @override
+  String get yearReviewPlacesEmpty =>
+      'Jejak tempat direkam setelah lokasi latar belakang diaktifkan.';
+
+  @override
+  String get yearReviewWeatherTitle => 'Cuaca di lokasi Anda';
+
+  @override
+  String get yearReviewWeatherHottest => 'Terpanas';
+
+  @override
+  String get yearReviewWeatherColdest => 'Terdingin';
+
+  @override
+  String get yearReviewWeatherWettest => 'Hujan terderas per jam (mm)';
+
+  @override
+  String get yearReviewWeatherDays => 'Hari terekam';
+
+  @override
+  String get yearReviewWeatherEmpty => 'Belum ada catatan cuaca';
+
+  @override
+  String yearReviewWeatherEmptyDate(String date) {
+    return 'Mulai direkam sejak $date — sampai jumpa tahun depan.';
+  }
+
+  @override
+  String get yearReviewQuakeMonthsTitle => 'Gempa terasa per bulan';
+
+  @override
+  String get yearReviewQuakeMonthsByMonth => 'Jumlah per bulan';
+
+  @override
+  String get yearReviewQuakeDistribution => 'Sebaran intensitas';
+
+  @override
+  String get yearReviewQuakeLatest => 'Terbaru';
+
+  @override
+  String yearReviewMonthNumber(int month) {
+    return '$month';
+  }
+
+  @override
+  String get yearReviewSummaryCounties => 'Kabupaten/kota yang dikunjungi';
+
+  @override
+  String yearReviewCounties(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kabupaten/kota',
+    );
+    return '$_temp0';
+  }
 }
