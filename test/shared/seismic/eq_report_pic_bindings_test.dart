@@ -102,6 +102,54 @@ void main() {
         });
       }
 
+      for (final (variant, qa, legacy) in [
+        ('v3-modern-production', false, false),
+        ('v3-modern-qa', true, false),
+        ('v3-formal-production', false, true),
+        ('v3-formal-qa', true, true),
+      ]) {
+        test('$variant gates legacy bytes before the v3 call', () {
+          final library = _library(variant);
+          final bindings = EqReportPicBindings(library, storyQa: qa);
+          expect(bindings.supportsLegacyIntensity, legacy);
+          final renderer = EqReportPic.create(bindings, [
+            Uint8List.fromList([7]),
+          ]);
+          addTearDown(renderer.dispose);
+          final calls = library
+              .lookupFunction<Uint32 Function(), int Function()>(
+                'fixture_v3_calls',
+              );
+          for (final format in EqShareFormat.values) {
+            Uint8List render(String id) => renderer.renderSharePngV3(
+              File(
+                'test/features/earthquake/domain/fixtures/share_input_v3/$id.v3.json',
+              ).readAsBytesSync(),
+              format: format,
+              mode: EqMapMode.stations,
+              theme: EqTheme.light,
+            );
+            final before = calls();
+            expect(render('113019-2024-0403-075809'), isNotEmpty);
+            if (legacy) {
+              expect(render('105006-2016-0206-035726'), isNotEmpty);
+            } else {
+              expect(
+                () => render('105006-2016-0206-035726'),
+                throwsA(
+                  isA<EqShareRenderException>().having(
+                    (error) => error.reason,
+                    'reason',
+                    EqShareRenderError.unsupportedFeature,
+                  ),
+                ),
+              );
+            }
+            expect(calls() - before, legacy ? 2 : 1);
+          }
+        });
+      }
+
       for (final (variant, diagnostic) in [
         ('missing-abi', 'Missing eqr_abi_info'),
         ('old-abi', 'Unsupported native ABI 1.1'),
