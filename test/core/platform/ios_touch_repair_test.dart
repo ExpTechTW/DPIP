@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import 'package:dpip/core/platform/simulator_touch_repair.dart';
+import 'package:dpip/core/platform/ios_touch_repair.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,8 +21,8 @@ ui.PointerData _touch(
 );
 
 void main() {
-  test('a touch that never ended is cancelled before the next one starts', () {
-    final repair = TouchRepair();
+  test('on the Simulator, any new touch ends one that never did', () {
+    final repair = TouchRepair(simulator: true);
     // The Simulator's lost release: down, a drag, and then nothing.
     repair.process([_touch(ui.PointerChange.down, 1, y: 600)]);
     repair.process([_touch(ui.PointerChange.move, 1, y: 40, ms: 100)]);
@@ -121,8 +121,54 @@ void main() {
     }
   });
 
-  test('two touches that start in the same packet are a pinch, not a loss', () {
+  // The device trace: pointer 7 dragged to the top edge and was never ended;
+  // the next touch reused its UITouch address, and the engine's converter
+  // sent a synthesized hover and then the new down on that same device.
+  test('a device heard from again ends its lost touch before the hover', () {
     final repair = TouchRepair();
+    repair.process([_touch(ui.PointerChange.down, 9, pointer: 7, y: 600)]);
+    repair.process([_touch(ui.PointerChange.move, 9, pointer: 7, y: 40)]);
+
+    final out = repair.process([
+      _touch(ui.PointerChange.hover, 9, pointer: 0, y: 447, ms: 800),
+      _touch(ui.PointerChange.down, 9, pointer: 8, y: 447, ms: 800),
+    ]);
+
+    expect(out.map((d) => (d.change, d.pointerIdentifier)), [
+      (ui.PointerChange.cancel, 7),
+      (ui.PointerChange.hover, 0),
+      (ui.PointerChange.down, 8),
+    ]);
+    expect(out.first.physicalY, 40);
+  });
+
+  test('on a device, a second finger leaves the first one down', () {
+    final repair = TouchRepair();
+    repair.process([_touch(ui.PointerChange.down, 1)]);
+    // A later packet, a different UITouch: ordinary multi-touch.
+    final second = [_touch(ui.PointerChange.down, 2, ms: 300)];
+    expect(repair.process(second), second);
+    final ups = [
+      _touch(ui.PointerChange.up, 1, ms: 400),
+      _touch(ui.PointerChange.up, 2, ms: 400),
+    ];
+    expect(repair.process(ups), ups);
+  });
+
+  test('on a device, the same device starting over ends its lost touch', () {
+    final repair = TouchRepair();
+    repair.process([_touch(ui.PointerChange.down, 5, pointer: 1)]);
+    final out = repair.process([
+      _touch(ui.PointerChange.down, 5, pointer: 2, ms: 900),
+    ]);
+    expect(out.map((d) => (d.change, d.pointerIdentifier)), [
+      (ui.PointerChange.cancel, 1),
+      (ui.PointerChange.down, 2),
+    ]);
+  });
+
+  test('two touches that start in the same packet are a pinch, not a loss', () {
+    final repair = TouchRepair(simulator: true);
     final pinch = [
       _touch(ui.PointerChange.down, 1),
       _touch(ui.PointerChange.down, 2),

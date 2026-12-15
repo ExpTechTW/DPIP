@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/town_boundaries.dart';
 import 'package:dpip/core/logging/log.dart';
+import 'package:dpip/core/platform/touch_passthrough.dart';
 import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/features/home/presentation/home_reset_signal.dart';
@@ -318,6 +319,10 @@ class _HomeMapBackdropState extends State<HomeMapBackdrop>
     _mapChanged();
     _applySelection();
     _refreshRadar();
+    // The sheet's touches must not route through this map's native view —
+    // see [TouchPassthrough]. Again on every load: a recreated native view
+    // comes back interactive.
+    unawaited(TouchPassthrough.releaseStaticMaps());
   }
 
   /// Frames the map on the selected township and highlights it — or fits the
