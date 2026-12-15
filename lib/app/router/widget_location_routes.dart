@@ -15,6 +15,12 @@ final class WidgetLocationRoutes {
     final atHome = uri.path == AppRoutes.homePath;
     final atOnboarding = uri.path == AppRoutes.onboardingPath;
     final atHighlightsIntro = uri.path == AppRoutes.releaseHighlightsIntroPath;
+    // Onboarding's permissions step opens the location-mode page (and its
+    // township picker) for a phone that cannot be located, so that subtree is
+    // reachable before onboarding completes.
+    final atLocationMode =
+        uri.path == AppRoutes.locationModePath ||
+        uri.path.startsWith('${AppRoutes.locationModePath}/');
     if (atHome &&
         uri.queryParametersAll.containsKey(WidgetLocationLink.queryKey)) {
       requests.request(WidgetLocationLink.parse(uri));
@@ -22,7 +28,9 @@ final class WidgetLocationRoutes {
       if (!releaseHighlightsSeen) return AppRoutes.releaseHighlightsIntroPath;
       return AppRoutes.homePath;
     }
-    if (!onboardingComplete && !atOnboarding) return AppRoutes.onboardingPath;
+    if (!onboardingComplete && !atOnboarding && !atLocationMode) {
+      return AppRoutes.onboardingPath;
+    }
     if (onboardingComplete && atOnboarding) {
       return releaseHighlightsSeen
           ? AppRoutes.homePath

@@ -89,6 +89,28 @@ void main() {
     expect(WidgetLocationLink.parse(Uri.parse('/home')), isNull);
   });
 
+  test('onboarding lets the location-mode page and its picker through', () {
+    final routes = WidgetLocationRoutes();
+    for (final path in ['/location-mode', '/location-mode/town']) {
+      expect(
+        routes.redirect(onboardingComplete: false, uri: Uri.parse(path)),
+        isNull,
+        reason: '$path is opened from the onboarding permissions step',
+      );
+    }
+    expect(
+      routes.redirect(
+        onboardingComplete: false,
+        uri: Uri.parse('/location-modes'),
+      ),
+      '/onboarding',
+    );
+    expect(
+      routes.redirect(onboardingComplete: false, uri: Uri.parse('/more')),
+      '/onboarding',
+    );
+  });
+
   test('onboarding retains the latest request and consumes it only once', () {
     final routes = WidgetLocationRoutes();
     expect(

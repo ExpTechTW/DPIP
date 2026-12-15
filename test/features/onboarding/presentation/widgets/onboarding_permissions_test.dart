@@ -26,9 +26,11 @@
 library;
 
 import 'package:dpip/core/settings/locale_config.dart';
+import 'package:dpip/core/geo/location_mode.dart';
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/location_status.dart';
 import 'package:dpip/core/geo/town.dart';
+import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/notifications/foreground_eew_announcement_gate.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/core/notifications/notification_settings_link.dart';
@@ -164,9 +166,11 @@ Widget _wrap(
   Widget child, {
   required _FakeNotificationService notifications,
   required _FakeLocationService location,
+  LocationMode? mode,
 }) {
   return MultiProvider(
     providers: [
+      if (mode != null) ChangeNotifierProvider<LocationMode>.value(value: mode),
       Provider<NotificationService>.value(value: notifications),
       Provider<LocationService>.value(value: location),
       ChangeNotifierProvider<PermissionHealth>(
@@ -316,5 +320,103 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(finished, isTrue);
+  });
+
+  group('manual location', () {
+    const town = Town(
+      code: '100',
+      city: '臺北市',
+      town: '北區',
+      lat: 25.0,
+      lng: 121.5,
+      cityLevel: '市',
+      townLevel: '區',
+    );
+    LocationMode newMode() => LocationMode(
+      SettingsStore.inMemory({}),
+      const TownDirectory(<String, Town>{'100': town}),
+    );
+
+    testWidgets('the entry shows the pinned township once one is set', (
+      tester,
+    ) async {
+      final mode = newMode();
+      await tester.pumpWidget(
+        _wrap(
+          OnboardingPermissionsPage(onFinish: () {}),
+          notifications: _FakeNotificationService(),
+          location: _FakeLocationService(),
+          mode: mode,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(OnboardingPermissionsPage)),
+      );
+      expect(find.text(l10n.locationModeManual), findsOneWidget);
+      expect(find.text(l10n.locationModeManualSubtitle), findsOneWidget);
+
+      await mode.setManual(town);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(l10n.locationModeManualSummary(town.fullName)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      'a township set by hand stands in for the location grant, but not for '
+      'notifications',
+      (tester) async {
+        final notifications = _FakeNotificationService(allowed: true);
+        final mode = newMode();
+        await mode.setManual(town);
+        var finished = false;
+        await tester.pumpWidget(
+          _wrap(
+            OnboardingPermissionsPage(onFinish: () => finished = true),
+            notifications: notifications,
+            location: _FakeLocationService(),
+            mode: mode,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final l10n = AppLocalizations.of(
+          tester.element(find.byType(OnboardingPermissionsPage)),
+        );
+        await tester.tap(find.text(l10n.onboardingNext));
+        await tester.pumpAndSettle();
+
+        expect(finished, isTrue);
+        expect(find.byType(AlertDialog), findsNothing);
+      },
+    );
+
+    testWidgets('notifications still missing asks to confirm while manual', (
+      tester,
+    ) async {
+      final mode = newMode();
+      await mode.setManual(town);
+      await tester.pumpWidget(
+        _wrap(
+          OnboardingPermissionsPage(onFinish: () {}),
+          notifications: _FakeNotificationService(),
+          location: _FakeLocationService(),
+          mode: mode,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(OnboardingPermissionsPage)),
+      );
+      await tester.tap(find.text(l10n.onboardingNext));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.onboardingSkipTitle), findsOneWidget);
+    });
   });
 }
