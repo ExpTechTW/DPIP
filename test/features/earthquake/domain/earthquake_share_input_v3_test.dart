@@ -102,13 +102,7 @@ void main() {
       expect(snapshot.bodySha256, entry['body_sha256']);
       expect(snapshot.body, _raw(id));
       expect(snapshot.report.id, id);
-      if (entry['eligible'] != true) {
-        expect(
-          () => adaptEarthquakeShareSnapshotV3(snapshot),
-          _sourceError(EarthquakeReportSourceError.unsupportedProfile, '/time'),
-        );
-        return;
-      }
+      expect(entry['eligible'], isTrue);
       final input = adaptEarthquakeShareSnapshotV3(snapshot);
       final expected = _object(
         File('$_fixtures/$id.v3.json').readAsStringSync(),
@@ -125,6 +119,13 @@ void main() {
         (wire['source'] as Map)['scale_evidence'],
         (expected['source'] as Map)['scale_evidence'],
       );
+      final known = [
+        for (final key in ['areas', 'observations'])
+          for (final row in report[key] as List)
+            if (row['intensity'] case final int value) value,
+      ]..sort();
+      expect(known.lastOrNull, entry['maximum_code']);
+      expect(report['published_max_intensity'], isNull);
       expect(wire['locale'], 'zh-Hant');
       expect(adaptEarthquakeShareSnapshotV3(snapshot).bytes, input.bytes);
     });
@@ -344,22 +345,90 @@ void main() {
     },
   );
 
-  test('modern eligibility begins at midnight Taipei on 2020-01-01', () {
-    final modern = _detail(time: '1577808000000')
-        .replaceFirst(_id, '109000-2020-0101-000000');
+  EarthquakeShareInputV3 atBoundary(String list, {bool legacy = true}) {
+    final id = legacy ? '108000-2019-1231-235959' : '109000-2020-0101-000000';
+    final source = _detail(
+      time: legacy ? '1577807999999' : '1577808000000',
+      list: list,
+    ).replaceFirst(_id, id);
+    return adaptEarthquakeShareSnapshotV3(_snapshot(source, id: id));
+  }
+
+  String readings(String area, String station) =>
+      '{"A":{"int":$area,"town":{"B":{"int":$station}}}}';
+
+  test('Taipei midnight selects the Core contract before normalization', () {
+    for (final legacy in [true, false]) {
+      for (var raw = 0; raw <= 9; raw++) {
+        if (legacy && (raw == 7 || raw == 8)) continue;
+        final input = atBoundary(readings('$raw', '$raw'), legacy: legacy);
+        final wire = _object(utf8.decode(input.bytes));
+        final report = wire['report'] as Map;
+        expect(report['intensity_scale'], legacy ? 'cwa-legacy' : 'cwa-2020');
+        expect((wire['source'] as Map)['scale_evidence'], {
+          'kind': 'dataset_contract',
+          'reference': legacy
+              ? 'dpip:core-v2:cwa-legacy:v1'
+              : 'https://exptech.dev/docs/api/earthquake/report/#震度表示法',
+        });
+        for (final key in ['areas', 'observations']) {
+          expect(
+            (report[key] as List).single['intensity'],
+            legacy && raw == 9 ? 7 : raw,
+          );
+        }
+      }
+    }
+  });
+
+  test(
+    'legacy keeps missing and null readings unknown, distinct from zero',
+    () {
+      final input = atBoundary(
+        '{"A":{"town":{"a":{},"b":{"int":null},"c":{"int":0}}},"B":{"int":null,"town":{}}}',
+      );
+      final report =
+          _object(utf8.decode(input.canonicalContent))['report'] as Map;
+      expect((report['areas'] as List).map((r) => r['intensity']), [
+        null,
+        null,
+      ]);
+      expect((report['observations'] as List).map((r) => r['intensity']), [
+        null,
+        null,
+        0,
+      ]);
+      expect(report['published_max_intensity'], isNull);
+    },
+  );
+
+  test('legacy rejects ambiguous or malformed tokens at their source path', () {
+    for (final raw in ['7', '8', '-1', '10', '9.0', '9e0', '"9"', 'false']) {
+      expect(
+        () => atBoundary(readings(raw, '0')),
+        _sourceError(EarthquakeReportSourceError.invalidField, '/list/A/int'),
+      );
+      expect(
+        () => atBoundary(readings('9', raw)),
+        _sourceError(
+          EarthquakeReportSourceError.invalidField,
+          '/list/A/town/B/int',
+        ),
+      );
+    }
     expect(
-      adaptEarthquakeShareSnapshotV3(
-        _snapshot(modern, id: '109000-2020-0101-000000'),
-      ).bytes,
-      isNotEmpty,
-    );
-    final historical = _detail(time: '1577807999999')
-        .replaceFirst(_id, '108000-2019-1231-235959');
-    expect(
-      () => adaptEarthquakeShareSnapshotV3(
-        _snapshot(historical, id: '108000-2019-1231-235959'),
+      () => atBoundary(readings('6', '9')),
+      _sourceError(
+        EarthquakeReportSourceError.conflictingIntensity,
+        '/list/A/town/B/int',
       ),
-      _sourceError(EarthquakeReportSourceError.unsupportedProfile, '/time'),
+    );
+    expect(
+      () => atBoundary(readings('9', '6')),
+      _sourceError(
+        EarthquakeReportSourceError.conflictingIntensity,
+        '/list/A/int',
+      ),
     );
   });
 

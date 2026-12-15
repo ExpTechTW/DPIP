@@ -22,6 +22,7 @@ final class ReportPicture {
     this._render,
     this._release, {
     required this.supportedShareFormats,
+    required this.supportsLegacyIntensity,
   });
 
   @visibleForTesting
@@ -29,6 +30,7 @@ final class ReportPicture {
     Future<Uint8List> Function(Uint8List, EqMapMode, EqTheme, EqShareFormat)
     render,
     this._release, {
+    this.supportsLegacyIntensity = false,
     bool supportsProductionStory9By16 = false,
     bool supportsLandscape16By9 = true,
     bool supportsInformation4By5 = true,
@@ -97,6 +99,7 @@ final class ReportPicture {
 
   /// Formats advertised by the loaded renderer for the app's v3 share flow.
   final Set<EqShareFormat> supportedShareFormats;
+  final bool supportsLegacyIntensity;
 
   bool get supportsProductionStory9By16 =>
       supportedShareFormats.contains(EqShareFormat.story9By16);
@@ -151,6 +154,8 @@ final class ReportPicture {
           (schema, input, mode, theme, format) =>
               _renderInIsolate(address, schema, input, mode, theme, format),
           () => bindings.freeRenderer(address),
+          supportsLegacyIntensity:
+              schema == _ShareSchema.v3 && bindings.supportsLegacyIntensity,
           supportedShareFormats: schema == _ShareSchema.v3
               ? bindings.supportedShareFormats
               : const {},

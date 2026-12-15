@@ -70,6 +70,12 @@ void main() {
     ).readAsBytesSync(),
     requestedReportId: '115000-2026-0422-111524',
   );
+  final historical = CoreEarthquakeReportSnapshot.decode(
+    File(
+      'test/features/earthquake/domain/fixtures/share_input/exptech-historical.json',
+    ).readAsBytesSync(),
+    requestedReportId: '105006-2016-0206-035726',
+  );
   final input = adaptEarthquakeShareSnapshotV3(source);
   final trusted = Ok(source);
   final l10n = lookupAppLocalizations(kHomeLocale);
@@ -1014,78 +1020,149 @@ void main() {
     ]);
   });
 
-  testWidgets(
-    'copy, save and system share use the displayed PNG in every format',
-    (tester) async {
-      final landscape = (await tester.runAsync(
-        () => _fixturePng(
-          const ui.Color(0xFF112233),
-          EqShareFormat.landscape16By9,
-        ),
-      ))!;
-      const channel = MethodChannel('com.exptech.dpip/image_saver');
-      final messenger = tester.binding.defaultBinaryMessenger;
-      Uint8List? copied;
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        expect(call.method, 'copyPng');
-        copied = call.arguments as Uint8List;
-        return true;
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-      final saver = _Saver();
-      Uint8List? shared;
-      String? shareName;
-      final requests = <(EqShareFormat, EqMapMode)>[];
-      await tester.pumpWidget(
-        dialog(
-          saver: saver,
-          open: () async => Ok(
-            ReportPicture.forTesting(
-              (_, mode, _, format) async {
-                requests.add((format, mode));
-                return switch (format) {
-                  EqShareFormat.story9By16 => lightStory,
-                  EqShareFormat.information4By5 => lightPng,
-                  EqShareFormat.landscape16By9 => landscape,
-                };
-              },
-              () {},
-              supportsProductionStory9By16: true,
-            ),
+  for (final snapshot in [source, historical]) {
+    testWidgets(
+      'copy, save and system share export every format for ${snapshot.reportId}',
+      (tester) async {
+        final landscape = (await tester.runAsync(
+          () => _fixturePng(
+            const ui.Color(0xFF112233),
+            EqShareFormat.landscape16By9,
           ),
-          share: (params) async {
-            expect(params.files!.single.mimeType, 'image/png');
-            expect(params.sharePositionOrigin!.isEmpty, isFalse);
-            shareName = params.fileNameOverrides!.single;
-            shared = await params.files!.single.readAsBytes();
-            return const ShareResult('', ShareResultStatus.dismissed);
-          },
-        ),
-      );
+        ))!;
+        const channel = MethodChannel('com.exptech.dpip/image_saver');
+        final messenger = tester.binding.defaultBinaryMessenger;
+        Uint8List? copied;
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          expect(call.method, 'copyPng');
+          copied = call.arguments as Uint8List;
+          return true;
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+        final saver = _Saver();
+        Uint8List? shared;
+        String? shareName;
+        final requests = <(EqShareFormat, EqMapMode)>[];
+        await tester.pumpWidget(
+          dialog(
+            saver: saver,
+            report: snapshot.report,
+            evidence: Ok(snapshot),
+            open: () async => Ok(
+              ReportPicture.forTesting(
+                (bytes, mode, _, format) async {
+                  expect(bytes, adaptEarthquakeShareSnapshotV3(snapshot).bytes);
+                  requests.add((format, mode));
+                  return switch (format) {
+                    EqShareFormat.story9By16 => lightStory,
+                    EqShareFormat.information4By5 => lightPng,
+                    EqShareFormat.landscape16By9 => landscape,
+                  };
+                },
+                () {},
+                supportsProductionStory9By16: true,
+                supportsLegacyIntensity: true,
+              ),
+            ),
+            share: (params) async {
+              expect(params.files!.single.mimeType, 'image/png');
+              expect(params.sharePositionOrigin!.isEmpty, isFalse);
+              shareName = params.fileNameOverrides!.single;
+              shared = await params.files!.single.readAsBytes();
+              return const ShareResult('', ShareResultStatus.dismissed);
+            },
+          ),
+        );
 
-      for (final (ratio, png, pixel, suffix) in [
-        ('9:16', lightStory, 0x445566FF, '-9x16-stations.png'),
-        ('16:9', landscape, 0x112233FF, '-16x9-stations.png'),
-        ('4:5', lightPng, 0xFFFFFFFF, '-4x5.png'),
-      ]) {
-        if (ratio != '9:16') await choose(tester, formatControl, ratio);
+        for (final (ratio, png, pixel, suffix) in [
+          ('9:16', lightStory, 0x445566FF, '-9x16-stations.png'),
+          ('16:9', landscape, 0x112233FF, '-16x9-stations.png'),
+          ('4:5', lightPng, 0xFFFFFFFF, '-4x5.png'),
+        ]) {
+          if (ratio != '9:16') await choose(tester, formatControl, ratio);
+          await waitForImage(tester);
+          expect(await previewPixel(tester), pixel);
+          final image = preview(tester);
+          await tapVisible(tester, find.text(l10n.reportShareCopy));
+          expect(copied, png);
+          await tapVisible(tester, save);
+          expect(saver.saved, png);
+          await tapVisible(tester, shareButton);
+          expect(shared, png);
+          expect(shareName, endsWith(suffix));
+          expect(preview(tester), same(image));
+        }
+        expect(requests, [
+          (EqShareFormat.story9By16, EqMapMode.stations),
+          (EqShareFormat.landscape16By9, EqMapMode.stations),
+          (EqShareFormat.information4By5, EqMapMode.cluster),
+        ]);
+      },
+    );
+  }
+
+  testWidgets(
+    'rechecks legacy support before cache hits on report replacement',
+    (tester) async {
+      final rendered = <Uint8List>[];
+      final renderer = ReportPicture.forTesting((bytes, _, _, _) async {
+        rendered.add(bytes);
+        return lightPng;
+      }, () {});
+      Widget show(CoreEarthquakeReportSnapshot snapshot) => dialog(
+        report: snapshot.report,
+        evidence: Ok(snapshot),
+        open: () async => Ok(renderer),
+      );
+      await tester.pumpWidget(show(source));
+      await waitForImage(tester);
+      await tester.pumpWidget(show(historical));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.reportShareRendererIncompatible), findsOneWidget);
+      expect(find.byType(RawImage), findsNothing);
+      expect(canSave(tester), isFalse);
+      expect(rendered, [input.bytes]);
+      await tester.pumpWidget(show(source));
+      await waitForImage(tester);
+      expect(canSave(tester), isTrue);
+      expect(rendered, [input.bytes, input.bytes]);
+    },
+  );
+
+  testWidgets(
+    'isolates modern and distinct historical previews on one renderer',
+    (tester) async {
+      final chichi = CoreEarthquakeReportSnapshot.decode(
+        File(
+          'test/features/earthquake/domain/fixtures/share_input_v3/raw/088043-1999-0921-014715.json',
+        ).readAsBytesSync(),
+        requestedReportId: '088043-1999-0921-014715',
+      );
+      final rendered = <Uint8List>[];
+      final renderer = ReportPicture.forTesting(
+        (bytes, _, _, _) async {
+          rendered.add(bytes);
+          return rendered.length.isOdd ? lightPng : darkPng;
+        },
+        () {},
+        supportsLegacyIntensity: true,
+      );
+      for (final snapshot in [source, historical, chichi]) {
+        await tester.pumpWidget(
+          dialog(
+            report: snapshot.report,
+            evidence: Ok(snapshot),
+            open: () async => Ok(renderer),
+          ),
+        );
         await waitForImage(tester);
-        expect(await previewPixel(tester), pixel);
-        final image = preview(tester);
-        await tapVisible(tester, find.text(l10n.reportShareCopy));
-        expect(copied, png);
-        await tapVisible(tester, save);
-        expect(saver.saved, png);
-        await tapVisible(tester, shareButton);
-        expect(shared, png);
-        expect(shareName, endsWith(suffix));
-        expect(preview(tester), same(image));
+        expect(rendered.last, adaptEarthquakeShareSnapshotV3(snapshot).bytes);
+        expect(
+          await previewPixel(tester),
+          snapshot == historical ? 0x000000FF : 0xFFFFFFFF,
+        );
       }
-      expect(requests, [
-        (EqShareFormat.story9By16, EqMapMode.stations),
-        (EqShareFormat.landscape16By9, EqMapMode.stations),
-        (EqShareFormat.information4By5, EqMapMode.cluster),
-      ]);
+      expect(rendered, hasLength(3));
     },
   );
 
@@ -1365,12 +1442,6 @@ void main() {
       ),
     );
     await tester.pump();
-    final historical = CoreEarthquakeReportSnapshot.decode(
-      File(
-        'test/features/earthquake/domain/fixtures/share_input/exptech-historical.json',
-      ).readAsBytesSync(),
-      requestedReportId: '105006-2016-0206-035726',
-    );
     await tester.pumpWidget(
       dialog(report: historical.report, evidence: Ok(historical)),
     );
@@ -1378,7 +1449,8 @@ void main() {
     await tester.pumpAndSettle();
     // The renderer is not the report's: it stays for the sheet's next render.
     expect(disposed, isFalse);
-    expect(find.text(l10n.reportShareUnsupportedReport), findsOneWidget);
+    expect(find.text(l10n.reportShareRendererIncompatible), findsOneWidget);
+    expect(tester.widget<FilledButton>(formatControl).onPressed, isNull);
     expect(find.byType(RawImage), findsNothing);
     expect(canSave(tester), isFalse);
     expect(canAct(tester, shareButton), isFalse);

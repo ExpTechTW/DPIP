@@ -8,7 +8,6 @@ import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/platform/native_library.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_report_snapshot.dart';
 import 'package:dpip/shared/seismic/report_picture/report_picture.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -97,6 +96,13 @@ Future<String> _smoke() async {
       picture.supportsProductionStory9By16,
       'Missing formal 9:16 capability',
     );
+
+    _check(picture.supportsLegacyIntensity, 'Missing legacy intensity support');
+    final historical = ReportPictureFixtures.historicalV3();
+    final legacyPng = _requireValue(
+      await picture.renderSharePngV3(historical.bytes, format: format),
+    );
+    await _checkPng(legacyPng, EqTheme.light, format);
 
     final (bytes, sourceEvidence) = _loadFixture();
     final fixtureHash = sha256.convert(bytes);
@@ -232,21 +238,12 @@ Future<String> _smoke() async {
 (Uint8List, String) _loadFixture() {
   final fixture = ReportPictureFixtures.loadVerified();
   final input = fixture.inputV3();
-  try {
-    ReportPictureFixtures.historicalV3();
-    throw StateError('Unexpectedly accepted historical report');
-  } on EarthquakeReportSourceException catch (error) {
-    _check(
-      error.code == EarthquakeReportSourceError.unsupportedProfile,
-      'Unexpected historical source failure: $error',
-    );
-  }
   return (
     input.bytes,
     'report_id=${input.snapshot.reportId} '
         'source_sha256=${input.snapshot.bodySha256} '
         'content_sha256=${input.contentSha256} '
-        'stations=${fixture.stationCount} historical=pass',
+        'stations=${fixture.stationCount} historical=${ReportPictureFixtures.historicalId}',
   );
 }
 

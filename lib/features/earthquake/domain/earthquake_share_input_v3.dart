@@ -43,24 +43,17 @@ final class EarthquakeShareInputV3 {
   late final String contentSha256 = sha256.convert(canonicalContent).toString();
 }
 
-const _modernFromUnixMs = 1577808000000; // 2020-01-01 00:00:00 Asia/Taipei
+const _legacyReference = 'dpip:core-v2:cwa-legacy:v1';
 const _scaleReference = 'https://exptech.dev/docs/api/earthquake/report/#震度表示法';
 final _forbiddenText = RegExp(r'[\x00-\x1f\x7f-\x9f\u2028\u2029]');
 
-/// Projects the modern Core v2 source profile into renderer input v3.
+/// Projects the Core v2 source profile into renderer input v3.
 /// Throws [EarthquakeReportSourceException] with a source pointer on failure.
 EarthquakeShareInputV3 adaptEarthquakeShareSnapshotV3(
   CoreEarthquakeReportSnapshot snapshot, {
   EarthquakeShareLocale locale = EarthquakeShareLocale.zhHant,
 }) {
-  if (snapshot.originTimeUnixMs < _modernFromUnixMs) {
-    _reject(
-      EarthquakeReportSourceError.unsupportedProfile,
-      '/time',
-      'Historical Core publication and intensity scale are unverified.',
-    );
-  }
-
+  final legacy = snapshot.usesLegacyIntensity;
   final source = snapshot.readSource();
   final numbers = snapshot.sourceNumbers;
   final epicenter = _position(numbers, source, '', requiredPosition: true);
@@ -77,7 +70,12 @@ EarthquakeShareInputV3 adaptEarthquakeShareSnapshotV3(
     final areaId = '/list/${escapeReportPointerKey(county.key)}';
     _validatePointerLength(areaId);
     final area = _object(county.value, areaId);
-    final areaIntensity = _intensity(numbers, area['int'], '$areaId/int');
+    final areaIntensity = _intensity(
+      numbers,
+      area['int'],
+      '$areaId/int',
+      legacy: legacy,
+    );
     areas.add({
       'id': areaId,
       'intensity': areaIntensity,
@@ -101,7 +99,12 @@ EarthquakeShareInputV3 adaptEarthquakeShareSnapshotV3(
       final id = '$areaId/town/${escapeReportPointerKey(town.key)}';
       _validatePointerLength(id);
       final station = _object(town.value, id);
-      final intensity = _intensity(numbers, station['int'], '$id/int');
+      final intensity = _intensity(
+        numbers,
+        station['int'],
+        '$id/int',
+        legacy: legacy,
+      );
       if (intensity == null) {
         hasUnknown = true;
       } else {
@@ -140,7 +143,7 @@ EarthquakeShareInputV3 adaptEarthquakeShareSnapshotV3(
     'areas': areas,
     'depth_m': depth,
     'epicenter': epicenter,
-    'intensity_scale': 'cwa-2020',
+    'intensity_scale': legacy ? 'cwa-legacy' : 'cwa-2020',
     'location': location,
     'magnitude': mag == null ? null : {'centi': mag, 'kind': 'ml'},
     'observations': observations,
@@ -164,7 +167,7 @@ EarthquakeShareInputV3 adaptEarthquakeShareSnapshotV3(
         ...identity,
         'scale_evidence': {
           'kind': 'dataset_contract',
-          'reference': _scaleReference,
+          'reference': legacy ? _legacyReference : _scaleReference,
         },
       },
     }),
@@ -226,14 +229,28 @@ void _validatePointerLength(String pointer) {
   }
 }
 
-int? _intensity(Map<String, String> numbers, Object? value, String path) {
+int? _intensity(
+  Map<String, String> numbers,
+  Object? value,
+  String path, {
+  required bool legacy,
+}) {
   if (value == null) return null;
   final token = numbers[path];
   if (token == null || token.length != 1) {
     _invalid(path, 'Expected a Core intensity integer from 0 to 9.');
   }
   // The source scanner has already checked that this is a JSON number token.
-  return int.parse(token);
+  final raw = int.parse(token);
+  if (!legacy) return raw;
+
+  // dpip:core-v2:cwa-legacy:v1 applies to both county maxima and stations.
+  // Only wire 9 attests to legacy 7. Never accept a raw 7 as normalized.
+  return switch (raw) {
+    9 => 7,
+    7 || 8 => _invalid(path, 'Ambiguous historical Core intensity.'),
+    _ => raw,
+  };
 }
 
 Map<String, int>? _position(

@@ -296,13 +296,28 @@ void main() {
     final historical = (await repository.getDetailWithSource(_historicalId))
         .valueOrNull!;
     expect(historical.report.id, _historicalId);
+    final legacy = adaptEarthquakeShareSnapshotV3(
+      historical.source.valueOrNull!,
+    );
+    expect(historical.report.maxIntensity, 9);
+    expect(legacy.snapshot.usesLegacyIntensity, isTrue);
     expect(
-      () => adaptEarthquakeShareSnapshotV3(historical.source.valueOrNull!),
+      legacy.contentSha256,
+      isNot(adaptEarthquakeShareSnapshotV3(firstSource).contentSha256),
+    );
+
+    // Ambiguous readings still belong to the ordinary report detail.
+    body = utf8.encode(utf8.decode(body).replaceAll('"int":9', '"int":7'));
+    final ambiguous = (await repository.getDetailWithSource(_historicalId))
+        .valueOrNull!;
+    expect(ambiguous.report.maxIntensity, 7);
+    expect(
+      () => adaptEarthquakeShareSnapshotV3(ambiguous.source.valueOrNull!),
       throwsA(
         isA<EarthquakeReportSourceException>().having(
           (error) => error.code,
           'code',
-          EarthquakeReportSourceError.unsupportedProfile,
+          EarthquakeReportSourceError.invalidField,
         ),
       ),
     );

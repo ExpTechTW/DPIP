@@ -4,24 +4,24 @@
     "body_sha256": "031906ecd06cfefdc7086fc1db4f7549c701c5be2d82c17044be7d75e681f185",
     "areas": 14,
     "observations": 52,
-    "maximum_code": null,
-    "eligible": false
+    "maximum_code": 7,
+    "eligible": true
   },
   {
     "report_id": "098154-2009-1231-133841",
     "body_sha256": "b1fbb4ec38d4f28871d1f21b45867d5fbbcaf4eb613b8f5a181d10b68c7e493f",
     "areas": 7,
     "observations": 20,
-    "maximum_code": null,
-    "eligible": false
+    "maximum_code": 3,
+    "eligible": true
   },
   {
     "report_id": "105006-2016-0206-035726",
     "body_sha256": "45846febd73dde3e0d2bb29f456093cdb27663dee9b0217a6655c9eaf59a4971",
     "areas": 20,
     "observations": 88,
-    "maximum_code": null,
-    "eligible": false
+    "maximum_code": 7,
+    "eligible": true
   },
   {
     "report_id": "113000-2024-0408-034722",

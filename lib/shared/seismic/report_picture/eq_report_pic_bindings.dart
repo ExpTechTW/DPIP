@@ -4,6 +4,7 @@
 /// DPIP uses NativeLibrary to load it and owns renderer handles in ReportPicture.
 library;
 
+import 'dart:convert';
 import 'dart:ffi';
 import 'dart:typed_data';
 
@@ -226,6 +227,11 @@ class EqReportPicBindings {
   /// Whether the loaded v3 renderer supports formal 9:16 output.
   bool get supportsProductionStory9By16 =>
       sharePngV3Unavailable() == null && (_abi!.$3 & (1 << 10)) != 0;
+
+  /// ABI 1.4 predates legacy input. Require the explicit capability as
+  /// well as the profile, v3 entry point and selected format checks.
+  bool get supportsLegacyIntensity =>
+      sharePngV3Unavailable() == null && (_abi!.$3 & (1 << 13)) != 0;
 
   /// Formal v3 output formats available to the app's sharing flow.
   /// QA-only entry points do not advertise a production format.
@@ -534,6 +540,22 @@ class EqReportPic {
         diagnostic,
         EqShareRenderError.unsupportedFeature,
       );
+    }
+    // Raw-byte callers can bypass the sheet. Only older libraries need
+    // this additional check. Keep malformed input diagnostics native.
+    if (!_b.supportsLegacyIntensity) {
+      try {
+        if (jsonDecode(utf8.decode(jsonBytes)) case {
+          'report': {'intensity_scale': 'cwa-legacy'},
+        }) {
+          throw EqShareRenderException(
+            'Missing EQR_CAP_SHARE_INPUT_V3_CWA_LEGACY',
+            EqShareRenderError.unsupportedFeature,
+          );
+        }
+      } on FormatException {
+        // The native parser reports invalid JSON with the original status.
+      }
     }
     final useQaStory =
         format == EqShareFormat.story9By16 && !_b.supportsProductionStory9By16;

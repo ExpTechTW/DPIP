@@ -38,22 +38,6 @@ enum _ExportFeedback { saved, copied, copyFailed, shareFailed }
 
 enum _ExportAction { save, copy, share }
 
-typedef _SnapshotKey = ({
-  String reportId,
-  String bodySha256,
-  String contentSha256,
-});
-
-typedef _RenderKey = ({
-  _SnapshotKey snapshot,
-  int schemaVersion,
-  ({String revision, String assets, String profile}) renderer,
-  EqShareFormat format,
-  EqMapMode mode,
-  EqTheme theme,
-  Locale locale,
-});
-
 /// Displays and exports the current PNG rendered for one report.
 class _ShareOptions {
   const _ShareOptions(this.format, this.mode, this.theme);
@@ -116,8 +100,8 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
   _ShareIssue? _issue;
   Set<EqShareFormat>? _supportedFormats;
   Timer? _previewTimer;
-  final _cache = EarthquakeSharePngCache<_RenderKey>();
-  final _inFlight = <_RenderKey, Future<Uint8List>>{};
+  final _cache = EarthquakeSharePngCache<EarthquakeShareRenderKey>();
+  final _inFlight = <EarthquakeShareRenderKey, Future<Uint8List>>{};
 
   /// The renderer this sheet opened, kept until the sheet closes.
   ///
@@ -127,7 +111,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
   Future<Result<ReportPicture>>? _renderer;
   Future<void> _renderTail = Future.value();
   EarthquakeShareInputV3? _input;
-  _RenderKey? _requested;
+  EarthquakeShareRenderKey? _requested;
   int _cacheEpoch = 0;
   int _generation = 0;
   bool _exporting = false;
@@ -149,6 +133,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
 
   void _invalidateSnapshot() {
     _input = null;
+    _supportedFormats = null;
     _requested = null;
     _inFlight.clear();
     ++_cacheEpoch;
@@ -248,7 +233,11 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
       if (_supportedFormats == null) {
         final renderer = await _openRenderer();
         if (!_isCurrent(generation)) throw _ShareIssue.report;
-        final supported = renderer.supportedShareFormats;
+        final supported =
+            input.snapshot.usesLegacyIntensity &&
+                !renderer.supportsLegacyIntensity
+            ? const <EqShareFormat>{}
+            : renderer.supportedShareFormats;
         setState(() {
           _supportedFormats = supported;
           if (!supported.contains(_format)) {
@@ -306,14 +295,8 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     EarthquakeShareInputV3 input,
     _ShareOptions options,
   ) async {
-    final key = (
-      snapshot: (
-        reportId: input.snapshot.reportId,
-        bodySha256: input.snapshot.bodySha256,
-        contentSha256: input.contentSha256,
-      ),
-      schemaVersion: 3,
-      renderer: ReportPicture.cacheIdentity,
+    final key = earthquakeShareRenderKey(
+      input,
       format: options.format,
       mode: options.mode,
       theme: options.theme,
@@ -345,7 +328,10 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     return adaptEarthquakeShareSnapshotV3(snapshot);
   }
 
-  Future<Uint8List> _scheduleRender(_RenderKey key, Uint8List input) {
+  Future<Uint8List> _scheduleRender(
+    EarthquakeShareRenderKey key,
+    Uint8List input,
+  ) {
     late final Future<Uint8List> render;
     bool isPending() =>
         mounted &&
