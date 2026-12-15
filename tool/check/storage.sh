@@ -7,11 +7,13 @@
 #    `SettingKey` and never a raw `String`, so an ad-hoc key cannot reach
 #    storage. Nothing may import the package; it is not a dependency.
 #
-# 2. SQLite (`sqlite_async`) is opened and schema'd only by the stores that
-#    own a table, plus bootstrap (which mints the handles). A feature reaching
-#    for a SqliteDatabase would be a feature able to drop somebody else's
-#    table — which is exactly what "clearing the cache must not delete
-#    anything else" is about.
+# 2. SQLite (`sqlite_async`, and the `sqlite3` / `sqflite` FFI beneath it) is
+#    opened and schema'd only by the stores that own a table, plus bootstrap
+#    (which mints the handles). A feature reaching for a SqliteDatabase would
+#    be a feature able to drop somebody else's table — which is exactly what
+#    "clearing the cache must not delete anything else" is about.
+#
+#    A new store adds its file to `sqlite_allow` in the same change.
 #
 # Sibling to tool/check/layering.sh / check_l10n.sh; zero new packages.
 # See ARCHITECTURE.md → Persistence.
@@ -22,6 +24,8 @@ sqlite_allow='lib/bootstrap.dart
 lib/core/settings/settings_store.dart
 lib/core/logging/log_store.dart
 lib/core/storage/app_database.dart
+lib/core/storage/ml_model_store.dart
+lib/core/storage/trem_station_store.dart
 lib/core/astro/tle_store.dart
 lib/core/meshtastic/data/mesh_store.dart
 lib/core/network/etag_cache_store.dart
@@ -40,7 +44,12 @@ while IFS= read -r file; do
   fi
   # The sqlite3 FFI is likewise store-only: raw handles bypass the pool's lock
   # discipline that sqlite_async exists to provide.
-  if grep -qE "(import|export)[[:space:]]+['\"]package:(sqflite|sqlite3)" "$file"; then
+  #
+  # `sqlite_async` is named on its own because `package:sqlite3` is not a
+  # prefix of `package:sqlite_async`: a pattern for the FFI alone let the pool
+  # through, and the pool (SqliteDatabase) is the API a feature would actually
+  # reach for.
+  if grep -qE "(import|export)[[:space:]]+['\"]package:(sqflite|sqlite3|sqlite_async)" "$file"; then
     case "
 $sqlite_allow
 " in
@@ -49,7 +58,8 @@ $file
 "*) ;;
       *)
         echo "  ✗ $file opens SQLite directly — go through the store that owns"
-        echo "    the table (see lib/core/storage/app_database.dart)"
+        echo "    the table (see lib/core/storage/app_database.dart), or add a new"
+        echo "    store to sqlite_allow in tool/check/storage.sh"
         fail=1
         ;;
     esac
