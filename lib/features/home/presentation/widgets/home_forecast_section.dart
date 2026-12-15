@@ -77,6 +77,11 @@ class _HomeForecastSectionState extends State<HomeForecastSection> {
   /// scroll range that actually exists, so 0.5 is always half a pull away.
   static const double _detailOpenAt = 0.5;
 
+  /// Expansion from which the curve's temperature axis fades in (and the
+  /// title row's high/low fades out). Not before: the axis stacks two lines of
+  /// text, and below this the growing curve is too short to hold them.
+  static const double _axisRevealFrom = 0.7;
+
   /// How many steps the card's ink takes across
   /// [HomeForecastSection.reveal], where the plate under it takes every
   /// value.
@@ -210,6 +215,8 @@ class _HomeForecastSectionState extends State<HomeForecastSection> {
     final minTemp = series.min;
     final maxTemp = series.max;
     final point = points[selected];
+    final axisReveal = ((expansion - _axisRevealFrom) / (1 - _axisRevealFrom))
+        .clamp(0.0, 1.0);
 
     return _Shell(
       color: cardColor,
@@ -238,18 +245,26 @@ class _HomeForecastSectionState extends State<HomeForecastSection> {
               // Flexible, not a bare [Text]: a Row lays its non-flex children
               // out unbounded, so at a large text step this one grew past the
               // width left over and the whole title row overflowed to the
-              // right.
+              // right. Tight, so the slot is the whole half and the end-aligned
+              // text sits against the card's edge rather than mid-row.
+              //
+              // It hands over to the curve's own axis as the card opens: the
+              // same two numbers, moved beside the line they describe.
               Flexible(
-                child: Text(
-                  l10n.homeForecastHighLow(
-                    maxTemp.round().toString(),
-                    minTemp.round().toString(),
-                  ),
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: secondary,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                fit: FlexFit.tight,
+                child: Opacity(
+                  opacity: 1 - axisReveal,
+                  child: Text(
+                    l10n.homeForecastHighLow(
+                      maxTemp.round().toString(),
+                      minTemp.round().toString(),
+                    ),
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: secondary,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ),
@@ -262,17 +277,47 @@ class _HomeForecastSectionState extends State<HomeForecastSection> {
           SizedBox(
             height: _sparklineHeight * expansion,
             width: double.infinity,
-            child: CustomPaint(
-              painter: _TempSparklinePainter(
-                temps: temps,
-                min: minTemp,
-                max: maxTemp,
-                selected: selected,
-                opacity: expansion,
-                line: accent,
-                mark: foreground,
-              ),
-              child: const SizedBox.expand(),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: CustomPaint(
+                    painter: _TempSparklinePainter(
+                      temps: temps,
+                      min: minTemp,
+                      max: maxTemp,
+                      selected: selected,
+                      opacity: expansion,
+                      line: accent,
+                      mark: foreground,
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+                if (axisReveal > 0) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  Opacity(
+                    opacity: axisReveal,
+                    child: Semantics(
+                      label: l10n.homeForecastHighLow(
+                        maxTemp.round().toString(),
+                        minTemp.round().toString(),
+                      ),
+                      child: ExcludeSemantics(
+                        child: _TempAxis(
+                          high: l10n.homeForecastAxisTemp(
+                            maxTemp.round().toString(),
+                          ),
+                          low: l10n.homeForecastAxisTemp(
+                            minTemp.round().toString(),
+                          ),
+                          color: secondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
           SizedBox(height: AppSpacing.sm * expansion),
@@ -675,6 +720,43 @@ class _HourChipFace extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The temperature curve's axis: its highest value at the top and its lowest at
+/// the bottom, each with the unit, level with where the painter draws them —
+/// the painter insets the line by up to 8 px top and bottom, which is where a
+/// small label's centre falls when the two are pushed to the ends.
+class _TempAxis extends StatelessWidget {
+  const _TempAxis({required this.high, required this.low, required this.color});
+
+  final String high;
+  final String low;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall?.copyWith(
+      color: color,
+      fontWeight: FontWeight.w600,
+      height: 1.2,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    // Held at the chart's own scale, like the curve's height: scaled up with
+    // the text step, the two labels outgrow the 46 px they share and stop
+    // lining up with the points they name. The same numbers stay readable at
+    // any size in the title row, and in the semantics label above.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(high, style: style, maxLines: 1),
+          Text(low, style: style, maxLines: 1),
+        ],
       ),
     );
   }

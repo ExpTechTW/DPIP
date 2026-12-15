@@ -320,6 +320,8 @@ void main() {
     );
     expect(find.text(l10n.homeForecastTitle), findsOneWidget);
     expect(find.text(l10n.homeForecastHighLow('31', '22')), findsOneWidget);
+    // Collapsed, the curve has no axis yet — the title row carries the range.
+    expect(find.text(l10n.homeForecastAxisTemp('31')), findsNothing);
     expect(find.text(l10n.homeForecastFeelsLike('23')), findsNothing);
 
     await tester.pumpWidget(
@@ -338,6 +340,15 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text(l10n.homeForecastFeelsLike('23')), findsOneWidget);
+    // Open, the high and low move beside the curve, each with its unit.
+    expect(find.text(l10n.homeForecastAxisTemp('31')), findsOneWidget);
+    expect(find.text(l10n.homeForecastAxisTemp('22')), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text(l10n.homeForecastAxisTemp('31'))).dy,
+      lessThan(
+        tester.getTopLeft(find.text(l10n.homeForecastAxisTemp('22'))).dy,
+      ),
+    );
     await tester.tap(_chipLabel('15h'));
     await tester.pumpAndSettle();
     expect(find.text(l10n.homeForecastFeelsLike('32')), findsOneWidget);

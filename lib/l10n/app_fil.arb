@@ -133,7 +133,8 @@
   "@skyTimeSunset": {
     "description": "Label for the skyTimeSunset option in the experimental backdrop settings."
   },
-  "homeForecastHighLow": "T {high}° · B {low}°",
+  "homeForecastHighLow": "T {high}°C · B {low}°C",
+  "homeForecastAxisTemp": "{temp}°C",
   "@meshtasticChannelFailed": {
     "description": "The radio rejected the channel write"
   },

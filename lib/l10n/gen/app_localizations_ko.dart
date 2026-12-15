@@ -334,7 +334,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String homeForecastHighLow(String high, String low) {
-    return '최고 $high° · 최저 $low°';
+    return '최고 $high°C · 최저 $low°C';
+  }
+
+  @override
+  String homeForecastAxisTemp(String temp) {
+    return '$temp°C';
   }
 
   @override

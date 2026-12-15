@@ -798,7 +798,9 @@ void main() {
     controller.jumpTo(controller.position.maxScrollExtent);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'fully opened card');
-    expect(find.text('H 30° · L 30°'), findsOneWidget);
+    expect(find.text('High 30°C · Low 30°C'), findsOneWidget);
+    // Opened, the range also sits beside the curve as its axis.
+    expect(find.text('30°C'), findsNWidgets(2));
   });
 
   testWidgets('全國 keeps its events card (it is not a missing location)', (
