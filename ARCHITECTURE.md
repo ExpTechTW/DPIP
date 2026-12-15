@@ -105,9 +105,9 @@ what it happens to do. They live here so there is one copy: `CLAUDE.md` and
 `ReportPicture` in `lib/shared/seismic/report_picture/` accepts UTF-8 Share
 Render Input v3. It checks the ABI (major 1, minor 4 or later), the v3
 capability and the profile's symbols before loading fonts. Each render checks
-the selected format capability. The 16:9 map and 4:5 information card return
-1920×1080 and 1080×1350 PNGs through `eqr_render_share_png_v3`. The 9:16 QA
-Story returns a 1080×1920 PNG through `eqr_qa_render_story_png_v2`. Legacy
+the selected format capability. The 16:9 map, 4:5 information card and 9:16
+Story return 1920×1080, 1080×1350 and 1080×1920 PNGs respectively through
+`eqr_render_share_png_v3`. QA-only entry points cannot unlock app formats. Legacy
 verification tools can explicitly open the v2 renderer. The service returns a
 `Result<Uint8List>` with an app-owned copy or a structured
 `ReportPictureFailure`. The upstream Dart bindings copy native bytes and
@@ -125,13 +125,23 @@ full report ID, SHA-256, the exact JSON number tokens and HTTP provenance.
 The detail page and share sheet use the same response. A displayable report
 may still open when the stricter evidence check rejects sharing.
 
-`adaptEarthquakeShareSnapshotV3` checks the modern Core profile, the report
-time and identity, and the measurement and observation fields. It uses JSON
-Pointers as observation identities within that source body and uses the exact
-number tokens to emit deterministic v3 bytes. The share-sheet cache includes
-the source body and input hashes as well as renderer, format, mode, theme and
-locale. History with an unverified intensity scale stays available in the
-ordinary detail flow and is ineligible for v3 sharing.
+`adaptEarthquakeShareSnapshotV3` uses JSON Pointers for observations and
+validates exact number tokens. The Core v2 detail contract selects the scale
+by verified origin time. Before 2020-01-01 00:00 Taipei (1577808000000 ms),
+`dpip:core-v2:cwa-legacy:v1` requires `cwa-legacy`. County and station codes
+0–6 retain their values, 9 becomes 7 and ambiguous raw 7 or 8 blocks sharing.
+From the boundary onward, `cwa-2020` retains codes 0–9. Missing and null
+intensities remain unknown. Neither becomes zero. Core detail has no
+published national maximum. The renderer uses the highest known observation
+or county value. The image represents the retrieved snapshot, including its
+place names, and cannot reconstruct the original bulletin.
+
+The per-sheet PNG cache and queued renders use the same key. It includes
+schema, full report ID, body SHA-256, canonical content SHA-256 (including
+scale and normalized readings), renderer revision, manifest digest, profile,
+format, mode, theme and locale. Only successfully decoded images enter the
+cache. Replacing a snapshot clears the sheet's entries and renegotiates the
+available formats before lookup.
 
 ### Native build inputs
 
@@ -154,9 +164,8 @@ pinned source, package verification and manual update procedure.
   Explicit local QA staging runs the pinned upstream verifier.
 - Both profiles expose ABI 1.4 with 16:9, 4:5 and 9:16 through the public
   v3 entry point. Production reports `0x2f1f` and QA reports `0x3f1f`.
-  Bit 13 advertises CWA legacy intensity support in the renderer only.
-  The app still rejects pre-2020 snapshots. Modern reports do not require
-  bit 13. QA retains the two legacy QA exports. Older libraries need bit 10 to
+  Legacy input requires bit 13 at format negotiation and FFI dispatch.
+  Modern reports do not require bit 13. QA retains the two legacy QA exports. Older libraries need bit 10 to
   negotiate formal Story. The legacy v2 API keeps its existing format limits.
 - A map viewport outside verified coverage clears the preview and locks
   exports. The user can explicitly select the 4:5 card using the same
@@ -169,8 +178,8 @@ pinned source, package verification and manual update procedure.
 
 Debug info reads the library version through `eqr_version()` after checking
 ABI compatibility. The source revision and ABI remain separate from the
-reported library version. Story's diagnostic footer records the outstanding
-geographic validation.
+reported library version. All three formats label the applicable CWA
+intensity scale next to the source credit.
 
 ### Installed and offline QA
 
