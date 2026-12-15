@@ -31,7 +31,7 @@ import 'package:dpip/core/platform/background_location.dart';
 import 'package:dpip/core/platform/install_source.dart';
 import 'package:dpip/core/platform/network_changes.dart';
 import 'package:dpip/core/platform/ping_launch.dart';
-import 'package:dpip/core/platform/simulator_touch_repair.dart';
+import 'package:dpip/core/platform/ios_touch_repair.dart';
 import 'package:dpip/core/platform/widget_location_catalog_coordinator.dart';
 import 'package:dpip/core/platform/widget_snapshot_writer.dart';
 import 'package:dpip/core/network/dio_client.dart';
@@ -196,7 +196,7 @@ Future<void> bootstrap() async {
   // First statement, and it has to stay first — see [Log.startClock].
   Log.startClock();
   WidgetsFlutterBinding.ensureInitialized();
-  SimulatorTouchRepair.installIfSimulator();
+  IosTouchRepair.install();
 
   Log.installErrorHandlers();
   Log.info('DPIP starting up');

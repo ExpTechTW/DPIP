@@ -72,6 +72,7 @@
 		ACCE10000000000000000004 /* AccelerometerDecimatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCE10000000000000000003 /* AccelerometerDecimatorTests.swift */; };
 		AA0000000000000000000D02 /* DeviceInfoPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000D01 /* DeviceInfoPlugin.swift */; };
 		AA0000000000000000000E02 /* ScreenWakePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000E01 /* ScreenWakePlugin.swift */; };
+		TP0A00000000000000000002 /* TouchPassthroughPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = TP0A00000000000000000001 /* TouchPassthroughPlugin.swift */; };
 		SK0S00000000000000000002 /* SecretStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = SK0S00000000000000000001 /* SecretStorePlugin.swift */; };
 		SK0S00000000000000000004 /* SecretStorePluginTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SK0S00000000000000000003 /* SecretStorePluginTests.swift */; };
 		AABB00000000000000000002 /* StoreUpdatePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABB00000000000000000001 /* StoreUpdatePlugin.swift */; };
@@ -319,6 +320,7 @@
 		ACCE10000000000000000003 /* AccelerometerDecimatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccelerometerDecimatorTests.swift; sourceTree = "<group>"; };
 		AA0000000000000000000D01 /* DeviceInfoPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceInfoPlugin.swift; sourceTree = "<group>"; };
 		AA0000000000000000000E01 /* ScreenWakePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenWakePlugin.swift; sourceTree = "<group>"; };
+		TP0A00000000000000000001 /* TouchPassthroughPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchPassthroughPlugin.swift; sourceTree = "<group>"; };
 		SK0S00000000000000000001 /* SecretStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecretStorePlugin.swift; sourceTree = "<group>"; };
 		SK0S00000000000000000003 /* SecretStorePluginTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecretStorePluginTests.swift; sourceTree = "<group>"; };
 		AABB00000000000000000001 /* StoreUpdatePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreUpdatePlugin.swift; sourceTree = "<group>"; };
@@ -795,6 +797,7 @@
 				ACCE10000000000000000001 /* AccelerometerPlugin.swift */,
 				AA0000000000000000000H01 /* NetworkPlugin.swift */,
 				AA0000000000000000000E01 /* ScreenWakePlugin.swift */,
+				TP0A00000000000000000001 /* TouchPassthroughPlugin.swift */,
 				SK0S00000000000000000001 /* SecretStorePlugin.swift */,
 				AABB00000000000000000001 /* StoreUpdatePlugin.swift */,
 				AA0000000000000000000G01 /* LocationTrackStore.swift */,
@@ -1399,6 +1402,7 @@
 				ACCE10000000000000000002 /* AccelerometerPlugin.swift in Sources */,
 				AA0000000000000000000H02 /* NetworkPlugin.swift in Sources */,
 				AA0000000000000000000E02 /* ScreenWakePlugin.swift in Sources */,
+				TP0A00000000000000000002 /* TouchPassthroughPlugin.swift in Sources */,
 				SK0S00000000000000000002 /* SecretStorePlugin.swift in Sources */,
 				AABB00000000000000000002 /* StoreUpdatePlugin.swift in Sources */,
 				AA0000000000000000000G02 /* LocationTrackStore.swift in Sources */,

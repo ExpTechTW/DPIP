@@ -68,6 +68,8 @@ import UserNotifications
     MapCachePlugin.register(with: registry.registrar(forPlugin: "MapCachePlugin")!)
     StorageScanPlugin.register(with: registry.registrar(forPlugin: "StorageScanPlugin")!)
     ScreenWakePlugin.register(with: registry.registrar(forPlugin: "ScreenWakePlugin")!)
+    TouchPassthroughPlugin.register(
+      with: registry.registrar(forPlugin: "TouchPassthroughPlugin")!)
     ImageSaverPlugin.register(with: registry.registrar(forPlugin: "ImageSaverPlugin")!)
     SecretStorePlugin.register(with: registry.registrar(forPlugin: "SecretStorePlugin")!)
     ApnsTokenPlugin.register(with: registry.registrar(forPlugin: "ApnsTokenPlugin")!)
