@@ -1355,6 +1355,8 @@
   },
   "meshtasticNotifyMessages": "Notify on new messages",
   "defaultMapLayerSettings": "Default map layer",
+  "mapRecenterTaiwanTitle": "Center on Taiwan",
+  "mapRecenterTaiwanSubtitle": "Re-frame the whole island every time you open the map",
   "eewSourceSettings": "EEW source",
   "eewSourceSubtitle": "Choose which agencies' earthquake early warnings the app shows.",
   "eewSourceAll": "All sources",
@@ -2424,6 +2426,12 @@
   "radarCountyOutlineHint": "Drawn over the echo",
   "@defaultMapLayerSettings": {
     "description": "More-menu entry and page title for choosing the Map tab's default overlay"
+  },
+  "@mapRecenterTaiwanTitle": {
+    "description": "More > Display: switch that makes every nav-bar entry to the Map tab re-frame the whole island (off by default)."
+  },
+  "@mapRecenterTaiwanSubtitle": {
+    "description": "Subtitle of that switch: what turning it on does."
   },
   "windForecastCountyOutlineHint": "Drawn over the wind field",
   "homeRainTrendTitle": "Next hour precipitation",

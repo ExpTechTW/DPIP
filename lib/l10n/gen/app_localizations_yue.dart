@@ -1077,6 +1077,12 @@ class AppLocalizationsYue extends AppLocalizations {
   String get defaultMapLayerSettings => '地圖預設圖層';
 
   @override
+  String get mapRecenterTaiwanTitle => '台灣置中';
+
+  @override
+  String get mapRecenterTaiwanSubtitle => '每次入地圖都拉返成個台灣';
+
+  @override
   String get eewSourceSettings => '地震速報來源';
 
   @override

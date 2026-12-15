@@ -66,4 +66,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.layer, DefaultMapLayer.typhoon);
   });
+
+  testWidgets('台灣置中 sits above the layers, off until switched on', (
+    tester,
+  ) async {
+    final controller = await _pump(tester);
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+
+    final row = find.widgetWithText(
+      SwitchListTile,
+      l10n.mapRecenterTaiwanTitle,
+    );
+    expect(tester.widget<SwitchListTile>(row).value, isFalse);
+    // Ahead of every layer, so it is not read as one more overlay choice.
+    final firstLayer = find.widgetWithText(
+      ListTile,
+      DefaultMapLayer.values.first.label(l10n),
+    );
+    expect(
+      tester.getTopLeft(row).dy,
+      lessThan(tester.getTopLeft(firstLayer.first).dy),
+    );
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(controller.recentersOnTaiwan, isTrue);
+    expect(tester.widget<SwitchListTile>(row).value, isTrue);
+    // A switch, not a layer: the overlay choice is untouched.
+    expect(controller.layer, DefaultMapLayer.radar);
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(controller.recentersOnTaiwan, isFalse);
+  });
 }

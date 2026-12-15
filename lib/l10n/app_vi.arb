@@ -483,6 +483,8 @@
   "meshtasticClearMessages": "Xóa tin nhắn",
   "meshtasticNotifyMessages": "Thông báo tin nhắn mới",
   "defaultMapLayerSettings": "Lớp bản đồ mặc định",
+  "mapRecenterTaiwanTitle": "Căn giữa Đài Loan",
+  "mapRecenterTaiwanSubtitle": "Hiển thị lại toàn bộ Đài Loan mỗi khi mở bản đồ",
   "eewSourceSettings": "Nguồn cảnh báo sớm động đất",
   "eewSourceSubtitle": "Chọn cơ quan phát hành cảnh báo sớm động đất muốn hiển thị.",
   "eewSourceAll": "Tất cả nguồn",

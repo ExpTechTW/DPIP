@@ -483,6 +483,8 @@
   "meshtasticClearMessages": "I-clear ang mga mensahe",
   "meshtasticNotifyMessages": "Mag-notify sa mga bagong mensahe",
   "defaultMapLayerSettings": "Default na layer ng mapa",
+  "mapRecenterTaiwanTitle": "I-center sa Taiwan",
+  "mapRecenterTaiwanSubtitle": "Ipakita muli ang buong Taiwan tuwing bubuksan ang mapa",
   "eewSourceSettings": "Pinagmulan ng EEW",
   "eewSourceSubtitle": "Piliin kung aling mga ahensya ang ipapakitang paunang babala sa lindol.",
   "eewSourceAll": "Lahat ng pinagmulan",

@@ -1085,6 +1085,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get defaultMapLayerSettings => '지도 기본 레이어';
 
   @override
+  String get mapRecenterTaiwanTitle => '대만 중앙 맞춤';
+
+  @override
+  String get mapRecenterTaiwanSubtitle => '지도를 열 때마다 대만 전체를 다시 보여 줍니다';
+
+  @override
   String get eewSourceSettings => '지진 조기경보 출처';
 
   @override

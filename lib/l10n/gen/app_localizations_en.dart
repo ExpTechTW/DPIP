@@ -1116,6 +1116,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get defaultMapLayerSettings => 'Default map layer';
 
   @override
+  String get mapRecenterTaiwanTitle => 'Center on Taiwan';
+
+  @override
+  String get mapRecenterTaiwanSubtitle =>
+      'Re-frame the whole island every time you open the map';
+
+  @override
   String get eewSourceSettings => 'EEW source';
 
   @override

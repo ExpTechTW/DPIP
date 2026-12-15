@@ -1115,6 +1115,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get defaultMapLayerSettings => 'Lớp bản đồ mặc định';
 
   @override
+  String get mapRecenterTaiwanTitle => 'Căn giữa Đài Loan';
+
+  @override
+  String get mapRecenterTaiwanSubtitle =>
+      'Hiển thị lại toàn bộ Đài Loan mỗi khi mở bản đồ';
+
+  @override
   String get eewSourceSettings => 'Nguồn cảnh báo sớm động đất';
 
   @override

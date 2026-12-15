@@ -1,4 +1,5 @@
-/// Settings: pick the Map tab's default overlay (also drives bottom-nav chrome).
+/// Settings: how the Map tab opens — its default overlay (also drives bottom-nav
+/// chrome) and whether every entry re-frames Taiwan.
 library;
 
 import 'package:dpip/app/theme/app_spacing.dart';
@@ -42,6 +43,15 @@ class DefaultMapLayerPage extends StatelessWidget {
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
+          ),
+          // Above the list, not in it: it is the other half of how the Map
+          // tab opens — where the camera starts, beside what is drawn.
+          SwitchListTile(
+            secondary: const Icon(Icons.center_focus_strong_outlined),
+            title: Text(l10n.mapRecenterTaiwanTitle),
+            subtitle: Text(l10n.mapRecenterTaiwanSubtitle),
+            value: controller.recentersOnTaiwan,
+            onChanged: controller.setRecentersOnTaiwan,
           ),
           for (final category in MapLayerCategory.values) ...[
             SectionHeader(categoryLabel(category, l10n)),

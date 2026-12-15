@@ -502,7 +502,26 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
     if (pending == null) return;
     await _switchToLayerId(pending.layerId);
     if (!mounted) return;
-    _frameBounds(pending.bounds, northUp: true);
+    final camera = pending.camera;
+    if (camera != null) {
+      _moveToCamera(camera);
+      return;
+    }
+    final bounds = pending.bounds;
+    if (bounds == null) return;
+    _frameBounds(bounds, northUp: true);
+  }
+
+  /// Moves to an exact [camera] (the 台灣置中 overview), north-up, and drops
+  /// the fit target so a later timeline measurement does not refit over it.
+  void _moveToCamera(CameraPosition camera) {
+    _target = null;
+    _reframeOnMeasure = false;
+    _controller?.moveCamera(
+      CameraUpdate.newCameraPosition(
+        CameraPosition(target: camera.target, zoom: camera.zoom),
+      ),
+    );
   }
 
   /// Switches the active overlay when [layerId] is set and known.
@@ -962,7 +981,12 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
           }
         }
       }
-      _frameBounds(pending?.bounds ?? BaseMap.taiwanBounds);
+      final camera = pending?.camera;
+      if (camera != null) {
+        _moveToCamera(camera);
+      } else {
+        _frameBounds(pending?.bounds ?? BaseMap.taiwanBounds);
+      }
     } else if (!(_handoff?.hasPending ?? false) &&
         cameraBeforeRecreate != null) {
       // A platform-view replacement starts at BaseMap's placeholder camera.

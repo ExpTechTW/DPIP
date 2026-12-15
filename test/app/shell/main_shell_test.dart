@@ -27,6 +27,7 @@ import 'package:dpip/features/changelog/domain/store_update_repository.dart';
 import 'package:dpip/features/home/presentation/home_reset_signal.dart';
 import 'package:dpip/features/home/presentation/home_sheet_extent.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/shared/map/base_map.dart';
 import 'package:dpip/shared/map/default_map_layer_ui.dart';
 import 'package:dpip/shared/map/map_camera_handoff.dart';
 import 'package:dpip/shared/map/map_immersive.dart';
@@ -160,7 +161,22 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('map-body'), findsOneWidget);
-    expect(handoff.takePending()?.layerId, layers.layer.id);
+    // 台灣置中 is off by default: the bar hands over the overlay only, and the
+    // map keeps whatever camera it has.
+    final layerOnly = handoff.takePending();
+    expect(layerOnly?.layerId, layers.layer.id);
+    expect(layerOnly?.bounds, isNull);
+
+    // On, every entry — a re-tap of the active tab included — returns to v3's
+    // fixed overview camera.
+    await layers.setRecentersOnTaiwan(true);
+    await tester.tap(find.text(layers.layer.label(l10n)));
+    await tester.pump();
+    await tester.pump();
+    final recentred = handoff.takePending();
+    expect(recentred?.layerId, layers.layer.id);
+    expect(recentred?.bounds, isNull);
+    expect(recentred?.camera, BaseMap.taiwanOverviewCamera);
 
     // An immersive map owns the whole screen, so the shell's bar slides away
     // with it and comes back on exit — the map cannot reach the bar itself.

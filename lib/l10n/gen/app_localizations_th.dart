@@ -1111,6 +1111,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get defaultMapLayerSettings => 'ชั้นแผนที่เริ่มต้น';
 
   @override
+  String get mapRecenterTaiwanTitle => 'จัดไต้หวันไว้กึ่งกลาง';
+
+  @override
+  String get mapRecenterTaiwanSubtitle =>
+      'แสดงไต้หวันทั้งเกาะทุกครั้งที่เปิดแผนที่';
+
+  @override
   String get eewSourceSettings => 'แหล่งที่มาของ EEW';
 
   @override

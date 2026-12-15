@@ -1127,6 +1127,13 @@ class AppLocalizationsFil extends AppLocalizations {
   String get defaultMapLayerSettings => 'Default na layer ng mapa';
 
   @override
+  String get mapRecenterTaiwanTitle => 'I-center sa Taiwan';
+
+  @override
+  String get mapRecenterTaiwanSubtitle =>
+      'Ipakita muli ang buong Taiwan tuwing bubuksan ang mapa';
+
+  @override
   String get eewSourceSettings => 'Pinagmulan ng EEW';
 
   @override

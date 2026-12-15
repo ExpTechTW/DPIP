@@ -483,6 +483,8 @@
   "meshtasticClearMessages": "メッセージを消去",
   "meshtasticNotifyMessages": "新しいメッセージで通知",
   "defaultMapLayerSettings": "地図の初期レイヤー",
+  "mapRecenterTaiwanTitle": "台湾を中央に表示",
+  "mapRecenterTaiwanSubtitle": "地図を開くたびに台湾全体を表示します",
   "eewSourceSettings": "緊急地震速報の情報源",
   "eewSourceSubtitle": "表示する緊急地震速報の発表機関を選択します。",
   "eewSourceAll": "すべての情報源",

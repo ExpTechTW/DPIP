@@ -52,4 +52,26 @@ void main() {
     expect(map.layer, DefaultMapLayer.monitor);
     expect(notified, 1);
   });
+
+  test(
+    're-framing Taiwan on every map entry starts off and persists',
+    () async {
+      final settings = SettingsStore.inMemory();
+      final map = DefaultMapLayerController(settings);
+      expect(map.recentersOnTaiwan, isFalse);
+      var notified = 0;
+      map.addListener(() => notified++);
+
+      await map.setRecentersOnTaiwan(true);
+      await map.setRecentersOnTaiwan(true);
+      expect(map.recentersOnTaiwan, isTrue);
+      expect(notified, 1);
+      expect(DefaultMapLayerController(settings).recentersOnTaiwan, isTrue);
+
+      // Off is the default, so it is stored as absence.
+      await map.setRecentersOnTaiwan(false);
+      expect(settings.getBool(SettingKeys.mapRecenterTaiwan), isNull);
+      expect(notified, 2);
+    },
+  );
 }

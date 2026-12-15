@@ -89,6 +89,16 @@ class BaseMap extends StatefulWidget {
     northeast: const LatLng(25.32, 122.05),
   );
 
+  /// The fixed overview camera the 台灣置中 setting returns to: v3's
+  /// `DpipMap` default (120.85°E, zoom 6.4), with the centre moved south
+  /// from v3's 23.60°N so the island sits a little higher on screen, clear of
+  /// the bottom chrome.
+  ///
+  /// A camera, not bounds: fitting the island into a portrait phone makes it
+  /// fill the width, far tighter than the overview v3 users know.
+  static CameraPosition get taiwanOverviewCamera =>
+      const CameraPosition(target: LatLng(23.20, 120.85), zoom: 6.4);
+
   /// Centre of [taiwanBounds] — only the pre-layout camera target, before a
   /// fit-to-bounds frames the island properly. Derived, so it can't drift from
   /// the bounds.

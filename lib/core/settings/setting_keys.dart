@@ -89,6 +89,13 @@ abstract final class SettingKeys {
     'map.defaultLayer',
   );
 
+  /// Whether every entry to the Map tab from the nav bar re-frames the whole
+  /// island (absent = false: only the first open frames it, and a return
+  /// keeps the last camera). See `DefaultMapLayerController`.
+  static const SettingKey<bool> mapRecenterTaiwan = SettingKey<bool>._(
+    'map.recenterTaiwan',
+  );
+
   /// User-customised layer order in the map layer picker (layer ids,
   /// most-preferred first; empty = the surface's declared order). See
   /// `MapLayerOrderController`.
