@@ -720,8 +720,14 @@ abstract class AppLocalizations {
   /// 24h forecast series high and low air temperatures
   ///
   /// In en, this message translates to:
-  /// **'H {high}° · L {low}°'**
+  /// **'High {high}°C · Low {low}°C'**
   String homeForecastHighLow(String high, String low);
+
+  /// A temperature tick beside the 24h forecast curve (its highest at the top, lowest at the bottom), with the unit.
+  ///
+  /// In en, this message translates to:
+  /// **'{temp}°C'**
+  String homeForecastAxisTemp(String temp);
 
   /// Action on the location banner to open system settings
   ///

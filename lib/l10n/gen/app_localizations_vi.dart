@@ -339,7 +339,12 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String homeForecastHighLow(String high, String low) {
-    return 'Cao $high° · Thấp $low°';
+    return 'Cao $high°C · Thấp $low°C';
+  }
+
+  @override
+  String homeForecastAxisTemp(String temp) {
+    return '$temp°C';
   }
 
   @override

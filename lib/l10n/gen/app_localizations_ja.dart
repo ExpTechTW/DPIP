@@ -335,7 +335,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String homeForecastHighLow(String high, String low) {
-    return '高 $high° · 低 $low°';
+    return '最高 $high°C · 最低 $low°C';
+  }
+
+  @override
+  String homeForecastAxisTemp(String temp) {
+    return '$temp°C';
   }
 
   @override

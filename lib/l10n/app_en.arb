@@ -447,7 +447,8 @@
   "@aedAddress": {
     "description": "AED detail row label"
   },
-  "homeForecastHighLow": "H {high}° · L {low}°",
+  "homeForecastHighLow": "High {high}°C · Low {low}°C",
+  "homeForecastAxisTemp": "{temp}°C",
   "@regionSelectFull": {
     "description": "Snackbar shown when trying to add a region beyond the cap",
     "placeholders": {
@@ -1695,6 +1696,14 @@
         "type": "String"
       },
       "low": {
+        "type": "String"
+      }
+    }
+  },
+  "@homeForecastAxisTemp": {
+    "description": "A temperature tick beside the 24h forecast curve (its highest at the top, lowest at the bottom), with the unit.",
+    "placeholders": {
+      "temp": {
         "type": "String"
       }
     }
