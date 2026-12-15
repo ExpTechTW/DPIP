@@ -61,10 +61,11 @@ const char *eqr_version(void);
 #define EQR_CAP_PRODUCTION_4_5          (UINT64_C(1) << 9)
 #define EQR_CAP_PRODUCTION_9_16         (UINT64_C(1) << 10) /* v3 only. */
 #define EQR_CAP_SHARE_INPUT_V3          (UINT64_C(1) << 11)
+#define EQR_CAP_SHARE_INPUT_V3_CWA_LEGACY (UINT64_C(1) << 13)
 
 /* ABI version in the high (major) and low (minor) 16 bits, currently
    0x00010004. The optional out_capabilities must be aligned and writable
-   if non-NULL. Writes 0xF1F in production or 0x1F1F with qa-story-ffi.
+   if non-NULL. Writes 0x2F1F in production or 0x3F1F with qa-story-ffi.
    This query leaves eqr_last_error untouched. Compatible additions may bump
    the minor version. Ignore unknown capability bits. ABI versions are
    independent of input schema versions and the crate version returned by
@@ -163,7 +164,9 @@ int32_t eqr_render_share_png_with_options(const EqrRenderer *renderer,
                                          uint8_t **out_ptr, size_t *out_len);
 
 /* ABI 1.4 v3 JSON. Require EQR_CAP_SHARE_INPUT_V3 and the selected production
-   format bit. Formats 1 (16:9) and 3 (9:16) support all EQR_MODE_* values.
+   format bit. Normalized cwa-legacy (0..7) also requires
+   EQR_CAP_SHARE_INPUT_V3_CWA_LEGACY. Formats 1 (16:9) and 3 (9:16) support
+   all EQR_MODE_* values.
    Format 2 (4:5) ignores a valid map mode. Format 3 uses the embedded basemap
    and fixed 1080x1920 FULL Story layout. Uses schema_version 3 only and the
    same pointer, ownership, diagnostics and validation contracts as

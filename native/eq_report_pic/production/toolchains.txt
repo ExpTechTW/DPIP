@@ -12,6 +12,6 @@ Build version 27B52
 iOS deployment target 15.0
 Android NDK 28.2.13676358, API 26
 Android (13624864, +pgo, -bolt, +lto, -mlgo, based on r530567e) clang version 19.0.1 (https://android.googlesource.com/toolchain/llvm-project 97a699bf4812a18fb657c2779f5296a4ab2694d2)
-Target: x86_64-apple-darwin27.2.0
+Target: x86_64-apple-darwin27.3.0
 Thread model: posix
 InstalledDir: /Users/yincheng/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin

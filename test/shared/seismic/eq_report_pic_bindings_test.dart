@@ -82,6 +82,8 @@ void main() {
       const information = EqShareFormat.information4By5;
       const story = EqShareFormat.story9By16;
       for (final (variant, qa, formats) in [
+        ('v3-modern-production', false, {landscape, information, story}),
+        ('v3-modern-qa', true, {landscape, information, story}),
         ('v3-formal-production', false, {landscape, information, story}),
         ('v3-production', false, {landscape, information}),
         ('v3-missing-format', false, {landscape}),

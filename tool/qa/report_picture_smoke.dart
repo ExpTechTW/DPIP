@@ -89,7 +89,7 @@ Future<String> _smoke() async {
     }
     _check(
       abi == 0x00010004 &&
-          capabilities == (reportPictureStoryQa ? 0x1f1f : 0xf1f),
+          capabilities == (reportPictureStoryQa ? 0x3f1f : 0x2f1f),
       'Unexpected native ABI or capabilities: $abi/$capabilities',
     );
 

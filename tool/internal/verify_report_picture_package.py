@@ -60,7 +60,7 @@ def approved_manifest(contents, revision, tree, digest, profile):
     check(manifest["source_tree"] == tree, "Wrong renderer source tree")
     check(manifest["profile"] == profile in {"production", "qa"}, "Invalid renderer profile")
     check(manifest["abi_version"] == "0x00010004", "Wrong renderer ABI")
-    mask, exports = ("0x1f1f", 13) if profile == "qa" else ("0xf1f", 11)
+    mask, exports = ("0x3f1f", 13) if profile == "qa" else ("0x2f1f", 11)
     check(manifest["capability_mask"] == mask, "Wrong capability mask")
     check(len(manifest["symbols"]) == exports, "Wrong renderer symbol count")
     check(manifest["source_assets_sha256"]["data/basemap.bin"] == BASEMAP, "Wrong embedded basemap")

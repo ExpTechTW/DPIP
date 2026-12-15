@@ -34,11 +34,14 @@ build_fixture v3-missing-capability -DABI=0x00010004 -DCAPS=0x31f -DWITH_OPTIONS
 build_fixture v3-missing-format -DABI=0x00010004 -DCAPS=0x91f -DWITH_OPTIONS -DWITH_V3
 build_fixture v3-missing-symbol -DABI=0x00010004 -DCAPS=0xb1f -DWITH_OPTIONS
 build_fixture v3-missing-qa-symbol -DABI=0x00010004 -DCAPS=0x1b1f -DWITH_OPTIONS -DWITH_V3 -DWITH_STORY
-build_fixture v3-formal-production -DABI=0x00010004 -DCAPS=0xf1f -DWITH_OPTIONS -DWITH_V3
-build_fixture v3-formal-qa -DABI=0x00010004 -DCAPS=0x1f1f -DWITH_OPTIONS -DWITH_V3 -DWITH_STORY -DWITH_STORY_V3
-build_fixture v3-formal-missing-symbol -DABI=0x00010004 -DCAPS=0xf1f -DWITH_OPTIONS
-build_fixture v3-formal-missing-qa-symbol -DABI=0x00010004 -DCAPS=0x1f1f -DWITH_OPTIONS -DWITH_V3 -DWITH_STORY
-build_fixture v3-formal-without-qa-symbols -DABI=0x00010004 -DCAPS=0x1f1f -DWITH_OPTIONS -DWITH_V3
+# ABI 1.4 renderers predating bit 13 still support all modern formats.
+build_fixture v3-modern-production -DABI=0x00010004 -DCAPS=0xf1f -DWITH_OPTIONS -DWITH_V3
+build_fixture v3-modern-qa -DABI=0x00010004 -DCAPS=0x1f1f -DWITH_OPTIONS -DWITH_V3 -DWITH_STORY -DWITH_STORY_V3
+build_fixture v3-formal-production -DABI=0x00010004 -DCAPS=0x2f1f -DWITH_OPTIONS -DWITH_V3
+build_fixture v3-formal-qa -DABI=0x00010004 -DCAPS=0x3f1f -DWITH_OPTIONS -DWITH_V3 -DWITH_STORY -DWITH_STORY_V3
+build_fixture v3-formal-missing-symbol -DABI=0x00010004 -DCAPS=0x2f1f -DWITH_OPTIONS
+build_fixture v3-formal-missing-qa-symbol -DABI=0x00010004 -DCAPS=0x3f1f -DWITH_OPTIONS -DWITH_V3 -DWITH_STORY
+build_fixture v3-formal-without-qa-symbols -DABI=0x00010004 -DCAPS=0x3f1f -DWITH_OPTIONS -DWITH_V3
 build_fixture missing-abi -DOMIT_ABI
 build_fixture old-abi -DABI=0x00010001
 build_fixture incompatible-major -DABI=0x00020002

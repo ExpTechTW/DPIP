@@ -153,8 +153,10 @@ pinned source, package verification and manual update procedure.
   pinned Rust tree. Production and QA share one set of font and notice assets.
   Explicit local QA staging runs the pinned upstream verifier.
 - Both profiles expose ABI 1.4 with 16:9, 4:5 and 9:16 through the public
-  v3 entry point. Production reports `0xf1f` and QA reports `0x1f1f`.
-  QA retains the two legacy QA exports. Older libraries need bit 10 to
+  v3 entry point. Production reports `0x2f1f` and QA reports `0x3f1f`.
+  Bit 13 advertises CWA legacy intensity support in the renderer only.
+  The app still rejects pre-2020 snapshots. Modern reports do not require
+  bit 13. QA retains the two legacy QA exports. Older libraries need bit 10 to
   negotiate formal Story. The legacy v2 API keeps its existing format limits.
 - A map viewport outside verified coverage clears the preview and locks
   exports. The user can explicitly select the 4:5 card using the same
