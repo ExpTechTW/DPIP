@@ -48,7 +48,11 @@ UI 的修改入口在
 應選到同一張資訊卡。關閉分享面板再開啟時應重新產圖。改選報告時確認舊結果無法匯出。
 以 `115000-2026-0422-111524` 開啟臺東縣近海樣本時，應顯示 ML 3.9、深度
 43.5 km、臺東縣震度 2 與花蓮縣震度 1。v3 使用與詳情相同的原始本文和快照內身分。
-來源不可信或屬於未驗證歷史報告時，分享面板應顯示不支援。另檢查非臺灣繁體中文顯示的語言狀態。
+開啟 `105006-2016-0206-035726` 美濃樣本，核對舊制最大震度 7 級、臺南市 7 級、
+雲林縣 6 級與測站圖例。另驗集集與 2009 花蓮快照的最大震度分別為 7 級與 3 級。
+以 Core 詳情快照為準，地名、測站和數值可能與當年公告有差異。
+歷史原始震度 7、8 或資料不一致時，仍可閱讀原本可顯示的詳情，分享面板應顯示不支援。
+另檢查非臺灣繁體中文顯示的語言狀態。
 [現代與歷史樣本清單](../../test/features/earthquake/domain/fixtures/share_input_v3/corpus.json)
 
 選一張圖，依序複製、儲存和分享，確認接收方讀到相同尺寸及 SHA-256。先關閉分享
@@ -120,18 +124,17 @@ tool/dev/qa_report_picture.sh "$device_id" --smoke-story --qa
 tool/dev/qa_report_picture.sh "$device_id" --smoke-matrix --qa
 ```
 
-煙霧測試驗證 v3 臺東樣本、支援的版型、原生符號及遮罩，以及工作 isolate 排隊、原生錯誤、重試與釋放。
+煙霧測試驗證 v3 臺東與美濃樣本、支援的版型、原生符號及遮罩，以及工作 isolate 排隊、原生錯誤、重試與釋放。
 矩陣另逐幅解碼十四張圖，記錄尺寸、SHA-256、產圖耗時及程序 RSS。兩個工具 target
 只用於 QA。在 iOS 的 App 沙盒 `Documents/report-picture-matrix`，或 Android 的
 `run-as com.exptech.dpip`（production）或
 `run-as com.exptech.dpip.storyqa`（QA）下的 `app_flutter/report-picture-matrix`，
 可以取得原始 PNG 和 `matrix.json`。完成後再啟動上方的一般詳情頁流程。
 
-主機矩陣從 DPIP corpus 取六份現代報告，每份驗證十四種格式、模式及主題組合。
-每個 profile 比對 84 張核准 PNG，另驗證三份歷史報告被拒絕，共 87 項。
+主機矩陣從 DPIP corpus 取六份新制與三份舊制報告，每份驗證十四種格式、模式及主題組合。
+每個 profile 比對 126 張核准 PNG，含新制 84 張、舊制 42 張。
 請從核准版本的 Rust 測試 `render_complete_v3_corpus` 產生對應 profile 的
 `EQR_V3_PNG_DIR`，分別設為下方的 `production_reference` 和 `qa_reference`。
-Rust 矩陣另含三份舊制報告的 42 張圖，DPIP 仍須在轉接層拒絕這三份報告。
 QA 參考目錄的六張 `-before-v2.png` 屬於歷史比較。
 `qa_host_library` 須指向以相同核准來源和 `qa-story-ffi` 建置的 macOS 函式庫。
 
@@ -167,13 +170,14 @@ iOS 請使用同次建置的 `Runner-LinkMap-normal-arm64.txt`。未簽名的 Ap
 清單包含來源 revision、Git tree、內嵌底圖、函式庫、字型及授權聲明的雜湊。
 ABI 為 1.4，production 遮罩為 `0x2f1f`、匯出 11 個符號，QA 遮罩為
 `0x3f1f`、匯出 13 個符號。兩者都用 `eqr_render_share_png_v3` 提供三種版型。
-兩者的 bit 13（`EQR_CAP_SHARE_INPUT_V3_CWA_LEGACY`）只表示原生端支援舊制。
-現代報告的圖上應標示「採用109年新制10級震度分級」。DPIP 仍拒絕 2020 年前的報告。
+缺少 bit 13（`EQR_CAP_SHARE_INPUT_V3_CWA_LEGACY`）時，舊制分享應停用，
+新制仍可使用已支援的版型。三種版型請核對「採用舊制8級震度分級」或
+「採用109年新制10級震度分級」。
 在 DPIP 的 Debug info 裡，`eq-report-pic` 顯示載入的 `eqr_version()`。
 目前正式套件版本是 `0.1.0`。同一頁的 `Copy all` 會帶上這一列。
 
 16:9 或 9:16 地圖視窗超出已驗證範圍時會拒絕產圖，可用同一份報告切換到 4:5。
-Story 保留「開發預覽・底圖完整性未驗證」頁尾。底圖由 ExpTech z8 圖磚烘製。
+底圖由 ExpTech z8 圖磚烘製。
 公開發行仍需補齊上游資料集與適用授權／顯名紀錄，驗收地理覆蓋，並在實體
 裝置驗證商店簽署版本及獨立 App 接收分享圖。
 

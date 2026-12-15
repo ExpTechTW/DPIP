@@ -1,6 +1,8 @@
-These files are byte-for-byte copies of `testdata/share-input-v3` at
-[eq-report-pic 6c2ca6e](https://github.com/ExpTechTW/eq-report-pic/tree/6c2ca6e21c9a50cd386d5c83064a261227a49326/testdata/share-input-v3)
-(tree `0d3d04b3d3b3f7ea4fdd9c12ea6653e84271e8a2`).
+The JSON corpus matches the renderer revision `7090fabfa66ec1ae6180c3baa3494cc7c0ef7a6d`.
+The nine Core v2 detail bodies are unchanged. The archived historical examples
+cover Chi-Chi (1999), Hualien (2009) and Meinong (2016). Their v3 inputs
+follow `dpip:core-v2:cwa-legacy:v1` as described in
+[the source contract](../../../../../ARCHITECTURE.md#earthquake-report-source-evidence).
 Keep the raw files unchanged. Their SHA-256 values are in `corpus.json`.
 
 Earthquake data are published by the Central Weather Administration and
