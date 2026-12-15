@@ -4198,8 +4198,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get locationModeWarningTitle => '必要な場合を除き、手動で設定しないでください';
 
   @override
-  String get locationModeWarningBody =>
-      '手動で設定すると GPS がオフになります。緊急地震速報、津波、各種の警報・注意報など、すべての通知は実際にいる場所ではなく、選んだ町村を対象に送られます。\n\nその町村にいないときは、現在地の緊急警報を受け取れないことがあり、別の地域の通知が届くこともあります。\n\n何をしているかを十分に理解している場合（スマートフォンで位置を取得できないなど）を除き、自動のままにしてください。';
+  String get locationModeWarningGpsOff => 'GPS がオフになり、現在地はあなたの移動に追従しなくなります';
+
+  @override
+  String get locationModeWarningFixedTown =>
+      '緊急地震速報、津波、各種警報・注意報など、すべての通知は選んだ町村だけを対象に届きます';
+
+  @override
+  String get locationModeWarningMayMiss => 'その町村にいないときは、現在地の緊急警報を受け取れないことがあります';
+
+  @override
+  String get locationModeWarningHint => 'スマートフォンで位置を取得できない場合を除き、自動のままにしてください。';
 
   @override
   String get locationModeWarningAcknowledge =>

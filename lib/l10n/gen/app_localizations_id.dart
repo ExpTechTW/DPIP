@@ -4319,8 +4319,20 @@ class AppLocalizationsId extends AppLocalizations {
       'Jangan atur lokasi secara manual kecuali benar-benar perlu';
 
   @override
-  String get locationModeWarningBody =>
-      'Mengatur secara manual akan mematikan GPS. Semua peringatan — termasuk peringatan dini gempa bumi, tsunami, dan peringatan cuaca — akan dikirim untuk kecamatan yang Anda pilih, bukan untuk tempat Anda sebenarnya berada.\n\nSaat Anda tidak berada di kecamatan itu, Anda mungkin melewatkan peringatan darurat untuk tempat Anda berada dan menerima peringatan untuk tempat lain.\n\nBiarkan tetap otomatis kecuali Anda benar-benar tahu apa yang Anda lakukan (misalnya, ponsel Anda tidak dapat menentukan lokasi).';
+  String get locationModeWarningGpsOff =>
+      'GPS akan dimatikan, dan lokasi Anda tidak lagi mengikuti Anda';
+
+  @override
+  String get locationModeWarningFixedTown =>
+      'Semua peringatan — termasuk peringatan dini gempa bumi — hanya dikirim untuk kecamatan yang Anda pilih';
+
+  @override
+  String get locationModeWarningMayMiss =>
+      'Saat tidak berada di kecamatan itu, Anda mungkin melewatkan peringatan darurat untuk tempat Anda berada';
+
+  @override
+  String get locationModeWarningHint =>
+      'Biarkan tetap otomatis kecuali ponsel Anda tidak dapat menentukan lokasi.';
 
   @override
   String get locationModeWarningAcknowledge =>

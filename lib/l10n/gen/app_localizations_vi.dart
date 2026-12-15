@@ -4311,8 +4311,20 @@ class AppLocalizationsVi extends AppLocalizations {
       'Đừng tự chọn vị trí trừ khi thật cần thiết';
 
   @override
-  String get locationModeWarningBody =>
-      'Khi tự chọn, GPS sẽ tắt. Mọi cảnh báo — kể cả cảnh báo động đất sớm, sóng thần và cảnh báo thời tiết — sẽ được gửi theo xã bạn chọn, không theo nơi bạn thực sự đang ở.\n\nBất cứ khi nào bạn không ở xã đó, bạn có thể bỏ lỡ cảnh báo khẩn cấp cho nơi mình đang ở và nhận cảnh báo của nơi khác.\n\nHãy để chế độ tự động, trừ khi bạn biết rõ mình đang làm gì (ví dụ: điện thoại không xác định được vị trí).';
+  String get locationModeWarningGpsOff =>
+      'GPS sẽ tắt và vị trí của bạn không còn thay đổi theo bạn nữa';
+
+  @override
+  String get locationModeWarningFixedTown =>
+      'Mọi cảnh báo — kể cả cảnh báo động đất sớm — chỉ được gửi theo xã bạn chọn';
+
+  @override
+  String get locationModeWarningMayMiss =>
+      'Khi không ở xã đó, bạn có thể bỏ lỡ cảnh báo khẩn cấp cho nơi mình đang ở';
+
+  @override
+  String get locationModeWarningHint =>
+      'Hãy để chế độ tự động, trừ khi điện thoại không xác định được vị trí.';
 
   @override
   String get locationModeWarningAcknowledge =>

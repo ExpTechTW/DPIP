@@ -4303,8 +4303,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Don\'t set your location by hand unless you must';
 
   @override
-  String get locationModeWarningBody =>
-      'Setting it by hand turns GPS off. Every alert — earthquake early warnings, tsunami warnings and weather warnings included — is then sent for the township you pick, not for where you actually are.\n\nWhenever you are not in that township, you may miss emergency alerts for where you are, and get alerts meant for somewhere else.\n\nKeep it automatic unless you know exactly what you are doing (for example, your phone cannot get a location).';
+  String get locationModeWarningGpsOff =>
+      'GPS turns off, and your location no longer follows you';
+
+  @override
+  String get locationModeWarningFixedTown =>
+      'Every alert — earthquake early warnings included — goes only to the township you pick';
+
+  @override
+  String get locationModeWarningMayMiss =>
+      'Away from that township, you may miss emergency alerts for where you are';
+
+  @override
+  String get locationModeWarningHint =>
+      'Keep it automatic unless your phone cannot get a location.';
 
   @override
   String get locationModeWarningAcknowledge =>

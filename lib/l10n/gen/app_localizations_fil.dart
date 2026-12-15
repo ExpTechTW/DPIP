@@ -4335,8 +4335,20 @@ class AppLocalizationsFil extends AppLocalizations {
       'Huwag itakda nang manwal ang lokasyon maliban kung kailangan';
 
   @override
-  String get locationModeWarningBody =>
-      'Kapag manwal ang setting, papatayin ang GPS. Lahat ng alerto — kasama ang earthquake early warning, tsunami, at mga babala sa panahon — ay ipapadala para sa bayang pinili mo, hindi para sa totoong kinaroroonan mo.\n\nKapag wala ka sa bayang iyon, maaaring hindi mo matanggap ang mga emergency alert para sa kinaroroonan mo, at makatanggap ka ng mga alerto para sa ibang lugar.\n\nPanatilihin itong awtomatiko maliban kung alam mo talaga ang ginagawa mo (halimbawa, hindi makakuha ng lokasyon ang telepono mo).';
+  String get locationModeWarningGpsOff =>
+      'Papatayin ang GPS, at hindi na susunod sa iyo ang lokasyon mo';
+
+  @override
+  String get locationModeWarningFixedTown =>
+      'Lahat ng alerto — kasama ang earthquake early warning — ay para lang sa bayang pinili mo';
+
+  @override
+  String get locationModeWarningMayMiss =>
+      'Kapag wala ka sa bayang iyon, maaaring hindi mo matanggap ang mga emergency alert para sa kinaroroonan mo';
+
+  @override
+  String get locationModeWarningHint =>
+      'Panatilihin itong awtomatiko maliban kung hindi makakuha ng lokasyon ang telepono mo.';
 
   @override
   String get locationModeWarningAcknowledge =>

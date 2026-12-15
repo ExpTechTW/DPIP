@@ -172,9 +172,11 @@ class _ManualBanner extends StatelessWidget {
   }
 }
 
-/// The warning before a township is set by hand. Its proceed button stays
-/// disabled until the user ticks that they understand they may miss the
-/// emergency alerts for where they are.
+/// The warning before a township is set by hand: what changes, as three short
+/// points rather than paragraphs, then an acknowledgement. The proceed button
+/// stays disabled until the user ticks that they understand they may miss the
+/// emergency alerts for where they are, and keeping automatic is the primary,
+/// first action.
 class _ManualWarningDialog extends StatefulWidget {
   const _ManualWarningDialog();
 
@@ -183,50 +185,205 @@ class _ManualWarningDialog extends StatefulWidget {
 }
 
 class _ManualWarningDialogState extends State<_ManualWarningDialog> {
+  /// How far the points sit in from the content edge — the acknowledgement
+  /// card's horizontal padding, which puts its checkbox under their icons.
+  static const double _pointInset = AppSpacing.md;
+
   bool _acknowledged = false;
+
+  void _toggle() => setState(() => _acknowledged = !_acknowledged);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
+    final buttonText = theme.textTheme.labelLarge?.copyWith(
+      fontWeight: FontWeight.w600,
+    );
     return AlertDialog(
       icon: Icon(Icons.warning_amber_rounded, color: colors.error, size: 40),
-      title: Text(l10n.locationModeWarningTitle),
+      title: Text(
+        l10n.locationModeWarningTitle,
+        style: theme.textTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.bold,
+        ),
+      ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l10n.locationModeWarningBody),
-            const SizedBox(height: AppSpacing.md),
-            CheckboxListTile(
-              value: _acknowledged,
-              onChanged: (value) =>
-                  setState(() => _acknowledged = value ?? false),
-              controlAffinity: ListTileControlAffinity.leading,
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                l10n.locationModeWarningAcknowledge,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
+            Text(
+              l10n.locationModeWarningHint,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            // Inset by the acknowledgement card's own padding, so the icons
+            // and the card's checkbox share one column.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: _pointInset),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _WarningPoint(
+                    icon: Icons.gps_off_outlined,
+                    text: l10n.locationModeWarningGpsOff,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _WarningPoint(
+                    icon: Icons.push_pin_outlined,
+                    text: l10n.locationModeWarningFixedTown,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _WarningPoint(
+                    icon: Icons.notifications_off_outlined,
+                    text: l10n.locationModeWarningMayMiss,
+                    emphasized: true,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Material(
+              color: _acknowledged
+                  ? colors.errorContainer
+                  : colors.surfaceContainerHighest,
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppRadius.medium,
+              ),
+              clipBehavior: Clip.antiAlias,
+              // Laid out by hand rather than as a CheckboxListTile, so the box
+              // sits in the same column as the points' icons above it and the
+              // sentence starts where theirs do.
+              child: MergeSemantics(
+                child: InkWell(
+                  onTap: _toggle,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _pointInset,
+                      vertical: AppSpacing.md,
+                    ),
+                    child: Row(
+                      children: [
+                        SizedBox.square(
+                          dimension: _WarningPoint.iconSize,
+                          child: Checkbox(
+                            value: _acknowledged,
+                            onChanged: (_) => _toggle(),
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ),
+                        const SizedBox(width: _WarningPoint.gap),
+                        Expanded(
+                          child: Text(
+                            l10n.locationModeWarningAcknowledge,
+                            // Medium, not bold: the card's tint already marks
+                            // the choice, and a bold red line here outweighed
+                            // the title.
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w500,
+                              height: 1.4,
+                              color: _acknowledged
+                                  ? colors.onErrorContainer
+                                  : colors.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
           ],
         ),
       ),
+      actionsPadding: const EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        0,
+        AppSpacing.xl,
+        AppSpacing.lg,
+      ),
       actions: [
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l10n.locationModeKeepAuto),
+        // One full-width column instead of a row: the two choices are not
+        // equals, and side by side the risky one read as the natural "OK".
+        SizedBox(
+          width: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton(
+                style: FilledButton.styleFrom(textStyle: buttonText),
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(l10n.locationModeKeepAuto),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.error,
+                  textStyle: buttonText,
+                ),
+                onPressed: _acknowledged
+                    ? () => Navigator.of(context).pop(true)
+                    : null,
+                child: Text(l10n.locationModeWarningContinue),
+              ),
+            ],
+          ),
         ),
-        TextButton(
-          style: TextButton.styleFrom(foregroundColor: colors.error),
-          onPressed: _acknowledged
-              ? () => Navigator.of(context).pop(true)
-              : null,
-          child: Text(l10n.locationModeWarningContinue),
+      ],
+    );
+  }
+}
+
+/// One consequence of setting the township by hand: an icon beside a line.
+/// The last point — the alerts that may be missed — is drawn in the error
+/// colour, since it is the reason the warning exists.
+class _WarningPoint extends StatelessWidget {
+  const _WarningPoint({
+    required this.icon,
+    required this.text,
+    this.emphasized = false,
+  });
+
+  /// The icon's size and its gap to the text — shared with the checkbox row
+  /// below the points so both columns line up.
+  static const double iconSize = 20;
+  static const double gap = AppSpacing.md;
+
+  final IconData icon;
+  final String text;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final color = emphasized ? colors.error : colors.onSurface;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          icon,
+          size: iconSize,
+          color: emphasized ? colors.error : colors.primary,
+        ),
+        const SizedBox(width: gap),
+        Expanded(
+          child: Text(
+            text,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: color,
+              height: 1.45,
+              fontWeight: emphasized ? FontWeight.w600 : null,
+            ),
+          ),
         ),
       ],
     );
