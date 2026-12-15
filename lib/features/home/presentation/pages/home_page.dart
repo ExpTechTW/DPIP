@@ -225,7 +225,10 @@ class _HomePageState extends State<HomePage> {
   /// Refreshes what goes stale on this screen whenever Home reappears — weather,
   /// active events, and the backdrop radar (via the reset signal).
   void _refresh() {
-    _resetSignal?.fire();
+    // The radar only. Tab entry already rests the sheet (the shell fires the
+    // signal on every Home tap and on leaving Home); an app resume must not —
+    // Control and Notification Centre resume the app too.
+    _resetSignal?.fire(sheet: false);
     context.read<HomeWeatherController>().refresh();
     context.read<HomeActiveEventsController>().refresh();
   }
@@ -233,6 +236,7 @@ class _HomePageState extends State<HomePage> {
   /// Collapses the sheet to rest whenever Home is (re-)entered, so an expanded,
   /// chrome-hidden sheet never strands a fresh visitor with no visible nav.
   void _resetSheet() {
+    if (_resetSignal?.resetsSheet == false) return;
     if (_sheet.isAttached) {
       _sheet.jumpTo(HomeSheet.restExtent);
     } else {
@@ -415,6 +419,20 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 ),
+              ),
+              // The status-bar strip takes no touches for the sheet. A pull from
+              // the top edge opens Notification or Control Centre, but iOS hands
+              // the touch to the app first and cancels it only once it has
+              // claimed the gesture — by then a full sheet had been dragged down
+              // and the cancel let it snap to rest. The Scaffold's own status-bar
+              // slot is hit-testable at its origin only, so it does not cover
+              // this. Status-bar taps still reach it: it sits above the body.
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: MediaQuery.viewPaddingOf(context).top,
+                child: const Listener(behavior: HitTestBehavior.opaque),
               ),
               // Region bar overlay — blends into the weather, then dismisses as
               // the rising sheet invades it (Home derives the dials from extent;

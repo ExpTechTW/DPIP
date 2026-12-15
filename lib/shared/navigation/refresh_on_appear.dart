@@ -142,12 +142,29 @@ class _RefreshOnAppearState extends State<RefreshOnAppear>
     _wasVisible = visible;
   }
 
+  /// Whether the app has left the foreground since it was last resumed.
+  bool _leftForeground = false;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Coming back from the background is the same event as re-entering the tab —
     // whatever is on screen has been sitting there unattended. Only the visible
     // page reacts; the others refresh when the user actually reaches them.
-    if (state == AppLifecycleState.resumed && _isVisible) widget.onAppear();
+    //
+    // Only a real return counts. Control Centre, Notification Centre and a
+    // system prompt make the app inactive and then resume it without it ever
+    // going to the background; firing then reset the Home sheet every time the
+    // user pulled Control Centre down over it.
+    switch (state) {
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        _leftForeground = true;
+      case AppLifecycleState.resumed:
+        if (_leftForeground && _isVisible) widget.onAppear();
+        _leftForeground = false;
+      default:
+        break;
+    }
   }
 
   @override

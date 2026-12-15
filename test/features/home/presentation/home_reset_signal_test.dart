@@ -1,9 +1,9 @@
 /// A bare event bus: `main_shell.dart` calls `fire()` when the Home tab is
 /// re-tapped while already active, and both `home_page.dart` and
 /// `home_map_backdrop.dart` listen for it to snap their view back to the
-/// default state. There is no payload and no guard — the entire contract is
-/// "every listener gets notified every time `fire()` runs" — so the one thing
-/// worth pinning down is that repeated fires keep reaching a listener that
+/// default state. Its only payload is whether the sheet should rest too; otherwise
+/// the contract is "every listener gets notified every time `fire()` runs", so
+/// the thing worth pinning down is that repeated fires keep reaching a listener that
 /// stays subscribed, and a removed listener stops hearing them.
 library;
 
@@ -21,6 +21,18 @@ void main() {
     signal.fire();
 
     expect(count, 3);
+  });
+
+  test('a radar-only fire still notifies, and says the sheet stays', () {
+    final signal = HomeResetSignal();
+    final seen = <bool>[];
+    signal.addListener(() => seen.add(signal.resetsSheet));
+
+    signal
+      ..fire(sheet: false)
+      ..fire();
+
+    expect(seen, [false, true]);
   });
 
   test('a removed listener no longer hears fire', () {

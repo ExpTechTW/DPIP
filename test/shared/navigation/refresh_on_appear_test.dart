@@ -107,6 +107,32 @@ void main() {
     expect(calls, 1);
   });
 
+  // Control Centre, Notification Centre and system prompts: inactive and back,
+  // never in the background. Firing here reset the Home sheet every time.
+  testWidgets('an inactive spell without leaving the foreground is no return', (
+    tester,
+  ) async {
+    final tab = VisibleTab();
+    var calls = 0;
+    await tester.pumpWidget(_host(tab, tabIndex: 0, on: () => calls++));
+    await tester.pumpAndSettle();
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(calls, 0);
+
+    // A real trip to the background afterwards still counts, once.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+  });
+
   testWidgets('a hidden page stays idle when the app resumes', (tester) async {
     final tab = VisibleTab(2);
     var calls = 0;
@@ -114,6 +140,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // A background tab must not fetch on resume; it refreshes when reached.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(calls, 0);
@@ -181,6 +208,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(calls, 1, reason: 'a page hosted outside the shell still refreshes');
