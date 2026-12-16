@@ -84,6 +84,7 @@ final class MapRaster {
 
     private let masks: Masks?
     private let renders = NSCache<NSString, CGImage>()
+    private let radarRenders = RadarRasterCache()
 
     init(bundle: Bundle) {
         masks = Masks(bundle: bundle)
@@ -170,5 +171,104 @@ final class MapRaster {
         guard let result = context.makeImage() else { return nil }
         renders.setObject(result, forKey: key, cost: result.bytesPerRow * result.height)
         return result
+    }
+
+    struct RadarLayers {
+        let base: CGImage?
+        let echoes: CGImage?
+        let outlines: CGImage?
+    }
+
+    func renderRadar(size: CGSize, scale: CGFloat, isDark: Bool, mode: MapRendering, entry: RadarEntry) -> RadarLayers {
+        guard size.width > 1, size.height > 1, scale > 0 else {
+            return RadarLayers(base: nil, echoes: nil, outlines: nil)
+        }
+        let density = min(scale, 1_000 / max(size.width, size.height))
+        let width = max(1, Int((size.width * density).rounded()))
+        let height = max(1, Int((size.height * density).rounded()))
+        let canvas = CGSize(width: width, height: height)
+        let bounds = CGRect(origin: .zero, size: canvas)
+        let map = MapViewport(size: canvas).drawRect(canvas: canvas)
+        let palette: MapPalette = mode == .accented ? .accented : isDark ? .dark : .light
+        let viewportKey = "radar-\(width)x\(height)-\(density)"
+        let appearanceKey = "\(viewportKey)-\(mode.rawValue)-\(isDark)"
+
+        func render(_ key: String, draw: (CGContext) -> Void) -> CGImage? {
+            radarRenders.image(key: key) {
+                guard let context = CGContext(
+                    data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                    space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                ) else { return nil }
+                draw(context)
+                return context.makeImage()
+            }
+        }
+
+        func apply(_ image: CGImage, color: CGColor, in context: CGContext) {
+            context.saveGState()
+            context.clip(to: map, mask: image)
+            context.setFillColor(color)
+            context.fill(bounds)
+            context.restoreGState()
+        }
+
+        let base = render("\(appearanceKey)-base") { context in
+            context.setFillColor(palette.water)
+            context.fill(bounds)
+            context.interpolationQuality = .medium
+            if let masks { apply(masks.land, color: palette.land, in: context) }
+        }
+        let outlines = masks.flatMap { masks in
+            render("\(appearanceKey)-outlines") { context in
+                context.interpolationQuality = .medium
+                if isDark && mode == .fullColor {
+                    context.saveGState()
+                    context.translateBy(x: 0, y: -0.65 * density)
+                    apply(masks.coast, color: CGColor(gray: 0.08, alpha: 0.85), in: context)
+                    context.restoreGState()
+                }
+                apply(masks.county, color: palette.county, in: context)
+                apply(masks.coast, color: palette.coast, in: context)
+            }
+        }
+        let echoes = entry.frame.flatMap { frame -> CGImage? in
+            guard !frame.imagery.isEmpty else { return nil }
+            let revision = frame.imagery.revision.base64EncodedString()
+            // The echo raster is identical across freshness and appearance.
+            return render("\(viewportKey)-echoes-\(revision)") {
+                $0.interpolationQuality = .none
+                $0.draw(frame.imagery.image, in: map)
+            }
+        }
+        return RadarLayers(base: base, echoes: echoes, outlines: outlines)
+    }
+}
+
+/// Keep explicit allocation costs and evict before retaining the next raster.
+private final class RadarRasterCache {
+    private let lock = NSLock()
+    private let limit = 8 * 1024 * 1024
+    private var entries: [(key: String, image: CGImage, cost: Int)] = []
+    private var cost = 0
+
+    func image(key: String, render: () -> CGImage?) -> CGImage? {
+        lock.withLock {
+            if let index = entries.firstIndex(where: { $0.key == key }) {
+                let hit = entries.remove(at: index)
+                entries.append(hit)
+                return hit.image
+            }
+            guard let image = render() else { return nil }
+            let allocation = image.bytesPerRow * image.height
+            if allocation <= limit {
+                while cost + allocation > limit {
+                    cost -= entries.removeFirst().cost
+                }
+                entries.append((key, image, allocation))
+                cost += allocation
+            }
+            return image
+        }
     }
 }

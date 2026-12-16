@@ -1,6 +1,5 @@
 import CoreGraphics
 import CryptoKit
-import Darwin
 import Foundation
 import UniformTypeIdentifiers
 
@@ -12,72 +11,50 @@ struct SatelliteStoredObservation: Sendable {
     let imagery: SatelliteImagery
 }
 
-enum SatelliteObservationStoreError: Error, Equatable {
-    case invalidDates
-    case recordTooLarge
-    case storageBudgetExceeded
-    case invalidStorageItem
-}
+typealias SatelliteObservationStoreError = WeatherImageryObservationStoreError
 
 /// Slots are immutable once published. A reader can open the old or new
 /// inode during a rename. Every writer holds the same App Group flock from
 /// recovery and revalidation through publication.
 struct SatelliteObservationStore: Sendable {
-    static let maximumRecordBytes = 1024 * 1024
-    static let maximumStorageBytes = 4 * 1024 * 1024
+    static let maximumRecordBytes = WeatherImageryObservationFiles.maximumRecordBytes
+    static let maximumStorageBytes = WeatherImageryObservationFiles.maximumStorageBytes
 
     private static let format = Data("DPSO".utf8)
     private static let schemaVersion = 1
-    private static let maximumMetadataBytes = 4 * 1024
+    private static let maximumMetadataBytes = WeatherImageryObservationFiles.maximumMetadataBytes
     private static let maximumAttemptStateBytes = 16 * 1024
 
-    private let directory: URL
-    private let coordinationDirectory: URL
+    private let files: WeatherImageryObservationFiles
 
     init(containerURL: URL) {
-        directory = containerURL.appendingPathComponent("Library/Caches/SatelliteWidget/v1", isDirectory: true)
-        // Keep the lock inode and throttle state out of the purgeable mosaic
-        // cache. Never rename or unlink the lock file, even if it is unlocked.
-        coordinationDirectory = containerURL.appendingPathComponent(
-            "Library/Application Support/SatelliteWidget/v1", isDirectory: true
-        )
+        files = WeatherImageryObservationFiles(containerURL: containerURL, namespace: "SatelliteWidget")
+    }
+
+    func loadRecent() throws -> [SatelliteStoredObservation] {
+        try files.slots.compactMap { try readSlot($0) }.sorted {
+            $0.observation.observedAtUnixSeconds > $1.observation.observedAtUnixSeconds
+        }
     }
 
     func loadLatest(
         accepting: (SatelliteObservation) -> Bool = { _ in true }
     ) throws -> SatelliteStoredObservation? {
-        let records = try slots.map { try readSlot($0) }
+        let records = try files.slots.map { try readSlot($0) }
         return records.compactMap { $0 }.filter { accepting($0.observation) }.max {
             $0.observation.observedAtUnixSeconds < $1.observation.observedAtUnixSeconds
         }
     }
 
     func tryAcquireWriter() throws -> Writer? {
-        try FileManager.default.createDirectory(at: coordinationDirectory, withIntermediateDirectories: true)
-        let lock = coordinationDirectory.appendingPathComponent("refresh.lock")
-        let descriptor = Darwin.open(lock.path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK, 0o600)
-        guard descriptor >= 0 else { throw Self.posixError() }
-        var acquired = false
-        defer {
-            if !acquired { Darwin.close(descriptor) }
-        }
-        var info = stat()
-        guard fstat(descriptor, &info) == 0 else { throw Self.posixError() }
-        guard info.st_mode & S_IFMT == S_IFREG else { throw SatelliteObservationStoreError.invalidStorageItem }
-        while flock(descriptor, LOCK_EX | LOCK_NB) != 0 {
-            let error = Self.posixError()
-            if error.code == .EWOULDBLOCK { return nil }
-            if error.code != .EINTR { throw error }
-            try Task.checkCancellation()
-        }
-        acquired = true
-        return Writer(store: self, descriptor: descriptor)
+        guard let lock = try files.tryAcquireWriter() else { return nil }
+        return Writer(store: self, lock: lock)
     }
 
     // The writer publishes by rename, so a contending reader sees a complete
     // reservation or recovery decision without acquiring the writer lock.
     func loadAttemptState() throws -> Data? {
-        guard let attributes = try attributes(at: attemptState) else { return nil }
+        guard let attributes = try files.attributes(at: attemptState) else { return nil }
         guard attributes[.type] as? FileAttributeType == .typeRegular else {
             throw SatelliteObservationStoreError.invalidStorageItem
         }
@@ -87,49 +64,38 @@ struct SatelliteObservationStore: Sendable {
     }
 
     private var attemptState: URL {
-        coordinationDirectory.appendingPathComponent("refresh.json")
+        files.coordinationDirectory.appendingPathComponent("refresh.json")
     }
 
     /// Scoped ownership of an open file description. Closing it also releases
     /// the lock on normal teardown. The kernel closes it on process exit.
     final class Writer {
         private let store: SatelliteObservationStore
-        private let descriptor: Int32
+        private let lock: WeatherImageryWriterLock
 
-        fileprivate init(store: SatelliteObservationStore, descriptor: Int32) {
+        fileprivate init(store: SatelliteObservationStore, lock: WeatherImageryWriterLock) {
             self.store = store
-            self.descriptor = descriptor
+            self.lock = lock
         }
 
-        deinit { Darwin.close(descriptor) }
-
-        private var attemptPending: URL { store.coordinationDirectory.appendingPathComponent("refresh.pending") }
-        private var observationPending: URL { store.directory.appendingPathComponent("observation.pending") }
+        private var attemptPending: URL { store.files.coordinationDirectory.appendingPathComponent("refresh.pending") }
 
         func recoverAbandonedWrites() throws {
-            try store.removePending(at: observationPending)
-            try store.removePending(at: attemptPending)
+            try store.files.recoverAbandonedObservation()
+            try store.files.removePending(at: attemptPending)
         }
 
         func prepareObservationWrite() throws {
-            try FileManager.default.createDirectory(at: store.directory, withIntermediateDirectories: true)
-            for slot in store.slots {
-                if let attributes = try store.attributes(at: slot),
-                   attributes[.type] as? FileAttributeType != .typeRegular {
-                    throw SatelliteObservationStoreError.invalidStorageItem
-                }
-            }
-            try Data().write(to: observationPending, options: .withoutOverwriting)
-            try store.removePending(at: observationPending)
+            try store.files.prepareObservationWrite()
         }
 
         func writeAttemptState(_ data: Data) throws {
             guard data.count <= SatelliteObservationStore.maximumAttemptStateBytes else {
                 throw SatelliteObservationStoreError.recordTooLarge
             }
-            defer { try? store.removePending(at: attemptPending) }
+            defer { try? store.files.removePending(at: attemptPending) }
             try data.write(to: attemptPending, options: .withoutOverwriting)
-            try SatelliteObservationStore.rename(attemptPending, to: store.attemptState)
+            try WeatherImageryObservationFiles.rename(attemptPending, to: store.attemptState)
         }
 
         /// Revalidate the slots while still owning the writer lock. A failed
@@ -146,7 +112,7 @@ struct SatelliteObservationStore: Sendable {
             let record = try SatelliteObservationStore.makeRecord(
                 mosaic, downloadCompletedAt: downloadCompletedAt, committedAt: committedAt
             )
-            let slots = store.slots
+            let slots = store.files.slots
             let records = try slots.map { try store.readSlot($0) }
             let newest = records.indices.filter { index in
                 records[index].map { accepting($0.observation) } ?? false
@@ -160,27 +126,7 @@ struct SatelliteObservationStore: Sendable {
             }
             let destination = slots[newest == 0 ? 1 : 0]
 
-            // The pending file and both slots share the Phase 1.1 size cap.
-            // An oversized slot can never be last-known-good.
-            var remaining = SatelliteObservationStore.maximumStorageBytes - record.count
-            for slot in slots {
-                guard let attributes = try store.attributes(at: slot),
-                      attributes[.type] as? FileAttributeType == .typeRegular,
-                      let size = attributes[.size] as? NSNumber else { continue }
-                if size.int64Value > Int64(SatelliteObservationStore.maximumRecordBytes) {
-                    try FileManager.default.removeItem(at: slot)
-                } else {
-                    remaining -= size.intValue
-                }
-            }
-            guard remaining >= 0 else { throw SatelliteObservationStoreError.storageBudgetExceeded }
-
-            defer { try? store.removePending(at: observationPending) }
-            try record.write(to: observationPending, options: .withoutOverwriting)
-            try Task.checkCancellation()
-            try publish {
-                try SatelliteObservationStore.rename(observationPending, to: destination)
-            }
+            try store.files.publish(record, to: destination, publish: publish)
             return true
         }
     }
@@ -193,48 +139,9 @@ struct SatelliteObservationStore: Sendable {
         return try writer.save(mosaic, downloadCompletedAt: downloadCompletedAt, committedAt: committedAt)
     }
 
-    private static func posixError() -> POSIXError {
-        POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-    }
-
-    private static func rename(_ source: URL, to destination: URL) throws {
-        // The other slot and any readers holding the replaced inode survive.
-        guard Darwin.rename(source.path, destination.path) == 0 else { throw posixError() }
-    }
-
-    private func removePending(at url: URL) throws {
-        guard let attributes = try attributes(at: url) else { return }
-        guard attributes[.type] as? FileAttributeType == .typeRegular else {
-            throw SatelliteObservationStoreError.invalidStorageItem
-        }
-        try FileManager.default.removeItem(at: url)
-    }
-
-    private var slots: [URL] {
-        ["observation-a.record", "observation-b.record"].map { directory.appendingPathComponent($0) }
-    }
-
-    private func attributes(at url: URL) throws -> [FileAttributeKey: Any]? {
-        do {
-            return try FileManager.default.attributesOfItem(atPath: url.path)
-        } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
-            return nil
-        }
-    }
-
     private func readSlot(_ slot: URL) throws -> SatelliteStoredObservation? {
-        guard let attributes = try attributes(at: slot),
-              attributes[.type] as? FileAttributeType == .typeRegular,
-              let size = attributes[.size] as? NSNumber,
-              size.int64Value <= Int64(Self.maximumRecordBytes) else { return nil }
-        do {
-            let file = try FileHandle(forReadingFrom: slot)
-            defer { try? file.close() }
-            guard let bytes = try file.read(upToCount: Self.maximumRecordBytes + 1) else { return nil }
-            return autoreleasepool { Self.decodeRecord(bytes) }
-        } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
-            return nil
-        }
+        guard let bytes = try files.readRecord(at: slot) else { return nil }
+        return autoreleasepool { Self.decodeRecord(bytes) }
     }
 
     // Record format: DPSO magic, four-byte big-endian JSON length, JSON, PNG.
@@ -288,7 +195,7 @@ struct SatelliteObservationStore: Sendable {
 
         let png = bytes[pngStart...]
         guard Data(SHA256.hash(data: png)) == metadata.pngSHA256,
-              let image = SatelliteMosaicComposer.decodeImage(png, type: .png, size: SatelliteTileGrid.size),
+              let image = WeatherImageryImageCodec.decodeImage(png, type: .png, size: SatelliteTileGrid.size),
               image.bitsPerComponent == 8,
               image.colorSpace?.name == CGColorSpace.sRGB,
               [.premultipliedFirst, .premultipliedLast, .first, .last].contains(image.alphaInfo) else { return nil }
