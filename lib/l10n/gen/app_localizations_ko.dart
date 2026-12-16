@@ -1043,6 +1043,30 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reportDetailImage => '지진 보고서 이미지';
 
   @override
+  String get reportDetailIntensityMap => '등진도선도';
+
+  @override
+  String get reportDetailPgaMap => '최대 지반 가속도 지도';
+
+  @override
+  String get reportDetailPgvMap => '최대 지반 속도 지도';
+
+  @override
+  String get reportDetailIntensityMapUnavailable => '등진도선도가 아직 제공되지 않았습니다';
+
+  @override
+  String get reportDetailPgaMapUnavailable => '최대 지반 가속도 지도가 아직 제공되지 않았습니다';
+
+  @override
+  String get reportDetailPgvMapUnavailable => '최대 지반 속도 지도가 아직 제공되지 않았습니다';
+
+  @override
+  String get reportDetailImageLoadFailed => '이미지를 불러오지 못했습니다. 다시 시도해 주세요.';
+
+  @override
+  String get reportDetailImageRetry => '다시 시도';
+
+  @override
   String get meshtasticStateConfiguring => '구성 중…';
 
   @override

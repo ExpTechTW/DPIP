@@ -466,6 +466,14 @@
   "reportShareRenderFailed": "Hindi nagawa ang larawan ng lindol. Subukan ulit.",
   "reportShareExportFailed": "Hindi mabuksan ang menu ng pagbabahagi. Subukan ulit.",
   "reportDetailImage": "Larawan ng Ulat",
+  "reportDetailIntensityMap": "Mapa ng mga linyang magkakapareho ang tindi ng lindol",
+  "reportDetailPgaMap": "Mapa ng pinakamataas na akselerasyon ng lupa",
+  "reportDetailPgvMap": "Mapa ng pinakamataas na bilis ng lupa",
+  "reportDetailIntensityMapUnavailable": "Wala pang mapa ng mga linyang magkakapareho ang tindi ng lindol",
+  "reportDetailPgaMapUnavailable": "Wala pang mapa ng pinakamataas na akselerasyon ng lupa",
+  "reportDetailPgvMapUnavailable": "Wala pang mapa ng pinakamataas na bilis ng lupa",
+  "reportDetailImageLoadFailed": "Hindi ma-load ang larawan. Pakisubukan ulit.",
+  "reportDetailImageRetry": "Subukan ulit",
   "meshtasticStateConfiguring": "Kino-configure…",
   "@moonPhaseLastQuarter": {
     "description": "Phase: last quarter"

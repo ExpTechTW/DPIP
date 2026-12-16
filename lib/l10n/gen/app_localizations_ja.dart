@@ -1043,6 +1043,30 @@ class AppLocalizationsJa extends AppLocalizations {
   String get reportDetailImage => '地震レポート画像';
 
   @override
+  String get reportDetailIntensityMap => '等震度線図';
+
+  @override
+  String get reportDetailPgaMap => '最大地動加速度分布図';
+
+  @override
+  String get reportDetailPgvMap => '最大地動速度分布図';
+
+  @override
+  String get reportDetailIntensityMapUnavailable => '等震度線図はまだ提供されていません';
+
+  @override
+  String get reportDetailPgaMapUnavailable => '最大地動加速度分布図はまだ提供されていません';
+
+  @override
+  String get reportDetailPgvMapUnavailable => '最大地動速度分布図はまだ提供されていません';
+
+  @override
+  String get reportDetailImageLoadFailed => '画像を読み込めませんでした。もう一度お試しください。';
+
+  @override
+  String get reportDetailImageRetry => '再試行';
+
+  @override
   String get meshtasticStateConfiguring => '設定中…';
 
   @override

@@ -1034,6 +1034,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reportDetailImage => '地震報告圖';
 
   @override
+  String get reportDetailIntensityMap => '等震度圖';
+
+  @override
+  String get reportDetailPgaMap => '最大地動加速度圖';
+
+  @override
+  String get reportDetailPgvMap => '最大地動速度圖';
+
+  @override
+  String get reportDetailIntensityMapUnavailable => '等震度圖尚未提供';
+
+  @override
+  String get reportDetailPgaMapUnavailable => '最大地動加速度圖尚未提供';
+
+  @override
+  String get reportDetailPgvMapUnavailable => '最大地動速度圖尚未提供';
+
+  @override
+  String get reportDetailImageLoadFailed => '圖片載入失敗，請重試';
+
+  @override
+  String get reportDetailImageRetry => '重試';
+
+  @override
   String get meshtasticStateConfiguring => '設定中…';
 
   @override
@@ -5550,6 +5574,30 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get reportDetailImage => '地震报告图';
+
+  @override
+  String get reportDetailIntensityMap => '等震线图';
+
+  @override
+  String get reportDetailPgaMap => '峰值地面加速度图';
+
+  @override
+  String get reportDetailPgvMap => '峰值地面速度图';
+
+  @override
+  String get reportDetailIntensityMapUnavailable => '等震线图尚未提供';
+
+  @override
+  String get reportDetailPgaMapUnavailable => '峰值地面加速度图尚未提供';
+
+  @override
+  String get reportDetailPgvMapUnavailable => '峰值地面速度图尚未提供';
+
+  @override
+  String get reportDetailImageLoadFailed => '图片加载失败，请重试';
+
+  @override
+  String get reportDetailImageRetry => '重试';
 
   @override
   String get meshtasticStateConfiguring => '設定中…';
@@ -10069,6 +10117,30 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get reportDetailImage => '地震報告圖';
 
   @override
+  String get reportDetailIntensityMap => '等震度圖';
+
+  @override
+  String get reportDetailPgaMap => '最大地動加速度圖';
+
+  @override
+  String get reportDetailPgvMap => '最大地動速度圖';
+
+  @override
+  String get reportDetailIntensityMapUnavailable => '等震度圖尚未提供';
+
+  @override
+  String get reportDetailPgaMapUnavailable => '最大地動加速度圖尚未提供';
+
+  @override
+  String get reportDetailPgvMapUnavailable => '最大地動速度圖尚未提供';
+
+  @override
+  String get reportDetailImageLoadFailed => '圖片載入失敗，請重試';
+
+  @override
+  String get reportDetailImageRetry => '重試';
+
+  @override
   String get meshtasticStateConfiguring => '設定中…';
 
   @override
@@ -14585,6 +14657,30 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get reportDetailImage => '地震報告圖';
+
+  @override
+  String get reportDetailIntensityMap => '等震度圖';
+
+  @override
+  String get reportDetailPgaMap => '最大地動加速度圖';
+
+  @override
+  String get reportDetailPgvMap => '最大地動速度圖';
+
+  @override
+  String get reportDetailIntensityMapUnavailable => '等震度圖尚未提供';
+
+  @override
+  String get reportDetailPgaMapUnavailable => '最大地動加速度圖尚未提供';
+
+  @override
+  String get reportDetailPgvMapUnavailable => '最大地動速度圖尚未提供';
+
+  @override
+  String get reportDetailImageLoadFailed => '圖片載入失敗，請重試';
+
+  @override
+  String get reportDetailImageRetry => '重試';
 
   @override
   String get meshtasticStateConfiguring => '設定中…';

@@ -4,7 +4,6 @@
 library;
 
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:dpip/app/theme/app_motion.dart';
 import 'package:dpip/app/theme/app_radius.dart';
@@ -17,7 +16,6 @@ import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/models/lat_lng.dart' as geo;
 import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/region_selection.dart';
-import 'package:dpip/core/permissions/system_settings.dart';
 import 'package:dpip/core/platform/image_saver.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/home_area.dart';
@@ -29,8 +27,9 @@ import 'package:dpip/features/earthquake/domain/earthquake_report_snapshot.dart'
 import 'package:dpip/features/earthquake/replay_eew_probe.dart';
 import 'package:dpip/shared/seismic/intensity.dart';
 import 'package:dpip/features/earthquake/domain/report_repository.dart';
+import 'package:dpip/features/earthquake/presentation/widgets/cwa_isoseismal_entry.dart';
+import 'package:dpip/features/earthquake/presentation/widgets/cwa_report_image.dart';
 import 'package:dpip/features/earthquake/presentation/widgets/earthquake_share_sheet.dart';
-import 'package:dpip/features/earthquake/presentation/widgets/report_image_save_feedback.dart';
 import 'package:dpip/shared/seismic/intensity_icon_renderer.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/map/base_map.dart';
@@ -50,7 +49,6 @@ import 'package:dpip/shared/widgets/frosted_surface.dart';
 import 'package:dpip/shared/widgets/intensity_badge.dart';
 import 'package:dpip/shared/widgets/map_chip_button.dart';
 import 'package:dpip/shared/widgets/map_color_legend.dart';
-import 'package:dpip/shared/widgets/loading_view.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -909,6 +907,7 @@ class _ReportSheetState extends State<_ReportSheet> {
           if (report.list.isNotEmpty) _AreaIntensitySection(report: report),
           SectionHeader(l10n.reportDetailImage),
           _ReportImageCard(report: report, saver: widget.saver),
+          CwaContourMaps(reportId: report.id, saver: widget.saver),
         ],
       ),
     );
@@ -1833,143 +1832,19 @@ class _TownChip extends StatelessWidget {
 /// The save action sits on the image itself rather than beside the section
 /// header: it only means anything once the bytes are here, and a header action
 /// would have to explain why it is disabled while the picture loads.
-class _ReportImageCard extends StatefulWidget {
+class _ReportImageCard extends StatelessWidget {
   const _ReportImageCard({required this.report, required this.saver});
 
   final EarthquakeReport report;
-
-  /// Where the picture goes when the save button is tapped.
   final ImageSaver saver;
 
   @override
-  State<_ReportImageCard> createState() => _ReportImageCardState();
-}
-
-class _ReportImageCardState extends State<_ReportImageCard> {
-  late final Future<Uint8List> _bytes = context
-      .read<ApiClient>()
-      .getBytesAbsolute(widget.report.reportImageUrl.toString())
-      .then((payload) => payload.bytes);
-
-  /// Placeholder height while loading / on failure — a guess, not the real
-  /// aspect ratio (that varies per event), so it's only a skeleton size; the
-  /// image itself sizes to its own natural proportions once loaded.
-  static const double _placeholderHeight = 200;
-
-  /// True while the platform is writing; the button shows a spinner and
-  /// ignores a second tap rather than stacking saves of the same picture.
-  bool _saving = false;
-
-  /// Unique per report and recognisable in a gallery: the same report saved
-  /// twice gets `(1)`, `(2)`… from the platform, never an overwrite.
-  String get _fileName => 'dpip-earthquake-${widget.report.id}.png';
-
-  Future<void> _save(Uint8List bytes) async {
-    if (_saving) return;
-    setState(() => _saving = true);
-
-    final result = await widget.saver.saveToGallery(
-      bytes: bytes,
-      fileName: _fileName,
-    );
-    if (!mounted) return;
-    setState(() => _saving = false);
-
-    final l10n = AppLocalizations.of(context);
-    final reason = result.failureOrNull == null
-        ? null
-        : imageSaveFailureReason(result.failureOrNull!);
-    final message = reason?.message(l10n) ?? l10n.reportDetailImageSaved;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          action: reason == ImageSaveFailureReason.permissionSettingsRequired
-              ? SnackBarAction(
-                  label: l10n.permissionOpenSettings,
-                  onPressed: openAppSettingsPage,
-                )
-              : null,
-        ),
-      );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
-
-    return FutureBuilder<Uint8List>(
-      future: _bytes,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return ClipRRect(
-            borderRadius: AppRadius.medium,
-            child: Container(
-              height: _placeholderHeight,
-              width: double.infinity,
-              color: colors.surfaceContainer,
-              alignment: Alignment.center,
-              child: Text(
-                l10n.reportDetailImageUnavailable,
-                style: TextStyle(color: colors.onSurfaceVariant),
-              ),
-            ),
-          );
-        }
-        if (!snapshot.hasData) {
-          return ClipRRect(
-            borderRadius: AppRadius.medium,
-            child: Container(
-              height: _placeholderHeight,
-              width: double.infinity,
-              color: colors.surfaceContainer,
-              alignment: Alignment.center,
-              child: const InlineLoading(size: 36),
-            ),
-          );
-        }
-        return ClipRRect(
-          borderRadius: AppRadius.medium,
-          child: Stack(
-            alignment: Alignment.topRight,
-            children: [
-              Image.memory(
-                snapshot.data!,
-                // No forced aspect ratio / BoxFit.cover — the report image's real
-                // proportions vary per event, so this sizes to the image's own
-                // natural aspect ratio at full width instead of cropping or padding.
-                width: double.infinity,
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  height: _placeholderHeight,
-                  width: double.infinity,
-                  color: colors.surfaceContainer,
-                  alignment: Alignment.center,
-                  child: Text(
-                    l10n.reportDetailImageUnavailable,
-                    style: TextStyle(color: colors.onSurfaceVariant),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                child: IconButton.filledTonal(
-                  onPressed: _saving ? null : () => _save(snapshot.data!),
-                  tooltip: l10n.reportDetailImageSave,
-                  icon: _saving
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.download_rounded),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => CwaReportImage(
+    key: ValueKey(report.reportImageUrl),
+    url: report.reportImageUrl,
+    fileName: 'dpip-earthquake-${report.id}.png',
+    unavailableMessage: AppLocalizations.of(context)
+        .reportDetailImageUnavailable,
+    saver: saver,
+  );
 }

@@ -468,6 +468,14 @@
   "reportShareRenderFailed": "整唔到地震分享圖片，請再試。",
   "reportShareExportFailed": "開唔到系統分享，請再試。",
   "reportDetailImage": "地震報告圖",
+  "reportDetailIntensityMap": "等震度圖",
+  "reportDetailPgaMap": "最大地動加速度圖",
+  "reportDetailPgvMap": "最大地動速度圖",
+  "reportDetailIntensityMapUnavailable": "等震度圖尚未提供",
+  "reportDetailPgaMapUnavailable": "最大地動加速度圖尚未提供",
+  "reportDetailPgvMapUnavailable": "最大地動速度圖尚未提供",
+  "reportDetailImageLoadFailed": "圖片載入失敗，請重試",
+  "reportDetailImageRetry": "重試",
   "meshtasticStateConfiguring": "設定中…",
   "@moonPhaseLastQuarter": {
     "description": "Phase: last quarter"

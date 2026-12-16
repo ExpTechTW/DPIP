@@ -466,6 +466,14 @@
   "reportShareRenderFailed": "地震の共有画像を作成できませんでした。もう一度お試しください。",
   "reportShareExportFailed": "システムの共有画面を開けませんでした。もう一度お試しください。",
   "reportDetailImage": "地震レポート画像",
+  "reportDetailIntensityMap": "等震度線図",
+  "reportDetailPgaMap": "最大地動加速度分布図",
+  "reportDetailPgvMap": "最大地動速度分布図",
+  "reportDetailIntensityMapUnavailable": "等震度線図はまだ提供されていません",
+  "reportDetailPgaMapUnavailable": "最大地動加速度分布図はまだ提供されていません",
+  "reportDetailPgvMapUnavailable": "最大地動速度分布図はまだ提供されていません",
+  "reportDetailImageLoadFailed": "画像を読み込めませんでした。もう一度お試しください。",
+  "reportDetailImageRetry": "再試行",
   "meshtasticStateConfiguring": "設定中…",
   "@moonPhaseLastQuarter": {
     "description": "Phase: last quarter"

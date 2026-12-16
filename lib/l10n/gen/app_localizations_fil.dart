@@ -1079,6 +1079,36 @@ class AppLocalizationsFil extends AppLocalizations {
   String get reportDetailImage => 'Larawan ng Ulat';
 
   @override
+  String get reportDetailIntensityMap =>
+      'Mapa ng mga linyang magkakapareho ang tindi ng lindol';
+
+  @override
+  String get reportDetailPgaMap =>
+      'Mapa ng pinakamataas na akselerasyon ng lupa';
+
+  @override
+  String get reportDetailPgvMap => 'Mapa ng pinakamataas na bilis ng lupa';
+
+  @override
+  String get reportDetailIntensityMapUnavailable =>
+      'Wala pang mapa ng mga linyang magkakapareho ang tindi ng lindol';
+
+  @override
+  String get reportDetailPgaMapUnavailable =>
+      'Wala pang mapa ng pinakamataas na akselerasyon ng lupa';
+
+  @override
+  String get reportDetailPgvMapUnavailable =>
+      'Wala pang mapa ng pinakamataas na bilis ng lupa';
+
+  @override
+  String get reportDetailImageLoadFailed =>
+      'Hindi ma-load ang larawan. Pakisubukan ulit.';
+
+  @override
+  String get reportDetailImageRetry => 'Subukan ulit';
+
+  @override
   String get meshtasticStateConfiguring => 'Kino-configure…';
 
   @override

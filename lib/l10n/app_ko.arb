@@ -466,6 +466,14 @@
   "reportShareRenderFailed": "지진 공유 이미지를 만들 수 없습니다. 다시 시도해 주세요.",
   "reportShareExportFailed": "시스템 공유 화면을 열 수 없습니다. 다시 시도해 주세요.",
   "reportDetailImage": "지진 보고서 이미지",
+  "reportDetailIntensityMap": "등진도선도",
+  "reportDetailPgaMap": "최대 지반 가속도 지도",
+  "reportDetailPgvMap": "최대 지반 속도 지도",
+  "reportDetailIntensityMapUnavailable": "등진도선도가 아직 제공되지 않았습니다",
+  "reportDetailPgaMapUnavailable": "최대 지반 가속도 지도가 아직 제공되지 않았습니다",
+  "reportDetailPgvMapUnavailable": "최대 지반 속도 지도가 아직 제공되지 않았습니다",
+  "reportDetailImageLoadFailed": "이미지를 불러오지 못했습니다. 다시 시도해 주세요.",
+  "reportDetailImageRetry": "다시 시도",
   "meshtasticStateConfiguring": "구성 중…",
   "@moonPhaseLastQuarter": {
     "description": "Phase: last quarter"

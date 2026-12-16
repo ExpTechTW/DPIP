@@ -306,6 +306,30 @@
   "@reportDetailImage": {
     "description": "Section header over the CWA-rendered report image"
   },
+  "@reportDetailIntensityMap": {
+    "description": "Label for the isoseismal map in the earthquake report"
+  },
+  "@reportDetailPgaMap": {
+    "description": "Label for the peak ground acceleration map in the earthquake report"
+  },
+  "@reportDetailPgvMap": {
+    "description": "Label for the peak ground velocity map in the earthquake report"
+  },
+  "@reportDetailIntensityMapUnavailable": {
+    "description": "Shown when the earthquake report isoseismal map has not yet been provided"
+  },
+  "@reportDetailPgaMapUnavailable": {
+    "description": "Shown when the earthquake report peak ground acceleration map has not yet been provided"
+  },
+  "@reportDetailPgvMapUnavailable": {
+    "description": "Shown when the earthquake report peak ground velocity map has not yet been provided"
+  },
+  "@reportDetailImageLoadFailed": {
+    "description": "Error shown when a report image fails to load, prompting the user to retry"
+  },
+  "@reportDetailImageRetry": {
+    "description": "Button label to retry loading a report image"
+  },
   "typhoonLegendCircle25": "Storm circle (L10)",
   "sponsorTitle": "Support DPIP",
   "mapNavSatellite": "Satellite",
@@ -1297,6 +1321,14 @@
   "reportShareRenderFailed": "Could not create the earthquake share image. Try again.",
   "reportShareExportFailed": "Could not open system sharing. Try again.",
   "reportDetailImage": "Report image",
+  "reportDetailIntensityMap": "Isoseismal map",
+  "reportDetailPgaMap": "Peak ground acceleration map",
+  "reportDetailPgvMap": "Peak ground velocity map",
+  "reportDetailIntensityMapUnavailable": "Isoseismal map not yet available",
+  "reportDetailPgaMapUnavailable": "Peak ground acceleration map not yet available",
+  "reportDetailPgvMapUnavailable": "Peak ground velocity map not yet available",
+  "reportDetailImageLoadFailed": "Failed to load image. Please try again.",
+  "reportDetailImageRetry": "Retry",
   "@eewCountdown": {
     "description": "S-wave arrival countdown in seconds",
     "placeholders": {

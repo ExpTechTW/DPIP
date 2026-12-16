@@ -1035,6 +1035,30 @@ class AppLocalizationsYue extends AppLocalizations {
   String get reportDetailImage => '地震報告圖';
 
   @override
+  String get reportDetailIntensityMap => '等震度圖';
+
+  @override
+  String get reportDetailPgaMap => '最大地動加速度圖';
+
+  @override
+  String get reportDetailPgvMap => '最大地動速度圖';
+
+  @override
+  String get reportDetailIntensityMapUnavailable => '等震度圖尚未提供';
+
+  @override
+  String get reportDetailPgaMapUnavailable => '最大地動加速度圖尚未提供';
+
+  @override
+  String get reportDetailPgvMapUnavailable => '最大地動速度圖尚未提供';
+
+  @override
+  String get reportDetailImageLoadFailed => '圖片載入失敗，請重試';
+
+  @override
+  String get reportDetailImageRetry => '重試';
+
+  @override
   String get meshtasticStateConfiguring => '設定中…';
 
   @override

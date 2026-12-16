@@ -1070,6 +1070,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportDetailImage => 'Report image';
 
   @override
+  String get reportDetailIntensityMap => 'Isoseismal map';
+
+  @override
+  String get reportDetailPgaMap => 'Peak ground acceleration map';
+
+  @override
+  String get reportDetailPgvMap => 'Peak ground velocity map';
+
+  @override
+  String get reportDetailIntensityMapUnavailable =>
+      'Isoseismal map not yet available';
+
+  @override
+  String get reportDetailPgaMapUnavailable =>
+      'Peak ground acceleration map not yet available';
+
+  @override
+  String get reportDetailPgvMapUnavailable =>
+      'Peak ground velocity map not yet available';
+
+  @override
+  String get reportDetailImageLoadFailed =>
+      'Failed to load image. Please try again.';
+
+  @override
+  String get reportDetailImageRetry => 'Retry';
+
+  @override
   String get meshtasticStateConfiguring => 'Configuring…';
 
   @override

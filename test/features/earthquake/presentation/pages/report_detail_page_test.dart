@@ -473,10 +473,10 @@ void main() {
     );
 
     await tester.tap(share);
-    await tester.pumpAndSettle();
+    await _settleImages(tester);
     expect(modal, findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
-    await tester.pumpAndSettle();
+    await _settleImages(tester);
     expect(modal, findsNothing);
     expect(settingsButton.hitTestable(), findsOneWidget);
 
@@ -484,10 +484,10 @@ void main() {
     expect(settingsButton, findsNothing);
     expect(share.hitTestable(), findsOneWidget);
     await tester.tap(share);
-    await tester.pumpAndSettle();
+    await _settleImages(tester);
     expect(modal, findsOneWidget);
     await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
+    await _settleImages(tester);
     expect(modal, findsNothing);
     expect(find.text('Report page').hitTestable(), findsOneWidget);
     expect(share.hitTestable(), findsOneWidget);
@@ -511,13 +511,13 @@ void main() {
         router: router,
         locale: kHomeLocale,
       );
-      await tester.pumpAndSettle();
+      await _settleImages(tester);
       expect(find.byType(ReportDetailPage), findsOneWidget);
       await tester.tap(find.byTooltip(l10n.reportShareTitle));
-      await tester.pumpAndSettle();
+      await _settleImages(tester);
       expect(find.text(l10n.reportShareUnsupportedReport), findsOneWidget);
       await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
+      await _settleImages(tester);
       expect(find.byType(ReportDetailPage), findsOneWidget);
       expect(
         find.byTooltip(l10n.reportShareTitle).hitTestable(),
@@ -592,7 +592,7 @@ void main() {
     expect(reports.replayProbes, [report.time - 2000]);
 
     router.pop();
-    await tester.pumpAndSettle();
+    await _settleImages(tester);
     expect(find.text('catalogue'), findsOneWidget);
 
     reports.replay = const Ok(false);
@@ -637,7 +637,7 @@ void main() {
       towns: const TownDirectory({}),
       router: router,
     );
-    await tester.pumpAndSettle();
+    await _settleImages(tester);
     expect(reports.gets, 1);
     expect(find.text(first.shortLocation), findsWidgets);
 
@@ -653,7 +653,7 @@ void main() {
     expect(find.text(first.shortLocation), findsNothing);
 
     pending.complete(Ok(second));
-    await tester.pumpAndSettle();
+    await _settleImages(tester);
     expect(find.text(second.shortLocation), findsWidgets);
   });
 
@@ -785,7 +785,7 @@ void main() {
     expect(platform.calls, contains('image:intensity-4-dark'));
 
     await applyTheme(ThemeData.dark());
-    await tester.pumpAndSettle();
+    await _settleImages(tester);
     expect(tester.widget<MapLibreMap>(map).styleString, isNot(lightStyle));
     await settleStyle(tester);
 
@@ -863,7 +863,7 @@ void main() {
     expect(find.byIcon(Icons.my_location), findsOneWidget);
     expect(find.byIcon(Icons.push_pin_outlined), findsNWidgets(2));
     expect(find.text('Intensity by area'), findsOneWidget);
-    expect(find.byType(InlineLoading), findsOneWidget);
+    expect(find.byType(InlineLoading), findsNWidgets(4));
 
     // Intensity bands follow the town reading (花蓮 6 above 宜蘭 4). County
     // sort follows the area's own intensity, which is the other way around.
@@ -874,24 +874,41 @@ void main() {
 
     client.gate!.complete();
     await tester.pump();
-    expect(find.byType(Image), findsOneWidget);
-    expect(client.urls.single, contains('scweb.cwa.gov.tw'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+    expect(find.byType(Image), findsNWidgets(4));
+    expect(client.urls, hasLength(4));
+    expect(client.urls, everyElement(contains('scweb.cwa.gov.tw')));
+    final titles = [
+      'Report image',
+      'Isoseismal map',
+      'Peak ground acceleration map',
+      'Peak ground velocity map',
+    ];
+    for (var index = 1; index < titles.length; index++) {
+      expect(
+        tester.getTopLeft(find.text(titles[index - 1])).dy,
+        lessThan(tester.getTopLeft(find.text(titles[index])).dy),
+      );
+    }
 
     // Settle, never a bare pump: the menu opens on an animation, so one frame
     // leaves every row mid-flight and a tap lands wherever it was passing.
     await tester.tap(find.byTooltip('Map settings panel'));
-    await tester.pumpAndSettle();
+    await _settleImages(tester);
     await tester.tap(find.text('Terrain relief'));
-    await tester.pumpAndSettle();
+    await _settleImages(tester);
     await tester.tap(find.text('Detailed map'));
-    await tester.pumpAndSettle();
+    await _settleImages(tester);
     await tester.tap(find.text('Terrain relief'));
-    await tester.pumpAndSettle();
+    await _settleImages(tester);
     await tester.tap(find.text('Township names'));
-    await tester.pumpAndSettle();
+    await _settleImages(tester);
     // The menu stays open over the compass; close it before tapping the needle.
     await tester.tap(find.byTooltip('Map settings panel'));
-    await tester.pumpAndSettle();
+    await _settleImages(tester);
 
     platform.failNextDetailSource = true;
     platform.failNextVisibility = true;
@@ -1002,7 +1019,10 @@ void main() {
       expect(find.text('花蓮縣東方'), findsWidgets);
       expect(find.text('Intensity by area'), findsNothing);
       expect(find.text('Intensity at your locations'), findsNothing);
-      expect(find.text('Report image not available'), findsOneWidget);
+      expect(
+        find.text('Failed to load image. Please try again.'),
+        findsOneWidget,
+      );
       expect(find.text('5⁻'), findsNothing);
 
       await tester.tap(find.byIcon(Icons.arrow_back));
@@ -1061,15 +1081,15 @@ void main() {
     expect(icons.any((icon) => icon.contains('-dark')), isFalse);
     expect(icons.any((icon) => icon.contains('-old')), isTrue);
 
-    // The bytes sit below the fold, and the image does not decode until it
-    // is scrolled into view. The codec itself is real async.
     await _expandSheet(tester);
-    await tester.scrollUntilVisible(find.byType(Image), 400);
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
     await tester.pump();
-    expect(find.text('Report image not available'), findsOneWidget);
+    expect(
+      find.text('Failed to load image. Please try again.'),
+      findsNWidgets(4),
+    );
   });
 
   testWidgets('the report image saves to the photo library', (tester) async {
@@ -1089,15 +1109,15 @@ void main() {
     await tester.pump();
 
     await _expandSheet(tester);
-    await tester.scrollUntilVisible(find.byType(Image), 400);
+    await tester.scrollUntilVisible(find.byType(Image).first, 400);
     // Image.memory decodes off the fake clock; let the real codec finish.
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
     await tester.pump();
-    await tester.ensureVisible(find.byTooltip('Save image'));
+    await tester.ensureVisible(find.byTooltip('Save image').first);
 
-    await tester.tap(find.byTooltip('Save image'));
+    await tester.tap(find.byTooltip('Save image').first);
     await tester.pump();
 
     expect(saver.saved, hasLength(1));
@@ -1115,7 +1135,7 @@ void main() {
         'refused',
       ),
     );
-    await tester.tap(find.byTooltip('Save image'));
+    await tester.tap(find.byTooltip('Save image').first);
     await tester.pump();
 
     expect(
@@ -1148,6 +1168,15 @@ class _RecordingSaver implements ImageSaver {
   }
 }
 
+Future<void> _settleImages(WidgetTester tester) async {
+  // Predecoding uses the engine, which cannot finish on the fake test clock.
+  await tester.pump();
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 100)),
+  );
+  await tester.pumpAndSettle();
+}
+
 /// Drags the peek, not the sheet's full-screen centre (that is the map).
 Future<void> _expandSheet(WidgetTester tester) async {
   final from =
@@ -1156,4 +1185,5 @@ Future<void> _expandSheet(WidgetTester tester) async {
   await tester.dragFrom(from, const Offset(0, -1400));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
+  await _settleImages(tester);
 }

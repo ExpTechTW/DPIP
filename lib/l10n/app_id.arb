@@ -466,6 +466,14 @@
   "reportShareRenderFailed": "Gagal membuat gambar berbagi gempa. Coba lagi.",
   "reportShareExportFailed": "Gagal membuka menu berbagi sistem. Coba lagi.",
   "reportDetailImage": "Gambar laporan",
+  "reportDetailIntensityMap": "Peta isoseismal",
+  "reportDetailPgaMap": "Peta percepatan tanah puncak",
+  "reportDetailPgvMap": "Peta kecepatan tanah puncak",
+  "reportDetailIntensityMapUnavailable": "Peta isoseismal belum tersedia",
+  "reportDetailPgaMapUnavailable": "Peta percepatan tanah puncak belum tersedia",
+  "reportDetailPgvMapUnavailable": "Peta kecepatan tanah puncak belum tersedia",
+  "reportDetailImageLoadFailed": "Gagal memuat gambar. Silakan coba lagi.",
+  "reportDetailImageRetry": "Coba lagi",
   "meshtasticStateConfiguring": "Mengonfigurasi…",
   "@moonPhaseLastQuarter": {
     "description": "Phase: last quarter"

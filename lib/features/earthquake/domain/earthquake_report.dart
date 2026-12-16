@@ -99,6 +99,40 @@ abstract class EarthquakeReport with _$EarthquakeReport {
     final yearMonth = name.substring(0, 6);
     return Uri.parse('https://scweb.cwa.gov.tw/webdata/OLDEQ/$yearMonth/$name');
   }
+
+  /// CWA contour under `plotContour`, distinct from [reportImageUrl] (`_H.png`).
+  ///
+  /// [suffix] is `i` (等震度), `a` (最大地動加速度), or `v` (最大地動速度).
+  /// Null for 小區域有感.
+  ///
+  /// `115075-2026-1101-162007` + `i` → `.../plotContour/2026/2026075i.png`.
+  /// Public examples verified with HTTP GET (200, image/png, PNG signature):
+  /// https://scweb.cwa.gov.tw/webdata/drawTrace/plotContour/2024/2024506i.png
+  /// https://scweb.cwa.gov.tw/webdata/drawTrace/plotContour/2024/2024506a.png
+  /// https://scweb.cwa.gov.tw/webdata/drawTrace/plotContour/2024/2024506v.png
+  /// The same suffixes also resolve for 2023/2023051 and 2022/2022146.
+  static Uri? contourImageUrl(String id, String suffix) {
+    if (suffix != 'i' && suffix != 'a' && suffix != 'v') return null;
+    final parts = id.split('-');
+    if (parts.length < 2) return null;
+    final serial = parts.first;
+    final year = parts[1];
+    if (serial.endsWith('000') || serial.length < 4 || year.length != 4) {
+      return null;
+    }
+    final sequence = serial.substring(3);
+    return Uri.parse(
+      'https://scweb.cwa.gov.tw/webdata/drawTrace/plotContour/'
+      '$year/$year$sequence$suffix.png',
+    );
+  }
+
+  /// CWA's isoseismal map (等震度圖). See [contourImageUrl].
+  Uri? get isoseismalImageUrl => contourImageUrl(id, 'i');
+
+  /// [isoseismalImageUrl] from a report id alone, before the full report is
+  /// loaded.
+  static Uri? isoseismalImageUrlFromId(String id) => contourImageUrl(id, 'i');
 }
 
 /// One area's (縣市) maximum observed intensity and its station/town breakdown.
