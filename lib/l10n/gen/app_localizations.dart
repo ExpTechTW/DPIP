@@ -2019,6 +2019,54 @@ abstract class AppLocalizations {
   /// **'Report image'**
   String get reportDetailImage;
 
+  /// Label for the isoseismal map in the earthquake report
+  ///
+  /// In en, this message translates to:
+  /// **'Isoseismal map'**
+  String get reportDetailIntensityMap;
+
+  /// Label for the peak ground acceleration map in the earthquake report
+  ///
+  /// In en, this message translates to:
+  /// **'Peak ground acceleration map'**
+  String get reportDetailPgaMap;
+
+  /// Label for the peak ground velocity map in the earthquake report
+  ///
+  /// In en, this message translates to:
+  /// **'Peak ground velocity map'**
+  String get reportDetailPgvMap;
+
+  /// Shown when the earthquake report isoseismal map has not yet been provided
+  ///
+  /// In en, this message translates to:
+  /// **'Isoseismal map not yet available'**
+  String get reportDetailIntensityMapUnavailable;
+
+  /// Shown when the earthquake report peak ground acceleration map has not yet been provided
+  ///
+  /// In en, this message translates to:
+  /// **'Peak ground acceleration map not yet available'**
+  String get reportDetailPgaMapUnavailable;
+
+  /// Shown when the earthquake report peak ground velocity map has not yet been provided
+  ///
+  /// In en, this message translates to:
+  /// **'Peak ground velocity map not yet available'**
+  String get reportDetailPgvMapUnavailable;
+
+  /// Error shown when a report image fails to load, prompting the user to retry
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load image. Please try again.'**
+  String get reportDetailImageLoadFailed;
+
+  /// Button label to retry loading a report image
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get reportDetailImageRetry;
+
   /// Connection state label
   ///
   /// In en, this message translates to:

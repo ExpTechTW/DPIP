@@ -1064,6 +1064,35 @@ class AppLocalizationsTh extends AppLocalizations {
   String get reportDetailImage => 'ภาพรายงานแผ่นดินไหว';
 
   @override
+  String get reportDetailIntensityMap =>
+      'แผนที่เส้นความรุนแรงแผ่นดินไหวเท่ากัน';
+
+  @override
+  String get reportDetailPgaMap => 'แผนที่ความเร่งสูงสุดของพื้นดิน';
+
+  @override
+  String get reportDetailPgvMap => 'แผนที่ความเร็วสูงสุดของพื้นดิน';
+
+  @override
+  String get reportDetailIntensityMapUnavailable =>
+      'ยังไม่มีแผนที่เส้นความรุนแรงแผ่นดินไหวเท่ากัน';
+
+  @override
+  String get reportDetailPgaMapUnavailable =>
+      'ยังไม่มีแผนที่ความเร่งสูงสุดของพื้นดิน';
+
+  @override
+  String get reportDetailPgvMapUnavailable =>
+      'ยังไม่มีแผนที่ความเร็วสูงสุดของพื้นดิน';
+
+  @override
+  String get reportDetailImageLoadFailed =>
+      'โหลดรูปภาพไม่สำเร็จ โปรดลองอีกครั้ง';
+
+  @override
+  String get reportDetailImageRetry => 'ลองอีกครั้ง';
+
+  @override
   String get meshtasticStateConfiguring => 'กำลังกำหนดค่า…';
 
   @override

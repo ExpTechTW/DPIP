@@ -1070,6 +1070,33 @@ class AppLocalizationsVi extends AppLocalizations {
   String get reportDetailImage => 'Hình ảnh báo cáo';
 
   @override
+  String get reportDetailIntensityMap => 'Bản đồ đẳng chấn';
+
+  @override
+  String get reportDetailPgaMap => 'Bản đồ gia tốc nền cực đại';
+
+  @override
+  String get reportDetailPgvMap => 'Bản đồ vận tốc nền cực đại';
+
+  @override
+  String get reportDetailIntensityMapUnavailable => 'Chưa có bản đồ đẳng chấn';
+
+  @override
+  String get reportDetailPgaMapUnavailable =>
+      'Chưa có bản đồ gia tốc nền cực đại';
+
+  @override
+  String get reportDetailPgvMapUnavailable =>
+      'Chưa có bản đồ vận tốc nền cực đại';
+
+  @override
+  String get reportDetailImageLoadFailed =>
+      'Không thể tải hình ảnh. Vui lòng thử lại.';
+
+  @override
+  String get reportDetailImageRetry => 'Thử lại';
+
+  @override
   String get meshtasticStateConfiguring => 'Đang cấu hình…';
 
   @override

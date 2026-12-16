@@ -164,12 +164,13 @@ final GoRouter appRouter = GoRouter(
                       path: AppRoutes.earthquakeReportPath,
                       name: AppRoutes.earthquakeReport,
                       redirect: reportRedirect,
-                      pageBuilder: (_, state) => MaterialPage<void>(
-                        key: state.pageKey,
-                        child: ReportDetailPage(
-                          reportId: state.pathParameters['id'] ?? '',
-                        ),
-                      ),
+                      pageBuilder: (_, state) {
+                        final reportId = state.pathParameters['id'] ?? '';
+                        return MaterialPage<void>(
+                          key: state.pageKey,
+                          child: ReportDetailPage(reportId: reportId),
+                        );
+                      },
                       routes: [
                         GoRoute(
                           path: AppRoutes.earthquakeReplayPath,

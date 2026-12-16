@@ -1071,6 +1071,34 @@ class AppLocalizationsId extends AppLocalizations {
   String get reportDetailImage => 'Gambar laporan';
 
   @override
+  String get reportDetailIntensityMap => 'Peta isoseismal';
+
+  @override
+  String get reportDetailPgaMap => 'Peta percepatan tanah puncak';
+
+  @override
+  String get reportDetailPgvMap => 'Peta kecepatan tanah puncak';
+
+  @override
+  String get reportDetailIntensityMapUnavailable =>
+      'Peta isoseismal belum tersedia';
+
+  @override
+  String get reportDetailPgaMapUnavailable =>
+      'Peta percepatan tanah puncak belum tersedia';
+
+  @override
+  String get reportDetailPgvMapUnavailable =>
+      'Peta kecepatan tanah puncak belum tersedia';
+
+  @override
+  String get reportDetailImageLoadFailed =>
+      'Gagal memuat gambar. Silakan coba lagi.';
+
+  @override
+  String get reportDetailImageRetry => 'Coba lagi';
+
+  @override
   String get meshtasticStateConfiguring => 'Mengonfigurasi…';
 
   @override

@@ -16,7 +16,7 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
+    final header = Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
         AppSpacing.lg,
@@ -38,5 +38,6 @@ class SectionHeader extends StatelessWidget {
         ],
       ),
     );
+    return header;
   }
 }

@@ -44,6 +44,9 @@ void main() {
       expect(report.isLocalFelt, isTrue);
       expect(report.hasNumber, isFalse);
       expect(report.number, isNull);
+      expect(report.isoseismalImageUrl, isNull);
+      expect(EarthquakeReport.contourImageUrl(report.id, 'a'), isNull);
+      expect(EarthquakeReport.contourImageUrl(report.id, 'v'), isNull);
     });
 
     test('reportUrl and reportImageUrl are derived from id/time/magnitude', () {
@@ -55,6 +58,52 @@ void main() {
       expect(
         report.reportImageUrl.toString(),
         'https://scweb.cwa.gov.tw/webdata/OLDEQ/202607/2026073100583647053_H.png',
+      );
+    });
+
+    test('contour URLs match verified historical CWA products', () {
+      const root = 'https://scweb.cwa.gov.tw/webdata/drawTrace/plotContour';
+      // These public URLs were checked with real HTTP GETs, not the fake client.
+      // Keep live requests out of the unit suite so CWA downtime cannot fail CI.
+      for (final sample in [
+        (id: '113506-2024', path: '2024/2024506'),
+        (id: '112051-2023', path: '2023/2023051'),
+        (id: '111146-2022', path: '2022/2022146'),
+      ]) {
+        for (final suffix in ['i', 'a', 'v']) {
+          expect(
+            EarthquakeReport.contourImageUrl(sample.id, suffix).toString(),
+            '$root/${sample.path}$suffix.png',
+          );
+        }
+      }
+    });
+
+    test('isoseismalImageUrl is the CWA contour map', () {
+      const contour = 'https://scweb.cwa.gov.tw/webdata/drawTrace/plotContour/';
+      final report = EarthquakeReport.fromJson(json);
+      final numbered = EarthquakeReport.isoseismalImageUrlFromId(
+        '115075-2026-1101-162007',
+      );
+      expect(
+        report.isoseismalImageUrl,
+        EarthquakeReport.isoseismalImageUrlFromId(report.id),
+      );
+      expect(
+        report.isoseismalImageUrl.toString(),
+        '${contour}2026/2026053i.png',
+      );
+      expect(numbered.toString(), '${contour}2026/2026075i.png');
+      expect(
+        EarthquakeReport.contourImageUrl(report.id, 'a').toString(),
+        '${contour}2026/2026053a.png',
+      );
+      expect(
+        EarthquakeReport.contourImageUrl(
+          '115075-2026-1101-162007',
+          'v',
+        ).toString(),
+        '${contour}2026/2026075v.png',
       );
     });
   });

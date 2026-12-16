@@ -466,6 +466,14 @@
   "reportShareRenderFailed": "Không thể tạo ảnh chia sẻ động đất. Vui lòng thử lại.",
   "reportShareExportFailed": "Không thể mở trình chia sẻ của hệ thống. Vui lòng thử lại.",
   "reportDetailImage": "Hình ảnh báo cáo",
+  "reportDetailIntensityMap": "Bản đồ đẳng chấn",
+  "reportDetailPgaMap": "Bản đồ gia tốc nền cực đại",
+  "reportDetailPgvMap": "Bản đồ vận tốc nền cực đại",
+  "reportDetailIntensityMapUnavailable": "Chưa có bản đồ đẳng chấn",
+  "reportDetailPgaMapUnavailable": "Chưa có bản đồ gia tốc nền cực đại",
+  "reportDetailPgvMapUnavailable": "Chưa có bản đồ vận tốc nền cực đại",
+  "reportDetailImageLoadFailed": "Không thể tải hình ảnh. Vui lòng thử lại.",
+  "reportDetailImageRetry": "Thử lại",
   "meshtasticStateConfiguring": "Đang cấu hình…",
   "@moonPhaseLastQuarter": {
     "description": "Phase: last quarter"

@@ -466,6 +466,14 @@
   "reportShareRenderFailed": "ไม่สามารถสร้างภาพแผ่นดินไหวได้ โปรดลองอีกครั้ง",
   "reportShareExportFailed": "ไม่สามารถเปิดเมนูแชร์ของระบบได้ โปรดลองอีกครั้ง",
   "reportDetailImage": "ภาพรายงานแผ่นดินไหว",
+  "reportDetailIntensityMap": "แผนที่เส้นความรุนแรงแผ่นดินไหวเท่ากัน",
+  "reportDetailPgaMap": "แผนที่ความเร่งสูงสุดของพื้นดิน",
+  "reportDetailPgvMap": "แผนที่ความเร็วสูงสุดของพื้นดิน",
+  "reportDetailIntensityMapUnavailable": "ยังไม่มีแผนที่เส้นความรุนแรงแผ่นดินไหวเท่ากัน",
+  "reportDetailPgaMapUnavailable": "ยังไม่มีแผนที่ความเร่งสูงสุดของพื้นดิน",
+  "reportDetailPgvMapUnavailable": "ยังไม่มีแผนที่ความเร็วสูงสุดของพื้นดิน",
+  "reportDetailImageLoadFailed": "โหลดรูปภาพไม่สำเร็จ โปรดลองอีกครั้ง",
+  "reportDetailImageRetry": "ลองอีกครั้ง",
   "meshtasticStateConfiguring": "กำลังกำหนดค่า…",
   "@moonPhaseLastQuarter": {
     "description": "Phase: last quarter"
