@@ -588,7 +588,11 @@ class HomeContent extends StatelessWidget {
                           // copies of one warning in one view is one too many. The
                           // card takes over exactly where the banner leaves off.
                           if (expanded) ...[
-                            const HomeEewSection(),
+                            HomeEewSection(
+                              reveal: cardReveal,
+                              sky: sky,
+                              weatherMode: weatherMode,
+                            ),
                             // The section renders nothing when calm — only reserve
                             // the gap below it while an alert (or the notice that
                             // the feed is down) is actually showing,
