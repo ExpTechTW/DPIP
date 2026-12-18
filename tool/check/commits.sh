@@ -63,6 +63,8 @@ note() {
 
 check_one() { # <subject> <body> <label>
   local subject body short bad
+  local entries locales line loc cand
+  local entry_cat entry_loc has_locale base n cat
   subject="$1"
   body="$2"
   short="$3"
@@ -137,58 +139,90 @@ check_one() { # <subject> <body> <label>
     bad=1
   fi
 
-  entries="$(printf '%s\n' "$body" | grep -E "$LINE_RE" || true)"
+  # Parse changelog entries with Bash's built-in ERE matcher.
+  # Avoid passing complex regex arguments through external grep on Windows.
+  entries=''
+  locales=''
 
-  # A line that starts like an entry but does not match is the failure mode
-  # worth naming: it is silently not an entry, and the only symptom is a
-  # shorter published list. `en_US` for `en-US` is the one that will happen.
-  while IFS= read -r cand; do
-    [ -n "$cand" ] || continue
-    printf '%s' "$cand" | grep -Eq "$LINE_RE" || {
-      note "malformed entry: $cand"
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+
+    if [[ "$line" =~ $LINE_RE ]]; then
+      entries+="${entries:+$'\n'}$line"
+
+      loc="${BASH_REMATCH[2]}"
+      case " $locales " in
+        *" $loc "*) ;;
+        *) locales+="${locales:+ }$loc" ;;
+      esac
+    elif [[ "$line" == "New "* || "$line" == "New("* ||
+            "$line" == "Optimization "* || "$line" == "Optimization("* ||
+            "$line" == "Fix "* || "$line" == "Fix("* ]]; then
+      note "malformed entry: $line"
       note "  expected  Category(locale): text  e.g. New(en-US): the map …"
       bad=1
-    }
-  done <<EOF
-$(printf '%s\n' "$body" | grep -E '^(New|Optimization|Fix)[ (]' || true)
-EOF
+    fi
+  done <<< "$body"
 
   # Every declared locale must be one the app actually ships.
-  for loc in $(printf '%s\n' "$entries" | sed -E "s/$LINE_RE/\\2/" | sort -u); do
-    [ -n "$loc" ] || continue
+  for loc in $locales; do
     case " $KNOWN_LOCALES " in
-    *" $loc "*) ;;
-    *)
-      note "unknown locale '$loc' — one of: ${KNOWN_LOCALES// /, }"
-      bad=1
-      ;;
+      *" $loc "*) ;;
+      *)
+        note "unknown locale '$loc' — one of: ${KNOWN_LOCALES// /, }"
+        bad=1
+        ;;
     esac
   done
 
   # A user-facing type must say what to publish; nothing else has to.
-  if printf '%s' "$subject" | grep -Eq "^($USER_FACING)(\(|:)"; then
-    if [ -z "$entries" ]; then
+  if [[ "$subject" =~ ^(feat|fix|perf)(\(|:) ]]; then
+    if [[ -z "$entries" ]]; then
       note "a $USER_FACING commit needs at least one 'New|Optimization|Fix(<locale>): ...' line"
       bad=1
     else
+      # Every required locale must have at least one valid entry.
       for loc in $REQUIRED_LOCALES; do
-        printf '%s\n' "$entries" | grep -Eq "^[A-Za-z]+\($loc\):" || {
-          note "missing $loc entries — every published entry needs one"
-          bad=1
-        }
+        case " $locales " in
+          *" $loc "*) ;;
+          *)
+            note "missing $loc entries — every published entry needs one"
+            bad=1
+            ;;
+        esac
       done
-      # The languages are published as parallel lists, so an entry written in
-      # one language and forgotten in another silently ships a shorter list to
-      # those readers. Counting per category catches it.
+
+      # Languages are published as parallel lists.
+      # Count entries per category and locale.
       for cat in New Optimization Fix; do
-        base="$(printf '%s\n' "$entries" | grep -Ec "^$cat\(zh-Hant\):" || true)"
-        for loc in $(printf '%s\n' "$entries" | sed -E "s/$LINE_RE/\\2/" | sort -u); do
-          [ -n "$loc" ] && [ "$loc" != zh-Hant ] || continue
-          n="$(printf '%s\n' "$entries" | grep -Ec "^$cat\($loc\):" || true)"
-          [ "$n" -eq 0 ] || [ "$n" -eq "$base" ] || {
+        base=0
+        while IFS= read -r line; do
+          [[ -n "$line" ]] || continue
+          if [[ "$line" =~ $LINE_RE ]]; then
+            entry_cat="${BASH_REMATCH[1]}"
+            entry_loc="${BASH_REMATCH[2]}"
+            if [[ "$entry_cat" == "$cat" && "$entry_loc" == "zh-Hant" ]]; then
+              ((base += 1))
+            fi
+          fi
+        done <<< "$entries"
+        for loc in $locales; do
+          [[ "$loc" != "zh-Hant" ]] || continue
+          n=0
+          while IFS= read -r line; do
+            [[ -n "$line" ]] || continue
+            if [[ "$line" =~ $LINE_RE ]]; then
+              entry_cat="${BASH_REMATCH[1]}"
+              entry_loc="${BASH_REMATCH[2]}"
+              if [[ "$entry_cat" == "$cat" && "$entry_loc" == "$loc" ]]; then
+                ((n += 1))
+              fi
+            fi
+          done <<< "$entries"
+          if (( n != 0 && n != base )); then
             note "$cat has $base zh-Hant entries but $n for $loc — they must pair up"
             bad=1
-          }
+          fi
         done
       done
     fi
