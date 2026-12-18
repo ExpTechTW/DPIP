@@ -5,13 +5,26 @@
 # their copy has it — and fails on any fresh checkout.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-names() { grep -oE '^const [A-Za-z<>]+ (k[A-Za-z]+)' "$1" | awk '{print $3}' | sort; }
-tmp="$(mktemp)"; trap 'rm -f "$tmp"' EXIT
-git show HEAD:lib/core/build_info.g.dart > "$tmp" 2>/dev/null || cp lib/core/build_info.g.dart "$tmp"
+names() {
+  grep -oE '^const [A-Za-z<>]+ (k[A-Za-z]+)' "$1" |
+    awk '{print $3}' |
+    sort
+}
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+git show HEAD:lib/core/build_info.g.dart > "$tmp/stub" 2>/dev/null ||
+  cp lib/core/build_info.g.dart "$tmp/stub"
+
 bash tool/release/build_info.sh
-if ! diff -q <(names "$tmp") <(names lib/core/build_info.g.dart) >/dev/null; then
+
+names "$tmp/stub" > "$tmp/stub.names"
+names lib/core/build_info.g.dart > "$tmp/generated.names"
+
+if ! diff -q "$tmp/stub.names" "$tmp/generated.names" >/dev/null; then
   echo "::error::the committed build_info.g.dart stub and tool/release/build_info.sh declare different symbols"
-  diff <(names "$tmp") <(names lib/core/build_info.g.dart) || true
+  diff -u "$tmp/stub.names" "$tmp/generated.names" || true
   exit 1
 fi
 echo "build info: stub and generator agree"
