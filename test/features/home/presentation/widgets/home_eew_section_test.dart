@@ -1,4 +1,6 @@
 import 'package:dpip/core/settings/locale_config.dart';
+import 'package:dpip/core/settings/weather_mode.dart';
+import 'package:dpip/features/home/presentation/home_weather_palette.dart';
 
 import 'dart:async';
 
@@ -112,37 +114,40 @@ _liveNotifier(List<Eew> data) async {
   );
 }
 
-Widget _wrap(RealtimeNotifier<List<Eew>> notifier, RegionStore store) =>
-    MaterialApp(
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      locale: const Locale('en'),
-      theme: ThemeData(brightness: Brightness.light),
-      home: MultiProvider(
-        providers: [
-          ChangeNotifierProvider<RealtimeNotifier<List<Eew>>>.value(
-            value: notifier,
-          ),
-          ChangeNotifierProvider<RegionStore>.value(value: store),
-          Provider<TownDirectory>.value(value: const TownDirectory({})),
-          Provider<Future<SeismicTravelTimeTable>>.value(
-            value: Future<SeismicTravelTimeTable>.value(
-              const SeismicTravelTimeTable({}),
-            ),
-          ),
-          Provider<LocationService>.value(
-            value: LocationService(
-              const TownDirectory({}),
-              isAvailable: () async => false,
-              fix: () async => null,
-              lastKnown: () async => null,
-              status: () async => LocationStatus.denied,
-            ),
-          ),
-        ],
-        child: const Scaffold(body: HomeEewSection()),
+Widget _wrap(
+  RealtimeNotifier<List<Eew>> notifier,
+  RegionStore store, {
+  Widget section = const HomeEewSection(),
+}) => MaterialApp(
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  locale: const Locale('en'),
+  theme: ThemeData(brightness: Brightness.light),
+  home: MultiProvider(
+    providers: [
+      ChangeNotifierProvider<RealtimeNotifier<List<Eew>>>.value(
+        value: notifier,
       ),
-    );
+      ChangeNotifierProvider<RegionStore>.value(value: store),
+      Provider<TownDirectory>.value(value: const TownDirectory({})),
+      Provider<Future<SeismicTravelTimeTable>>.value(
+        value: Future<SeismicTravelTimeTable>.value(
+          const SeismicTravelTimeTable({}),
+        ),
+      ),
+      Provider<LocationService>.value(
+        value: LocationService(
+          const TownDirectory({}),
+          isAvailable: () async => false,
+          fix: () async => null,
+          lastKnown: () async => null,
+          status: () async => LocationStatus.denied,
+        ),
+      ),
+    ],
+    child: Scaffold(body: section),
+  ),
+);
 
 Future<RegionStore> _store() async {
   return RegionStore(SettingsStore.inMemory({}));
@@ -164,6 +169,39 @@ void main() {
     // a second serial).
     expect(find.text('Report 2'), findsOneWidget);
     // Tear down so the card's countdown timer is cancelled.
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('alert card follows the changing weather palette', (
+    tester,
+  ) async {
+    final setup = await _liveNotifier([_alert()]);
+    final store = await _store();
+    for (final sky in [const Color(0xFFBCE5FA), const Color(0xFF14243A)]) {
+      await tester.pumpWidget(
+        _wrap(
+          setup.notifier,
+          store,
+          section: HomeEewSection(reveal: 1, sky: sky),
+        ),
+      );
+      final context = tester.element(find.byType(HomeEewSection));
+      final palette = HomeWeatherPalette.resolve(
+        Theme.of(context).colorScheme,
+        reveal: 1,
+        sky: sky,
+        weatherMode: WeatherMode.auto,
+      );
+      expect(tester.widget<Card>(find.byType(Card)).color, palette.cardFill);
+      expect(
+        tester.widget<Text>(find.text('花蓮縣')).style?.color,
+        palette.foreground,
+      );
+      expect(
+        tester.widget<Text>(find.text('Report 2')).style?.color,
+        palette.secondary,
+      );
+    }
     await tester.pumpWidget(const SizedBox());
   });
 
