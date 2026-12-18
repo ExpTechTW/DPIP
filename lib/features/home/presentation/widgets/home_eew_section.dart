@@ -32,6 +32,8 @@ import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/realtime/realtime_notifier.dart';
 import 'package:dpip/core/realtime/realtime_state.dart';
 import 'package:dpip/core/settings/region_store.dart';
+import 'package:dpip/core/settings/weather_mode.dart';
+import 'package:dpip/features/home/presentation/home_weather_palette.dart';
 import 'package:dpip/features/earthquake/domain/eew.dart';
 import 'package:dpip/features/earthquake/domain/eew_local_estimate.dart';
 import 'package:dpip/features/earthquake/domain/eew_priority.dart';
@@ -51,7 +53,16 @@ import 'package:provider/provider.dart';
 /// A live EEW alert block: a small header row and the primary alert's card.
 /// Tapping the card opens the full earthquake monitor ([AppRoutes.eew]).
 class HomeEewSection extends StatelessWidget {
-  const HomeEewSection({super.key});
+  const HomeEewSection({
+    super.key,
+    this.reveal = 0,
+    this.sky,
+    this.weatherMode = WeatherMode.auto,
+  });
+
+  final double reveal;
+  final Color? sky;
+  final WeatherMode weatherMode;
 
   /// Whether this section renders anything right now — the same check
   /// [build] gates on, exposed so `HomeContent` can decide whether to
@@ -88,14 +99,23 @@ class HomeEewSection extends StatelessWidget {
     if (status != RealtimeStatus.live || alerts == null || alerts.isEmpty) {
       return const SizedBox.shrink();
     }
-    return _EewSectionBody(alerts: alerts);
+    return _EewSectionBody(
+      alerts: alerts,
+      palette: HomeWeatherPalette.resolve(
+        Theme.of(context).colorScheme,
+        reveal: reveal,
+        sky: sky,
+        weatherMode: weatherMode,
+      ),
+    );
   }
 }
 
 class _EewSectionBody extends StatelessWidget {
-  const _EewSectionBody({required this.alerts});
+  const _EewSectionBody({required this.alerts, required this.palette});
 
   final List<Eew> alerts;
+  final HomeWeatherPalette palette;
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +130,7 @@ class _EewSectionBody extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => context.pushNamed(AppRoutes.eew),
-        child: _EewAlertCard(alerts: alerts),
+        child: _EewAlertCard(alerts: alerts, palette: palette),
       ),
     );
   }
@@ -124,9 +144,10 @@ class _EewSectionBody extends StatelessWidget {
 /// ([rankEews]) — re-chosen every tick, because "whose S wave has not arrived
 /// yet" changes with the clock, not with the feed.
 class _EewAlertCard extends StatefulWidget {
-  const _EewAlertCard({required this.alerts});
+  const _EewAlertCard({required this.alerts, required this.palette});
 
   final List<Eew> alerts;
+  final HomeWeatherPalette palette;
 
   @override
   State<_EewAlertCard> createState() => _EewAlertCardState();
@@ -215,6 +236,9 @@ class _EewAlertCardState extends State<_EewAlertCard> with SecondTicker {
     final arrived = countdown != null && countdown.arrivedAt(now);
 
     return Card(
+      color: widget.palette.cardFill,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
@@ -242,14 +266,14 @@ class _EewAlertCardState extends State<_EewAlertCard> with SecondTicker {
                       ? Icons.cancel_outlined
                       : Icons.warning_amber_outlined,
                   size: 18,
-                  color: cancelled ? colors.onSurfaceVariant : colors.error,
+                  color: cancelled ? widget.palette.secondary : colors.error,
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     l10n.eewTitle,
                     style: theme.textTheme.titleSmall?.copyWith(
-                      color: colors.onSurface,
+                      color: widget.palette.foreground,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -257,7 +281,7 @@ class _EewAlertCardState extends State<_EewAlertCard> with SecondTicker {
                 Text(
                   l10n.eewSerial(alert.serial),
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.onSurfaceVariant,
+                    color: widget.palette.secondary,
                   ),
                 ),
               ],
@@ -269,6 +293,7 @@ class _EewAlertCardState extends State<_EewAlertCard> with SecondTicker {
                   child: Text(
                     info.location,
                     style: theme.textTheme.titleMedium?.copyWith(
+                      color: widget.palette.foreground,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -291,7 +316,7 @@ class _EewAlertCardState extends State<_EewAlertCard> with SecondTicker {
                 info.depth.toStringAsFixed(0),
               ),
               style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
+                color: widget.palette.secondary,
               ),
             ),
             if (cancelled) ...[
