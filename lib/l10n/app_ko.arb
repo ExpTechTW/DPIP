@@ -375,6 +375,7 @@
   "mapLayerSatelliteTransparentNoVegetation": "< 0.1 = 투명(식생 없음)",
   "notifyOptLocalIntensity4": "현재 위치 진도 4 이상",
   "eewArrived": "도달",
+  "eewArrivalUnavailable": "추정 불가",
   "meshtasticNoDevices": "Meshtastic 기기를 찾을 수 없습니다",
   "mapLayerCategoryLife": "생활",
   "reportFilterSortIntensity": "진도",

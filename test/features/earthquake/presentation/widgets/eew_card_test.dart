@@ -261,7 +261,7 @@ void main() {
       const LatLng(24.1, 121.6),
       table: _table,
     );
-    final arrival = SWaveCountdown.of(alert, estimate).arrival;
+    final arrival = SWaveCountdown.of(alert, estimate)!.arrival;
 
     Future<void> at(DateTime now) async {
       await tester.pumpWidget(_wrap(store, eew: alert, clock: () => now));

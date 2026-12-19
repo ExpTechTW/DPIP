@@ -1120,6 +1120,10 @@
     "description": "Bulletin table row label"
   },
   "eewArrived": "Arrived",
+  "eewArrivalUnavailable": "Unavailable",
+  "@eewArrivalUnavailable": {
+    "description": "S-wave arrival cannot be estimated outside the travel-time table. Keep the label short."
+  },
   "meshtasticNoDevices": "No Meshtastic devices found",
   "@reportFilterMagnitude": {
     "description": "Label for the magnitude range filter"

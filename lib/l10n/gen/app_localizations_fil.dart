@@ -865,6 +865,9 @@ class AppLocalizationsFil extends AppLocalizations {
   String get eewArrived => 'Dumating';
 
   @override
+  String get eewArrivalUnavailable => 'Hindi matantiya';
+
+  @override
   String get meshtasticNoDevices => 'Walang nahanap na Meshtastic device';
 
   @override

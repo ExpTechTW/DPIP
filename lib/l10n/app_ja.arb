@@ -375,6 +375,7 @@
   "mapLayerSatelliteTransparentNoVegetation": "< 0.1 = 透明(植生なし)",
   "notifyOptLocalIntensity4": "所在地の震度4以上",
   "eewArrived": "到達",
+  "eewArrivalUnavailable": "推定不可",
   "meshtasticNoDevices": "Meshtastic デバイスが見つかりません",
   "mapLayerCategoryLife": "生活",
   "reportFilterSortIntensity": "震度",

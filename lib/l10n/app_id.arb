@@ -375,6 +375,7 @@
   "mapLayerSatelliteTransparentNoVegetation": "Below 0.1 = transparent (no vegetation)",
   "notifyOptLocalIntensity4": "Intensitas lokal 4 atau lebih",
   "eewArrived": "Tiba",
+  "eewArrivalUnavailable": "Tidak dapat dihitung",
   "meshtasticNoDevices": "Tidak menemukan perangkat Meshtastic",
   "mapLayerCategoryLife": "Kehidupan sehari-hari",
   "reportFilterSortIntensity": "Intensitas",

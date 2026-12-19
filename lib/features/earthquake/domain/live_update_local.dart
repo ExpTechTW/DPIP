@@ -50,8 +50,7 @@ LiveUpdateLocalEstimate? liveUpdateLocalEstimate(
     observer,
     table: table,
   );
-  return (
-    level: estimate.scale,
-    arrival: report.originTime.add(estimate.sArrival),
-  );
+  final travel = estimate.sArrival;
+  if (travel == null) return null;
+  return (level: estimate.scale, arrival: report.originTime.add(travel));
 }

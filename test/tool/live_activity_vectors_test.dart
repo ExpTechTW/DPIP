@@ -500,15 +500,15 @@ Map<String, Object?> _estimate(
   final Object arrival;
   if (cancel) {
     arrival = '取消';
-  } else if (estimate == null) {
+  } else if (estimate?.sArrival == null) {
     arrival = '未提供';
   } else {
-    arrival = origin * 1000 + estimate.sArrival.inMilliseconds;
+    arrival = origin * 1000 + estimate!.sArrival!.inMilliseconds;
   }
 
   return {
     'appEstimateLevel': appEstimate,
-    'sWaveTravelMs': estimate?.sArrival.inMilliseconds,
+    'sWaveTravelMs': estimate?.sArrival?.inMilliseconds,
     'localLevel': local,
     'localIntensity': levelText(local),
     'arrival': arrival,

@@ -836,6 +836,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get eewArrived => '已抵達';
 
   @override
+  String get eewArrivalUnavailable => '無法估算';
+
+  @override
   String get meshtasticNoDevices => '找不到 Meshtastic 裝置';
 
   @override
@@ -5407,6 +5410,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get eewArrived => '已抵达';
+
+  @override
+  String get eewArrivalUnavailable => '无法估算';
 
   @override
   String get meshtasticNoDevices => '找不到 Meshtastic 裝置';
@@ -9981,6 +9987,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get eewArrived => '已抵達';
 
   @override
+  String get eewArrivalUnavailable => '無法估算';
+
+  @override
   String get meshtasticNoDevices => '找不到 Meshtastic 裝置';
 
   @override
@@ -14552,6 +14561,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get eewArrived => '已抵達';
+
+  @override
+  String get eewArrivalUnavailable => '無法估算';
 
   @override
   String get meshtasticNoDevices => '找不到 Meshtastic 裝置';

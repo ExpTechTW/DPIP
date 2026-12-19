@@ -854,6 +854,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get eewArrived => 'มาถึงแล้ว';
 
   @override
+  String get eewArrivalUnavailable => 'ไม่สามารถประมาณได้';
+
+  @override
   String get meshtasticNoDevices => 'ไม่พบอุปกรณ์ Meshtastic';
 
   @override

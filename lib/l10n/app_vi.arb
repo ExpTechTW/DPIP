@@ -375,6 +375,7 @@
   "mapLayerSatelliteTransparentNoVegetation": "Below 0.1 = transparent (no vegetation)",
   "notifyOptLocalIntensity4": "Cường độ tại chỗ từ 4 trở lên",
   "eewArrived": "Đã đến",
+  "eewArrivalUnavailable": "Không thể ước tính",
   "meshtasticNoDevices": "Không tìm thấy thiết bị Meshtastic",
   "mapLayerCategoryLife": "Đời sống",
   "reportFilterSortIntensity": "Cường độ",

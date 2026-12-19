@@ -36,7 +36,8 @@ class EewLocalEstimate {
   /// to anything, so "arrived" could show up to a second early or late
   /// depending on where the rounding and the tick happened to fall. Rounding
   /// is the display's business, once, at the edge ([SWaveCountdown]).
-  final Duration sArrival;
+  /// Null outside the travel-time table; zero is still a valid origin time.
+  final Duration? sArrival;
 }
 
 /// One observer's S-wave arrival as a countdown — the single place the
@@ -46,13 +47,16 @@ class SWaveCountdown {
   const SWaveCountdown(this.arrival);
 
   /// The countdown to [estimate]'s arrival for [eew].
-  factory SWaveCountdown.of(Eew eew, EewLocalEstimate estimate) =>
-      SWaveCountdown(
-        DateTime.fromMillisecondsSinceEpoch(
-          eew.info.time,
-          isUtc: true,
-        ).add(estimate.sArrival),
-      );
+  static SWaveCountdown? of(Eew eew, EewLocalEstimate estimate) {
+    final travel = estimate.sArrival;
+    if (travel == null) return null;
+    return SWaveCountdown(
+      DateTime.fromMillisecondsSinceEpoch(
+        eew.info.time,
+        isUtc: true,
+      ).add(travel),
+    );
+  }
 
   /// When the S wave reaches the observer.
   final DateTime arrival;
@@ -154,11 +158,15 @@ EewLocalEstimate _estimate(
   );
   final sArrivalMs = table == null
       ? EewEstimator.waveTime(eew.info.depth, epicentral).s * 1000
-      : table.sWaveTime(eew.info.depth, epicentral);
+      : table.coversDistance(eew.info.depth, epicentral)
+      ? table.sWaveTime(eew.info.depth, epicentral)
+      : null;
   return EewLocalEstimate(
     distanceKm: location.dist,
     intensity: location.i,
     scale: Intensity.toScale(location.i),
-    sArrival: Duration(milliseconds: sArrivalMs.round()),
+    sArrival: sArrivalMs == null
+        ? null
+        : Duration(milliseconds: sArrivalMs.round()),
   );
 }

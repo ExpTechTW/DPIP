@@ -53,6 +53,10 @@ class SeismicTravelTimeTable {
     );
   }
 
+  /// Whether the selected depth has rows covering [distance] (km).
+  bool coversDistance(double depth, double distance) =>
+      rowsByDepth[_closestDepth(depth)]!.any((row) => row.r >= distance);
+
   /// S-wave travel time (ms) to reach epicentral [distance] (km) at [depth].
   double sWaveTime(double depth, double distance) =>
       _timeByDistance(depth, distance, _s);

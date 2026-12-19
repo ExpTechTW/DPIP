@@ -859,6 +859,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get eewArrived => 'Tiba';
 
   @override
+  String get eewArrivalUnavailable => 'Tidak dapat dihitung';
+
+  @override
   String get meshtasticNoDevices => 'Tidak menemukan perangkat Meshtastic';
 
   @override
