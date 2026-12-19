@@ -229,4 +229,63 @@ void main() {
       expect(routes.takePending()!.identifier, 'region:407');
     },
   );
+
+  test('township selection preserves a deferred satellite tap', () {
+    final routes = WidgetLocationRoutes();
+    final satellite = Uri.parse('dpip:///map?layer=satellite');
+    expect(
+      routes.redirect(onboardingComplete: false, uri: satellite),
+      '/onboarding',
+    );
+    for (final path in ['/location-mode', '/location-mode/town']) {
+      expect(
+        routes.redirect(onboardingComplete: false, uri: Uri.parse(path)),
+        isNull,
+      );
+    }
+    expect(
+      routes.redirect(onboardingComplete: true, uri: Uri.parse('/onboarding')),
+      satellite.toString(),
+    );
+    expect(
+      routes.redirect(onboardingComplete: true, uri: Uri.parse('/home')),
+      isNull,
+    );
+  });
+
+  test(
+    'an emergency map route leaves deferred satellite navigation intact',
+    () {
+      final routes = WidgetLocationRoutes();
+      final satellite = Uri.parse('dpip:///map?layer=satellite');
+      expect(
+        routes.redirect(
+          onboardingComplete: true,
+          releaseHighlightsSeen: false,
+          uri: satellite,
+        ),
+        '/whats-new',
+      );
+      expect(
+        routes.redirect(
+          onboardingComplete: true,
+          releaseHighlightsSeen: false,
+          uri: Uri.parse('/map'),
+        ),
+        isNull,
+      );
+      expect(
+        routes.redirect(
+          onboardingComplete: true,
+          releaseHighlightsSeen: true,
+          uri: Uri.parse('/whats-new'),
+        ),
+        satellite.toString(),
+      );
+      expect(
+        routes.redirect(onboardingComplete: true, uri: Uri.parse('/home')),
+        isNull,
+      );
+    },
+  );
 }

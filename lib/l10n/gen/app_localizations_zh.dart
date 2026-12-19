@@ -2451,6 +2451,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dataSourceJma => '気象庁 (JMA)';
 
   @override
+  String get dataSourceHimawari =>
+      '資料來源：日本氣象廳 Himawari-9（經 NOAA Open Data）、ExpTech Studio（exptech.dev）';
+
+  @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';
 
   @override
@@ -7022,6 +7026,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get dataSourceJma => '気象庁 (JMA)';
+
+  @override
+  String get dataSourceHimawari =>
+      '数据来源：日本气象厅 Himawari-9（经 NOAA Open Data）、ExpTech Studio（exptech.dev）';
 
   @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';
@@ -11596,6 +11604,10 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get dataSourceJma => '気象庁 (JMA)';
 
   @override
+  String get dataSourceHimawari =>
+      '資料來源：日本氣象廳 Himawari-9（經 NOAA Open Data）、ExpTech Studio（exptech.dev）';
+
+  @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';
 
   @override
@@ -16167,6 +16179,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get dataSourceJma => '気象庁 (JMA)';
+
+  @override
+  String get dataSourceHimawari =>
+      '資料來源：日本氣象廳 Himawari-9（經 NOAA Open Data）、ExpTech Studio（exptech.dev）';
 
   @override
   String get dataSourceNcdr => '國家災害防救科技中心 (NCDR)';

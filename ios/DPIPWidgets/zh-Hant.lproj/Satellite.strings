@@ -1,0 +1,6 @@
+"satellite.title" = "衛星雲圖";
+"satellite.stale" = "較早影像";
+"satellite.unavailable" = "暫無雲圖";
+"satellite.source" = "資料來源：日本氣象廳 Himawari-9（經 NOAA Open Data）、ExpTech Studio（exptech.dev）";
+"satellite.observed" = "觀測時間，%@ %@，臺灣時間";
+"satellite.preview" = "合成影像預覽";
