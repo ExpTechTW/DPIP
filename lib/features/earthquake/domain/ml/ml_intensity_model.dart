@@ -1,18 +1,23 @@
-/// ML v1 — the intensity model ExpTech's EEW pipeline uses — evaluated in Dart
-/// to the bit of onnxruntime, so a township's level on this monitor is the
-/// level TREM-Lite and the server give it for the same quake.
+/// ML v2 — the intensity model ExpTech's EEW pipeline uses — evaluated in Dart
+/// to the bit of the reference TREM-Lite, rts-server-go and dpip-server-go are
+/// held to, so a township's level on this monitor is the level they give it
+/// for the same quake.
 ///
-/// The model (`intensity_ml_v1.onnx`) is a physics formula plus four
+/// The model (`intensity_ml_v2.onnx`) is a physics formula plus four
 /// gradient-boosted tree ensembles: a 10-value feature row per target gives
 /// PGA (gal) and PGV (cm/s), and the target's level is the higher of the two
 /// on CWA's bounds. Everything runs in f32 the way single-threaded
 /// onnxruntime runs it (see `ml_f32.dart`); trees are summed in tree order
-/// with the base value last.
+/// with the base value last. Min and Max propagate NaN as onnxruntime's do.
+/// Log is the correctly rounded f32 log (the f64 log rounded once), where
+/// onnxruntime's last bit depends on the batch size and the CPU: the outputs
+/// are within ~2e-6 of onnxruntime's and identical to the shared reference
+/// (test/.../fixtures/ml_intensity_golden.json).
 ///
 /// **Speed.** A quake is scored at every township at once — 368 rows through
-/// 2,800 trees and 421,052 nodes. Rather than walking each row down each tree,
+/// 1,600 trees and 142,276 nodes. Rather than walking each row down each tree,
 /// each tree partitions the whole batch at every split, and a split on a column
-/// every row shares — magnitude, depth and the epicentre, a third of all
+/// every row shares — magnitude, depth and the epicentre, 44 % of all
 /// splits — sends the batch one way without testing a single row. Summation
 /// order per row is unchanged, so the result is bit-identical.
 ///
@@ -169,15 +174,45 @@ class MlIntensityModel {
           for (var i = 0; i < n; i++) {
             out[i] = rows[i * mlFeatureCount + feature];
           }
-        case _Binary(:final a, :final b, :final multiply):
-          for (var i = 0; i < n; i++) {
-            out[i] = multiply
-                ? read(a, i) * read(b, i)
-                : read(a, i) + read(b, i);
+        case _Binary(:final a, :final b, :final kind):
+          switch (kind) {
+            case _BinaryKind.add:
+              for (var i = 0; i < n; i++) {
+                out[i] = read(a, i) + read(b, i);
+              }
+            case _BinaryKind.sub:
+              for (var i = 0; i < n; i++) {
+                out[i] = read(a, i) - read(b, i);
+              }
+            case _BinaryKind.mul:
+              for (var i = 0; i < n; i++) {
+                out[i] = read(a, i) * read(b, i);
+              }
+            case _BinaryKind.min:
+              for (var i = 0; i < n; i++) {
+                out[i] = _ortMin(read(a, i), read(b, i));
+              }
+            case _BinaryKind.max:
+              for (var i = 0; i < n; i++) {
+                out[i] = _ortMax(read(a, i), read(b, i));
+              }
           }
-        case _Unary(:final a, :final exp):
-          for (var i = 0; i < n; i++) {
-            out[i] = exp ? mlasExp(read(a, i)) : read(a, i);
+        case _Unary(:final a, :final kind):
+          switch (kind) {
+            case _UnaryKind.exp:
+              for (var i = 0; i < n; i++) {
+                out[i] = mlasExp(read(a, i));
+              }
+            case _UnaryKind.log:
+              // The f64 log, rounded once to f32 by the list: the correctly
+              // rounded f32 log.
+              for (var i = 0; i < n; i++) {
+                out[i] = math.log(read(a, i));
+              }
+            case _UnaryKind.copy:
+              for (var i = 0; i < n; i++) {
+                out[i] = read(a, i);
+              }
           }
         case _Trees(:final forest):
           walk.run(forest, out);
@@ -281,17 +316,29 @@ class _Gather extends _Op {
   final int feature;
 }
 
+enum _BinaryKind { add, sub, mul, min, max }
+
+enum _UnaryKind { exp, log, copy }
+
+/// onnxruntime's Min: NaN in either operand gives NaN.
+double _ortMin(double a, double b) =>
+    a.isNaN || b.isNaN ? double.nan : (b < a ? b : a);
+
+/// onnxruntime's Max: NaN in either operand gives NaN.
+double _ortMax(double a, double b) =>
+    a.isNaN || b.isNaN ? double.nan : (a < b ? b : a);
+
 class _Binary extends _Op {
-  const _Binary(this.a, this.b, {required this.multiply});
+  const _Binary(this.a, this.b, this.kind);
   final _Arg a;
   final _Arg b;
-  final bool multiply;
+  final _BinaryKind kind;
 }
 
 class _Unary extends _Op {
-  const _Unary(this.a, {required this.exp});
+  const _Unary(this.a, this.kind);
   final _Arg a;
-  final bool exp;
+  final _UnaryKind kind;
 }
 
 class _Trees extends _Op {
@@ -360,13 +407,21 @@ MlIntensityModel _compile(OnnxGraph graph) {
         }
         op = _Gather(index.single);
       case '/Add':
-        op = _Binary(arg(inputAt(0)), arg(inputAt(1)), multiply: false);
+        op = _Binary(arg(inputAt(0)), arg(inputAt(1)), _BinaryKind.add);
+      case '/Sub':
+        op = _Binary(arg(inputAt(0)), arg(inputAt(1)), _BinaryKind.sub);
       case '/Mul':
-        op = _Binary(arg(inputAt(0)), arg(inputAt(1)), multiply: true);
+        op = _Binary(arg(inputAt(0)), arg(inputAt(1)), _BinaryKind.mul);
+      case '/Min':
+        op = _Binary(arg(inputAt(0)), arg(inputAt(1)), _BinaryKind.min);
+      case '/Max':
+        op = _Binary(arg(inputAt(0)), arg(inputAt(1)), _BinaryKind.max);
       case '/Exp':
-        op = _Unary(arg(inputAt(0)), exp: true);
+        op = _Unary(arg(inputAt(0)), _UnaryKind.exp);
+      case '/Log':
+        op = _Unary(arg(inputAt(0)), _UnaryKind.log);
       case '/Identity':
-        op = _Unary(arg(inputAt(0)), exp: false);
+        op = _Unary(arg(inputAt(0)), _UnaryKind.copy);
       case 'ai.onnx.ml/TreeEnsembleRegressor':
         if (inputAt(0) != input) {
           throw FormatException(
