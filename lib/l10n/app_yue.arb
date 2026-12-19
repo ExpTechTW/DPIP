@@ -377,6 +377,7 @@
   "mapLayerSatelliteTransparentNoVegetation": "< 0.1 = 透明(無植被)",
   "notifyOptLocalIntensity4": "所在地震度4以上",
   "eewArrived": "已抵達",
+  "eewArrivalUnavailable": "無法估算",
   "meshtasticNoDevices": "找唔到 Meshtastic 裝置",
   "mapLayerCategoryLife": "生活",
   "reportFilterSortIntensity": "震度",

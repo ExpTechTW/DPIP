@@ -840,6 +840,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get eewArrived => '도달';
 
   @override
+  String get eewArrivalUnavailable => '추정 불가';
+
+  @override
   String get meshtasticNoDevices => 'Meshtastic 기기를 찾을 수 없습니다';
 
   @override

@@ -259,11 +259,11 @@ class _MonitorEewCardState extends State<MonitorEewCard> with SecondTicker {
                     Expanded(
                       child: EewEstimateTile(
                         label: l10n.eewSWave,
-                        value: arrived
+                        value: countdown == null
+                            ? l10n.eewArrivalUnavailable
+                            : arrived
                             ? l10n.eewArrived
-                            : l10n.eewCountdown(
-                                countdown?.secondsLeftAt(now) ?? 0,
-                              ),
+                            : l10n.eewCountdown(countdown.secondsLeftAt(now)),
                         background: EewEstimateTile.alertRed(),
                         foreground: Colors.white,
                       ),

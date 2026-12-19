@@ -859,6 +859,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eewArrived => 'Arrived';
 
   @override
+  String get eewArrivalUnavailable => 'Unavailable';
+
+  @override
   String get meshtasticNoDevices => 'No Meshtastic devices found';
 
   @override

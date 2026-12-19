@@ -1629,6 +1629,12 @@ abstract class AppLocalizations {
   /// **'Arrived'**
   String get eewArrived;
 
+  /// S-wave arrival cannot be estimated outside the travel-time table. Keep the label short.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get eewArrivalUnavailable;
+
   /// Empty scan result
   ///
   /// In en, this message translates to:

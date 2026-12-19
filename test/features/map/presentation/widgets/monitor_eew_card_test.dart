@@ -195,7 +195,7 @@ void main() {
       );
       await tester.pump();
       expect(find.text('2/3'), findsOneWidget);
-      expect(find.text(l10n.eewArrived), findsOneWidget);
+      expect(find.text(l10n.eewArrivalUnavailable), findsOneWidget);
       await tester.tap(find.text('Hualien'));
       expect(taps, 1);
 

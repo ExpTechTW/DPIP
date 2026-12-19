@@ -121,8 +121,8 @@ void main() {
         LatLng(epicenter.latitude + 20 / 111.19492664455873, 121.5),
         table: table,
       );
-      expect(estimate.sArrival.inMilliseconds, closeTo(6170, 20));
-      expect(estimate.sArrival.inMilliseconds % 1000, isNot(0));
+      expect(estimate.sArrival!.inMilliseconds, closeTo(6170, 20));
+      expect(estimate.sArrival!.inMilliseconds % 1000, isNot(0));
     },
   );
 
@@ -197,7 +197,7 @@ void main() {
         sArrival: const Duration(milliseconds: 12340),
       );
       expect(
-        SWaveCountdown.of(eew(), estimate).arrival,
+        SWaveCountdown.of(eew(), estimate)!.arrival,
         DateTime.fromMillisecondsSinceEpoch(1786362612340, isUtc: true),
       );
     });

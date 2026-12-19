@@ -375,6 +375,7 @@
   "mapLayerSatelliteTransparentNoVegetation": "Below 0.1 = transparent (no vegetation)",
   "notifyOptLocalIntensity4": "ความรุนแรงในพื้นที่ระดับ 4 ขึ้นไป",
   "eewArrived": "มาถึงแล้ว",
+  "eewArrivalUnavailable": "ไม่สามารถประมาณได้",
   "meshtasticNoDevices": "ไม่พบอุปกรณ์ Meshtastic",
   "mapLayerCategoryLife": "ชีวิตประจำวัน",
   "reportFilterSortIntensity": "ความเข้ม",

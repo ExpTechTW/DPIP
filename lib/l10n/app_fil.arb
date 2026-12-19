@@ -375,6 +375,7 @@
   "mapLayerSatelliteTransparentNoVegetation": "Sa ibaba ng 0.1 = transparent (walang vegetation)",
   "notifyOptLocalIntensity4": "Lokal na intensidad 4 pataas",
   "eewArrived": "Dumating",
+  "eewArrivalUnavailable": "Hindi matantiya",
   "meshtasticNoDevices": "Walang nahanap na Meshtastic device",
   "mapLayerCategoryLife": "Pang-araw-araw na buhay",
   "reportFilterSortIntensity": "Lakas",

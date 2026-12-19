@@ -856,6 +856,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get eewArrived => 'Đã đến';
 
   @override
+  String get eewArrivalUnavailable => 'Không thể ước tính';
+
+  @override
   String get meshtasticNoDevices => 'Không tìm thấy thiết bị Meshtastic';
 
   @override

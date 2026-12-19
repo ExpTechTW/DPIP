@@ -841,6 +841,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get eewArrived => '到達';
 
   @override
+  String get eewArrivalUnavailable => '推定不可';
+
+  @override
   String get meshtasticNoDevices => 'Meshtastic デバイスが見つかりません';
 
   @override

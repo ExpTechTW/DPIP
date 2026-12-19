@@ -453,5 +453,5 @@ DateTime? _widgetArrival(
   return DateTime.fromMillisecondsSinceEpoch(
     int.parse(fields[3]) * 1000,
     isUtc: true,
-  ).add(estimate.sArrival);
+  ).add(estimate.sArrival!);
 }

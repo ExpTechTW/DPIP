@@ -836,6 +836,9 @@ class AppLocalizationsYue extends AppLocalizations {
   String get eewArrived => '已抵達';
 
   @override
+  String get eewArrivalUnavailable => '無法估算';
+
+  @override
   String get meshtasticNoDevices => '找唔到 Meshtastic 裝置';
 
   @override
