@@ -6,11 +6,14 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 class WidgetClockPersistenceTest {
@@ -44,6 +47,45 @@ class WidgetClockPersistenceTest {
         assertNull(restart(8))
         assertTrue(restart(7)!! >= 123456)
         WidgetClock.invalidate()
+    }
+
+    @Test
+    fun failedRefreshPreservesRestoredAnchorButCannotExtendItsLifetime() {
+        WidgetClock.invalidate()
+        val boot = 7
+        Settings.Global.putInt(context.contentResolver, Settings.Global.BOOT_COUNT, boot)
+        val sample = ClockAnchor(1_800_000_000_000, SystemClock.elapsedRealtime())
+        val store = WidgetStore.openUncached(context)
+        assertEquals(sample, store.saveAnchor(boot, sample))
+        ShadowSystemClock.advanceBy(Duration.ofMillis(ClockAnchor.maximumAge - 10_000))
+        WidgetClock.attach(context, store)
+        var calls = 0
+        val sync = WidgetClock.synchronizer({ calls++; null }, { calls++; null })
+        try {
+            assertTrue(sync.synchronize())
+            assertTrue(sync.synchronize())
+            assertEquals(4, calls)
+            assertEquals(sample, store.readAnchor(boot))
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(10))
+            assertFalse(sync.synchronize())
+            assertNull(WidgetClock.snapshotTime())
+            assertEquals(4, calls)
+
+            // Simulate a process restart with the expired row still on disk.
+            WidgetStore.resetForTest()
+            val reopened = WidgetStore.open(context)
+            assertNull(WidgetClock.snapshotTime())
+            val server = sample.serverMilliseconds + ClockAnchor.maximumAge
+            val recovered = WidgetClock.synchronizer(
+                sntp = { calls++; server },
+                https = { error("SNTP succeeded") },
+            )
+            assertTrue(recovered.synchronize())
+            assertEquals(5, calls)
+            assertEquals(server, reopened.readAnchor(boot)?.serverMilliseconds)
+        } finally {
+            WidgetClock.invalidate()
+        }
     }
 
     @Test
