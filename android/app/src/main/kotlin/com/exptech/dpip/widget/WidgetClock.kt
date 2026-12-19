@@ -126,8 +126,7 @@ class CalibratedClock(
  * in the iOS Widget Extension, and for the same reasons. The anchor lives in
  * [CalibratedClock]; the policy — the NTP packet arithmetic and the acceptance
  * rule for an HTTPS reading — lives in [NtpPacket] and [HttpTimeValidation] as
- * pure functions. This object owns only the sockets and the ordering of the two
- * sources.
+ * pure functions. [WidgetClockSync] shares one exchange across all sources.
  *
  * The order is precision, not preference. RFC 5905 resolves "now" to about a
  * millisecond; one HTTPS round trip only to ±RTT/2. The HTTP stage exists for
@@ -139,11 +138,6 @@ object WidgetClock {
     private const val ntpPort = 123
     private const val sntpHostTimeoutMilliseconds = 3_000
     private const val httpHostTimeoutMilliseconds = 2_000
-
-    /** An anchor younger than this is reused rather than re-fetched. */
-    private const val resynchronizeAfterMilliseconds = 60_000L
-
-    private val sntpHosts = listOf("time.exptech.com.tw", "time.apple.com")
 
     /**
      * The region-pinned LB names, `tpe1` first — the same list as iOS's
@@ -224,39 +218,12 @@ object WidgetClock {
         clock.installAt(serverUnixMilliseconds, monotonicMilliseconds)
     }
 
-    /**
-     * Synchronizes the clock, blocking up to about fourteen seconds: two SNTP
-     * hosts at three seconds each, then two HTTPS hosts at two seconds to
-     * connect and two to read.
-     *
-     * Never throws: a failure is "no usable calibration", which the caller
-     * answers by keeping the snapshot it already has.
-     *
-     * An anchor younger than [resynchronizeAfterMilliseconds] is reused. One
-     * worker run refreshes several addresses, and without this each would spend
-     * up to that long on its own exchange for a reading that cannot have moved;
-     * Dart's realtime service resyncs on the same 60-second cadence.
-     */
-    @Synchronized
-    fun synchronize(): Boolean {
-        val age = clock.anchorAgeMilliseconds()
-        if (age != null && age in 0 until resynchronizeAfterMilliseconds) return true
+    private val sync = synchronizer(::sntpTime, ::httpTime)
 
-        for (host in sntpHosts) {
-            sntpTime(host)?.let { accept(it, SystemClock.elapsedRealtime()); return hasSynchronized }
-        }
-        for (host in httpHosts) {
-            httpTime(host)?.let { accept(it, SystemClock.elapsedRealtime()); return hasSynchronized }
-        }
+    internal fun synchronizer(sntp: (String) -> Long?, https: (String) -> Long?) =
+        WidgetClockSync(clock, SystemClock::elapsedRealtime, sntp, https, ::accept)
 
-        // A failure here does not necessarily mean "no usable clock": an anchor
-        // from an earlier success is still monotonic and still valid, so the
-        // refresh may go on with it. What must not happen is inventing one —
-        // `calibratedNowMilliseconds()` returns null until an anchor exists at
-        // all, and every freshness decision refuses to guess. Mirrors iOS, where
-        // `hasSynchronized` outlives a failed `synchronize()`.
-        return hasSynchronized
-    }
+    fun synchronize(): Boolean = sync.synchronize()
 
     private fun sntpTime(host: String): Long? {
         return try {
@@ -376,5 +343,55 @@ object WidgetClock {
             }
         }
         return null
+    }
+}
+
+/** Only worker threads contend on this monitor. Rendering can still read the clock. */
+internal class WidgetClockSync(
+    private val clock: CalibratedClock,
+    private val elapsed: () -> Long,
+    private val sntpTime: (String) -> Long?,
+    private val httpTime: (String) -> Long?,
+    private val accept: (Long, Long) -> Unit,
+) {
+    private companion object {
+        const val resynchronizeAfterMilliseconds = 60_000L
+        // Both product retries and WorkManager backoff start at 30 seconds.
+        // The first scheduled retry must be able to reach the network again.
+        const val failureReuseMilliseconds = 30_000L
+
+        val sntpHosts = listOf("time.exptech.com.tw", "time.apple.com")
+    }
+
+    // Process-local. Only a successful anchor has meaning across restarts.
+    private var failedAt: Long? = null
+
+    /**
+     * The first worker runs the exchange. Waiters recheck both outcomes under
+     * the same lock, even if the initiating worker has since been stopped.
+     * Each refresh checks its own cancellation before using the result.
+     */
+    @Synchronized
+    fun synchronize(): Boolean {
+        val age = clock.anchorAgeMilliseconds()
+        if (age != null && age < resynchronizeAfterMilliseconds) return true
+
+        // Reuse the failure, never a cached verdict about a previous anchor.
+        // It can expire during this interval, or still be valid after a failed refresh.
+        failedAt?.let {
+            if (elapsed() - it in 0 until failureReuseMilliseconds) return clock.hasAnchor
+        }
+
+        val server = sntpHosts.firstNotNullOfOrNull(sntpTime)
+            ?: WidgetClock.httpHosts.firstNotNullOfOrNull(httpTime)
+        if (server == null) {
+            // Count from the last failed host. A slow exchange gets the same
+            // window as a fast failure, and cache hits never extend it.
+            failedAt = elapsed()
+        } else {
+            failedAt = null
+            accept(server, elapsed())
+        }
+        return clock.hasAnchor
     }
 }

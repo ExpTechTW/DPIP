@@ -275,6 +275,64 @@ class WidgetRefreshServiceTest {
         assertEquals(1_791_454_317L, store.readCurrentWeather(currentLocation)!!.snapshot.observationTime)
     }
 
+    @Test fun stoppingTheClockOwnerDoesNotStopAnotherSource() = cancelDuringClock(cancelOwner = true)
+
+    @Test fun stoppingAClockWaiterDoesNotStopTheOwner() = cancelDuringClock(cancelOwner = false)
+
+    private fun cancelDuringClock(cancelOwner: Boolean) {
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val stopped = AtomicBoolean()
+        val calls = AtomicInteger()
+        val clock = CalibratedClock({ 0L }, { 0L })
+        val sync = WidgetClockSync(clock, { 0L }, {
+            calls.incrementAndGet()
+            started.countDown()
+            check(release.await(10, TimeUnit.SECONDS))
+            null
+        }, { calls.incrementAndGet(); null }, clock::installAt)
+        val owner = WidgetAddress.Saved("407")
+        val waiter = WidgetAddress.Saved("100")
+        val cancelled = if (cancelOwner) owner else waiter
+        val live = if (cancelOwner) waiter else owner
+        val service = service(
+            resolve = { address ->
+                check(address == live)
+                LocationResolution.Resolved(resolved(live.regionCode).copy(address = live))
+            },
+            synchronizeClock = sync::synchronize,
+            snapshotTime = clock::snapshotTime,
+            fetchForecast = { error("No trusted receipt") },
+        )
+        fun refresh(address: WidgetAddress) {
+            val result = service.refreshProducts(address, true, isCancelled = { address == cancelled && stopped.get() })
+            val expected = if (address == cancelled) {
+                WidgetProductResults(WidgetRefreshResult.Cancelled, WidgetRefreshResult.Cancelled)
+            } else {
+                WidgetProductResults(WidgetRefreshResult.Refreshed, WidgetRefreshResult.Unavailable)
+            }
+            assertEquals(expected, result)
+        }
+        CheckedTestThreads().use { threads ->
+            val first = threads.start("clock owner") { refresh(owner) }
+            val second: Thread
+            try {
+                assertTrue(started.await(10, TimeUnit.SECONDS))
+                second = threads.start("clock waiter") { refresh(waiter) }
+                threads.awaitBlockedIn(second, WidgetClockSync::class.java.name, "synchronize")
+                stopped.set(true)
+            } finally {
+                release.countDown()
+            }
+            threads.await(first)
+            threads.await(second)
+        }
+        assertEquals(4, calls.get())
+        assertNull(store.readCurrentWeather(cancelled))
+        assertEquals(observation().time, store.readCurrentWeather(live)?.snapshot?.observationTime)
+        assertNull(store.readForecast(live))
+    }
+
     @Test
     fun `a failed fetch leaves the previous snapshot alone`() {
         service().refresh(currentLocation, includeForecast = false)
