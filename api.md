@@ -479,7 +479,7 @@ ETag 重新驗證。
 | `HasteApi.upload` | `https://haste.exptech.dev/api/pastes`（**POST**，上傳 App 日誌；回應的 `key` 組成 `https://haste.exptech.dev/<key>`） |
 | `OpenAiChatModel.complete` | 使用者自己設定的 AI 服務：`{baseUrl}/chat/completions`（**POST**，`stream: true`，OpenAI 相容格式；走 `ApiClient.streamAbsolute`） |
 | `AiSettingsRepositoryImpl.listModels` | 同一個 AI 服務的 `{baseUrl}/models`（**GET**，走 `streamAbsolute`） |
-| `MlIntensityService._download` | `https://exptechtw.github.io/TREM-Lite/models/intensity_ml_v1.onnx`，失敗再試 `https://cdn.jsdelivr.net/gh/ExpTechTW/TREM-Lite@main/packages/core/static/models/intensity_ml_v1.onnx`（ML v1 震度模型，14.7 MB、gzip 傳輸約 2.3 MB） |
+| `MlIntensityService._download` | `https://exptechtw.github.io/TREM-Lite/models/intensity_ml_v2.onnx`，失敗再試 `https://cdn.jsdelivr.net/gh/ExpTechTW/TREM-Lite@main/packages/core/static/models/intensity_ml_v2.onnx`（ML v2 震度模型，4.8 MB、gzip 傳輸約 0.7 MB） |
 
 > **AI 服務是使用者自己的，不是 ExpTech 的。** 網址、模型與金鑰由使用者在 AI
 > 設定頁填入；金鑰只存在系統金鑰庫（`SecretStore`），以 `Authorization: Bearer`

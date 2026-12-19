@@ -1,6 +1,8 @@
-/// ML v1 against onnxruntime itself: 600 golden cases and three whole-island
-/// level maps, recorded from onnxruntime 1.30.0 (TREM-Lite's
-/// `ml_intensity_golden.py`).
+/// ML v2 against the shared reference: 600 golden cases and three whole-island
+/// level maps (TREM-Lite's `ml_intensity_golden.py`: onnxruntime's trees and
+/// Exp on one thread, the rest exactly rounded, Log the correctly rounded f32
+/// log). TREM-Lite, trem-native-rust, rts-server-go and dpip-server-go are
+/// held to the same file.
 ///
 /// The point of porting the model to the bit is that this monitor, TREM-Lite
 /// and the server colour the same township the same level for the same quake.
@@ -10,7 +12,7 @@
 /// are held to within one f32 ulp (the platform's libm is not Python's) with
 /// the level still equal.
 ///
-/// The model is 14.7 MB and is downloaded by the app, not committed. The test
+/// The model is 4.8 MB and is downloaded by the app, not committed. The test
 /// reads it from `DPIP_ML_MODEL`, or from a TREM-Lite checkout beside this
 /// one, and is skipped — saying so — when neither is there.
 library;
@@ -26,7 +28,7 @@ import 'package:flutter_test/flutter_test.dart';
 File? _modelFile() {
   for (final path in [
     Platform.environment['DPIP_ML_MODEL'],
-    '../TREM-Lite/packages/core/static/models/intensity_ml_v1.onnx',
+    '../TREM-Lite/packages/core/static/models/intensity_ml_v2.onnx',
   ]) {
     if (path != null && File(path).existsSync()) return File(path);
   }
@@ -44,7 +46,7 @@ List<Map<String, dynamic>> get _cases =>
 void main() {
   final file = _modelFile();
   final skip = file == null
-      ? 'intensity_ml_v1.onnx not found: set DPIP_ML_MODEL to its path'
+      ? 'intensity_ml_v2.onnx not found: set DPIP_ML_MODEL to its path'
       : null;
   late final MlIntensityModel model;
 
@@ -56,11 +58,11 @@ void main() {
     // Printed for the record: the worker isolate pays this once per session.
     // ignore: avoid_print
     print(
-      'ML v1: parsed and compiled in ${watch.elapsedMilliseconds} ms (JIT)',
+      'ML v2: parsed and compiled in ${watch.elapsedMilliseconds} ms (JIT)',
     );
   });
 
-  test('PGA and PGV are onnxruntime\'s to the bit, on its own features', () {
+  test('PGA and PGV are the reference\'s to the bit, on its own features', () {
     final cases = _cases;
     final rows = Float32List(cases.length * mlFeatureCount);
     for (var c = 0; c < cases.length; c++) {
@@ -200,7 +202,7 @@ void main() {
     // Printed for the record; the bound is loose because a debug-mode test VM
     // is several times slower than the release build a phone runs.
     // ignore: avoid_print
-    print('ML v1: ${perQuake.toStringAsFixed(1)} ms per 368-town quake (JIT)');
+    print('ML v2: ${perQuake.toStringAsFixed(1)} ms per 368-town quake (JIT)');
     expect(perQuake, lessThan(500));
   }, skip: skip);
 }

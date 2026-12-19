@@ -1,14 +1,16 @@
 /// The model runtime's semantics on a hand-built ONNX file, so they are held
-/// in CI without the real 14.7 MB model (the golden test holds that one).
+/// in CI without the real 4.8 MB model (the golden test holds that one).
 ///
 /// What is pinned is what a port gets subtly wrong:
 /// - `BRANCH_LT` and `BRANCH_LEQ` differ exactly at the threshold;
 /// - a tree ensemble adds its base value after the trees, in f32;
 /// - a batch that shares a column (every township shares the quake) lands on
 ///   the same leaves as rows scored one at a time;
+/// - Min and Max propagate NaN, and Log is the correctly rounded f32 log;
 /// - a graph this runtime does not implement exactly is refused, not guessed.
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:dpip/features/earthquake/domain/ml/ml_f32.dart';
@@ -62,6 +64,57 @@ void main() {
     final prediction = model.predict(_rows([(2, 0)]), 1);
 
     expect(prediction.pgv[0], mlasExp(2));
+  });
+
+  test('Sub, Min, Max and Log run as onnxruntime defines them', () {
+    // PGA = Log(dist), PGV = Min(M - 6, 0); the second graph has
+    // PGA = Max(M - 6, 0), PGV = Min(dist, M).
+    Uint8List graph(List<List<int>> nodes) => onnxModel([
+      onnxNode(
+        'Gather',
+        ['features', 'i0'],
+        'M',
+        attrs: [onnxAttr('axis', i: 1)],
+      ),
+      onnxNode(
+        'Gather',
+        ['features', 'i2'],
+        'D',
+        attrs: [onnxAttr('axis', i: 1)],
+      ),
+      onnxNode('Sub', ['M', 'six'], 'S'),
+      ...nodes,
+      onnxFloatConst('six', 6),
+      onnxFloatConst('zero', 0),
+      onnxIntConst('i0', 0),
+      onnxIntConst('i2', 2),
+      onnxInput('features'),
+    ]);
+    final a = MlIntensityModel.parse(
+      graph([
+        onnxNode('Log', ['D'], 'PGA'),
+        onnxNode('Min', ['S', 'zero'], 'PGV'),
+      ]),
+    );
+    final b = MlIntensityModel.parse(
+      graph([
+        onnxNode('Max', ['S', 'zero'], 'PGA'),
+        onnxNode('Min', ['D', 'M'], 'PGV'),
+      ]),
+    );
+    final rows = _rows([(4, 10), (7, 0), (double.nan, 3), (5, double.nan)]);
+    final pa = a.predict(rows, 4);
+    final pb = b.predict(rows, 4);
+
+    expect(pa.pga[0], fround(math.log(10)));
+    expect(pa.pga[1], double.negativeInfinity);
+    expect(pa.pgv.sublist(0, 2), [-2, 0]);
+    expect(pa.pgv[2].isNaN, isTrue, reason: 'NaN propagates through Sub/Min');
+    expect(pb.pga.sublist(0, 2), [0, 1]);
+    expect(pb.pga[2].isNaN, isTrue, reason: 'Max(NaN, 0) is NaN');
+    expect(pb.pgv.sublist(0, 2), [4, 0]);
+    expect(pb.pgv[2].isNaN, isTrue, reason: 'Min(3, NaN) is NaN');
+    expect(pb.pgv[3].isNaN, isTrue, reason: 'Min(NaN, 5) is NaN');
   });
 
   test('levels are reached at the bound, the higher of PGA and PGV', () {

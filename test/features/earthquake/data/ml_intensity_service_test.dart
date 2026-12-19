@@ -1,4 +1,4 @@
-/// How the ML v1 model reaches the device and stays there.
+/// How the ML v2 model reaches the device and stays there.
 ///
 /// The model is what colours the island during an alert, and an alert is when
 /// the network is least reliable. So:

@@ -1,11 +1,11 @@
-/// [MlIntensityEstimator] for ML v1: fetches the model the first time the
+/// [MlIntensityEstimator] for ML v2: fetches the model the first time the
 /// 強震監視器 asks for it, keeps it on the device, and scores quakes in a
 /// worker isolate.
 ///
 /// **Where it comes from.** ExpTech's own hosts do not serve the model yet, so
 /// it is fetched where TREM-Lite publishes it — its GitHub Pages site, then
 /// jsDelivr's mirror of the same repository. Both send it gzip-encoded (about
-/// 2.3 MB on the wire for 14.7 MB).
+/// 0.7 MB on the wire for 4.8 MB).
 ///
 /// **Which file.** The SHA-256 is pinned: jsDelivr follows the repository's
 /// `main`, and a retrained model published over the same name would otherwise
@@ -87,21 +87,24 @@ class MlIntensityService implements MlIntensityEstimator {
   final List<String> _sources;
 
   /// The row name in [MlModelStore].
-  static const String modelName = 'intensity_ml_v1';
+  static const String modelName = 'intensity_ml_v2';
 
-  /// SHA-256 of `intensity_ml_v1.onnx` — the file the golden tests pin.
+  /// Rows earlier versions of the app stored, dropped once this one prepares.
+  static const List<String> retiredModelNames = ['intensity_ml_v1'];
+
+  /// SHA-256 of `intensity_ml_v2.onnx` — the file the golden tests pin.
   static const String modelSha256 =
-      'cf2969c816d64413d12d9fa3949e34424529189cc395ca718c8421188ddb5517';
+      'dd81a73e82a0c2b66f82261d988bcffcec431ad1f3aa9caba8510db8a0c245b1';
 
   /// Tried in order.
   static const List<String> sources = [
-    'https://exptechtw.github.io/TREM-Lite/models/intensity_ml_v1.onnx',
-    'https://cdn.jsdelivr.net/gh/ExpTechTW/TREM-Lite@main/packages/core/static/models/intensity_ml_v1.onnx',
+    'https://exptechtw.github.io/TREM-Lite/models/intensity_ml_v2.onnx',
+    'https://cdn.jsdelivr.net/gh/ExpTechTW/TREM-Lite@main/packages/core/static/models/intensity_ml_v2.onnx',
   ];
 
   /// How long a failed attempt holds off the next one — [prepare] is called
   /// on every alert update, and a phone offline mid-quake must not start a
-  /// 2 MB download each time.
+  /// download each time.
   static const Duration retryAfter = Duration(minutes: 1);
 
   MlIntensityWorker? _worker;
@@ -129,6 +132,9 @@ class MlIntensityService implements MlIntensityEstimator {
 
   Future<bool> _prepare() async {
     try {
+      for (final name in retiredModelNames) {
+        await _store.delete(name);
+      }
       final points = await _points();
       final stored = await _store.read(modelName);
       if (stored != null && stored.sha256 == _sha256) {
@@ -174,7 +180,7 @@ class MlIntensityService implements MlIntensityEstimator {
     for (final url in _sources) {
       try {
         final bytes = (await _client.getBytesAbsolute(url)).bytes;
-        // Hashing and compressing 14.7 MB is off the UI isolate's budget.
+        // Hashing and compressing 4.8 MB is off the UI isolate's budget.
         final (hash, packed) = await Isolate.run(
           () => (
             sha256.convert(bytes).toString(),
