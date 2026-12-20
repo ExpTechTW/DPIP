@@ -19,6 +19,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:dpip/features/earthquake/domain/ml/ml_f32.dart';
@@ -77,8 +78,10 @@ void main() {
       final pgv = (cases[c]['pgv'] as num).toDouble();
       expect(f32Bits(prediction.pga[c]), f32Bits(pga), reason: 'case $c PGA');
       expect(f32Bits(prediction.pgv[c]), f32Bits(pgv), reason: 'case $c PGV');
+      // The shared reference grades by the higher of the two classes, not
+      // by CWA's rule [mlLevel] uses: it holds the bounds.
       expect(
-        mlLevel(prediction.pga[c], prediction.pgv[c]),
+        math.max(mlPgaClass(prediction.pga[c]), mlPgvClass(prediction.pgv[c])),
         cases[c]['level'],
         reason: 'case $c level',
       );
@@ -127,7 +130,7 @@ void main() {
       }
       final prediction = model.predict(row, 1);
       expect(
-        mlLevel(prediction.pga[0], prediction.pgv[0]),
+        math.max(mlPgaClass(prediction.pga[0]), mlPgvClass(prediction.pgv[0])),
         k['level'],
         reason: 'case $c level',
       );
@@ -150,18 +153,40 @@ void main() {
     );
     for (final field
         in (_golden['fields'] as List).cast<Map<String, dynamic>>()) {
-      final levels = predictor.levels(
+      final quake = (
         magnitude: (field['mag'] as num).toDouble(),
         depth: (field['depth'] as num).toDouble(),
         latitude: (field['lat'] as num).toDouble(),
         longitude: (field['lon'] as num).toDouble(),
       );
+      final prediction = predictor.predict(
+        magnitude: quake.magnitude,
+        depth: quake.depth,
+        latitude: quake.latitude,
+        longitude: quake.longitude,
+      );
+      final levels = predictor.levels(
+        magnitude: quake.magnitude,
+        depth: quake.depth,
+        latitude: quake.latitude,
+        longitude: quake.longitude,
+      );
       final want = (field['levels'] as Map).cast<String, int>();
       for (var i = 0; i < codes.length; i++) {
+        // The reference's maps are the higher of the two classes; the
+        // levels shown are CWA's rule on the same PGA and PGV.
         expect(
-          levels[i],
+          math.max(
+            mlPgaClass(prediction.pga[i]),
+            mlPgvClass(prediction.pgv[i]),
+          ),
           want[codes[i]],
           reason: 'M${field['mag']} town ${codes[i]}',
+        );
+        expect(
+          levels[i],
+          mlLevel(prediction.pga[i], prediction.pgv[i]),
+          reason: 'M${field['mag']} town ${codes[i]} level',
         );
       }
     }

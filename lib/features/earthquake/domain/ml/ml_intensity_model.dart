@@ -1,12 +1,13 @@
 /// ML v2 — the intensity model ExpTech's EEW pipeline uses — evaluated in Dart
 /// to the bit of the reference TREM-Lite, rts-server-go and dpip-server-go are
-/// held to, so a township's level on this monitor is the level they give it
-/// for the same quake.
+/// held to, and graded the way dpip-server-go grades the alerts it pushes (see
+/// [mlLevel]), so a township's level on this monitor is the level its push
+/// carries for the same quake.
 ///
 /// The model (`intensity_ml_v2.onnx`) is a physics formula plus four
 /// gradient-boosted tree ensembles: a 10-value feature row per target gives
-/// PGA (gal) and PGV (cm/s), and the target's level is the higher of the two
-/// on CWA's bounds. Everything runs in f32 the way single-threaded
+/// PGA (gal) and PGV (cm/s), and the target's level comes from those by CWA's
+/// official rule. Everything runs in f32 the way single-threaded
 /// onnxruntime runs it (see `ml_f32.dart`); trees are summed in tree order
 /// with the base value last. Min and Max propagate NaN as onnxruntime's do.
 /// Log is the correctly rounded f32 log (the f64 log rounded once), where
@@ -132,17 +133,29 @@ void _mlFeatures(
 }
 
 /// The CWA level (0–9, the same indices as `Intensity.toScale`) for a
-/// predicted PGA and PGV: the higher of the two classifications.
+/// predicted PGA and PGV, by CWA's official rule — the one dpip-server-go
+/// grades its pushes with and cwa-eew-web compares against CWA's reports
+/// with: below 5弱 (PGA under 80 gal) PGA decides alone; from there PGV
+/// decides, never below 4. Taking the higher of the two instead would put a
+/// township at 5弱 whenever PGA reaches 80 gal, however small PGV is — the
+/// v2 model gives small nearby quakes that PGA, and CWA grades them 4.
 int mlLevel(double pga, double pgv) {
-  var a = 0;
-  for (final bound in _pgaBounds) {
-    if (pga >= bound) a++;
+  final a = mlPgaClass(pga);
+  return a < 5 ? a : math.max(mlPgvClass(pgv), 4);
+}
+
+/// How many of CWA's PGA bounds [pga] (gal) reaches, 0–9; NaN reaches none.
+int mlPgaClass(double pga) => _classify(pga, _pgaBounds);
+
+/// How many of CWA's PGV bounds [pgv] (cm/s) reaches, 0–9; NaN reaches none.
+int mlPgvClass(double pgv) => _classify(pgv, _pgvBounds);
+
+int _classify(double value, List<double> bounds) {
+  var n = 0;
+  for (final bound in bounds) {
+    if (value >= bound) n++;
   }
-  var v = 0;
-  for (final bound in _pgvBounds) {
-    if (pgv >= bound) v++;
-  }
-  return math.max(a, v);
+  return n;
 }
 
 /// PGA (gal) and PGV (cm/s) per row.
@@ -250,8 +263,28 @@ class MlPointPredictor {
 
   int get length => latitudes.length;
 
-  /// Each point's level, in point order.
+  /// Each point's level (see [mlLevel]), in point order.
   Uint8List levels({
+    required double magnitude,
+    required double depth,
+    required double latitude,
+    required double longitude,
+  }) {
+    final prediction = predict(
+      magnitude: magnitude,
+      depth: depth,
+      latitude: latitude,
+      longitude: longitude,
+    );
+    final result = Uint8List(length);
+    for (var i = 0; i < length; i++) {
+      result[i] = mlLevel(prediction.pga[i], prediction.pgv[i]);
+    }
+    return result;
+  }
+
+  /// Each point's PGA and PGV, in point order.
+  MlPrediction predict({
     required double magnitude,
     required double depth,
     required double latitude,
@@ -287,12 +320,7 @@ class MlPointPredictor {
         targetCosP2: _cosP2[i],
       );
     }
-    final prediction = model.predict(_rows, n);
-    final result = Uint8List(n);
-    for (var i = 0; i < n; i++) {
-      result[i] = mlLevel(prediction.pga[i], prediction.pgv[i]);
-    }
-    return result;
+    return model.predict(_rows, n);
   }
 }
 

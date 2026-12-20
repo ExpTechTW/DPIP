@@ -117,12 +117,30 @@ void main() {
     expect(pb.pgv[3].isNaN, isTrue, reason: 'Min(NaN, 5) is NaN');
   });
 
-  test('levels are reached at the bound, the higher of PGA and PGV', () {
-    expect(mlLevel(0.79, 0), 0);
-    expect(mlLevel(0.8, 0), 1);
-    expect(mlLevel(80, 0), 5);
-    expect(mlLevel(80, 30), 6, reason: 'PGV reaches 5強 first');
-    expect(mlLevel(1000, 200), 9);
+  test('levels follow CWA\'s rule: PGA below 5弱, then PGV, never below 4', () {
+    expect(mlLevel(0.79, 0.69), 0);
+    expect(mlLevel(0.8, 0), 1, reason: 'reached at the bound');
+    expect(mlLevel(2.5, 50), 2, reason: 'below 5弱 PGV is not read');
+    expect(mlLevel(79.9, 100), 4, reason: 'below 5弱 PGV is not read');
+    expect(mlLevel(80, 1), 4, reason: 'PGV that low still gives 4');
+    expect(mlLevel(80, 14.9), 4);
+    expect(mlLevel(80, 15), 5);
+    expect(mlLevel(900, 29.9), 5, reason: 'PGA at 7 does not lift it');
+    expect(mlLevel(139, 49.9), 6);
+    expect(mlLevel(300, 79.9), 7);
+    expect(mlLevel(300, 80), 8);
+    expect(mlLevel(300, 140), 9);
+    expect(mlLevel(double.nan, 50), 0, reason: 'NaN reaches no bound');
+    expect(mlLevel(100, double.nan), 4);
+  });
+
+  test('each class counts the bounds reached', () {
+    expect(mlPgaClass(0.79), 0);
+    expect(mlPgaClass(80), 5);
+    expect(mlPgaClass(800), 9);
+    expect(mlPgvClass(0.2), 1);
+    expect(mlPgvClass(15), 5);
+    expect(mlPgvClass(139.9), 8);
   });
 
   test('a mode, op or tree shape it does not implement is refused', () {

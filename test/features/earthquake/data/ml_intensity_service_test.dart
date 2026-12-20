@@ -107,8 +107,9 @@ void main() {
     expect(stored?.sha256, modelSha);
     expect(gzip.decode(stored!.gzip), model);
     // M 6 > 5 → tree 1 gives 4 at both; the epicentre adds 1: 5.35 gal,
-    // PGV exp(6) = 403 cm/s — level 9 from PGV either way.
-    expect(await ml.townLevels(_quake), {'100': 9, '900': 9});
+    // PGV exp(6) = 403 cm/s. PGA is under 80 gal, so by CWA's rule it decides
+    // alone: level 2 (the higher of the two would have been 9).
+    expect(await ml.townLevels(_quake), {'100': 2, '900': 2});
   });
 
   test(
