@@ -1,3 +1,2 @@
 // Selected only by tool/dev/instagram_stories_internal.sh.
-DPIP_INSTAGRAM_STORIES_INTERNAL = true
 DPIP_SKIP_CRASHLYTICS_UPLOAD = YES

@@ -22,11 +22,11 @@ esac
 
 for argument in "$@"; do
   case "$argument" in
-    --flavor|--flavor=*|--dart-define=DPIP_INSTAGRAM_STORIES_INTERNAL=*|DPIP_INSTAGRAM_STORIES_INTERNAL=*)
-      printf 'This launcher sets the production flavor and Instagram Stories opt-in.\n' >&2
+    --flavor|--flavor=*)
+      printf 'This launcher sets the production flavor.\n' >&2
       exit 2 ;;
   esac
 done
 
 export XCODE_XCCONFIG_FILE="$(pwd -P)/ios/Flutter/InstagramStoriesInternal.xcconfig"
-exec "${command[@]}" --flavor production "$@" --dart-define=DPIP_INSTAGRAM_STORIES_INTERNAL=true
+exec "${command[@]}" --flavor production "$@"
