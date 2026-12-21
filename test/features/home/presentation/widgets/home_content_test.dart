@@ -353,6 +353,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'only the incoming panel renders the active feed during a slide',
+    (tester) async {
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      final store = await _store()
+        ..select(0)
+        ..setCurrentCode('100');
+      await tester.pumpWidget(_wrap(store));
+      await tester.pumpAndSettle();
+      store.next();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(HomeSheetHeader), findsNWidgets(2));
+      expect(find.text(l10n.homeActiveEventsTitle), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('active-0')),
+          matching: find.text(l10n.homeActiveEventsTitle),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('active-1')),
+          matching: find.text(l10n.homeActiveEventsTitle),
+        ),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle();
+    },
+  );
+
   testWidgets('rapid switches settle to one panel', (tester) async {
     final store = await _store()
       ..select(0);

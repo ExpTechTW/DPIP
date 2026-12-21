@@ -11,6 +11,7 @@ import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/location_status.dart';
 import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/settings/locale_controller.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
@@ -31,6 +32,7 @@ import 'package:dpip/features/weather/domain/weather_forecast.dart';
 import 'package:dpip/features/weather/domain/weather_realtime.dart';
 import 'package:dpip/shared/map/map_camera_handoff.dart';
 import 'package:dpip/shared/map/map_station_handoff.dart';
+import 'package:dpip/shared/navigation/refresh_on_appear.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -399,6 +401,75 @@ void main() {
     }),
   );
 
+  testWidgets(
+    'Home invalidates in-flight notices on language changes and resume',
+    (tester) async {
+      final settings = SettingsStore.inMemory();
+      final locale = LocaleController(settings);
+      final regions = RegionStore(settings)..setCurrentCode('660');
+      final repository = _Events();
+      final pending = repository.requests;
+      late HomeActiveEventsController controller;
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            Provider<EventRepository>.value(value: repository),
+            Provider<TownDirectory>.value(value: _directoryWithXitun()),
+            ChangeNotifierProvider.value(value: regions),
+            ChangeNotifierProvider.value(value: locale),
+            ...homeProviders(),
+          ],
+          child: Builder(
+            builder: (context) {
+              controller = context.read<HomeActiveEventsController>();
+              return RefreshOnAppear(
+                tabIndex: 0,
+                onAppear: controller.refresh,
+                child: const SizedBox(),
+              );
+            },
+          ),
+        ),
+      );
+      expect(pending, hasLength(1));
+      await locale.setLocale(const Locale('ja'));
+      expect(pending, hasLength(2));
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      tester.platformDispatcher.localesTestValue = const [Locale('en')];
+      expect(pending, hasLength(2), reason: 'The app has a language override');
+      await locale.setLocale(null);
+      tester.platformDispatcher.localesTestValue = const [Locale('ko')];
+      expect(pending, hasLength(4));
+      for (final request in pending.take(3)) {
+        request.complete(const Err(NetworkFailure('old language')));
+      }
+      await tester.pump();
+      expect(controller.loading, isTrue);
+      expect(controller.failure, isNull);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      expect(pending, hasLength(4));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      expect(pending, hasLength(5));
+      pending.last.complete(const Ok([]));
+      await tester.pump();
+      pending[3].complete(const Err(NetworkFailure('pre-resume')));
+      await tester.pump();
+      expect(controller.failure, isNull);
+      expect(controller.loading, isFalse);
+
+      regions.setCurrentCode('invalid');
+      await controller.refresh();
+      expect(pending, hasLength(5), reason: 'Do not fall back to nationwide');
+      expect(controller.failure, isA<DecodeFailure>());
+      await tester.pumpWidget(const SizedBox());
+      regions.setCurrentCode('660');
+      await locale.setLocale(const Locale('en'));
+      tester.platformDispatcher.localesTestValue = const [Locale('ja')];
+      expect(pending, hasLength(5));
+    },
+  );
+
   testWidgets('each home provider builds its controller', (tester) async {
     final store = RegionStore(SettingsStore.inMemory());
     const directory = TownDirectory({});
@@ -427,6 +498,9 @@ void main() {
           Provider<TownDirectory>.value(value: directory),
           Provider<LocationService>.value(value: location),
           Provider<EventRepository>.value(value: _Events()),
+          ChangeNotifierProvider(
+            create: (_) => LocaleController(SettingsStore.inMemory()),
+          ),
           ...homeProviders(),
         ],
         child: Builder(
@@ -573,9 +647,14 @@ class _Events implements EventRepository {
   Future<Result<List<EventCard>>> events({String? regionCode}) async =>
       const Ok([]);
 
+  final requests = <Completer<Result<List<EventCard>>>>[];
+
   @override
-  Future<Result<List<EventCard>>> activeEvents({String? regionCode}) async =>
-      const Ok([]);
+  Future<Result<List<EventCard>>> activeEvents({String? regionCode}) {
+    final request = Completer<Result<List<EventCard>>>();
+    requests.add(request);
+    return request.future;
+  }
 
   @override
   Future<Result<EventCardDetail>> detail({

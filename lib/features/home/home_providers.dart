@@ -1,6 +1,7 @@
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/platform/widget_snapshot_writer.dart';
+import 'package:dpip/core/settings/locale_controller.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
 import 'package:dpip/features/home/presentation/home_active_events_controller.dart';
@@ -84,6 +85,8 @@ List<SingleChildWidget> homeProviders() => [
     create: (context) => HomeActiveEventsController(
       context.read<EventRepository>(),
       context.read<RegionStore>(),
+      locale: context.read<LocaleController>(),
+      directory: context.read<TownDirectory>(),
     ),
   ),
 ];

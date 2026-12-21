@@ -64,6 +64,7 @@ class EventApi {
   Future<EventCardList> realtime({required String lang, int? region}) async =>
       EventCardList.fromJson(
         await _client.get(_tier, _listPath(lang, 'realtime', region)),
+        realtime: true,
       );
 
   /// Every report of card [id], first to latest, with the per-township text

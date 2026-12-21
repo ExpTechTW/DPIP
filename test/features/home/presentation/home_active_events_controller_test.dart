@@ -40,9 +40,10 @@ class _Events implements EventRepository {
   Future<Result<List<EventCard>>> activeEvents({String? regionCode}) async {
     calls++;
     lastCode = regionCode;
+    final value = active;
     final gate = this.gate;
     if (gate != null) await gate.future;
-    return active;
+    return value;
   }
 
   @override
@@ -88,11 +89,95 @@ void main() {
     expect(controller.loading, isTrue);
     regions.setCurrentCode(null);
     regions.select(1);
+    expect(controller.loading, isFalse);
+    await controller.refresh();
+    expect(repo.calls, 1);
     gate.complete();
     await pumpEventQueue();
     expect(controller.events, isEmpty);
     expect(repo.calls, 1);
     controller.dispose();
+  });
+
+  test(
+    'A → B → A ignores both older requests after an empty success',
+    () async {
+      final regions = RegionStore(SettingsStore.inMemory())
+        ..setCurrentCode('433');
+      final a = Completer<void>();
+      final b = Completer<void>();
+      final repo = _Events(Ok([_quake]))..gate = a;
+      final controller = HomeActiveEventsController(repo, regions);
+      addTearDown(controller.dispose);
+      expect(repo.lastCode, '433');
+
+      repo
+        ..active = const Err(NetworkFailure('offline'))
+        ..gate = b;
+      regions.setCurrentCode('242');
+      expect(repo.lastCode, '242');
+      repo
+        ..active = const Ok([])
+        ..gate = null;
+      regions.setCurrentCode('433');
+      expect(repo.lastCode, '433');
+      expect(repo.calls, 3);
+      await pumpEventQueue();
+      expect(controller.loading, isFalse);
+      expect(controller.events, isEmpty);
+
+      var notifications = 0;
+      controller.addListener(() => notifications++);
+      b.complete();
+      a.complete();
+      await pumpEventQueue();
+      expect(controller.events, isEmpty);
+      expect(controller.failure, isNull);
+      expect(notifications, 0);
+    },
+  );
+
+  test(
+    'only the latest same-area refresh may finish or clear loading',
+    () async {
+      final regions = RegionStore(SettingsStore.inMemory())..select(0);
+      final repo = _Events(Ok([_quake]));
+      final controller = HomeActiveEventsController(repo, regions);
+      addTearDown(controller.dispose);
+      await pumpEventQueue();
+      expect(controller.events, [_quake]);
+      final first = Completer<void>();
+      final latest = Completer<void>();
+      repo.gate = first;
+      final old = controller.refresh();
+      expect(controller.events, isEmpty);
+      repo
+        ..gate = latest
+        ..active = const Err(TimeoutFailure('timeout'));
+      final current = controller.refresh();
+      first.complete();
+      await old;
+      expect(controller.loading, isTrue);
+      expect(controller.events, isEmpty);
+      latest.complete();
+      await current;
+      expect(controller.loading, isFalse);
+      expect(controller.failure, isA<TimeoutFailure>());
+      expect(controller.events, isEmpty);
+    },
+  );
+
+  test('late success cannot publish or notify after disposal', () async {
+    final regions = RegionStore(SettingsStore.inMemory())..select(0);
+    final gate = Completer<void>();
+    final repo = _Events(Ok([_quake]))..gate = gate;
+    final controller = HomeActiveEventsController(repo, regions);
+    controller.dispose();
+    gate.complete();
+    await pumpEventQueue();
+    expect(controller.events, isEmpty);
+    regions.select(1);
+    expect(repo.calls, 1);
   });
 
   test('only cards in force now are listed, newest first', () async {
@@ -125,6 +210,14 @@ void main() {
           kind: EventReportKind.cancel,
           send: now.subtract(const Duration(minutes: 10)),
           expires: now.subtract(const Duration(minutes: 10)),
+        ),
+        eventCard(
+          id: 5,
+          title: 'Cancelled without an end time',
+          kind: EventReportKind.cancel,
+          send: now.subtract(const Duration(minutes: 10)),
+          // A cancellation wins even over a contradictory open lifetime.
+          expiresOpen: true,
         ),
       ]),
     );

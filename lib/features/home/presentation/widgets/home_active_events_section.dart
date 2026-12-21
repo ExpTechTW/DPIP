@@ -3,6 +3,7 @@ library;
 
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
+import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/home/presentation/home_active_events_controller.dart';
@@ -36,11 +37,16 @@ typedef HomeEventRowBuilder = Widget Function(
 class HomeActiveEventsSection extends StatelessWidget {
   const HomeActiveEventsSection({
     super.key,
+    this.areaIndex,
     this.reveal = 0,
     this.expanded = false,
     this.sky,
     this.weatherMode = WeatherMode.auto,
   });
+
+  /// During a slide the outgoing panel is still mounted. Never put the
+  /// incoming township's events under that other panel's header.
+  final int? areaIndex;
 
   /// Weather-backdrop reveal (0→1) — glass + lightened foregrounds.
   final double reveal;
@@ -60,6 +66,12 @@ class HomeActiveEventsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final controller = context.watch<HomeActiveEventsController>();
+    if (!controller.hasArea) return const SizedBox.shrink();
+    if (areaIndex != null) {
+      final selected = context.select<RegionStore, int>((s) => s.selectedIndex);
+      if (areaIndex != selected) return const SizedBox.shrink();
+    }
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -72,7 +84,6 @@ class HomeActiveEventsSection extends StatelessWidget {
     final foreground = palette.foreground;
     final secondary = palette.secondary;
     final accent = palette.accent;
-    final controller = context.watch<HomeActiveEventsController>();
     final events = controller.events;
     final rowBuilder = events.isEmpty
         ? null
@@ -111,12 +122,17 @@ class HomeActiveEventsSection extends StatelessWidget {
         // Each row pads itself by AppSpacing.xs above and below (see
         // `_homeEventRow` in app_router.dart), which makes up the rest.
         SizedBox(height: events.isEmpty ? AppSpacing.md : AppSpacing.sm),
-        if (controller.failure != null && events.isEmpty)
+        if (controller.loading)
+          Text(
+            l10n.commonLoading,
+            style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
+          )
+        else if (controller.failure != null && events.isEmpty)
           Row(
             children: [
               Expanded(
                 child: Text(
-                  l10n.homeActiveEventsEmpty,
+                  l10n.commonFetchFailed,
                   style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
                 ),
               ),

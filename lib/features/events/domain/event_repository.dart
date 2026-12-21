@@ -26,7 +26,8 @@ abstract interface class EventRepository {
 
   /// Cards in force now for the township [regionCode], in the same order as
   /// [events]. Pass null for the nationwide feed. Used by the home sheet when
-  /// collapsed. Never a saved copy.
+  /// collapsed. Never a saved copy. Preserve [PartialEventCards] when only
+  /// part of the feed could be decoded: it cannot establish an empty state.
   Future<Result<List<EventCard>>> activeEvents({String? regionCode});
 
   /// Every report of card [id], first to latest, with the per-township text

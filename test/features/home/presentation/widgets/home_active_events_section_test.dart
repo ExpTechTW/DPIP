@@ -3,6 +3,8 @@
 /// again, would hide a live warning or leave the sheet stuck on the empty line.
 library;
 
+import 'dart:async';
+
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
@@ -27,6 +29,7 @@ import '../../../events/presentation/event_card_fixtures.dart';
 class _Events implements EventRepository {
   Result<List<EventCard>> next = const Ok([]);
   int calls = 0;
+  Completer<void>? gate;
 
   @override
   Future<Result<List<EventCard>>> events({String? regionCode}) async =>
@@ -35,7 +38,9 @@ class _Events implements EventRepository {
   @override
   Future<Result<List<EventCard>>> activeEvents({String? regionCode}) async {
     calls++;
-    return next;
+    final response = next;
+    if (gate case final pending?) await pending.future;
+    return response;
   }
 
   @override
@@ -113,7 +118,7 @@ Future<void> _pump(
 }
 
 void main() {
-  testWidgets('empty, failed retry, then two notices', (tester) async {
+  testWidgets('failure, retry, then two notices', (tester) async {
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
     final regions = RegionStore(SettingsStore.inMemory());
     addTearDown(regions.dispose);
@@ -122,7 +127,8 @@ void main() {
     regions.select(0);
     await _pump(tester, regions: regions, repo: repo, expanded: true);
     await tester.pump();
-    expect(find.text(l10n.homeActiveEventsEmpty), findsOneWidget);
+    expect(find.text(l10n.homeActiveEventsEmpty), findsNothing);
+    expect(find.text(l10n.commonFetchFailed), findsOneWidget);
     expect(find.text(l10n.commonRetry), findsOneWidget);
     expect(repo.calls, 1);
 
@@ -141,6 +147,92 @@ void main() {
     // Earthquakes carry no in-force state.
     expect(find.text(EventCardStatus.active.label(l10n)), findsNothing);
     expect(repo.calls, 2);
+  });
+
+  for (final expanded in [false, true]) {
+    testWidgets('a switch shows loading until success (expanded=$expanded)', (
+      tester,
+    ) async {
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      final regions = RegionStore(SettingsStore.inMemory())..select(0);
+      addTearDown(regions.dispose);
+      final repo = _Events()..next = Ok([_event(1, 'National', 'Notice')]);
+      await _pump(tester, regions: regions, repo: repo, expanded: expanded);
+      await tester.pump();
+      expect(find.text('National'), findsOneWidget);
+      expect(
+        tester.widget<EventCardTile>(find.byType(EventCardTile)).regionCode,
+        isNull,
+      );
+
+      final pending = Completer<void>();
+      repo
+        ..gate = pending
+        ..next = const Ok([]);
+      regions
+        ..setCurrentCode('433')
+        ..select(1);
+      await tester.pump();
+      expect(find.byType(EventCardTile), findsNothing);
+      expect(find.text(l10n.commonLoading), findsOneWidget);
+      expect(find.text(l10n.homeActiveEventsEmpty), findsNothing);
+      expect(find.byIcon(Icons.check_circle_outline), findsNothing);
+      pending.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(l10n.homeActiveEventsEmpty), findsOneWidget);
+      expect(find.text(l10n.commonLoading), findsNothing);
+
+      repo
+        ..gate = null
+        ..next = Ok([_event(2, 'Local', 'Notice')]);
+      regions.setCurrentCode('242');
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Local'), findsOneWidget);
+      expect(
+        tester.widget<EventCardTile>(find.byType(EventCardTile)).regionCode,
+        '242',
+      );
+      regions.setCurrentCode(null);
+      await tester.pump();
+      expect(find.byType(EventCardTile), findsNothing);
+      expect(find.text(l10n.homeActiveEventsEmpty), findsNothing);
+    });
+  }
+
+  testWidgets('partial feed shows valid warnings but cannot confirm empty', (
+    tester,
+  ) async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    final regions = RegionStore(SettingsStore.inMemory())..select(0);
+    addTearDown(regions.dispose);
+    final repo = _Events()
+      ..next = Ok(PartialEventCards([_event(7, 'Warning', 'Active')]));
+    await _pump(tester, regions: regions, repo: repo);
+    expect(find.text('Warning'), findsOneWidget);
+    final now = AppTime.utc;
+    repo.next = Ok(
+      PartialEventCards([
+        eventCard(
+          title: 'Expired',
+          send: now.subtract(const Duration(hours: 1)),
+          expires: now.subtract(const Duration(seconds: 1)),
+        ),
+        eventCard(
+          title: 'Cancelled',
+          kind: EventReportKind.cancel,
+          send: now,
+          expiresOpen: true,
+        ),
+      ]),
+    );
+    final context = tester.element(find.byType(HomeActiveEventsSection));
+    await context.read<HomeActiveEventsController>().refresh();
+    await tester.pump();
+    expect(find.text(l10n.commonFetchFailed), findsOneWidget);
+    expect(find.text(l10n.homeActiveEventsEmpty), findsNothing);
+    expect(find.byType(EventCardTile), findsNothing);
   });
 
   testWidgets('a card that has ended is not shown as active', (tester) async {
