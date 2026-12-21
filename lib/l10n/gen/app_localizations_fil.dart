@@ -994,6 +994,15 @@ class AppLocalizationsFil extends AppLocalizations {
   String get reportShareFormat => 'Format';
 
   @override
+  String get reportShareStoryFormat => 'Story';
+
+  @override
+  String get reportSharePostFormat => 'Post sa social media';
+
+  @override
+  String get reportShareLandscapeFormat => 'Pahalang';
+
+  @override
   String get reportShareMapMode => 'Mapa';
 
   @override
@@ -1035,7 +1044,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get reportShareInstagramUnsupportedFormat =>
-      'Sinusuportahan ng Instagram Stories ang mga larawang 4:5 o 9:16.';
+      'Hindi direktang maibabahagi sa Stories ang pahalang na larawan. I-save muna ito.';
 
   @override
   String get reportShareInstagramUnavailable =>

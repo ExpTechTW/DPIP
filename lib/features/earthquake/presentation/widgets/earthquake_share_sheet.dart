@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
@@ -26,6 +27,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+bool _reduceMotion(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context) ||
+    MediaQuery.reduceMotionOf(context);
+
 enum _ShareIssue {
   language,
   report,
@@ -44,6 +49,7 @@ enum _ExportFeedback {
   instagramOpened,
   instagramUnavailable,
   instagramLaunchFailed,
+  landscapeUnsupported,
 }
 
 enum _ExportAction { save, copy, share, instagramStories }
@@ -84,6 +90,21 @@ class EarthquakeShareSheet extends StatefulWidget {
   final Future<Result<ReportPicture>> Function() openRenderer;
   final Future<ShareResult> Function(ShareParams)? share;
   final Duration renderTimeout;
+
+  Future<void> show(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: false,
+    constraints: const BoxConstraints(maxWidth: 720),
+    shape: const RoundedRectangleBorder(borderRadius: AppRadius.topSheet),
+    clipBehavior: Clip.antiAlias,
+    builder: (_) => FractionallySizedBox(heightFactor: 0.96, child: this),
+    sheetAnimationStyle: _reduceMotion(context)
+        ? AnimationStyle.noAnimation
+        : null,
+  );
 
   @override
   State<EarthquakeShareSheet> createState() => _EarthquakeShareSheetState();
@@ -141,7 +162,8 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
 
   bool _isInstagramUnavailable(InstagramStoriesMode mode) =>
       _instagramAvailability[mode] == InstagramStoriesAvailability.unavailable;
-  Object? _feedback;
+  final _previewMessenger = GlobalKey<ScaffoldMessengerState>();
+  ({Object message, Future<SnackBarClosedReason> closed})? _feedback;
 
   bool get _canCustomize => !_exporting && _supportedFormats?.isEmpty != true;
 
@@ -179,8 +201,8 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
       _instagramAvailability[mode] = availability;
       if (mode == _instagramMode &&
           availability != InstagramStoriesAvailability.unavailable &&
-          _feedback == _ExportFeedback.instagramUnavailable) {
-        _feedback = null;
+          _feedback?.message == _ExportFeedback.instagramUnavailable) {
+        _dismissFeedback();
       }
     });
   }
@@ -264,7 +286,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
 
   void _start() {
     final generation = ++_generation;
-    _feedback = null;
+    _dismissFeedback();
     _requested = null;
     _issue = null;
     _readyPng = null;
@@ -477,17 +499,17 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
       return;
     }
     final instagramMode = _instagramMode;
-    if (action == _ExportAction.instagramStories &&
-        (!InstagramStories.isEnabled ||
-            instagramMode == null ||
-            _isInstagramUnavailable(instagramMode))) {
-      return;
+    if (action == _ExportAction.instagramStories) {
+      if (!InstagramStories.isEnabled) return;
+      if (instagramMode == null) {
+        _showFeedback(_ExportFeedback.landscapeUnsupported);
+        return;
+      }
+      if (_isInstagramUnavailable(instagramMode)) return;
     }
     final availabilityQuery = _availabilityQueries[instagramMode];
-    setState(() {
-      _activeExport = action;
-      _feedback = null;
-    });
+    _dismissFeedback();
+    setState(() => _activeExport = action);
     final fileName =
         'dpip-earthquake-${widget.report.id}-${_options.fileSuffix}.png';
     Object? feedback;
@@ -552,7 +574,6 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
         setState(() {
           _activeExport = null;
           if (!_isCurrent(generation)) return;
-          _feedback = feedback;
           if (feedback == _ExportFeedback.instagramUnavailable &&
               _availabilityQueries[instagramMode] == availabilityQuery) {
             // A real handoff is newer evidence than this mode's entry query.
@@ -561,6 +582,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
                 InstagramStoriesAvailability.unavailable;
           }
         });
+        if (feedback != null && _isCurrent(generation)) _showFeedback(feedback);
       }
     }
   }
@@ -647,7 +669,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
       null => null,
     };
     final theme = Theme.of(context);
-    final showOptions =
+    final canConfigure =
         issue != _ShareIssue.language &&
         issue != _ShareIssue.report &&
         issue != _ShareIssue.renderer;
@@ -657,129 +679,153 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
       coverage: issue == _ShareIssue.coverage,
       canRetry: issue == _ShareIssue.failed || issue == _ShareIssue.timeout,
     );
-    final options = showOptions
-        ? EarthquakeShareCustomization(
-            format: _format,
-            supportedFormats: _supportedFormats,
-            appearanceOverride: _appearanceOverride,
-            mode: _mode,
-            showsMap: _options.showsMap,
-            enabled: _canCustomize,
-            onFormatChanged: _selectFormat,
-            onAppearanceChanged: _selectAppearance,
-            onModeChanged: _selectMode,
-          )
-        : null;
-    return SafeArea(
-      top: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.sm,
+      ),
+      child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.sm,
-              AppSpacing.sm,
-              AppSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      l10n.reportShareTitle,
-                      style: theme.textTheme.titleLarge,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  tooltip: l10n.commonClose,
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-          ),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final sideBySide =
-                      constraints.maxWidth >= 568 &&
-                      constraints.maxHeight < 440;
-                  final width = sideBySide
-                      ? (constraints.maxWidth - AppSpacing.lg) / 2
-                      : constraints.maxWidth;
-                  final actions = _buildActionArea(
-                    l10n,
-                    generation,
-                    png,
-                    showInstagram: showInstagram,
-                    instagramReason: instagramReason,
-                    feedback: _feedback,
-                    width: width,
-                  );
-                  final controls = [
-                    ?options,
-                    actions,
-                    const SizedBox(height: AppSpacing.sm),
-                  ];
-                  if (sideBySide) {
-                    return Row(
-                      children: [
-                        Expanded(
-                          child: message == null
-                              ? preview
-                              : Center(
-                                  child: SingleChildScrollView(
-                                    primary: false,
-                                    child: preview,
-                                  ),
-                                ),
-                        ),
-                        const SizedBox(width: AppSpacing.lg),
-                        Expanded(
-                          child: _fillOrScroll(
-                            Column(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: controls,
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  }
-                  return _fillOrScroll(
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: message == null
-                              // When controls need more room, retain a useful
-                              // preview and scroll the sheet as a single column.
-                              ? SizedBox(
-                                  height: math.min(
-                                    width * 9 / 16,
-                                    constraints.maxHeight / 2,
-                                  ),
-                                  child: preview,
-                                )
-                              : preview,
-                        ),
-                        if (options != null)
-                          const SizedBox(height: AppSpacing.sm),
-                        ...controls,
-                      ],
-                    ),
-                  );
-                },
+            child: Semantics(
+              header: true,
+              child: Text(
+                l10n.reportShareTitle,
+                style: theme.textTheme.titleLarge,
               ),
             ),
           ),
+          IconButton(
+            onPressed: () => Navigator.of(context).pop(),
+            tooltip: l10n.commonClose,
+            icon: const Icon(Icons.close),
+          ),
         ],
+      ),
+    );
+
+    return SafeArea(
+      top: false,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final sideBySide =
+              constraints.maxWidth >= 600 && constraints.maxHeight < 504;
+          final width =
+              (sideBySide ? constraints.maxWidth / 2 : constraints.maxWidth) -
+              2 * AppSpacing.lg;
+          final enabled = canConfigure && _canCustomize;
+          final toolbar = EarthquakeShareFormatBar(
+            availableWidth: width,
+            format: _format,
+            supportedFormats: _supportedFormats,
+            enabled: enabled,
+            onChanged: _selectFormat,
+          );
+          final settings = EarthquakeShareCustomization(
+            availableWidth: width,
+            appearanceOverride: _appearanceOverride,
+            mode: _mode,
+            showsMap: _options.showsMap,
+            enabled: enabled,
+            onAppearanceChanged: _selectAppearance,
+            onModeChanged: _selectMode,
+          );
+          final actions = showInstagram
+              ? _buildSocialActions(
+                  l10n,
+                  generation,
+                  png,
+                  instagramReason,
+                  width,
+                )
+              : _buildActions(l10n, generation, png);
+          const inset = EdgeInsets.symmetric(horizontal: AppSpacing.lg);
+          final controls = Padding(
+            padding: inset,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                settings,
+                const SizedBox(height: AppSpacing.sm),
+                actions,
+                const SizedBox(height: AppSpacing.lg),
+              ],
+            ),
+          );
+
+          // SliverFillRemaining measures this minimum, then allocates all
+          // surplus height to the preview. Never ask the image, spinner or
+          // error text for its intrinsic height.
+          final minimum = math.max(
+            showInstagram && _locale == kHomeLocale
+                ? _feedbackHeight(
+                    context,
+                    width,
+                    l10n.reportShareInstagramUnsupportedFormat,
+                  )
+                : 3 * kMinInteractiveDimension,
+            math.min(width * 9 / 16, constraints.maxHeight / 3),
+          );
+          final imageArea = [
+            Padding(padding: inset, child: toolbar),
+            const SizedBox(height: AppSpacing.sm),
+            Expanded(
+              child: Padding(
+                padding: inset,
+                child: SizedBox(
+                  height: minimum,
+                  child: ScaffoldMessenger(
+                    key: _previewMessenger,
+                    child: Scaffold(
+                      backgroundColor: Colors.transparent,
+                      body: SizedBox.expand(
+                        child: message == null
+                            ? preview
+                            : Center(
+                                child: SingleChildScrollView(
+                                  primary: false,
+                                  child: preview,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ];
+
+          if (sideBySide) {
+            return Row(
+              children: [
+                Expanded(
+                  child: _fillOrScroll(
+                    Column(
+                      children: [
+                        const SizedBox(height: AppSpacing.sm),
+                        ...imageArea,
+                      ],
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: _fillOrScroll(
+                    Column(children: [header, const Spacer(), controls]),
+                  ),
+                ),
+              ],
+            );
+          }
+          return _fillOrScroll(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [header, ...imageArea, controls],
+            ),
+          );
+        },
       ),
     );
   }
@@ -823,11 +869,44 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     return null;
   }
 
-  Widget _buildExportStatus(
-    AppLocalizations l10n, {
-    required Object? feedback,
-    String? instagramReason,
-  }) {
+  // Reserve space before selection, including the close target. A large
+  // text size can otherwise push the last line below the preview on a
+  // short screen. Longer export errors can still scroll independently.
+  double _feedbackHeight(BuildContext context, double width, String reason) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: reason,
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.localeOf(context),
+    );
+    try {
+      painter.layout(
+        maxWidth: math.max(
+          0,
+          width - AppSpacing.lg - kMinInteractiveDimension - AppSpacing.xs,
+        ),
+      );
+      return math.max(
+        3 * kMinInteractiveDimension,
+        painter.height.ceilToDouble() + 2 * AppSpacing.md,
+      );
+    } finally {
+      painter.dispose();
+    }
+  }
+
+  void _dismissFeedback() {
+    _feedback = null;
+    _previewMessenger.currentState?.removeCurrentSnackBar();
+  }
+
+  void _showFeedback(Object feedback) {
+    final messenger = _previewMessenger.currentState;
+    if (messenger == null) return;
+    final l10n = AppLocalizations.of(context);
     final message = switch (feedback) {
       _ExportFeedback.saved => l10n.reportDetailImageSaved,
       _ExportFeedback.copied => l10n.reportShareCopied,
@@ -839,60 +918,65 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
       _ExportFeedback.instagramLaunchFailed =>
         l10n.reportShareInstagramLaunchFailed,
       _ExportFeedback.shareFailed => l10n.reportShareExportFailed,
-      _ => null,
+      _ExportFeedback.landscapeUnsupported =>
+        l10n.reportShareInstagramUnsupportedFormat,
+      _ => throw StateError('Unexpected share feedback'),
     };
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (instagramReason != null && instagramReason != message)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.sm),
-            // The disabled Instagram button also exposes this reason as a hint.
-            child: ExcludeSemantics(child: Text(instagramReason)),
+    // A page-level messenger sits behind the modal barrier. This scaffold
+    // occupies only the preview, so even a large message leaves the controls
+    // tappable. In a scrolled sheet reveal the preview only when needed.
+    final box = messenger.context.findRenderObject()! as RenderBox;
+    box.showOnScreen();
+    if (feedback == _ExportFeedback.landscapeUnsupported &&
+        _feedback?.message == feedback) {
+      return;
+    }
+    _dismissFeedback();
+    final settings =
+        feedback == ImageSaveFailureReason.permissionSettingsRequired;
+    final bar = messenger.showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        showCloseIcon: true,
+        margin: EdgeInsets.zero,
+        padding: const EdgeInsetsDirectional.only(start: AppSpacing.lg),
+        persist: settings || MediaQuery.accessibleNavigationOf(context),
+        content: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: box.size.height),
+          child: SingleChildScrollView(
+            primary: false,
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(message),
+                if (settings)
+                  TextButton(
+                    onPressed: openAppSettingsPage,
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(context)
+                          .colorScheme
+                          .inversePrimary,
+                    ),
+                    child: Text(l10n.permissionOpenSettings),
+                  ),
+              ],
+            ),
           ),
-        if (message != null)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.sm),
-            child: Semantics(liveRegion: true, child: Text(message)),
-          ),
-        if (feedback == ImageSaveFailureReason.permissionSettingsRequired)
-          TextButton(
-            onPressed: openAppSettingsPage,
-            child: Text(l10n.permissionOpenSettings),
-          ),
-      ],
+        ),
+      ),
+      snackBarAnimationStyle: _reduceMotion(context)
+          ? AnimationStyle.noAnimation
+          : null,
+    );
+    _feedback = (message: feedback, closed: bar.closed);
+    unawaited(
+      bar.closed.then((_) {
+        if (_feedback?.closed == bar.closed) _feedback = null;
+      }),
     );
   }
-
-  Widget _buildActionArea(
-    AppLocalizations l10n,
-    int generation,
-    Uint8List? png, {
-    required bool showInstagram,
-    required String? instagramReason,
-    required Object? feedback,
-    required double width,
-  }) => Padding(
-    padding: const EdgeInsets.only(top: AppSpacing.sm),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (feedback != null || instagramReason != null) ...[
-          _buildExportStatus(
-            l10n,
-            feedback: feedback,
-            instagramReason: instagramReason,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        if (showInstagram)
-          _buildSocialActions(l10n, generation, png, instagramReason, width)
-        else
-          _buildActions(l10n, generation, png),
-      ],
-    ),
-  );
 
   Widget _buildSocialActions(
     AppLocalizations l10n,
@@ -931,8 +1015,8 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
           icon: Icons.photo_camera_outlined,
           label: l10n.reportShareInstagram,
           accessibilityLabel: l10n.reportShareInstagramAccessibility,
-          disabledReason: instagramReason,
-          onPressed: instagramReason == null
+          hint: instagramReason,
+          onPressed: _instagramMode == null || instagramReason == null
               ? callback(_ExportAction.instagramStories)
               : null,
           progressLabel: progress(_ExportAction.instagramStories),
@@ -1013,7 +1097,9 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     final preview = _visiblePreview;
     return Center(
       child: preview == null
-          ? CircularProgressIndicator(semanticsLabel: l10n.commonLoading)
+          ? _reduceMotion(context)
+                ? Icon(Icons.hourglass_empty, semanticLabel: l10n.commonLoading)
+                : CircularProgressIndicator(semanticsLabel: l10n.commonLoading)
           : Semantics(
               image: true,
               liveRegion: true,

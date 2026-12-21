@@ -12,24 +12,20 @@ import 'package:provider/provider.dart';
 class EarthquakeShareCustomization extends StatefulWidget {
   const EarthquakeShareCustomization({
     super.key,
-    required this.format,
-    required this.supportedFormats,
+    required this.availableWidth,
     required this.appearanceOverride,
     required this.mode,
     required this.showsMap,
     required this.enabled,
-    required this.onFormatChanged,
     required this.onAppearanceChanged,
     required this.onModeChanged,
   });
 
-  final EqShareFormat format;
-  final Set<EqShareFormat>? supportedFormats;
+  final double availableWidth;
   final EqTheme? appearanceOverride;
   final EqMapMode mode;
   final bool showsMap;
   final bool enabled;
-  final ValueChanged<EqShareFormat> onFormatChanged;
   final ValueChanged<EqTheme?> onAppearanceChanged;
   final ValueChanged<EqMapMode> onModeChanged;
 
@@ -42,18 +38,11 @@ typedef _MenuChoice = ({String label, Widget icon});
 
 class _EarthquakeShareCustomizationState
     extends State<EarthquakeShareCustomization> {
-  static String _ratioLabel(EqShareFormat format) => switch (format) {
-    EqShareFormat.landscape16By9 => '16:9',
-    EqShareFormat.information4By5 => '4:5',
-    EqShareFormat.story9By16 => '9:16',
-  };
-
   final _menus = MenuController();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final formats = widget.supportedFormats ?? const <EqShareFormat>{};
     _MenuChoice appearanceChoice(EqTheme? appearance) => switch (appearance) {
       null => (
         label: l10n.reportShareFollowApp,
@@ -83,6 +72,48 @@ class _EarthquakeShareCustomizationState
       ),
     };
 
+    // Size both slots from every possible value, including the disabled
+    // no-map state. Changing the selection must not change the row layout.
+    final widest = _widestLabel(
+      context,
+      Theme.of(context).textTheme.labelMedium!,
+      [
+        appearanceChoice(null).label,
+        for (final theme in EqTheme.values) appearanceChoice(theme).label,
+        for (final mode in EqMapMode.values) modeChoice(mode).label,
+        l10n.reportShareNoMap,
+      ],
+    );
+    final stacked =
+        (widget.availableWidth - AppSpacing.sm) / 2 <
+        widest + _SettingMenuState._chromeWidth;
+    final menus = [
+      _SettingMenu<EqTheme?>(
+        icon: Icons.brightness_6_outlined,
+        label: l10n.reportShareTheme,
+        value: appearanceChoice(widget.appearanceOverride).label,
+        current: widget.appearanceOverride,
+        enabled: widget.enabled,
+        choices: {
+          null: appearanceChoice(null),
+          for (final appearance in EqTheme.values)
+            appearance: appearanceChoice(appearance),
+        },
+        onChanged: widget.onAppearanceChanged,
+      ),
+      _SettingMenu<EqMapMode>(
+        icon: Icons.map_outlined,
+        label: l10n.reportShareMapMode,
+        value: widget.showsMap
+            ? modeChoice(widget.mode).label
+            : l10n.reportShareNoMap,
+        current: widget.mode,
+        enabled: widget.enabled && widget.showsMap,
+        choices: {for (final mode in EqMapMode.values) mode: modeChoice(mode)},
+        onChanged: widget.onModeChanged,
+      ),
+    ];
+
     return RawMenuAnchorGroup(
       controller: _menus,
       child: Builder(
@@ -93,55 +124,16 @@ class _EarthquakeShareCustomizationState
           },
           child: Actions(
             actions: {DismissIntent: DismissMenuAction(controller: _menus)},
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: [
-                _SettingMenu<EqShareFormat>(
-                  icon: Icons.aspect_ratio_outlined,
-                  label: l10n.reportShareFormat,
-                  value: _ratioLabel(widget.format),
-                  current: widget.format,
-                  enabled: widget.enabled && formats.isNotEmpty,
-                  choices: {
-                    for (final format in formats)
-                      format: (
-                        label: _ratioLabel(format),
-                        icon: _AspectRatioIcon(format: format),
-                      ),
-                  },
-                  onChanged: widget.onFormatChanged,
-                ),
-                _SettingMenu<EqTheme?>(
-                  icon: Icons.brightness_6_outlined,
-                  label: l10n.reportShareTheme,
-                  value: appearanceChoice(widget.appearanceOverride).label,
-                  current: widget.appearanceOverride,
-                  enabled: widget.enabled,
-                  choices: {
-                    null: appearanceChoice(null),
-                    for (final appearance in EqTheme.values)
-                      appearance: appearanceChoice(appearance),
-                  },
-                  onChanged: widget.onAppearanceChanged,
-                ),
-                _SettingMenu<EqMapMode>(
-                  icon: Icons.map_outlined,
-                  label: l10n.reportShareMapMode,
-                  value: widget.showsMap
-                      ? modeChoice(widget.mode).label
-                      : l10n.reportShareNoMap,
-                  current: widget.mode,
-                  enabled: widget.enabled && widget.showsMap,
-                  choices: {
-                    for (final mode in EqMapMode.values) mode: modeChoice(mode),
-                  },
-                  onChanged: widget.onModeChanged,
-                ),
-              ],
-            ),
+            child: stacked
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpacing.xs,
+                    children: menus,
+                  )
+                : Row(
+                    spacing: AppSpacing.sm,
+                    children: [for (final menu in menus) Expanded(child: menu)],
+                  ),
           ),
         ),
       ),
@@ -175,6 +167,8 @@ class _SettingMenu<T> extends StatefulWidget {
 class _SettingMenuState<T> extends State<_SettingMenu<T>> {
   static const _leadingSize = 18.0;
   static const _chevronSize = 16.0;
+  static const _chromeWidth =
+      _leadingSize + _chevronSize + 2 * AppSpacing.xs + 2 * AppSpacing.sm;
   static const _pillHeight = 38.0;
   static const _minMenuWidth = 128.0;
   static const _maxMenuWidth = 288.0;
@@ -324,6 +318,7 @@ class _SettingMenuState<T> extends State<_SettingMenu<T>> {
             backgroundColor: controller.isOpen
                 ? colors.secondaryContainer
                 : colors.surfaceContainerHighest,
+            disabledForegroundColor: colors.onSurfaceVariant,
             foregroundColor: controller.isOpen
                 ? colors.onSecondaryContainer
                 : colors.onSurface,
@@ -349,7 +344,8 @@ class _SettingMenuState<T> extends State<_SettingMenu<T>> {
               children: [
                 Icon(widget.icon, size: _leadingSize),
                 Flexible(child: Text(widget.value)),
-                const Icon(Icons.keyboard_arrow_down, size: _chevronSize),
+                if (widget.enabled)
+                  const Icon(Icons.keyboard_arrow_down, size: _chevronSize),
               ],
             ),
           ),
@@ -447,25 +443,190 @@ class _SettingMenuState<T> extends State<_SettingMenu<T>> {
   }
 }
 
-class _AspectRatioIcon extends StatelessWidget {
-  const _AspectRatioIcon({required this.format});
+double _widestLabel(
+  BuildContext context,
+  TextStyle style,
+  Iterable<String> labels,
+) {
+  final painter = TextPainter(
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    locale: Localizations.maybeLocaleOf(context),
+  );
+  try {
+    var widest = 0.0;
+    for (final label in labels) {
+      painter.text = TextSpan(text: label, style: style);
+      painter.layout();
+      widest = math.max(widest, painter.width);
+    }
+    return widest.ceilToDouble();
+  } finally {
+    painter.dispose();
+  }
+}
 
+/// Single selection above the preview. Use full rows when the names no
+/// longer fit side by side at the user's text size.
+class EarthquakeShareFormatBar extends StatelessWidget {
+  const EarthquakeShareFormatBar({
+    super.key,
+    required this.availableWidth,
+    required this.format,
+    required this.supportedFormats,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final double availableWidth;
   final EqShareFormat format;
+  final Set<EqShareFormat>? supportedFormats;
+  final bool enabled;
+  final ValueChanged<EqShareFormat> onChanged;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: IconTheme.of(context).size,
-    child: Center(
-      child: AspectRatio(
-        aspectRatio: format.width / format.height,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final choices = {
+      EqShareFormat.story9By16: (l10n.reportShareStoryFormat, '9:16'),
+      EqShareFormat.information4By5: (l10n.reportSharePostFormat, '4:5'),
+      EqShareFormat.landscape16By9: (l10n.reportShareLandscapeFormat, '16:9'),
+    };
+    final supported = supportedFormats;
+    if (supported != null && supported.isNotEmpty) {
+      choices.removeWhere((key, _) => !supported.contains(key));
+    }
+    final widest = _widestLabel(
+      context,
+      theme.textTheme.labelLarge!,
+      choices.values.expand((pair) => [pair.$1, pair.$2]),
+    );
+    final stacked =
+        availableWidth / choices.length < widest + 2 * AppSpacing.xs;
+
+    Widget option(EqShareFormat choice, String label, String ratio) {
+      final selected = choice == format;
+      final color = selected ? colors.primary : colors.onSurfaceVariant;
+      final name = Text(
+        label,
+        textAlign: TextAlign.center,
+        style: theme.textTheme.labelLarge!.copyWith(color: color),
+      );
+      final value = Text(
+        ratio,
+        style: theme.textTheme.labelMedium!.copyWith(color: color),
+      );
+      final icon = _AspectRatioIcon(format: choice, selected: selected);
+      final indicator = Container(
+        height: stacked ? AppSpacing.xxl : AppSpacing.xs,
+        width: stacked ? AppSpacing.xs : null,
+        decoration: BoxDecoration(
+          color: selected ? colors.primary : null,
+          borderRadius: AppRadius.small,
+        ),
+      );
+      return TextButton(
+        style: TextButton.styleFrom(
+          padding: EdgeInsets.zero,
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.small),
+          minimumSize: const Size.square(kMinInteractiveDimension),
+          animationDuration: Duration.zero,
+        ),
+        onPressed: enabled && supported?.contains(choice) == true
+            ? () => onChanged(choice)
+            : null,
+        child: Semantics(
+          selected: selected,
+          inMutuallyExclusiveGroup: true,
+          excludeSemantics: true,
+          label: label,
+          value: ratio,
+          child: stacked
+              ? Row(
+                  spacing: AppSpacing.sm,
+                  children: [
+                    indicator,
+                    icon,
+                    Expanded(child: name),
+                    value,
+                    const SizedBox(width: AppSpacing.xs),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: AppSpacing.xs),
+                    icon,
+                    const SizedBox(height: AppSpacing.xs),
+                    name,
+                    value,
+                    const SizedBox(height: AppSpacing.xs),
+                    FractionallySizedBox(widthFactor: 0.7, child: indicator),
+                  ],
+                ),
+        ),
+      );
+    }
+
+    final buttons = [
+      for (final MapEntry(key: choice, value: (label, ratio))
+          in choices.entries)
+        option(choice, label, ratio),
+    ];
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: l10n.reportShareFormat,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: colors.outlineVariant)),
+        ),
+        child: stacked
+            ? Column(children: buttons)
+            : Row(
+                children: [
+                  for (final button in buttons) Expanded(child: button),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _AspectRatioIcon extends StatelessWidget {
+  const _AspectRatioIcon({required this.format, required this.selected});
+
+  final EqShareFormat format;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return SizedBox.square(
+      dimension: AppSpacing.xxl,
+      child: Center(
+        child: AspectRatio(
+          aspectRatio: format.width / format.height,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: selected ? colors.primary : null,
+              borderRadius: BorderRadius.circular(AppSpacing.xs),
+              border: selected
+                  ? null
+                  : Border.all(color: colors.onSurfaceVariant, width: 2),
             ),
+            child: selected
+                ? Icon(
+                    Icons.check,
+                    color: colors.onPrimary,
+                    size: AppSpacing.lg,
+                  )
+                : null,
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

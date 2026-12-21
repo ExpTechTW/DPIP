@@ -101,7 +101,7 @@ class ShareActionButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.accessibilityLabel,
-    this.disabledReason,
+    this.hint,
     this.progressLabel,
     this.primary = false,
   });
@@ -110,7 +110,7 @@ class ShareActionButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final String? accessibilityLabel;
-  final String? disabledReason;
+  final String? hint;
   final String? progressLabel;
   final bool primary;
 
@@ -127,6 +127,47 @@ class ShareActionButton extends StatelessWidget {
         : enabled
         ? colors.onSurfaceVariant
         : colors.outline;
+    final reduced =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.reduceMotionOf(context);
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Ink(
+          width: _diameter,
+          height: _diameter,
+          decoration: ShapeDecoration(
+            color: emphasized
+                ? colors.primary
+                : enabled
+                ? colors.surfaceContainerHighest
+                : colors.surfaceContainerHigh,
+            shape: const CircleBorder(),
+          ),
+          child: Center(
+            child: progressLabel == null
+                ? Icon(icon, size: AppSpacing.xl, color: iconColor)
+                : reduced
+                ? Icon(Icons.hourglass_empty, color: colors.primary)
+                : SizedBox.square(
+                    dimension: AppSpacing.xl,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: colors.primary,
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.labelMedium!.copyWith(
+            color: enabled ? colors.onSurface : colors.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
     return TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
@@ -135,45 +176,12 @@ class ShareActionButton extends StatelessWidget {
       ),
       child: Semantics(
         label: accessibilityLabel ?? label,
-        hint: disabledReason,
+        hint: hint,
         value: progressLabel,
         excludeSemantics: true,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Ink(
-              width: _diameter,
-              height: _diameter,
-              decoration: ShapeDecoration(
-                color: emphasized
-                    ? colors.primary
-                    : enabled
-                    ? colors.surfaceContainerHighest
-                    : colors.surfaceContainerHigh,
-                shape: const CircleBorder(),
-              ),
-              child: Center(
-                child: progressLabel != null
-                    ? SizedBox.square(
-                        dimension: AppSpacing.xl,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: colors.primary,
-                        ),
-                      )
-                    : Icon(icon, size: AppSpacing.xl, color: iconColor),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.labelMedium!.copyWith(
-                color: enabled ? colors.onSurface : colors.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
+        child: !enabled && hint != null
+            ? Tooltip(message: hint, excludeFromSemantics: true, child: content)
+            : content,
       ),
     );
   }

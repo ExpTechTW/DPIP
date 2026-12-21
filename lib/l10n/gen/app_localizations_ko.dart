@@ -965,6 +965,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reportShareFormat => '형식';
 
   @override
+  String get reportShareStoryFormat => '스토리';
+
+  @override
+  String get reportSharePostFormat => 'SNS 게시물';
+
+  @override
+  String get reportShareLandscapeFormat => '가로 이미지';
+
+  @override
   String get reportShareMapMode => '지도';
 
   @override
@@ -1003,7 +1012,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get reportShareInstagramUnsupportedFormat =>
-      'Instagram 스토리는 4:5 또는 9:16 이미지를 지원합니다.';
+      '가로 이미지는 스토리에 바로 공유할 수 없습니다. 먼저 이미지를 저장하세요.';
 
   @override
   String get reportShareInstagramUnavailable =>

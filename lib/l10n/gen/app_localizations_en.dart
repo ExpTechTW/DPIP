@@ -986,6 +986,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportShareFormat => 'Format';
 
   @override
+  String get reportShareStoryFormat => 'Story';
+
+  @override
+  String get reportSharePostFormat => 'Social post';
+
+  @override
+  String get reportShareLandscapeFormat => 'Landscape';
+
+  @override
   String get reportShareMapMode => 'Map';
 
   @override
@@ -1026,7 +1035,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportShareInstagramUnsupportedFormat =>
-      'Instagram Stories supports 4:5 or 9:16 images.';
+      'Landscape images can’t be shared directly to Stories. Save the image first.';
 
   @override
   String get reportShareInstagramUnavailable =>

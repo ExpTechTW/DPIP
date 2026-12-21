@@ -581,28 +581,15 @@ class _ReportMapDetailState extends State<_ReportMapDetail> {
     final report = widget.report;
     final source = widget.source;
     unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        useRootNavigator: true,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: false,
-        constraints: const BoxConstraints(maxWidth: 720),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.topSheet),
-        clipBehavior: Clip.antiAlias,
-        builder: (_) => FractionallySizedBox(
-          heightFactor: 0.96,
-          child: EarthquakeShareSheet(
-            report: report,
-            source: source,
-            saver: widget.imageSaver,
-            isReportCurrent: () =>
-                mounted &&
-                widget.report == report &&
-                identical(widget.source, source),
-          ),
-        ),
-      ),
+      EarthquakeShareSheet(
+        report: report,
+        source: source,
+        saver: widget.imageSaver,
+        isReportCurrent: () =>
+            mounted &&
+            widget.report == report &&
+            identical(widget.source, source),
+      ).show(context),
     );
   }
 
