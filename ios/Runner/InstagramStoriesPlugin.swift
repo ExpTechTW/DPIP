@@ -54,7 +54,8 @@ final class InstagramStoriesPlugin: NSObject, @preconcurrency FlutterPlugin {
   }
 
   static var isEnabled: Bool {
-    Bundle.main.object(forInfoDictionaryKey: "DPIPInstagramStoriesEnabled") as? String == "true"
+    // Use the production bundle ID in every build mode, excluding storyqa.
+    Bundle.main.bundleIdentifier == "com.exptech.dpip.dpip"
   }
 
   static func register(with registrar: FlutterPluginRegistrar) {

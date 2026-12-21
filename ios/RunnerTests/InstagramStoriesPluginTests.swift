@@ -53,6 +53,10 @@ final class InstagramStoriesPluginTests: XCTestCase {
     return try XCTUnwrap(response as? String)
   }
 
+  func testProductionRunnerEnablesStoriesWithoutAnOverride() {
+    XCTAssertTrue(InstagramStoriesPlugin.isEnabled)
+  }
+
   func testBackgroundWritesOnlyOriginalPNGAndExpiresBeforeLaunching() async throws {
     var wroteItems = false
     var reply: Any?

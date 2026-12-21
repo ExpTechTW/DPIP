@@ -66,8 +66,10 @@ class _Saver implements ImageSaver {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => InstagramStories.debugEnabled = true);
-  tearDown(() => InstagramStories.debugEnabled = false);
+  const mobile = {TargetPlatform.android, TargetPlatform.iOS};
+  testWidgets('Stories follows the mobile production flavor', (tester) async {
+    expect(InstagramStories.isEnabled, appFlavor == 'production');
+  }, variant: const TargetPlatformVariant(mobile));
   final source = CoreEarthquakeReportSnapshot.decode(
     File(
       'test/features/earthquake/domain/fixtures/share_input/exptech-modern.json',
@@ -547,10 +549,9 @@ void main() {
     },
   );
 
-  testWidgets('keeps the three existing utilities when Stories is disabled', (
+  testWidgets('keeps the three existing utilities on unsupported platforms', (
     tester,
   ) async {
-    InstagramStories.debugEnabled = false;
     await tester.pumpWidget(
       dialog(
         open: () async =>
@@ -563,7 +564,7 @@ void main() {
     expect(canAct(tester, find.text(l10n.reportShareCopy)), isTrue);
     expect(canSave(tester), isTrue);
     expect(canAct(tester, shareButton), isTrue);
-  }, variant: TargetPlatformVariant({TargetPlatform.android}));
+  }, variant: TargetPlatformVariant.all(excluding: mobile));
 
   for (final size in [
     const Size(320, 640),
@@ -1450,7 +1451,7 @@ void main() {
 
   for (final snapshot in [source, historical]) {
     testWidgets(
-      'copy, save and system share export every format for ${snapshot.reportId}',
+      'exports the preview through supported actions for ${snapshot.reportId}',
       (tester) async {
         final landscape = (await tester.runAsync(
           () => _fixturePng(
@@ -1467,6 +1468,19 @@ void main() {
           return true;
         });
         addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+        const stories = MethodChannel('com.exptech.dpip/instagram_stories');
+        final handoffs = <Map<Object?, Object?>>[];
+        messenger.setMockMethodCallHandler(stories, (call) async {
+          if (call.method == 'isAvailable') return true;
+          if (call.method == 'preparePng') {
+            handoffs.add(call.arguments as Map<Object?, Object?>);
+            return 'prepared';
+          }
+          expect(call.method, 'sharePng');
+          expect(call.arguments, 'prepared');
+          return true;
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(stories, null));
         final saver = _Saver();
         Uint8List? shared;
         String? shareName;
@@ -1511,6 +1525,18 @@ void main() {
           await waitForImage(tester);
           expect(await previewPixel(tester), pixel);
           final image = preview(tester);
+          final instagram = find.text(l10n.reportShareInstagram);
+          if (ratio == '16:9') {
+            expect(canAct(tester, instagram), isFalse);
+          } else {
+            await tapVisible(tester, instagram);
+            expect(
+              handoffs.last['mode'],
+              ratio == '9:16' ? 'background' : 'sticker',
+            );
+            expect(handoffs.last['png'], png);
+            expect(find.text(l10n.reportShareInstagramOpened), findsOneWidget);
+          }
           await tapVisible(tester, find.text(l10n.reportShareCopy));
           expect(copied, png);
           await tapVisible(tester, save);
@@ -1520,6 +1546,7 @@ void main() {
           expect(shareName, endsWith(suffix));
           expect(preview(tester), same(image));
         }
+        expect(handoffs, hasLength(2));
         expect(requests, [
           (EqShareFormat.story9By16, EqMapMode.stations),
           (EqShareFormat.landscape16By9, EqMapMode.stations),

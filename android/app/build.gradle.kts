@@ -5,7 +5,6 @@ import com.android.build.api.instrumentation.FramesComputationMode
 import com.android.build.api.instrumentation.InstrumentationParameters
 import com.android.build.api.instrumentation.InstrumentationScope
 import java.io.FileInputStream
-import java.util.Base64
 import java.util.Properties
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.Label
@@ -54,13 +53,6 @@ val dpipVersionCode: Int = flutter.versionCode
 val dpipVersionName: String =
     System.getenv("DPIP_LABEL")?.takeIf { it.isNotBlank() } ?: flutter.versionName
 
-// Flutter passes the same compile-time option to all Android build modes.
-val instagramStoriesDefine = providers.gradleProperty("dart-defines").orNull
-    ?.split(',')
-    ?.mapNotNull { runCatching { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }.getOrNull() }
-    ?.lastOrNull { it.substringBefore('=') == "DPIP_INSTAGRAM_STORIES_INTERNAL" }
-val instagramStoriesEnabled = instagramStoriesDefine == "DPIP_INSTAGRAM_STORIES_INTERNAL=true"
-
 android {
     namespace = "com.exptech.dpip"
     // Ahead of Flutter's default (36): the Android 17 Live Update layout uses
@@ -76,6 +68,7 @@ android {
     productFlavors {
         create("production") {
             dimension = "reportRenderer"
+            manifestPlaceholders["instagramStoriesEnabled"] = "true"
         }
         create("storyqa") {
             dimension = "reportRenderer"
@@ -119,7 +112,7 @@ android {
         applicationId = "com.exptech.dpip"
         minSdk = 26
         targetSdk = flutter.targetSdkVersion
-        manifestPlaceholders["instagramStoriesEnabled"] = instagramStoriesEnabled.toString()
+        manifestPlaceholders["instagramStoriesEnabled"] = "false"
         versionCode = dpipVersionCode
         versionName = dpipVersionName
 

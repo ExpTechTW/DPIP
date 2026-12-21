@@ -11,15 +11,9 @@ enum InstagramStoriesHandoff { opened, unavailable, failed }
 abstract final class InstagramStories {
   static const _channel = MethodChannel('com.exptech.dpip/instagram_stories');
 
-  static const _internal = bool.fromEnvironment(
-    'DPIP_INSTAGRAM_STORIES_INTERNAL',
-  );
-
-  @visibleForTesting
-  static bool debugEnabled = false;
-
+  // Only production uses the app identifiers for the Meta integration.
   static bool get isEnabled =>
-      (_internal || (kDebugMode && debugEnabled)) &&
+      appFlavor == 'production' &&
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.iOS ||
           defaultTargetPlatform == TargetPlatform.android);

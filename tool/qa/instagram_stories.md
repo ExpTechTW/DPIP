@@ -1,99 +1,131 @@
-# Instagram 限時動態內部驗證
+# 地震報告分享至 Instagram 限時動態
 
-本次整合接續 [PR #728](https://github.com/ExpTechTW/DPIP/pull/728) 的地震分享自訂。
-PR 2 以該 PR 的分支為基底，公開建置的功能預設值維持關閉。
+[PR #731](https://github.com/ExpTechTW/DPIP/pull/731) 接續 [#728](https://github.com/ExpTechTW/DPIP/pull/728)，
+已合併至 main 並通過合併後工程驗證。iPhone 12 已通過快照 `26w52a` 一般版回歸測試。
+當時 Stories 預設關閉。Meta App `1623967455663952` 已切換至 Live Mode。
+先前兩端本機 Release 建置及 production renderer 驗證已通過，歷史結果保留於下方。
+
+**啟用 PR 維持草稿，暫緩合併。** 取消獨立的內部 TestFlight 驗收發行，
+改由此 PR 的確切 commit 在本機建置 Release，直接驗收兩端實機。
+不另配 App Store Connect 建置號碼、不上傳商店。下方舊紀錄中的「預設停用」
+和「內部啟用」描述當時的版本。
 
 ## 啟用方式
 
-預設 Debug、Profile、Release 都關閉。由 repo 根目錄執行
-`tool/dev/instagram_stories_internal.sh` 明確啟用。這個指令使用 production
-renderer 與正式套件識別碼 `com.exptech.dpip.dpip`（iOS）及 `com.exptech.dpip`
-（Android），讓 Meta 平台設定與待驗證的裝置套件一致。請將產物留在內部裝置，
-並在建置其他用途的套件前留存或移出本次產物，避免共用建置路徑覆蓋檔案。
+iOS 與 Android 的 `production` 在 Debug、Profile、Release 都啟用。
+Flutter 讀取 `appFlavor`，iOS 只為 `com.exptech.dpip.dpip` 註冊通道。
+Android 的 `production`（`com.exptech.dpip`）同時啟用私有 provider 及到期
+receiver，MainActivity 依 provider 註冊通道。`storyqa` 維持停用。
+不再使用獨立的 Dart define 或 plist 開關。
+`tool/dev/instagram_stories_internal.sh` 仍選用 production 並略過 iOS Crashlytics
+dSYM 上傳。不要用 `run` 進行安裝前檢查。
 
-Flutter 讀取 `DPIP_INSTAGRAM_STORIES_INTERNAL=true`。Android 由同一個 Dart
-define 設定合併 manifest 中 provider 與到期 receiver 的 `android:enabled`，MainActivity
-依 provider 是否啟用註冊通道。iOS 啟動指令選用內部 xcconfig，Swift 讀取
-最終 Info.plist 的 `DPIPInstagramStoriesEnabled` 後才註冊通道。iOS 方案也略過
-既有 Crashlytics dSYM 上傳階段。一般建置保留 Instagram URL scheme 查詢宣告
-與 Android 套件可見性宣告，功能入口和原生通道則依上述建置設定啟用。
+## 本機 Release 建置與安裝前檢查
 
-## 簽署裝置指令
+只用既有開發簽署。以下指令從 repo 根目錄執行，僅建置及查核。
+先保留共用輸出路徑中的既有候選，記錄 PR SHA、套件雜湊、簽章和裝置版本。
+**安裝、覆蓋、移除或清除資料都要另取得該裝置和操作的明確核准。**
+無法確認安裝來源、簽章、資料保留或回復路徑時停止。
 
-沿用已核准的本機簽署與測試裝置。使用專用測試機或與既有安裝相同的簽章，
-先確認裝置上的 DPIP 資料可以保留。
+```sh
+git rev-parse HEAD
+eval "$(tool/release/version.sh)"
+export DPIP_LABEL
+source tool/internal/report_picture_native.sh
+args=("--build-name=$DPIP_TRAIN" "--build-number=$DPIP_CODE"
+      "--dart-define=DPIP_EQR_REVISION=$eqr_revision"
+      "--dart-define=DPIP_EQR_MANIFEST_SHA256=$eqr_production_manifest")
+```
 
 ### iOS
 
+只查核指定的 iPhone 12，排除 iPhone 17。使用通用 iOS 目的地建置，
+不接 LLDB，不加 `-allowProvisioningUpdates`。缺少既有憑證或描述檔即停止。
+
 ```sh
 xcrun devicectl list devices
-tool/dev/instagram_stories_internal.sh run --release -d '<iPhone UDID>'
-```
-
-這條命令使用 Flutter 的裝置建置與既有 Xcode 簽署。若要驗證已簽署的 archive，
-以同一組內部設定準備 Flutter，並套用團隊已核准的簽署流程。
-
-```sh
-tool/dev/instagram_stories_internal.sh ios --release --config-only
-out="$PWD/build/instagram-stories-signed"
+xcrun devicectl device info apps --device '<iPhone 12 UDID>' --include-default-apps \
+  --include-app-group-identifiers --bundle-id com.exptech.dpip.dpip
+tool/dev/instagram_stories_internal.sh ios --release --config-only "${args[@]}"
+out="$PWD/build/instagram-stories-local"
 XCODE_XCCONFIG_FILE="$PWD/ios/Flutter/InstagramStoriesInternal.xcconfig" \
-  xcodebuild archive -workspace ios/Runner.xcworkspace -scheme production \
+  xcodebuild build -workspace ios/Runner.xcworkspace -scheme production \
     -configuration Release -destination 'generic/platform=iOS' \
-    -clonedSourcePackagesDirPath "$PWD/build/ios/SourcePackages" \
-    -derivedDataPath "$out/DerivedData" -archivePath "$out/DPIP.xcarchive"
-app="$out/DPIP.xcarchive/Products/Applications/Runner.app"
-link_map="$(find "$out/DerivedData/Build/Intermediates.noindex/ArchiveIntermediates" \
-  -name Runner-LinkMap-normal-arm64.txt -type f -print -quit)"
+    -clonedSourcePackagesDirPath "$PWD/build/ios/SourcePackages" -derivedDataPath "$out"
+app="$out/Build/Products/Release-iphoneos/Runner.app"
+link_map="$(find "$out/Build/Intermediates.noindex" -path '*/Release-iphoneos/Runner.build/Runner-LinkMap-normal-arm64.txt' -print -quit)"
 tool/dev/verify_report_picture_package.sh ios "$app" native/eq_report_pic/production "$link_map"
+codesign --verify --deep --strict "$app"
+codesign -d --entitlements - "$app"
 ```
+
+- 既有 TestFlight 安裝和本機版共用 bundle ID，不能並存。版本號無法證明
+  可安全覆蓋。逐一核對主程式與三個 extension 的簽章、描述檔有效期、裝置、
+  Team、App ID 前綴及 `group.com.exptech.dpip.dpip.widgets`。
+  同一群組可能改寫 Widget、通知服務及即時動態共用資料。
+- 先確認偏好設定、資料庫與共用快照可回復。Keychain 的裝置限定項目依賴
+  [存取群組與 App ID 前綴](https://developer.apple.com/library/archive/qa/qa1726/_index.html)，
+  不可假設換簽、重裝或回退後仍可讀取。不要讀取或記錄密鑰、推播 token。
+- 以簽署後的 [APNs 環境](https://developer.apple.com/documentation/bundleresources/entitlements/aps-environment)
+  為準。開發版可能使用 sandbox，TestFlight 使用 production。啟動就可能改寫
+  token 和後端通知、定位或即時動態註冊。先確認測試期間可承受通知中斷，
+  原 TestFlight 版本仍可取回，且有經核准的回復及重新註冊計畫。
+  回退後複查權限、註冊、Widget 和即時動態，勿以真實警報驗證。
+- 核准後才用 Xcode 的裝置管理工具將已驗證的 `Runner.app` 裝到指定裝置，
+  從主畫面開啟。若被拒絕，保留原安裝。
 
 ### Android
 
 ```sh
 adb devices -l
-tool/dev/instagram_stories_internal.sh android
+tool/dev/instagram_stories_internal.sh android "${args[@]}"
 apk="$PWD/build/app/outputs/flutter-apk/app-production-release.apk"
 apksigner verify --print-certs "$apk"
-adb -s '<Android serial>' install -r "$apk"
-adb -s '<Android serial>' shell am start -W -n com.exptech.dpip/.MainActivity
+tool/dev/verify_report_picture_package.sh android "$apk" native/eq_report_pic/production "$(command -v zipalign)"
+adb -s '<authorized serial>' shell pm path com.exptech.dpip
+adb -s '<authorized serial>' shell dumpsys package com.exptech.dpip | grep versionCode
 ```
 
-`apksigner` 位於 Android SDK `build-tools` 目錄。當本機缺少
-`android/key.properties` 時，repo 的 Release 建置使用 Debug key。
-正式簽章驗收須比對 `apksigner` 輸出與已核准的憑證指紋。遇到簽章衝突時保留既有
-安裝，改用相容的測試簽章或專用測試機。
+`apksigner` 與 `zipalign` 位於 Android SDK 的 `build-tools`。缺少
+`android/key.properties` 時 Release 沿用本機 Debug key。確認是獲准的實機，
+逐一確認使用者設定檔與既有安裝。若已安裝，取出 `pm path` 所列的 `base.apk`
+至私有暫存目錄，以 `apksigner verify --print-certs` 比對 SHA-256 和
+[更新條件](https://developer.android.com/google/play/app-updates)（套件名稱、簽章及版本碼）。
+簽章不符、需降版或狀態不明即停止，不移除舊版。核准全新安裝後才用
+`adb -s '<authorized serial>' install -R "$apk"` 禁止替換，從主畫面開啟。
+既有安裝需另核准覆蓋及回復方案。
 
 ## 裝置驗收清單
 
-1. 以現代地震報告開啟分享面板，確認預設 9:16、站點地圖模式、沿用 DPIP 主題。
-   分別確認 9:16 全版背景與 4:5 可移動貼紙出現在 Instagram 編輯器。
-   16:9 應保留複製、儲存及系統分享。
-2. 以有測試角色的帳號及未受邀、沒有 App Role 的一般帳號各重做兩種模式。
-   記錄 OS、Instagram 版本、套件簽章、帳號類型、匯入結果和錯誤。
-   若需要驗證發佈，依團隊核准的測試帳號與可見範圍執行。
+1. 兩端實機用現代與歷史地震報告各驗一次。確認預設 9:16、站點地圖、
+   沿用 DPIP 主題。淺色和深色的 9:16 全版背景（1080×1920）及 4:5
+   可移動貼紙（1080×1350）均應與預覽相符並保留 DPIP 品牌。
+   16:9 停用 Stories 並說明原因。三種格式皆驗證複製、儲存及系統分享。
+2. 用無 App Role 的一般帳號驗收，另以測試角色對照。記錄 OS、Instagram
+   版本、簽章、帳號類型、匯入結果和錯誤。只驗到編輯器，捨棄草稿，不發佈。
 3. 複製 → Stories → 返回 → 再複製，確認新複製結果可用。iOS 刻意讓開啟失敗，
    接著立刻複製其他內容，等到期後驗證該份內容仍可貼上。舊版 iOS 驗證未安裝
    時的可用性預查。iOS 27+ 驗證點擊後才得到開啟結果。
 4. Android 連續分享、切到背景後延遲讀取、結束 DPIP 程序並重開，驗證未到期且
    接收 Activity 仍有授權的 URI 可用，以及到期拒絕新讀取。既有已開啟的檔案
    描述符可由接收端讀完。容量飽和時確認仍在匯入的圖保留，並於到期後可再分享。
-5. 重新建置對照的預設停用版，確認同一份報告沒有 Instagram 入口，且三個既有
-   匯出動作仍可完成。
+5. 比對安裝前後的通知權限、註冊、Widget 資料和即時動態狀態。
+   不觸發真實警報，未能安全確認的項目保持待驗。
 
 ## Meta 文件與責任歸屬
 
 - Meta 的 Stories 文件要求使用發送端的 Meta App ID，並記載 Android
-  `source_application`、iOS URL scheme、背景及貼紙資料欄位。實作沿用 POC
+  `source_application`、iOS URL scheme、背景及貼紙資料欄位。實作沿用既有
   的 App ID，透過原生交接開啟編輯器。Meta 的背景最低尺寸為 720×1280，
   貼紙尺寸屬建議值。DPIP 對自己產出的兩種格式採精確尺寸檢查。
   [Sharing to Stories](https://developers.facebook.com/documentation/instagram-platform/sharing-to-stories/)
 - Meta 的發布文件把發布定義為開放給沒有 App Role 的帳號，並分別描述 use
   case 的 Go live、App Type 的 Live mode、App Review、進階存取與 Business
   Verification。Stories 文件沒有列出這個原生交接在現有 App ID 上的專屬審查
-  項目。實際 App Type／use case、發布狀態、平台設定、審查及驗證要求，由
+  項目。實際 App Type／use case、平台設定、審查及驗證要求，由
   **Meta App 管理員**在 Dashboard 確認。由 **行動 QA** 用一般帳號驗證。
   [Meta Publish](https://developers.facebook.com/documentation/development/release/)
-- **Meta App 擁有者**應確認 POC App ID 的所有權，指定可信任的備援管理員，
+- **Meta App 擁有者**應確認 App ID 的所有權，指定可信任的備援管理員，
   依工作分派 Developer 和 Tester，並記錄交接與離職撤權程序。若 App 已連結
   團隊 Business Portfolio，角色透過 Business Manager 管理。是否需新增或
   移轉 Portfolio，由擁有者依目前歸屬與 Dashboard 要求決定。
@@ -265,13 +297,12 @@ token。原始 PNG 由主 actor 寫入剪貼簿，並由該 actor 開啟 Instagr
 - [AOSP PendingIntentController](https://android.googlesource.com/platform/frameworks/base/+/master/services/core/java/com/android/server/am/PendingIntentController.java)
 - [AOSP AlarmManagerService](https://android.googlesource.com/platform/frameworks/base/+/4896c9224b21cbf882474abcff6ad5c6981d2db0/apex/jobscheduler/service/java/com/android/server/alarm/AlarmManagerService.java)
 
-## 發布閘門
+## 合併與發佈閘門
 
 | 判定 | 條件與負責人 |
 | --- | --- |
-| 工程合併 | PR 2 為草稿並依賴 PR #728。合併前須確認 CI、程式碼審查及最終目標分支的驗證結果。 |
-| 內部驗證 | **行動工程／QA**透過本頁的內部流程複測，由**簽署負責人**核對裝置可用的簽章。 |
-| 公開啟用 HOLD・工程 | **Android QA**以一般帳號在實機複測兩種匯入與 URI 生命週期，包含程序重啟、深度休眠、重開機、強制停止、套件更新、到期拒絕新讀取及容量回收。**iOS QA**複測兩種匯入、剪貼簿隔離、舊版預查和 iOS 27+ 開啟回饋。**行動 QA**複驗 16:9 與預設停用版的複製、儲存及系統分享。 |
-| 公開啟用 HOLD・簽署 | **簽署負責人**核對團隊核准的 iOS 簽署及 Android 最終分發簽章。**行動 QA**在正式簽署候選版複測裝置匯入，由**行動工程**核對分發封裝中的 production renderer ABI。 |
-| 公開啟用 HOLD・行政 | **Meta App 擁有者／管理員**確認 App ID 歸屬與備援管理、iOS bundle ID、Android package 與適用的正式簽章設定，並核對發布、App Review 和 Business Verification 的適用性與完成狀態。證據齊備後由 **DPIP 發布負責人**核准公開啟用。 |
-| 品牌資產 HOLD | 現行 UI 使用原有相機圖示。Instagram 圖示或字標須由**品牌負責人**先確認使用及再散布條件。 |
+| 啟用 PR 暫緩合併 | 最新 commit 的 CI、審查與下列實機、政策、授權驗收皆通過，並取得團隊明確核准。合併至 main 可能產生公開快照。 |
+| 實機驗收 | **行動 QA** 完成上列清單，記錄兩端一般帳號結果。Android 另驗程序重啟、深度休眠、重開機、強制停止、套件更新、到期拒讀與容量回收。iOS 另驗剪貼簿隔離、舊版預查及 iOS 27+ 開啟回饋。需要改動裝置狀態的項目先取得個別授權。 |
+| Meta 政策與品牌 | **Meta App 管理員與品牌負責人** 釐清 [Developer Policies](https://developers.facebook.com/devpolicy/) §2.6(a) 對 PNG 內 DPIP 標誌與字標的限制、§2.6(b) 歸屬標示條款適用性。保留現有品牌及相機圖示。核對平台識別碼、適用的 Android Key Hash、App Review、Business Verification 與資產使用權。Live Mode 和匯入成功均不足以解除此項。 |
+| 資料授權 | **資料與授權負責人** 確認 ExpTech 資料、中央氣象署歷史地震資料及行政區底圖的來源、版本、授權、標示要求，以及獨立 PNG 對外分享與再散布權限。 |
+| 正式發佈前 | **發佈負責人** 依正常流程核對 iOS 最終分發簽章、描述檔、production APNs、三個 extension，以及 Android Play App Signing 憑證和實際分發套件。**行動工程與 QA** 驗證最終 IPA、AAB 及安裝用 APK 的 renderer ABI、資產與適用的 16 KiB 對齊，再做實機匯入、通知、Widget、即時動態及更新回歸。開發簽署結果只供本機驗收。 |

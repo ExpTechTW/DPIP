@@ -72,22 +72,25 @@ class InstagramStoriesChannelTest {
     fun attachProvider() {
         // Robolectric gives each test a new cache root but retains FileProvider's
         // static path cache. Attach the manifest provider before generating URIs.
-        app.packageManager.setComponentEnabledSetting(
-            ComponentName(app, InstagramStoryProvider::class.java),
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            PackageManager.DONT_KILL_APP,
-        )
-        app.packageManager.setComponentEnabledSetting(
-            ComponentName(app, InstagramStoryExpiryReceiver::class.java),
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            PackageManager.DONT_KILL_APP,
-        )
         checkNotNull(app.contentResolver.acquireContentProviderClient(authority)).close()
     }
 
     @After
     fun stopWorker() {
         worker.shutdownNow()
+    }
+
+    @Test
+    fun productionManifestEnablesPrivateStoriesComponents() {
+        assertTrue(InstagramStoriesChannel.isEnabled(app))
+        val provider = requireNotNull(app.packageManager.resolveContentProvider(authority, 0))
+        assertFalse(provider.exported)
+        assertTrue(provider.grantUriPermissions)
+        val receiver = app.packageManager.getReceiverInfo(
+            ComponentName(app, InstagramStoryExpiryReceiver::class.java), 0,
+        )
+        assertTrue(receiver.enabled)
+        assertFalse(receiver.exported)
     }
 
     @Test
