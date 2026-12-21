@@ -1,5 +1,6 @@
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/network/region_selection.dart';
 import 'package:dpip/core/platform/widget_snapshot_writer.dart';
 import 'package:dpip/core/settings/locale_controller.dart';
 import 'package:dpip/core/settings/region_store.dart';
@@ -15,6 +16,7 @@ import 'package:dpip/features/weather/domain/weather_realtime.dart';
 import 'package:dpip/shared/map/map_camera_handoff.dart';
 import 'package:dpip/shared/map/map_station_handoff.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
@@ -69,6 +71,8 @@ List<SingleChildWidget> homeProviders() => [
         context.read<RainHourTrendRepository>(),
         regions,
         directory,
+        servers: context.read<RegionSelection?>(),
+        binding: WidgetsBinding.instance,
         reservePublication: defaultTargetPlatform == TargetPlatform.android
             ? AndroidWidgetSnapshotWriter()
                   .reserveCurrentWeather<WeatherRealtime>
