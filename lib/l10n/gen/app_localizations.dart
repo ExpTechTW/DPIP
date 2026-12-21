@@ -1869,6 +1869,24 @@ abstract class AppLocalizations {
   /// **'Format'**
   String get reportShareFormat;
 
+  /// No description provided for @reportShareStoryFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Story'**
+  String get reportShareStoryFormat;
+
+  /// No description provided for @reportSharePostFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Social post'**
+  String get reportSharePostFormat;
+
+  /// No description provided for @reportShareLandscapeFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape'**
+  String get reportShareLandscapeFormat;
+
   /// No description provided for @reportShareMapMode.
   ///
   /// In en, this message translates to:
@@ -1944,7 +1962,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportShareInstagramUnsupportedFormat.
   ///
   /// In en, this message translates to:
-  /// **'Instagram Stories supports 4:5 or 9:16 images.'**
+  /// **'Landscape images can’t be shared directly to Stories. Save the image first.'**
   String get reportShareInstagramUnsupportedFormat;
 
   /// No description provided for @reportShareInstagramUnavailable.

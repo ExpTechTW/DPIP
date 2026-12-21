@@ -985,6 +985,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get reportShareFormat => 'Định dạng';
 
   @override
+  String get reportShareStoryFormat => 'Tin';
+
+  @override
+  String get reportSharePostFormat => 'Bài đăng mạng xã hội';
+
+  @override
+  String get reportShareLandscapeFormat => 'Ảnh ngang';
+
+  @override
   String get reportShareMapMode => 'Bản đồ';
 
   @override
@@ -1026,7 +1035,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get reportShareInstagramUnsupportedFormat =>
-      'Tin trên Instagram hỗ trợ ảnh 4:5 hoặc 9:16.';
+      'Không thể chia sẻ trực tiếp ảnh ngang lên Tin. Hãy lưu ảnh trước.';
 
   @override
   String get reportShareInstagramUnavailable =>

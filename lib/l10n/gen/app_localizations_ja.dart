@@ -966,6 +966,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get reportShareFormat => '形式';
 
   @override
+  String get reportShareStoryFormat => 'ストーリーズ';
+
+  @override
+  String get reportSharePostFormat => 'SNS投稿';
+
+  @override
+  String get reportShareLandscapeFormat => '横長の画像';
+
+  @override
   String get reportShareMapMode => '地図';
 
   @override
@@ -1004,7 +1013,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get reportShareInstagramUnsupportedFormat =>
-      'Instagramストーリーズでは4:5または9:16の画像を使用できます。';
+      '横長の画像はストーリーズに直接シェアできません。先に画像を保存してください。';
 
   @override
   String get reportShareInstagramUnavailable =>

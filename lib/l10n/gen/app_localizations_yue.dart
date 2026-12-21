@@ -961,6 +961,15 @@ class AppLocalizationsYue extends AppLocalizations {
   String get reportShareFormat => '格式';
 
   @override
+  String get reportShareStoryFormat => '限時動態';
+
+  @override
+  String get reportSharePostFormat => '社交平台帖文';
+
+  @override
+  String get reportShareLandscapeFormat => '橫向圖片';
+
+  @override
   String get reportShareMapMode => '地圖';
 
   @override
@@ -998,7 +1007,7 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get reportShareInstagramUnsupportedFormat =>
-      'Instagram 限時動態支援 4:5 或 9:16 圖片。';
+      '橫向圖片唔可以直接分享到限時動態，可以先儲存圖片。';
 
   @override
   String get reportShareInstagramUnavailable => '呢部裝置暫時用唔到 Instagram 限時動態。';

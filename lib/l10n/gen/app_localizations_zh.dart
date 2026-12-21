@@ -961,6 +961,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reportShareFormat => '格式';
 
   @override
+  String get reportShareStoryFormat => '限時動態';
+
+  @override
+  String get reportSharePostFormat => '社群貼文';
+
+  @override
+  String get reportShareLandscapeFormat => '橫式圖片';
+
+  @override
   String get reportShareMapMode => '地圖';
 
   @override
@@ -997,8 +1006,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reportShareInstagramAccessibility => '分享到 Instagram 限時動態';
 
   @override
-  String get reportShareInstagramUnsupportedFormat =>
-      'Instagram 限時動態支援 4:5 或 9:16 圖片。';
+  String get reportShareInstagramUnsupportedFormat => '橫式圖片無法直接分享到限時動態，可先儲存圖片。';
 
   @override
   String get reportShareInstagramUnavailable => '這部裝置目前無法使用 Instagram 限時動態。';
@@ -5559,6 +5567,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get reportShareFormat => '格式';
 
   @override
+  String get reportShareStoryFormat => '限时动态';
+
+  @override
+  String get reportSharePostFormat => '社交帖子';
+
+  @override
+  String get reportShareLandscapeFormat => '横向图片';
+
+  @override
   String get reportShareMapMode => '地图';
 
   @override
@@ -5596,7 +5613,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get reportShareInstagramUnsupportedFormat =>
-      'Instagram 快拍支持 4:5 或 9:16 图片。';
+      '横向图片无法直接分享到限时动态，可以先保存图片。';
 
   @override
   String get reportShareInstagramUnavailable => '这台设备目前无法使用 Instagram 快拍。';
@@ -10156,6 +10173,15 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get reportShareFormat => '格式';
 
   @override
+  String get reportShareStoryFormat => '限時動態';
+
+  @override
+  String get reportSharePostFormat => '社交平台帖文';
+
+  @override
+  String get reportShareLandscapeFormat => '橫向圖片';
+
+  @override
   String get reportShareMapMode => '地圖';
 
   @override
@@ -10192,8 +10218,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get reportShareInstagramAccessibility => '分享到 Instagram 限時動態';
 
   @override
-  String get reportShareInstagramUnsupportedFormat =>
-      'Instagram 限時動態支援 4:5 或 9:16 圖片。';
+  String get reportShareInstagramUnsupportedFormat => '橫向圖片無法直接分享到限時動態，可先儲存圖片。';
 
   @override
   String get reportShareInstagramUnavailable => '這部裝置目前無法使用 Instagram 限時動態。';
@@ -14754,6 +14779,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get reportShareFormat => '格式';
 
   @override
+  String get reportShareStoryFormat => '限時動態';
+
+  @override
+  String get reportSharePostFormat => '社群貼文';
+
+  @override
+  String get reportShareLandscapeFormat => '橫式圖片';
+
+  @override
   String get reportShareMapMode => '地圖';
 
   @override
@@ -14790,8 +14824,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get reportShareInstagramAccessibility => '分享到 Instagram 限時動態';
 
   @override
-  String get reportShareInstagramUnsupportedFormat =>
-      'Instagram 限時動態支援 4:5 或 9:16 圖片。';
+  String get reportShareInstagramUnsupportedFormat => '橫式圖片無法直接分享到限時動態，可先儲存圖片。';
 
   @override
   String get reportShareInstagramUnavailable => '這部裝置目前無法使用 Instagram 限時動態。';

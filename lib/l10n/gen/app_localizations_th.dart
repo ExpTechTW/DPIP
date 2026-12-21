@@ -982,6 +982,15 @@ class AppLocalizationsTh extends AppLocalizations {
   String get reportShareFormat => 'รูปแบบ';
 
   @override
+  String get reportShareStoryFormat => 'สตอรี่';
+
+  @override
+  String get reportSharePostFormat => 'โพสต์โซเชียล';
+
+  @override
+  String get reportShareLandscapeFormat => 'ภาพแนวนอน';
+
+  @override
   String get reportShareMapMode => 'แผนที่';
 
   @override
@@ -1022,7 +1031,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get reportShareInstagramUnsupportedFormat =>
-      'Instagram Stories รองรับรูปภาพสัดส่วน 4:5 หรือ 9:16';
+      'แชร์ภาพแนวนอนไปยังสตอรี่โดยตรงไม่ได้ โปรดบันทึกภาพก่อน';
 
   @override
   String get reportShareInstagramUnavailable =>

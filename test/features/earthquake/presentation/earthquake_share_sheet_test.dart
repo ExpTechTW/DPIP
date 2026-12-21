@@ -92,8 +92,13 @@ void main() {
   late Uint8List darkPng;
   late Uint8List lightStory;
   late Uint8List darkStory;
+  late Uint8List wide;
 
   setUpAll(() async {
+    wide = await _fixturePng(
+      const ui.Color(0xff112233),
+      EqShareFormat.landscape16By9,
+    );
     lightPng = await _fixturePng(const ui.Color(0xFFFFFFFF));
     darkPng = await _fixturePng(const ui.Color(0xFF000000));
     lightStory = await _fixturePng(
@@ -139,12 +144,7 @@ void main() {
         body: modal
             ? Builder(
                 builder: (context) => TextButton(
-                  onPressed: () => showModalBottomSheet<void>(
-                    context: context,
-                    isScrollControlled: true,
-                    builder: (_) =>
-                        FractionallySizedBox(heightFactor: 0.96, child: sheet),
-                  ),
+                  onPressed: () => sheet.show(context),
                   child: const Text('Open share sheet'),
                 ),
               )
@@ -160,7 +160,12 @@ void main() {
     matching: find.byType(FilledButton),
   );
 
-  final formatControl = setting(l10n.reportShareFormat);
+  final stories = find.descendant(
+    of: find.byType(ShareActionRow),
+    matching: find.text(l10n.reportShareInstagram),
+  );
+  final toolbar = find.byType(EarthquakeShareFormatBar);
+  Finder formatButton(String ratio) => find.widgetWithText(TextButton, ratio);
   final mapControl = setting(l10n.reportShareMapMode);
   final appearanceControl = setting(l10n.reportShareTheme);
 
@@ -182,6 +187,9 @@ void main() {
     await tester.tap(target);
     await tester.pump();
   }
+
+  Future<void> selectFormat(WidgetTester tester, String ratio) =>
+      tapVisible(tester, formatButton(ratio));
 
   Future<void> choose(WidgetTester tester, Finder control, String value) async {
     await tapVisible(tester, control);
@@ -220,6 +228,557 @@ void main() {
     }
     expect(canSave(tester), isTrue);
   }
+
+  final viewport = find.descendant(
+    of: find.byType(EarthquakeShareSheet),
+    matching: find.byType(Scaffold),
+  );
+  final actions = find.byType(ShareActionButton);
+  const ratios = ['9:16', '4:5', '16:9'];
+  List<Rect> geometry(WidgetTester tester) => [
+    for (final finder in [
+      find.byType(EarthquakeShareSheet),
+      find.text(l10n.reportShareTitle),
+      find
+          .ancestor(
+            of: find.text(l10n.reportShareTitle),
+            matching: find.byType(Row),
+          )
+          .first,
+      toolbar,
+      for (final ratio in ratios) formatButton(ratio),
+      viewport,
+      appearanceControl,
+      mapControl,
+      for (var i = 0; i < 4; i++) actions.at(i),
+    ])
+      tester.getRect(finder),
+  ];
+
+  Future<void> openModal(
+    WidgetTester tester,
+    Size size,
+    double scale,
+    Brightness brightness,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = size;
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 16);
+    tester.platformDispatcher.textScaleFactorTestValue = scale;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      dialog(
+        modal: true,
+        theme: AppTheme.of(brightness),
+        open: () async => Ok(
+          ReportPicture.forTesting(
+            (_, _, _, format) async => switch (format) {
+              EqShareFormat.story9By16 => lightStory,
+              EqShareFormat.information4By5 => lightPng,
+              EqShareFormat.landscape16By9 => wide,
+            },
+            () {},
+            supportsProductionStory9By16: true,
+          ),
+        ),
+      ),
+    );
+    await tapVisible(tester, find.text('Open share sheet'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await waitForImage(tester);
+  }
+
+  for (final size in const [
+    Size(320, 640),
+    Size(360, 740),
+    Size(390, 844),
+    Size(430, 932),
+    Size(360, 480),
+    Size(844, 390),
+  ]) {
+    for (final scale in [1.0, 1.5, 2.0]) {
+      for (final brightness in Brightness.values) {
+        testWidgets('stable formats $size at $scale in ${brightness.name}', (
+          tester,
+        ) async {
+          await openModal(tester, size, scale, brightness);
+          final initial = geometry(tester);
+          // Visit every directed edge once, including cache hits.
+          for (final ratio in ['4:5', '16:9', '9:16', '16:9', '4:5', '9:16']) {
+            final target = formatButton(ratio);
+            expect(target.hitTestable(), findsOneWidget);
+            await tester.tap(target);
+            await tester.pump();
+            expect(geometry(tester), initial);
+            expect(
+              tester
+                  .widgetList<ShareActionButton>(actions)
+                  .every((a) => a.onPressed == null),
+              isTrue,
+            );
+            await waitForImage(tester);
+            expect(geometry(tester), initial);
+            final frame = tester.getRect(viewport);
+            final image = tester.getRect(find.byType(RawImage));
+            expect(image.center.dx, closeTo(frame.center.dx, 0.001));
+            expect(image.center.dy, closeTo(frame.center.dy, 0.001));
+            expect(image.width, lessThanOrEqualTo(frame.width + 0.001));
+            expect(image.height, lessThanOrEqualTo(frame.height + 0.001));
+            expect(
+              image.size.aspectRatio,
+              closeTo(switch (ratio) {
+                '9:16' => 9 / 16,
+                '4:5' => 4 / 5,
+                _ => 16 / 9,
+              }, 0.001),
+            );
+            expect(
+              tester.widget<RawImage>(find.byType(RawImage)).fit,
+              BoxFit.contain,
+            );
+          }
+
+          for (final ratio in ratios) {
+            final node = tester.getSemantics(formatButton(ratio));
+            expect(node.flagsCollection.isInMutuallyExclusiveGroup, isTrue);
+            expect(
+              node.flagsCollection.isSelected,
+              ratio == '9:16' ? ui.Tristate.isTrue : ui.Tristate.isFalse,
+            );
+            expect(node.value, ratio);
+            expect(
+              node.rect.width,
+              greaterThanOrEqualTo(kMinInteractiveDimension),
+            );
+            expect(
+              node.rect.height,
+              greaterThanOrEqualTo(kMinInteractiveDimension),
+            );
+          }
+          for (final text in find.byType(Text).evaluate()) {
+            expect(
+              (text.findRenderObject()! as RenderParagraph).didExceedMaxLines,
+              isFalse,
+            );
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  }
+
+  testWidgets(
+    'loading, failure, retry, theme and map changes keep the same viewport',
+    (tester) async {
+      final first = Completer<Uint8List>();
+      final second = Completer<Uint8List>();
+      var renders = 0;
+      await tester.pumpWidget(
+        dialog(
+          open: () async => Ok(
+            ReportPicture.forTesting(
+              (_, _, theme, _) async => switch (++renders) {
+                1 => first.future,
+                2 => second.future,
+                _ => theme == EqTheme.light ? lightStory : darkStory,
+              },
+              () {},
+              supportsProductionStory9By16: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final initial = geometry(tester);
+      first.complete(Uint8List(0));
+      await tester.pumpAndSettle();
+      expect(retry.hitTestable(), findsOneWidget);
+      expect(geometry(tester), initial);
+      await tester.tap(retry);
+      await tester.pump();
+      expect(canSave(tester), isFalse);
+      expect(geometry(tester), initial);
+      second.complete(lightStory);
+      await waitForImage(tester);
+      expect(geometry(tester), initial);
+      for (final (control, label) in [
+        (appearanceControl, l10n.themeDark),
+        (mapControl, l10n.reportShareTowns),
+      ]) {
+        await choose(tester, control, label);
+        expect(geometry(tester), initial);
+        await waitForImage(tester);
+        expect(geometry(tester), initial);
+      }
+      expect(renders, 4);
+    },
+  );
+
+  for (final (size, scale) in const [
+    (Size(390, 844), 1.0),
+    (Size(320, 568), 2.0),
+    (Size(844, 390), 2.0),
+  ]) {
+    testWidgets('modal Stories feedback is actionable at $size and $scale', (
+      tester,
+    ) async {
+      const channel = MethodChannel('com.exptech.dpip/instagram_stories');
+      final calls = <String>[];
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await openModal(tester, size, scale, Brightness.dark);
+      await selectFormat(tester, '16:9');
+      await waitForImage(tester);
+      await tester.ensureVisible(actions.first);
+      await tester.pumpAndSettle();
+      final before = geometry(tester);
+      final reason = find.text(l10n.reportShareInstagramUnsupportedFormat);
+      expect(reason, findsNothing);
+      final node = tester.getSemantics(actions.first);
+      expect(node.hint, l10n.reportShareInstagramUnsupportedFormat);
+      expect(node.flagsCollection.isEnabled, ui.Tristate.isTrue);
+      final selected = preview(tester);
+      final oldTap = tester.widget<ShareActionButton>(actions.first).onPressed!;
+      await tester.tap(stories);
+      await tester.pump();
+      oldTap();
+      await tester.pumpAndSettle();
+      final snack = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(SnackBar),
+      );
+      expect(snack, findsOneWidget);
+      expect(
+        tester.widget<SnackBar>(snack).behavior,
+        SnackBarBehavior.floating,
+      );
+      expect(tester.widget<SnackBar>(snack).action, isNull);
+      expect(reason.hitTestable(), findsOneWidget);
+      expect(
+        tester.getRect(reason).bottom,
+        lessThanOrEqualTo(tester.getRect(snack).bottom),
+      );
+      expect(
+        tester.getRect(reason).top,
+        greaterThanOrEqualTo(tester.getRect(snack).top),
+      );
+      final close = find.descendant(
+        of: snack,
+        matching: find.byIcon(Icons.close),
+      );
+      expect(close.hitTestable(), findsOneWidget);
+      expect(
+        tester.getRect(snack).overlaps(tester.getRect(appearanceControl)),
+        isFalse,
+      );
+      for (var i = 0; i < 4; i++) {
+        expect(
+          tester.getRect(snack).overlaps(tester.getRect(actions.at(i))),
+          isFalse,
+        );
+      }
+      if (scale == 1) {
+        expect(geometry(tester), before);
+        await tester.tap(stories);
+        await tester.pumpAndSettle();
+        expect(snack, findsOneWidget);
+      }
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(snack, findsNothing);
+      expect(preview(tester), same(selected));
+      await tapVisible(tester, stories);
+      await tester.pumpAndSettle();
+      expect(snack, findsOneWidget);
+      await selectFormat(tester, '4:5');
+      expect(snack, findsNothing);
+      oldTap();
+      await waitForImage(tester);
+      expect(reason, findsNothing);
+      expect(calls, ['isAvailable', 'isAvailable']);
+      await tapVisible(tester, find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      expect(find.byType(EarthquakeShareSheet), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+  }
+
+  testWidgets(
+    'keyboard traversal and reduced motion keep Stories help accessible',
+    (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(
+            reduceMotion: true,
+            accessibleNavigation: true,
+          );
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await openModal(tester, const Size(390, 844), 1, Brightness.light);
+      Future<void> key(LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+      }
+
+      void focused(Finder child) {
+        expect(
+          Focus.of(tester.element(child)).hasFocus,
+          isTrue,
+          reason: '$child',
+        );
+      }
+
+      for (final target in [
+        find.byIcon(Icons.close),
+        for (final ratio in ratios) find.text(ratio),
+      ]) {
+        await key(LogicalKeyboardKey.tab);
+        focused(target);
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await waitForImage(tester);
+      expect(
+        tester.getSemantics(formatButton('16:9')).flagsCollection.isSelected,
+        ui.Tristate.isTrue,
+      );
+      for (final target in [
+        find.text(l10n.reportShareFollowApp),
+        find.text(l10n.reportShareStations),
+        stories,
+        find.text(l10n.reportShareCopy),
+        save,
+        shareButton,
+      ]) {
+        await key(LogicalKeyboardKey.tab);
+        focused(target);
+      }
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      for (var i = 0; i < 3; i++) {
+        await key(LogicalKeyboardKey.tab);
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      focused(stories);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      final snack = find.byType(SnackBar);
+      expect(tester.widget<SnackBar>(snack).animation!.isCompleted, isTrue);
+      await tester.pump(const Duration(seconds: 10));
+      expect(
+        find.text(l10n.reportShareInstagramUnsupportedFormat).hitTestable(),
+        findsOneWidget,
+      );
+      final close = find.descendant(
+        of: snack,
+        matching: find.byIcon(Icons.close),
+      );
+      expect(
+        tester.getSemantics(close).rect.shortestSide,
+        greaterThanOrEqualTo(kMinInteractiveDimension),
+      );
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(snack, findsNothing);
+    },
+  );
+
+  for (final brightness in Brightness.values) {
+    testWidgets('format and feedback contrast in ${brightness.name}', (
+      tester,
+    ) async {
+      await openModal(tester, const Size(390, 844), 1, brightness);
+      final scheme = AppTheme.of(brightness).colorScheme;
+      void contrast(Color ink, Color background, {double min = 4.5}) {
+        final light = ink.computeLuminance() + 0.05;
+        final dark = background.computeLuminance() + 0.05;
+        expect(
+          light > dark ? light / dark : dark / light,
+          greaterThanOrEqualTo(min),
+        );
+      }
+
+      Color ink(Finder text) =>
+          tester.renderObject<RenderParagraph>(text).text.style!.color!;
+      for (final ratio in ['9:16', '16:9']) {
+        await tester.tap(formatButton(ratio));
+        await tester.pump();
+        for (final r in ratios) {
+          final color = ink(find.text(r));
+          expect(color, r == ratio ? scheme.primary : scheme.onSurfaceVariant);
+          contrast(color, scheme.surfaceContainerLow);
+        }
+        final check = find.descendant(
+          of: formatButton(ratio),
+          matching: find.byIcon(Icons.check),
+        );
+        contrast(tester.widget<Icon>(check).color!, scheme.primary, min: 3);
+        await waitForImage(tester);
+      }
+      contrast(ink(stories), scheme.surfaceContainerLow);
+      contrast(
+        ink(find.text(l10n.reportShareFollowApp)),
+        scheme.surfaceContainerHighest,
+      );
+      contrast(scheme.onSurfaceVariant, scheme.surfaceContainerHighest, min: 3);
+      contrast(scheme.onPrimary, scheme.primary, min: 3);
+      await tester.tap(stories);
+      await tester.pumpAndSettle();
+      contrast(
+        ink(find.text(l10n.reportShareInstagramUnsupportedFormat)),
+        scheme.inverseSurface,
+      );
+    });
+  }
+
+  testWidgets(
+    'all app locales support large toolbar labels without enabling new renderer locales',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      for (final locale in appSupportedLocales) {
+        if (locale == kHomeLocale) continue;
+        await tester.pumpWidget(dialog(locale: locale));
+        await tester.pumpAndSettle();
+        final strings = lookupAppLocalizations(locale);
+        expect(
+          find.text(strings.reportShareUnsupportedLanguage),
+          findsOneWidget,
+        );
+        for (final name in [
+          strings.reportShareStoryFormat,
+          strings.reportSharePostFormat,
+          strings.reportShareLandscapeFormat,
+        ]) {
+          final label = find.descendant(of: toolbar, matching: find.text(name));
+          await tester.ensureVisible(label);
+          await tester.pump();
+          expect(label.hitTestable(), findsOneWidget);
+        }
+        for (final text in find.byType(Text).evaluate()) {
+          expect(
+            (text.findRenderObject()! as RenderParagraph).didExceedMaxLines,
+            isFalse,
+          );
+        }
+        expect(
+          tester
+              .widgetList<ShareActionButton>(actions)
+              .every((a) => a.onPressed == null),
+          isTrue,
+        );
+        expect(tester.takeException(), isNull, reason: locale.toString());
+      }
+    },
+  );
+
+  testWidgets('stale actions cannot export a pending or wrong-size PNG', (
+    tester,
+  ) async {
+    final pending = Completer<Uint8List>();
+    final saver = _Saver();
+    final calls = <String>[];
+    for (final channel in const [
+      MethodChannel('com.exptech.dpip/instagram_stories'),
+      MethodChannel('com.exptech.dpip/image_saver'),
+    ]) {
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    }
+    await tester.pumpWidget(
+      dialog(
+        saver: saver,
+        share: (_) async {
+          calls.add('system');
+          return const ShareResult('', ShareResultStatus.success);
+        },
+        open: () async => Ok(
+          ReportPicture.forTesting(
+            (_, _, _, format) async => format == EqShareFormat.story9By16
+                ? lightStory
+                : pending.future,
+            () {},
+            supportsProductionStory9By16: true,
+          ),
+        ),
+      ),
+    );
+    await waitForImage(tester);
+    final previous = tester.widgetList<ShareActionButton>(actions).toList();
+    expect(previous, hasLength(4));
+    await selectFormat(tester, '4:5');
+    void tryStaleActions() {
+      for (final action in previous) {
+        action.onPressed!();
+      }
+      for (final button in tester.widgetList<ShareActionButton>(actions)) {
+        expect(button.onPressed, isNull);
+      }
+    }
+
+    tryStaleActions();
+    pending.complete(lightStory);
+    for (var i = 0; i < 100 && retry.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+    expect(retry, findsOneWidget);
+    expect(find.byType(RawImage), findsNothing);
+    tryStaleActions();
+    await tester.pumpAndSettle();
+    expect(calls, ['isAvailable', 'isAvailable']);
+    expect(saver.saved, isNull);
+  });
+
+  testWidgets(
+    'gallery settings recovery stays reachable and clears with the selection',
+    (tester) async {
+      const channel = MethodChannel('qa/earthquake-gallery');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async => 'denied');
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await tester.pumpWidget(
+        dialog(
+          saver: IosImageSaver(channel: channel, isSupportedPlatform: true),
+          open: () async => Ok(
+            ReportPicture.forTesting(
+              (_, _, _, format) async =>
+                  format == EqShareFormat.story9By16 ? lightStory : lightPng,
+              () {},
+              supportsProductionStory9By16: true,
+            ),
+          ),
+        ),
+      );
+      await waitForImage(tester);
+      final initial = geometry(tester);
+      await tapVisible(tester, save);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 10));
+      expect(
+        find.text(l10n.permissionOpenSettings).hitTestable(),
+        findsOneWidget,
+      );
+      expect(geometry(tester), initial);
+      await selectFormat(tester, '4:5');
+      await waitForImage(tester);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(geometry(tester), initial);
+    },
+  );
 
   testWidgets(
     'Instagram uses the selected, validated PNG',
@@ -273,7 +832,7 @@ void main() {
           ),
         ),
       );
-      final instagram = find.text(l10n.reportShareInstagram);
+      final instagram = stories;
       expect(canSave(tester), isFalse);
       expect(canAct(tester, instagram), isFalse);
       expect(renders, [EqShareFormat.story9By16]);
@@ -302,7 +861,7 @@ void main() {
       expect(canSave(tester), isTrue);
       expect(find.text(l10n.reportShareInstagramOpened), findsOneWidget);
 
-      await choose(tester, formatControl, '4:5');
+      await selectFormat(tester, '4:5');
       await waitForImage(tester);
       await tapVisible(tester, instagram);
       expect(calls[1].arguments, {
@@ -323,20 +882,26 @@ void main() {
       expect(find.text(l10n.reportShareInstagramLaunchFailed), findsOneWidget);
       expect(canSave(tester), isTrue);
 
-      await choose(tester, formatControl, '16:9');
+      await selectFormat(tester, '16:9');
       await waitForImage(tester);
-      expect(canAct(tester, instagram), isFalse);
+      expect(canAct(tester, instagram), isTrue);
+      expect(
+        find.text(l10n.reportShareInstagramUnsupportedFormat),
+        findsNothing,
+      );
+      await tapVisible(tester, instagram);
       expect(
         find.text(l10n.reportShareInstagramUnsupportedFormat),
         findsOneWidget,
       );
+      expect(calls, hasLength(3));
       final instagramNode = tester.getSemantics(
         find.byType(ShareActionButton).first,
       );
-      expect(instagramNode.flagsCollection.isEnabled, ui.Tristate.isFalse);
+      expect(instagramNode.flagsCollection.isEnabled, ui.Tristate.isTrue);
       expect(instagramNode.hint, l10n.reportShareInstagramUnsupportedFormat);
 
-      await choose(tester, formatControl, '4:5');
+      await selectFormat(tester, '4:5');
       await waitForImage(tester);
       await tapVisible(tester, instagram);
       expect(calls.last.arguments, calls[1].arguments);
@@ -381,7 +946,7 @@ void main() {
         ),
       );
       await waitForImage(tester);
-      await tapVisible(tester, find.text(l10n.reportShareInstagram));
+      await tapVisible(tester, stories);
       await tester.pumpWidget(const SizedBox.shrink());
       staged.complete('staged-image');
       await tester.pumpAndSettle();
@@ -415,7 +980,7 @@ void main() {
         ),
       );
       await waitForImage(tester);
-      await tapVisible(tester, find.text(l10n.reportShareInstagram));
+      await tapVisible(tester, stories);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -467,7 +1032,7 @@ void main() {
         ),
       );
       await waitForImage(tester);
-      final action = find.text(l10n.reportShareInstagram);
+      final action = stories;
       final position = tester.getCenter(action);
       expect(canAct(tester, action), isTrue);
 
@@ -485,7 +1050,15 @@ void main() {
       expect(stickerQueries, 2);
       expect(canAct(tester, action), isFalse);
       expect(canSave(tester), isTrue);
+      expect(
+        tester.getSemantics(find.byType(ShareActionButton).first).hint,
+        l10n.reportShareInstagramUnavailable,
+      );
+      await tester.longPress(action);
+      await tester.pumpAndSettle();
       expect(find.text(l10n.reportShareInstagramUnavailable), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
       expect(tester.getCenter(action), position);
 
       firstQuery.complete(true);
@@ -494,6 +1067,7 @@ void main() {
       expect(launches, 0);
 
       await resume();
+      await tester.pumpAndSettle();
       expect(queriedModes, [
         'sticker',
         'background',
@@ -539,7 +1113,7 @@ void main() {
         tester.widget<ShareActionButton>(busy).label,
         l10n.reportShareSend,
       );
-      expect(canAct(tester, find.text(l10n.reportShareInstagram)), isFalse);
+      expect(canAct(tester, stories), isFalse);
       expect(canAct(tester, find.text(l10n.reportShareCopy)), isFalse);
       expect(canSave(tester), isFalse);
       reply.complete(const ShareResult('', ShareResultStatus.dismissed));
@@ -560,7 +1134,7 @@ void main() {
     );
     await waitForImage(tester);
     expect(find.byType(ShareActionRow), findsNothing);
-    expect(find.text(l10n.reportShareInstagram), findsNothing);
+    expect(stories, findsNothing);
     expect(canAct(tester, find.text(l10n.reportShareCopy)), isTrue);
     expect(canSave(tester), isTrue);
     expect(canAct(tester, shareButton), isTrue);
@@ -601,7 +1175,6 @@ void main() {
             await waitForImage(tester);
 
             for (final (control, label, options) in [
-              (formatControl, l10n.reportShareFormat, ['16:9', '4:5', '9:16']),
               (
                 appearanceControl,
                 l10n.reportShareTheme,
@@ -811,13 +1384,11 @@ void main() {
           home: Scaffold(
             body: SingleChildScrollView(
               child: EarthquakeShareCustomization(
-                format: EqShareFormat.story9By16,
-                supportedFormats: EqShareFormat.values.toSet(),
+                availableWidth: 320,
                 appearanceOverride: null,
                 mode: EqMapMode.stations,
                 showsMap: true,
                 enabled: true,
-                onFormatChanged: (_) {},
                 onAppearanceChanged: (_) {},
                 onModeChanged: (_) {},
               ),
@@ -827,9 +1398,11 @@ void main() {
       ),
     );
     final appearance = setting(strings.reportShareTheme);
-    final format = setting(strings.reportShareFormat);
     final map = setting(strings.reportShareMapMode);
-    expect(tester.getTopLeft(format).dy < tester.getTopLeft(map).dy, isTrue);
+    expect(
+      tester.getTopLeft(appearance).dy < tester.getTopLeft(map).dy,
+      isTrue,
+    );
     await tapVisible(tester, appearance);
     for (final text in find.byType(Text).evaluate()) {
       final paragraph = text.findRenderObject()! as RenderParagraph;
@@ -917,40 +1490,26 @@ void main() {
       }
 
       expect(
-        tester.getBottomLeft(image).dy,
-        lessThan(tester.getTopLeft(formatControl).dy),
+        tester.getBottomLeft(toolbar).dy,
+        lessThan(tester.getTopLeft(image).dy),
       );
       FocusNode focus(Finder button) =>
           tester.widget<FilledButton>(button).focusNode!;
-      focus(formatControl).requestFocus();
+      focus(appearanceControl).requestFocus();
       await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-      expect(focus(appearanceControl).hasFocus, isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       expect(focus(mapControl).hasFocus, isTrue);
 
-      await tapVisible(tester, formatControl);
-      expect(choice('16:9'), findsOneWidget);
-      final surface = menuSurface(choice('16:9'));
-      final formatWidth = tester.getSize(surface).width;
-      expect(formatWidth, inInclusiveRange(128, 223));
+      await tapVisible(tester, appearanceControl);
+      final surface = menuSurface(choice(l10n.reportShareFollowApp));
       final menu = tester.widget<Material>(surface);
       expect(menu.color, AppTheme.light.colorScheme.surfaceContainer);
       expect(menu.elevation, 1);
       expect((menu.shape! as OutlinedBorder).side, BorderSide.none);
       expect(
-        tester.getBottomLeft(choice('9:16')).dy,
-        lessThan(tester.getTopLeft(formatControl).dy),
-      );
-      expectStableLayout();
-      await tapVisible(tester, appearanceControl);
-      expect(choice('16:9'), findsNothing);
-      expect(choice(l10n.reportShareFollowApp), findsOneWidget);
-      expect(
-        tester.getSize(menuSurface(choice(l10n.reportShareFollowApp))).width,
-        greaterThan(formatWidth),
+        tester.getBottomLeft(choice(l10n.themeDark)).dy,
+        lessThan(tester.getTopLeft(appearanceControl).dy),
       );
       expectStableLayout();
       await tapVisible(tester, mapControl);
@@ -961,13 +1520,13 @@ void main() {
       expect(find.byType(MenuItemButton), findsNothing);
       expectStableLayout();
 
-      await tapVisible(tester, formatControl);
+      await tapVisible(tester, appearanceControl);
       await tester.tapAt(tester.getTopLeft(image) + const Offset(12, 12));
       await tester.pump();
       expect(find.byType(MenuItemButton), findsNothing);
       expectStableLayout();
 
-      await tapVisible(tester, formatControl);
+      await tapVisible(tester, appearanceControl);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(MenuItemButton), findsNothing);
@@ -994,7 +1553,7 @@ void main() {
       expect(focus(mapControl).hasFocus, isTrue);
       expect(find.byType(MenuItemButton), findsNothing);
 
-      await choose(tester, formatControl, '9:16');
+      await selectFormat(tester, '9:16');
       await choose(tester, appearanceControl, l10n.reportShareFollowApp);
       await choose(tester, mapControl, l10n.reportShareStations);
       expect(find.byType(MenuItemButton), findsNothing);
@@ -1102,10 +1661,16 @@ void main() {
         tester.widget<RawImage>(find.byType(RawImage)).fit,
         BoxFit.contain,
       );
-      await tapVisible(tester, formatControl);
-      expect(choice('9:16'), supported ? findsOneWidget : findsNothing);
-      expect(choice('16:9'), findsNothing);
-      expect(choice('4:5'), findsOneWidget);
+      expect(formatButton('9:16'), supported ? findsOneWidget : findsNothing);
+      expect(formatButton('16:9'), findsNothing);
+      expect(formatButton('4:5'), findsOneWidget);
+      expect(
+        tester
+            .getSemantics(formatButton(supported ? '9:16' : '4:5'))
+            .flagsCollection
+            .isSelected,
+        ui.Tristate.isTrue,
+      );
       await tester.pumpWidget(const SizedBox.shrink());
     }
   });
@@ -1132,8 +1697,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(l10n.reportShareRendererIncompatible), findsOneWidget);
-    for (final control in [formatControl, appearanceControl, mapControl]) {
-      expect(tester.widget<FilledButton>(control).onPressed, isNull);
+    for (final control in [
+      formatButton('9:16'),
+      formatButton('4:5'),
+      formatButton('16:9'),
+      appearanceControl,
+      mapControl,
+    ]) {
+      expect(tester.widget<ButtonStyleButton>(control).onPressed, isNull);
       await tester.tap(control);
       await tester.pump();
     }
@@ -1166,11 +1737,12 @@ void main() {
     );
     await waitForImage(tester);
     expect(requests, [(EqShareFormat.landscape16By9, EqMapMode.stations)]);
-    expect(tester.getSemantics(formatControl).value, '16:9');
-    await tapVisible(tester, formatControl);
-    expect(choice('16:9'), findsOneWidget);
-    expect(choice('4:5'), findsNothing);
-    expect(choice('9:16'), findsNothing);
+    expect(
+      tester.getSemantics(formatButton('16:9')).flagsCollection.isSelected,
+      ui.Tristate.isTrue,
+    );
+    expect(formatButton('4:5'), findsNothing);
+    expect(formatButton('9:16'), findsNothing);
   });
 
   for (final (format, label) in [
@@ -1208,13 +1780,16 @@ void main() {
       );
       await tester.pumpAndSettle();
       if (format == EqShareFormat.landscape16By9) {
-        await choose(tester, formatControl, label);
+        await selectFormat(tester, label);
         await tester.pumpAndSettle();
       }
 
       expect(find.text(l10n.reportShareCoverageTitle), findsOneWidget);
       expect(find.text(l10n.reportShareCoverageMessage), findsOneWidget);
-      expect(tester.getSemantics(formatControl).value, label);
+      expect(
+        tester.getSemantics(formatButton(label)).flagsCollection.isSelected,
+        ui.Tristate.isTrue,
+      );
       expect(find.byType(RawImage), findsNothing);
       expect(canSave(tester), isFalse);
       expect(retry, findsNothing);
@@ -1234,7 +1809,10 @@ void main() {
       await waitForImage(tester);
 
       expect(find.text(l10n.reportShareCoverageTitle), findsNothing);
-      expect(tester.getSemantics(formatControl).value, '4:5');
+      expect(
+        tester.getSemantics(formatButton('4:5')).flagsCollection.isSelected,
+        ui.Tristate.isTrue,
+      );
       await tapVisible(tester, save);
       await tester.pump();
       expect(saver.saved, darkPng);
@@ -1274,7 +1852,7 @@ void main() {
     expect(requests.last, EqShareFormat.story9By16);
     expect(canSave(tester), isFalse);
 
-    await choose(tester, formatControl, '4:5');
+    await selectFormat(tester, '4:5');
     expect(canSave(tester), isFalse);
     pending.completeError(
       const ReportPictureFailure(
@@ -1320,7 +1898,7 @@ void main() {
     await waitForImage(tester);
     expect(await previewPixel(tester), 0xFFFFFFFF);
     final copy = find.text(l10n.reportShareCopy);
-    expect(find.text(l10n.reportShareInstagram), findsOneWidget);
+    expect(stories, findsOneWidget);
     expect(tester.getCenter(copy).dy, tester.getCenter(save).dy);
     expect(tester.getCenter(save).dy, tester.getCenter(shareButton).dy);
 
@@ -1431,13 +2009,13 @@ void main() {
     );
     await waitForImage(tester);
     expect(tester.getSemantics(mapControl).value, l10n.reportShareNoMap);
-    await choose(tester, formatControl, '16:9');
+    await selectFormat(tester, '16:9');
     expect(canSave(tester), isFalse);
     stationResult.complete(landscape!);
     await waitForImage(tester);
     await choose(tester, mapControl, l10n.reportShareCluster);
     expect(canSave(tester), isFalse);
-    await choose(tester, formatControl, '4:5');
+    await selectFormat(tester, '4:5');
     await waitForImage(tester);
     await tapVisible(tester, save);
     await tester.pump();
@@ -1468,9 +2046,11 @@ void main() {
           return true;
         });
         addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-        const stories = MethodChannel('com.exptech.dpip/instagram_stories');
+        const storiesChannel = MethodChannel(
+          'com.exptech.dpip/instagram_stories',
+        );
         final handoffs = <Map<Object?, Object?>>[];
-        messenger.setMockMethodCallHandler(stories, (call) async {
+        messenger.setMockMethodCallHandler(storiesChannel, (call) async {
           if (call.method == 'isAvailable') return true;
           if (call.method == 'preparePng') {
             handoffs.add(call.arguments as Map<Object?, Object?>);
@@ -1480,7 +2060,9 @@ void main() {
           expect(call.arguments, 'prepared');
           return true;
         });
-        addTearDown(() => messenger.setMockMethodCallHandler(stories, null));
+        addTearDown(
+          () => messenger.setMockMethodCallHandler(storiesChannel, null),
+        );
         final saver = _Saver();
         Uint8List? shared;
         String? shareName;
@@ -1521,13 +2103,19 @@ void main() {
           ('16:9', landscape, 0x112233FF, '-16x9-stations.png'),
           ('4:5', lightPng, 0xFFFFFFFF, '-4x5.png'),
         ]) {
-          if (ratio != '9:16') await choose(tester, formatControl, ratio);
+          if (ratio != '9:16') await selectFormat(tester, ratio);
           await waitForImage(tester);
           expect(await previewPixel(tester), pixel);
           final image = preview(tester);
-          final instagram = find.text(l10n.reportShareInstagram);
+          final instagram = stories;
           if (ratio == '16:9') {
-            expect(canAct(tester, instagram), isFalse);
+            expect(canAct(tester, instagram), isTrue);
+            await tapVisible(tester, instagram);
+            expect(
+              find.text(l10n.reportShareInstagramUnsupportedFormat),
+              findsOneWidget,
+            );
+            expect(handoffs, hasLength(1));
           } else {
             await tapVisible(tester, instagram);
             expect(
@@ -1651,7 +2239,8 @@ void main() {
       await waitForImage(tester);
     }
 
-    await select(formatControl, '16:9');
+    await selectFormat(tester, '16:9');
+    await waitForImage(tester);
     await select(mapControl, l10n.reportShareStations);
     await select(appearanceControl, l10n.themeDark);
     final landscapeWidth = preview(tester).width;
@@ -1661,7 +2250,8 @@ void main() {
     await select(appearanceControl, l10n.themeDark);
     expect(preview(tester).width, landscapeWidth);
     expect(renders, 4);
-    await select(formatControl, '4:5');
+    await selectFormat(tester, '4:5');
+    await waitForImage(tester);
     expect(await previewPixel(tester), 0x000000FF);
     final darkCard = preview(tester);
     await choose(tester, appearanceControl, l10n.themeLight);
@@ -1905,7 +2495,7 @@ void main() {
     // The renderer is not the report's: it stays for the sheet's next render.
     expect(disposed, isFalse);
     expect(find.text(l10n.reportShareRendererIncompatible), findsOneWidget);
-    expect(tester.widget<FilledButton>(formatControl).onPressed, isNull);
+    expect(tester.widget<TextButton>(formatButton('9:16')).onPressed, isNull);
     expect(find.byType(RawImage), findsNothing);
     expect(canSave(tester), isFalse);
     expect(canAct(tester, shareButton), isFalse);
@@ -1995,7 +2585,7 @@ void main() {
     await tapVisible(tester, openButton);
     await tester.pump(const Duration(milliseconds: 400));
     await waitForImage(tester);
-    await choose(tester, formatControl, '16:9');
+    await selectFormat(tester, '16:9');
     await waitForImage(tester);
     await choose(tester, mapControl, l10n.reportShareTowns);
     await waitForImage(tester);
