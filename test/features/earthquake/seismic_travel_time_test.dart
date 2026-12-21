@@ -44,6 +44,55 @@ void main() {
       expect(w.sT, 0); // S arrival time only set from the very first row
     });
 
+    test('past 2000 km the IASP91 tail keeps arriving', () {
+      // TauP IASP91 knots from assets/travel_time_iasp91_tail.json.Z, depth 0.
+      expect(table.pWaveTime(0, 5000), closeTo(496698, 1));
+      expect(table.sWaveTime(0, 5000), closeTo(896909, 1));
+      expect(table.pWaveTime(0, 10000), closeTo(781020, 1));
+      expect(table.sWaveTime(0, 10000), closeTo(1412555, 1));
+      // Antipode end of the tail.
+      expect(table.pWaveTime(0, 20000), closeTo(1212085, 1));
+      expect(table.sWaveTime(0, 20000), closeTo(1969107, 1));
+    });
+
+    test('the IASP91 tail keeps arriving at mid and deep depths', () {
+      // TauP IASP91 knots from assets/travel_time_iasp91_tail.json.Z.
+      expect(table.pWaveTime(40, 5000), closeTo(491014, 1));
+      expect(table.sWaveTime(40, 5000), closeTo(887164, 1));
+      expect(table.pWaveTime(40, 10000), closeTo(774869, 1));
+      expect(table.sWaveTime(40, 10000), closeTo(1401691, 1));
+      expect(table.pWaveTime(40, 20000), closeTo(1205707, 1));
+      expect(table.sWaveTime(40, 20000), closeTo(1958161, 1));
+      expect(table.pWaveTime(700, 5000), closeTo(436972, 1));
+      expect(table.sWaveTime(700, 5000), closeTo(788503, 1));
+      expect(table.pWaveTime(700, 10000), closeTo(707723, 1));
+      expect(table.sWaveTime(700, 10000), closeTo(1272863, 1));
+      expect(table.pWaveTime(700, 20000), closeTo(1132391, 1));
+      expect(table.sWaveTime(700, 20000), closeTo(1827361, 1));
+      // Past the antipode end of the tail there is still no arrival.
+      expect(table.pWaveTime(0, 20001), 0);
+      expect(table.sWaveTime(700, 20001), 0);
+    });
+
+    test('every depth shares one radius grid ending at 20000 km', () {
+      final grids = {
+        for (final rows in table.rowsByDepth.values)
+          [for (final row in rows) row.r].join(','),
+      };
+      expect(grids, hasLength(1));
+      final rows = table.rowsByDepth[700]!;
+      expect(rows, hasLength(308)); // 236 bundled + 72 tail knots
+      expect(rows.last.r, 20000);
+    });
+
+    test('waveRadius follows the IASP91 tail past the last bundled row', () {
+      // S front at 900 s is past the depth-0 bundled table (451.912 s).
+      expect(
+        table.waveRadius(0, const Duration(seconds: 900)).s,
+        closeTo(5023.92, 0.01),
+      );
+    });
+
     test('pWaveTime / sWaveTime interpolate arrival time (ms) by distance', () {
       expect(table.pWaveTime(0, 6), closeTo(1243.0, 1e-6));
       expect(table.sWaveTime(0, 6), closeTo(2099.0, 1e-6));

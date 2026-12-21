@@ -19,13 +19,13 @@ final class EEWLocalEstimateTests: XCTestCase {
     /// test/features/earthquake/data/s_wave_table_codec_test.dart pins.
     func testPackedTableMatchesTheDartCodec() throws {
         let bytes = try Self.packedBundledTable()
-        XCTAssertEqual(bytes.count, 100_760)
+        XCTAssertEqual(bytes.count, 131_432)
         XCTAssertEqual(
             SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined(),
-            "0e6a27fe3a6a26d4343548270ea2d793d3405163d145ff7c70b96e4015e3be33")
+            "6035c97404e50a062e908a4a0461515f4db0ff4f577abdec0f9afd503aba5b2e")
         let table = try XCTUnwrap(EEWSWaveTable(data: bytes))
         XCTAssertEqual(table.depths.count, 106)
-        XCTAssertEqual(table.radii.count, 236)
+        XCTAssertEqual(table.radii.count, 308)
     }
 
     func testRefusesAnythingButTheCurrentLayout() throws {
@@ -47,7 +47,7 @@ final class EEWLocalEstimateTests: XCTestCase {
     func testSWaveTimeMatchesDart() throws {
         let table = try XCTUnwrap(EEWSWaveTable(data: Self.packedBundledTable()))
         for (depth, distance, expected) in [
-            (20.0, 0.0, 5757.0), (11, 3, 3152), (700, 2500, 0), (-5, 1, 351.5), (13, 7.5, 4211.749999999999),
+            (20.0, 0.0, 5757.0), (11, 3, 3152), (700, 2500, 454723.0), (700, 20001, 0), (-5, 1, 351.5), (13, 7.5, 4211.749999999999),
         ] {
             XCTAssertEqual(table.sWaveTimeMs(depth: depth, distance: distance), expected, "\(depth) km, \(distance) km")
         }
@@ -73,7 +73,7 @@ final class EEWLocalEstimateTests: XCTestCase {
             (23.9820651, 121.6067705, 3.0, 11, 2, 1.7862495712862485, 3007),
             (25.5, 125.0, 6.0, 33, 1, 0.8225549648887801, 93092),
             (21.0, 118.0, 7.5, 700, 2, 1.695506814500233, 171857),
-            (40.0, 140.0, 8.0, 10, 1, 0.8818584519723471, 0),
+            (40.0, 140.0, 8.0, 10, 1, 0.8818584519723471, 543739),
         ]
         for (lat, lng, magnitude, depth, scale, intensity, sMs) in cases {
             let estimate = EEWLocalShaking.estimate(
@@ -302,9 +302,10 @@ final class EEWLocalEstimateTests: XCTestCase {
 
     private static var packed: Data?
 
-    /// The bundled travel-time JSON packed the way the app packs it for the
-    /// widget — a test-side copy of `SWaveTableCodec.encode`, which the hash
-    /// test above holds to the Dart bytes.
+    /// The travel-time table the app loads — bundled table plus IASP91 tail —
+    /// packed the way the app packs it for the widget: a test-side copy of
+    /// `SWaveTableCodec.encode`, which the hash test above holds to the Dart
+    /// bytes.
     static func packedBundledTable() throws -> Data {
         if let packed { return packed }
         let assets = repositoryRoot.appendingPathComponent("assets")
@@ -314,9 +315,13 @@ final class EEWLocalEstimateTests: XCTestCase {
                 .first { FileManager.default.fileExists(atPath: $0.path) })
         let json = try gunzip(Data(contentsOf: gzipped))
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: json) as? [String: [[String: Double]]])
+        // The IASP91 tail, merged the way `SeismicTravelTimeSource` merges it.
+        let tailData = try Data(contentsOf: assets.appendingPathComponent("travel_time_iasp91_tail.json.Z"))
+        let tail = try XCTUnwrap(JSONSerialization.jsonObject(with: try gunzip(tailData)) as? [String: [[Double]]])
         let depths = object.keys.compactMap { Int($0) }.sorted()
         let first = try XCTUnwrap(object[String(depths[0])])
-        let radii = first.map { Int($0["R"] ?? -1) }
+        let tailRows = try XCTUnwrap(tail[String(depths[0])])
+        let radii = first.map { Int($0["R"] ?? -1) } + tailRows.map { Int($0[0]) }
 
         var data = Data("DPSW".utf8)
         func append16(_ value: Int) { withUnsafeBytes(of: UInt16(value).littleEndian) { data.append(contentsOf: $0) } }
@@ -329,8 +334,11 @@ final class EEWLocalEstimateTests: XCTestCase {
         radii.forEach(append16)
         for depth in depths {
             let rows = try XCTUnwrap(object[String(depth)])
-            XCTAssertEqual(rows.map { Int($0["R"] ?? -1) }, radii)
+            XCTAssertEqual(rows.map { Int($0["R"] ?? -1) }, Array(radii[..<236]))
             for row in rows { append32(Int(((row["S"] ?? 0) * 1000).rounded())) }
+            let knots = try XCTUnwrap(tail[String(depth)])
+            XCTAssertEqual(knots.map { Int($0[0]) }, Array(radii[236...]))
+            for knot in knots { append32(Int((knot[2] * 1000).rounded())) }
         }
         packed = data
         return data
