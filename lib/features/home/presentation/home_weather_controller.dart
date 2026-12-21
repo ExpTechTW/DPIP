@@ -7,17 +7,25 @@ import 'dart:async';
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/location_service.dart';
+import 'package:dpip/core/geo/town.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/logging/log.dart';
+import 'package:dpip/core/network/api_region.dart';
+import 'package:dpip/core/network/region_selection.dart';
+import 'package:dpip/core/realtime/elapsed.dart';
 import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/region_store.dart';
+import 'package:dpip/features/home/presentation/home_weather_cache.dart';
 import 'package:dpip/features/weather/domain/meteor_weather_repository.dart';
 import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
 import 'package:dpip/features/weather/domain/rain_hour_trend_repository.dart';
 import 'package:dpip/features/weather/domain/weather_forecast.dart';
 import 'package:dpip/features/weather/domain/weather_realtime.dart';
 import 'package:dpip/features/weather/domain/weather_trend.dart';
+import 'package:dpip/shared/navigation/widget_location_link.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart'
+    show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 
 typedef RealtimeWeatherLoadedCallback = Future<void> Function(
   String regionCode,
@@ -27,22 +35,61 @@ typedef RealtimeWeatherLoadedCallback = Future<void> Function(
 /// Fetches nearest-station realtime weather, the township hourly forecast, and
 /// the next-hour rain trend for the home sheet, following the selected
 /// [RegionStore] township. 全國 has no point weather — [areaCode] is null and
-/// all feeds stay cleared. Reloads when the area changes; the last values are
-/// kept while a new fetch runs so the sheet never blanks.
+/// all feeds stay cleared. A selection can reuse fresh products synchronously.
+/// Retry, tab re-entry and resume revalidate them through [refresh].
 ///
 /// [gpsFix] supplies the live GPS coordinate (nullable when unavailable) for
 /// the debug log — the realtime request itself goes to the township centre,
 /// so the fix is logged alongside rather than used to fetch.
-class HomeWeatherController extends ChangeNotifier {
+class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
   HomeWeatherController(
     this._repository,
     this._hourTrendRepository,
     this._regions,
     this._directory, {
+    Duration Function()? elapsed,
+    this._servers,
+    this._binding,
     this.reservePublication,
     this.gpsFix,
     this.onRealtimeLoaded,
-  }) {
+  }) : _core = _servers?.core {
+    late final clock = SystemElapsed();
+    final now = elapsed ?? () => clock.elapsed;
+    // ExpTech checks realtime every minute, updates the forecast every 15
+    // minutes and samples station trends hourly. Keep the minute-bucket rain
+    // product short too. These are reuse windows, never polling intervals.
+    _observations = HomeWeatherCache(
+      now,
+      const Duration(minutes: 1),
+      older: (old, next) =>
+          old != null &&
+          next != null &&
+          old.id == next.id &&
+          next.time < old.time,
+    );
+    _forecasts = HomeWeatherCache(
+      now,
+      const Duration(minutes: 5),
+      older: (old, next) => next.updateTime < old.updateTime,
+    );
+    _rain = HomeWeatherCache(
+      now,
+      const Duration(minutes: 1),
+      older: (old, next) =>
+          old.hasSourceTime &&
+          next.hasSourceTime &&
+          next.startSecond < old.startSecond,
+    );
+    _trends = HomeWeatherCache(
+      now,
+      const Duration(minutes: 5),
+      older: (old, next) =>
+          old.times.isNotEmpty &&
+          (next.times.isEmpty || next.times.last < old.times.last),
+    );
+    _binding?.addObserver(this);
+    _servers?.addListener(_syncServer);
     _regions.addListener(_sync);
     _sync();
   }
@@ -51,6 +98,54 @@ class HomeWeatherController extends ChangeNotifier {
   final RainHourTrendRepository _hourTrendRepository;
   final RegionStore _regions;
   final TownDirectory _directory;
+
+  final WidgetsBinding? _binding;
+  final RegionSelection? _servers;
+  CoreRegion? _core;
+
+  // Town includes the code and centroid. The Widget source is another input
+  // to observation publication. None of these HTTP requests uses the locale.
+  late final HomeWeatherCache<(Town, bool), WeatherRealtime?> _observations;
+  late final HomeWeatherCache<String, WeatherForecast> _forecasts;
+  late final HomeWeatherCache<String, RainHourTrend> _rain;
+  // Home requests only range=24h, keyed by resolved station, not township.
+  late final HomeWeatherCache<String, WeatherTrend> _trends;
+  Future<void>? _refreshing;
+
+  @visibleForTesting
+  int get cachedEntryCount =>
+      _observations.length + _forecasts.length + _rain.length + _trends.length;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.hidden &&
+        state != AppLifecycleState.paused) {
+      return;
+    }
+    // Uptime can stop during sleep. Revoke pre-sleep requests and reuse
+    // deadlines, leaving RefreshOnAppear responsible for visible-tab reloads.
+    _invalidate();
+  }
+
+  void _invalidate() {
+    _requestGeneration++;
+    _refreshing = null;
+    _observations.clear();
+    _forecasts.clear();
+    _rain.clear();
+    _trends.clear();
+  }
+
+  void _syncServer() {
+    if (_core == _servers?.core) return;
+    _core = _servers?.core;
+    // The Core regions collect independent batches. Rain is a separate host.
+    _observations.clear();
+    _forecasts.clear();
+    _trends.clear();
+    _hasSyncedRegion = false;
+    _sync();
+  }
 
   bool _hasSyncedRegion = false;
 
@@ -128,16 +223,51 @@ class HomeWeatherController extends ChangeNotifier {
   bool get hasWidgetPublication =>
       reservePublication != null || onRealtimeLoaded != null;
 
+  bool _widgetTap = false;
+
+  /// A Widget deep link is an explicit refresh even for a warm destination.
+  /// RegionStore notifies synchronously. Issue exactly one request whether the
+  /// tap changes the town, only the source, or neither.
+  bool selectFromWidget(WidgetLocationLink request) {
+    final before = _requestGeneration;
+    _widgetTap = true;
+    try {
+      if (!request.select(_regions, _directory)) return false;
+    } finally {
+      _widgetTap = false;
+    }
+    if (_requestGeneration == before) {
+      _refreshing = null;
+      unawaited(refresh());
+    }
+    return true;
+  }
+
   /// Re-fetches the current area even though it has not changed — the
   /// pull-to-refresh / tab-reappear entry point.
-  Future<void> refresh() async {
-    final code = areaCode;
-    final town = code == null ? null : _directory.byCode(code);
-    if (town == null || code == null) return;
-    await _load(code, town.lat, town.lng);
+  Future<void> refresh() {
+    final town = _directory.byCode(areaCode);
+    if (town == null) return Future.value();
+    final pending = _refreshing;
+    if (pending != null) return pending;
+    late final Future<void> operation;
+    operation = _load(town, refresh: true).whenComplete(() {
+      if (identical(_refreshing, operation)) _refreshing = null;
+    });
+    return _refreshing = operation;
   }
 
   void _sync() {
+    if (hasWidgetPublication) {
+      // Current has ONE native slot, even across a GPS round trip. Removing a
+      // saved town also retires its snapshot. Keep only live source identities,
+      // even if the change happened while another town was selected.
+      _observations.removeWhere(
+        (key) => key.$2
+            ? key.$1.code != _regions.currentCode
+            : !_regions.savedCodes.contains(key.$1.code),
+      );
+    }
     final previousWidgetGeneration = _widgetGeneration;
     final code = areaCode;
 
@@ -153,13 +283,22 @@ class HomeWeatherController extends ChangeNotifier {
       // for the selected source. Preserve the other widget snapshots.
       final sourceChanged = previousWidgetGeneration != _widgetGeneration;
       if (sourceChanged && hasWidgetPublication) {
-        unawaited(refresh());
+        _observations.detach();
+        _refreshing = null;
+        final town = _directory.byCode(code);
+        if (town != null) {
+          unawaited(_load(town, refresh: _widgetTap, refreshObservation: true));
+        }
       }
       return;
     }
 
     _hasSyncedRegion = true;
     _loadedCode = code;
+    _refreshing = null;
+    // An outstanding observation with a Widget ticket belongs to the old
+    // selection. Even A → B → A must reserve a new publication order.
+    if (hasWidgetPublication) _observations.detach();
 
     final town = code == null ? null : _directory.byCode(code);
     if (town == null || code == null) {
@@ -177,121 +316,142 @@ class HomeWeatherController extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    _load(code, town.lat, town.lng);
+    unawaited(_load(town, refresh: _widgetTap));
   }
 
-  Future<void> _load(String code, double lat, double lng) async {
-    final requestGeneration = ++_requestGeneration;
+  Future<void> _load(
+    Town town, {
+    bool refresh = false,
+    bool refreshObservation = false,
+  }) async {
+    final generation = ++_requestGeneration;
     final widgetGeneration = _widgetGeneration;
-
-    _loading = true;
+    final code = town.code;
+    final key = (town, hasWidgetPublication && _wasCurrent);
+    // Restore every fresh product synchronously, even on a revalidation.
+    // Clear misses before notifying: forecast and rain have no UI area guard.
+    final observation = _observations.read(key);
+    _setObservation(code, observation);
+    _forecast = _forecasts.read(code);
+    _hourTrend = _rain.read(code);
+    final revalidate = refresh || refreshObservation;
+    _loading =
+        revalidate ||
+        observation == null ||
+        _forecast == null ||
+        _hourTrend == null;
     _failure = null;
     _forecastFailure = null;
     _hourTrendFailure = null;
     notifyListeners();
+    if (generation != _requestGeneration) return;
 
-    // The debug GPS read rides alongside the data fetches, never ahead of
-    // them: a fix without a fresh cache sits in its 10s timeout window, and it
-    // only annotates the log — awaiting it here would hold the sheet's new
-    // readings in limbo for nothing the user can see.
-    final gpsFuture = gpsFix?.call();
-    final forecastFuture = _repository.forecast(code);
-    final hourTrendFuture = _hourTrendRepository.hourTrend(code);
-    final reserve = reservePublication;
-    final publish = this.onRealtimeLoaded;
-    final onRealtimeLoaded = reserve == null || publish == null
-        ? publish
-        : await reserve(
-            _regions.selected is CurrentArea
-                ? 'current-location'
-                : 'region:$code',
-            publish,
-          );
-    if (requestGeneration != _requestGeneration) return;
-    final realtimeFuture = _repository.realtime(lat, lng);
-    final realtime = await realtimeFuture;
-    final forecast = await forecastFuture;
-    final hourTrend = await hourTrendFuture;
-    // Region equality alone cannot distinguish two requests for the same area,
-    // or A1 from a later A2 after an A → B → A sequence. Only the most recent
-    // generation may mutate any state or publish a Widget snapshot.
-    if (requestGeneration != _requestGeneration) return;
+    final forecastFuture = refresh || _forecast == null
+        ? _forecasts.fetch(
+            code,
+            () => _repository.forecast(code),
+            refresh: refresh,
+          )
+        : null;
+    final rainFuture = refresh || _hourTrend == null
+        ? _rain.fetch(
+            code,
+            () => _hourTrendRepository.hourTrend(code),
+            refresh: refresh,
+          )
+        : null;
 
-    _loading = false;
-    realtime.when(
-      ok: (value) {
-        _weather = value;
-        _weatherCode = value == null ? null : code;
-        if (value == null) {
-          _stationTrend = null;
-          _stationTrendCode = null;
-        } else {
-          unawaited(_logRealtime(code, gpsFuture, value));
-          unawaited(_loadStationTrend(requestGeneration, code, value.id));
-
-          final callback = onRealtimeLoaded;
-          if (callback != null && widgetGeneration == _widgetGeneration) {
+    if (revalidate || observation == null) {
+      final reserve = reservePublication;
+      final publish = onRealtimeLoaded;
+      final callback = reserve == null || publish == null
+          ? publish
+          : await reserve(
+              _wasCurrent ? 'current-location' : 'region:$code',
+              publish,
+            );
+      if (generation != _requestGeneration) return;
+      final gps = gpsFix?.call();
+      final result = await _observations.fetch(
+        key,
+        () => _repository.realtime(town.lat, town.lng),
+        refresh: revalidate,
+        // A cache hit or an older batch from failover must never acquire
+        // a new native observation timestamp.
+        onAccepted: (value) {
+          if (value != null &&
+              callback != null &&
+              generation == _requestGeneration &&
+              widgetGeneration == _widgetGeneration) {
             unawaited(callback(code, value));
           }
-        }
-      },
-      err: (failure) {
-        _failure = failure;
-        _weather = null;
-        _weatherCode = null;
-        _stationTrend = null;
-        _stationTrendCode = null;
-      },
-    );
-    forecast.when(
-      ok: (value) => _forecast = value,
-      err: (failure) {
-        _forecastFailure = failure;
-        _forecast = null;
-      },
-    );
-    hourTrend.when(
-      ok: (value) => _hourTrend = value,
-      err: (failure) {
-        _hourTrendFailure = failure;
-        _hourTrend = null;
-      },
-    );
+        },
+      );
+      if (generation != _requestGeneration) return;
+      _failure = result.failureOrNull;
+      final value = result.valueOrNull;
+      _setObservation(code, value);
+      if (value != null) {
+        unawaited(_logRealtime(code, gps, value));
+      }
+    }
+    final station = _weather?.id;
+    if (station != null && (refresh || _stationTrend == null)) {
+      unawaited(_loadStationTrend(generation, code, station, refresh: refresh));
+    }
+    if (!_loading) return;
+
+    final nextForecast = await forecastFuture;
+    final nextRain = await rainFuture;
+    if (generation != _requestGeneration) return;
+    if (nextForecast != null) {
+      _forecastFailure = nextForecast.failureOrNull;
+      _forecast = nextForecast.valueOrNull;
+    }
+    if (nextRain != null) {
+      _hourTrendFailure = nextRain.failureOrNull;
+      _hourTrend = nextRain.valueOrNull;
+    }
+    _loading = false;
     notifyListeners();
   }
 
-  /// Loads the resolved nearest station's 24-hour observation trend in the
-  /// background so Page 1 never waits on it. Tolerates stations absent from
-  /// the trend store (404) and minimal test doubles cleanly.
+  void _setObservation(String code, WeatherRealtime? value) {
+    _weather = value;
+    _weatherCode = value == null ? null : code;
+    _stationTrend = value == null ? null : _trends.read(value.id);
+    _stationTrendCode = _stationTrend == null ? null : code;
+  }
+
+  /// Keep the 24h trend off the critical path. A station may lack a trend.
   Future<void> _loadStationTrend(
-    int requestGeneration,
+    int generation,
     String code,
-    String stationId,
-  ) async {
+    String stationId, {
+    required bool refresh,
+  }) async {
     Result<WeatherTrend> result;
     try {
-      result = await _repository.trend(stationId, range: '24h');
+      result = await _trends.fetch(stationId, () async {
+        final result = await _repository.trend(stationId, range: '24h');
+        final trend = result.valueOrNull;
+        if (trend != null && (trend.id != stationId || trend.range != '24h')) {
+          return const Err(DecodeFailure('Unexpected station or trend range'));
+        }
+        return result;
+      }, refresh: refresh);
     } on UnimplementedError {
       return;
     } on NoSuchMethodError {
       return;
     }
-    if (requestGeneration != _requestGeneration) return;
-    final previous = _stationTrend;
-    final previousCode = _stationTrendCode;
-    result.when(
-      ok: (value) {
-        _stationTrend = value;
-        _stationTrendCode = code;
-      },
-      err: (_) {
-        _stationTrend = null;
-        _stationTrendCode = null;
-      },
-    );
-    if (_stationTrend != previous || _stationTrendCode != previousCode) {
-      notifyListeners();
-    }
+    if (generation != _requestGeneration) return;
+    final next = result.valueOrNull;
+    final nextCode = next == null ? null : code;
+    if (_stationTrend == next && _stationTrendCode == nextCode) return;
+    _stationTrend = next;
+    _stationTrendCode = nextCode;
+    notifyListeners();
   }
 
   /// Debug line: the GPS fix (3 decimals) plus the nearest-station realtime
@@ -321,7 +481,9 @@ class HomeWeatherController extends ChangeNotifier {
 
   @override
   void dispose() {
-    _requestGeneration += 1;
+    _invalidate();
+    _binding?.removeObserver(this);
+    _servers?.removeListener(_syncServer);
     _regions.removeListener(_sync);
     super.dispose();
   }

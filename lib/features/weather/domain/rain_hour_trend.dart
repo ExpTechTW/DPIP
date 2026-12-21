@@ -51,8 +51,11 @@ class RainHourTrendSummary {
 
 /// Sixty minute-buckets of forecast rainfall starting at [startSecond].
 class RainHourTrend {
-  const RainHourTrend({required this.startSecond, required this.mm})
-    : assert(mm.length == 60, 'expected 60 one-minute samples');
+  const RainHourTrend({
+    required this.startSecond,
+    required this.mm,
+    this.hasSourceTime = true,
+  }) : assert(mm.length == 60, 'expected 60 one-minute samples');
 
   /// Peak per-minute mm below which the hour reads as isolated showers.
   static const double scatteredMm = 5;
@@ -130,6 +133,10 @@ class RainHourTrend {
   /// (`startSecond % 60 == 0`).
   final int startSecond;
 
+  /// An empty series has no server timestamp. Its locally aligned start is
+  /// useful for rendering but cannot establish the order of forecast batches.
+  final bool hasSourceTime;
+
   /// Rainfall for each of the next 60 minutes, mm (index 0 = the minute
   /// starting at [startSecond]).
   final List<double> mm;
@@ -150,7 +157,11 @@ class RainHourTrend {
   factory RainHourTrend.dry({DateTime? startUtc}) {
     final seconds = (startUtc ?? AppTime.utc).millisecondsSinceEpoch ~/ 1000;
     final aligned = seconds - (seconds % 60);
-    return RainHourTrend(startSecond: aligned, mm: List<double>.filled(60, 0));
+    return RainHourTrend(
+      startSecond: aligned,
+      mm: List<double>.filled(60, 0),
+      hasSourceTime: false,
+    );
   }
 
   /// Synthetic series for UI work until the API lands — a soft pulse peaking
@@ -160,6 +171,7 @@ class RainHourTrend {
     final aligned = raw - (raw % 60);
     return RainHourTrend(
       startSecond: aligned,
+      hasSourceTime: false,
       mm: [
         for (var i = 0; i < 60; i++)
           // Gentle hump around minute 20–35, quiet elsewhere.

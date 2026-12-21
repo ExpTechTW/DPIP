@@ -5,7 +5,6 @@ import 'package:dpip/app/theme/app_glass.dart';
 import 'package:dpip/core/diagnostics/bench_sky.dart';
 import 'package:dpip/core/settings/experimental_settings.dart';
 import 'package:dpip/core/settings/sky_time_mode.dart';
-import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/region_store.dart';
@@ -91,17 +90,7 @@ class _HomePageState extends State<HomePage> {
       if (request == null) return;
       final regions = context.read<RegionStore>();
       final weather = context.read<HomeWeatherController>();
-      final previousCode = regions.selectedCode;
-      final wasCurrent = regions.selected is CurrentArea;
-      final selected = request.select(regions, context.read<TownDirectory>());
-      final sourceChanged = wasCurrent != (regions.selected is CurrentArea);
-      // The controller already loads on a township change and on a widget
-      // source change when publication is enabled. Other taps refresh here.
-      if (selected &&
-          previousCode == regions.selectedCode &&
-          !(sourceChanged && weather.hasWidgetPublication)) {
-        unawaited(weather.refresh());
-      }
+      final selected = weather.selectFromWidget(request);
       Log.debug(
         'WidgetLocation target=${request.identifier} applied=$selected '
         'selectedIndex=${regions.selectedIndex} selectedCode=${regions.selectedCode}',
