@@ -614,6 +614,7 @@ class HomeContent extends StatelessWidget {
                           if (located)
                             HomeActiveEventsSection(
                               key: ValueKey('active-$areaIndex'),
+                              areaIndex: areaIndex,
                               reveal: cardReveal,
                               expanded: expanded,
                               sky: sky,

@@ -7,6 +7,8 @@
 /// to its empty value instead. All times are UTC.
 library;
 
+import 'dart:collection';
+
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/features/events/domain/event_hazard.dart';
 
@@ -231,6 +233,13 @@ final class EventReport extends EventCard {
       _parse(json, 'report', EventReport._read, requestedLang: requestedLang);
 }
 
+/// Readable notices in an incomplete realtime response. Preserve this fact
+/// across the list-based repository boundary: the last valid card may expire
+/// later, but that still cannot establish that the entire feed is clear.
+final class PartialEventCards extends UnmodifiableListView<EventCard> {
+  PartialEventCards(super.source);
+}
+
 /// A list response: the latest report of each card.
 final class EventCardList {
   const EventCardList({required this.lang, required this.cards});
@@ -242,15 +251,35 @@ final class EventCardList {
 
   /// The list in [json]. Throws [FormatException] when the body is not a list
   /// response; a card that cannot be read is left out.
-  static EventCardList fromJson(Object? json) {
+  static EventCardList fromJson(Object? json, {bool realtime = false}) {
     final (lang, items) = _envelope(json, 'list');
-    return EventCardList(
-      lang: lang,
-      cards: List.unmodifiable([
-        for (final item in items)
-          ?EventCard.tryParse(item, requestedLang: lang),
-      ]),
-    );
+    final cards = <EventCard>[];
+    var incomplete = false;
+    for (final item in items) {
+      final card = EventCard.tryParse(item, requestedLang: lang);
+      if (card == null) {
+        incomplete = true;
+        continue;
+      }
+      // A withdrawal needs no deadline. Zero is a valid wire sentinel,
+      // distinct from a missing, ill-typed or out-of-range expiry.
+      if (realtime &&
+          card.kind != EventReportKind.cancel &&
+          !card.expiresOpen &&
+          card.expires == null &&
+          _asObject(item)?['expires'] != 0) {
+        incomplete = true;
+        continue;
+      }
+      cards.add(card);
+    }
+    if (realtime && incomplete) {
+      if (cards.isEmpty) {
+        throw const FormatException('App API v2 realtime: no readable card');
+      }
+      return EventCardList(lang: lang, cards: PartialEventCards(cards));
+    }
+    return EventCardList(lang: lang, cards: List.unmodifiable(cards));
   }
 }
 

@@ -180,6 +180,52 @@ void main() {
       expect(_ids(list), [1001, 1002, 1003, 1008]);
     });
 
+    test(
+      'realtime distinguishes empty, unreadable and partial lists',
+      () async {
+        Future<EventCardList> fetch(String body) =>
+            apiWith(_FakeAdapter((_) => _json(body))).realtime(lang: 'en');
+        expect((await fetch('{"lang":"en","cards":[]}')).cards, isEmpty);
+        await expectLater(
+          fetch('{"lang":"en","cards":[{}]}'),
+          throwsFormatException,
+        );
+        final partial = await fetch(_realtimeBody.replaceFirst('[', '[{},'));
+        expect(_ids(partial), [1001, 1002, 1003, 1008]);
+        expect(partial.cards, isA<PartialEventCards>());
+        final body = jsonDecode(_realtimeBody) as Map<String, dynamic>;
+        final card =
+            (body['cards'] as List<dynamic>).first as Map<String, dynamic>;
+        Future<EventCardList> withExpiry(Object? value) => fetch(
+          jsonEncode({
+            'lang': 'en',
+            'cards': [
+              {...card, 'expires': value},
+            ],
+          }),
+        );
+        for (final expiry in [null, 'bad', 9000000000000000]) {
+          await expectLater(withExpiry(expiry), throwsFormatException);
+        }
+        expect((await withExpiry(0)).cards, isNot(isA<PartialEventCards>()));
+        expect(
+          (await withExpiry(kEventExpiresOpenMs)).cards.single.expiresOpen,
+          isTrue,
+        );
+        final mixed = await fetch(
+          jsonEncode({
+            'lang': 'en',
+            'cards': [
+              {...card, 'expires': 'bad'},
+              {...card, 'expires': kEventExpiresOpenMs},
+            ],
+          }),
+        );
+        expect(mixed.cards, isA<PartialEventCards>());
+        expect(mixed.cards.single.expiresOpen, isTrue);
+      },
+    );
+
     test('history decodes the list example and is current', () async {
       final api = apiWith(_FakeAdapter((_) => _json(_historyBody)));
       final fetched = await api.history(lang: 'zh-TW');
