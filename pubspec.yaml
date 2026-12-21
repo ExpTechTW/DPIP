@@ -144,7 +144,9 @@ dependencies:
   # here for two types: the in-memory test helper wraps one handle with
   # SqliteDatabase.singleConnection, and the location track's read-only open
   # factory has to name `Database` to override sqlite_async's connection hook.
-  sqlite3: ^3.5.2
+  # Keep above the fix for native finalizers re-releasing a statement/database
+  # handle already closed when an isolate ends (sqlite3 3.9.2, PR #438).
+  sqlite3: ^3.9.3
   talker_flutter: ^5.1.9
   url_launcher: ^6.3.2
 
