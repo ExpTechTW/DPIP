@@ -75,19 +75,21 @@ void main() {
     }
   });
 
-  /// The bundled table packs exactly, at this size and hash. The Swift side
-  /// (`EEWLocalEstimateTests`) packs the same JSON with its own test encoder
-  /// and pins the same hash, which is what proves the two agree on the layout.
-  test('the bundled table packs to the pinned bytes', () {
-    final file = [
-      'assets/travel_time.json.Z',
-      'assets/travel_time.json.gz',
-    ].map(File.new).firstWhere((file) => file.existsSync());
-    final json = jsonDecode(
-      utf8.decode(gzip.decode(file.readAsBytesSync())),
-    ) as Map<String, dynamic>;
+  /// The table `SeismicTravelTimeSource` loads — the bundled table with the
+  /// IASP91 tail merged in — packs exactly, at this size and hash. The Swift
+  /// side (`EEWLocalEstimateTests`) packs the same two assets with its own
+  /// test encoder and pins the same hash, which is what proves the two agree
+  /// on the layout, tail included.
+  test('the loaded table packs to the pinned bytes', () {
+    final base = _decode(
+      [
+        'assets/travel_time.json.Z',
+        'assets/travel_time.json.gz',
+      ].map(File.new).firstWhere((file) => file.existsSync()),
+    );
+    final tail = _decode(File('assets/travel_time_iasp91_tail.json.Z'));
     final table = SeismicTravelTimeTable({
-      for (final entry in json.entries)
+      for (final entry in base.entries)
         int.parse(entry.key): [
           for (final row in entry.value as List)
             (
@@ -95,15 +97,25 @@ void main() {
               r: (row['R'] as num).toDouble(),
               s: (row['S'] as num).toDouble(),
             ),
+          for (final knot in tail[entry.key] as List)
+            (
+              p: ((knot as List)[1] as num).toDouble(),
+              r: (knot[0] as num).toDouble(),
+              s: (knot[2] as num).toDouble(),
+            ),
         ],
     });
 
     final bytes = SWaveTableCodec.encode(table);
 
-    expect(bytes.length, 100760);
+    expect(bytes.length, 131432);
     expect(sha256.convert(bytes).toString(), _pinnedSha256);
   });
 }
 
+Map<String, dynamic> _decode(File file) =>
+    jsonDecode(utf8.decode(gzip.decode(file.readAsBytesSync())))
+        as Map<String, dynamic>;
+
 const _pinnedSha256 =
-    '0e6a27fe3a6a26d4343548270ea2d793d3405163d145ff7c70b96e4015e3be33';
+    '6035c97404e50a062e908a4a0461515f4db0ff4f577abdec0f9afd503aba5b2e';

@@ -216,6 +216,7 @@ flutter:
     # world z0–2, 1.05 MiB. Built by tool/gen/basemap_seed.sh.
     - assets/map/basemap_seed/
     - assets/travel_time.json.Z
+    - assets/travel_time_iasp91_tail.json.Z
     - assets/astro/
 
   # Weather glyphs Flutter's bundled MaterialIcons font simply does not have —
