@@ -207,12 +207,11 @@ void main() {
   }
 
   bool canAct(WidgetTester tester, Finder label) {
-    final button = find.ancestor(
-      of: label,
-      matching: find.bySubtype<ButtonStyleButton>(),
-    );
-    return button.evaluate().isNotEmpty &&
-        tester.widget<ButtonStyleButton>(button).onPressed != null;
+    return label.evaluate().isNotEmpty &&
+        tester
+            .getSemantics(label)
+            .getSemanticsData()
+            .hasAction(ui.SemanticsAction.tap);
   }
 
   bool canSave(WidgetTester tester) => canAct(tester, save);
@@ -587,6 +586,130 @@ void main() {
     },
   );
 
+  testWidgets('modal controls have a hit-testable 48 dp target', (
+    tester,
+  ) async {
+    await openModal(tester, const Size(390, 844), 1, Brightness.light);
+    for (final target in [
+      find.widgetWithIcon(IconButton, Icons.close),
+      for (final ratio in ratios) formatButton(ratio),
+      appearanceControl,
+      mapControl,
+      for (var i = 0; i < 4; i++) actions.at(i),
+    ]) {
+      final size = tester.getSize(target);
+      expect(
+        size.shortestSide,
+        greaterThanOrEqualTo(kMinInteractiveDimension),
+        reason: '$target',
+      );
+      // Sample just inside the four corners, including the padded area
+      // outside the visible 38 dp settings pills.
+      for (final x in [-1, 1]) {
+        for (final y in [-1, 1]) {
+          final at = Alignment(x * 47.9 / size.width, y * 47.9 / size.height);
+          expect(target.hitTestable(at: at), findsOneWidget);
+        }
+      }
+    }
+  }, variant: const TargetPlatformVariant(mobile));
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'format selection survives a disabled export in ${brightness.name}',
+      (tester) async {
+        final reply = Completer<ShareResult>();
+        final theme = AppTheme.of(brightness, contrast: ContrastStep.high);
+        final colors = theme.colorScheme;
+        await tester.pumpWidget(
+          dialog(
+            theme: theme,
+            open: () async => Ok(
+              ReportPicture.forTesting(
+                (_, _, _, format) async =>
+                    format == EqShareFormat.story9By16 ? lightStory : lightPng,
+                () {},
+                supportsProductionStory9By16: true,
+              ),
+            ),
+            share: (_) => reply.future,
+          ),
+        );
+        await waitForImage(tester);
+        await selectFormat(tester, '4:5');
+        await waitForImage(tester);
+        void check({required bool enabled}) {
+          for (final ratio in ratios) {
+            final option = formatButton(ratio);
+            final node = tester.getSemantics(option);
+            final selected = ratio == '4:5';
+            expect(
+              node.flagsCollection.isSelected,
+              selected ? ui.Tristate.isTrue : ui.Tristate.isFalse,
+            );
+            expect(
+              node.getSemanticsData().hasAction(ui.SemanticsAction.tap),
+              enabled,
+            );
+            final ink = enabled
+                ? selected
+                      ? colors.primary
+                      : colors.onSurfaceVariant
+                : colors.onSurface.withValues(alpha: 0.38);
+            for (final text in [node.label, ratio]) {
+              expect(
+                tester
+                    .renderObject<RenderParagraph>(
+                      find.descendant(of: option, matching: find.text(text)),
+                    )
+                    .text
+                    .style!
+                    .color,
+                ink,
+              );
+            }
+            final boxes = tester
+                .widgetList<DecoratedBox>(
+                  find.descendant(
+                    of: option,
+                    matching: find.byType(DecoratedBox),
+                  ),
+                )
+                .map((box) => box.decoration)
+                .whereType<BoxDecoration>();
+            final mark = enabled ? colors.primary : colors.outline;
+            if (selected) {
+              expect(boxes.where((box) => box.color == mark), hasLength(2));
+              final check = find.descendant(
+                of: option,
+                matching: find.byIcon(Icons.check),
+              );
+              expect(
+                tester.widget<Icon>(check).color,
+                enabled ? colors.onPrimary : colors.surface,
+              );
+            } else {
+              expect(
+                boxes.where((box) => box.border?.top.color == ink),
+                hasLength(1),
+              );
+              expect(boxes.where((box) => box.color == mark), isEmpty);
+            }
+          }
+        }
+
+        check(enabled: true);
+        await tapVisible(tester, shareButton);
+        check(enabled: false);
+        await tapVisible(tester, formatButton('9:16'));
+        check(enabled: false);
+        reply.complete(const ShareResult('', ShareResultStatus.dismissed));
+        await tester.pumpAndSettle();
+        check(enabled: true);
+      },
+    );
+  }
+
   for (final brightness in Brightness.values) {
     testWidgets('format and feedback contrast in ${brightness.name}', (
       tester,
@@ -852,7 +975,7 @@ void main() {
       expect(
         find.ancestor(
           of: find.byType(CircularProgressIndicator),
-          matching: find.bySubtype<ButtonStyleButton>(),
+          matching: find.byType(ShareActionButton),
         ),
         findsOneWidget,
       );

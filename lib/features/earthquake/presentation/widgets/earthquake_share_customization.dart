@@ -508,7 +508,14 @@ class EarthquakeShareFormatBar extends StatelessWidget {
 
     Widget option(EqShareFormat choice, String label, String ratio) {
       final selected = choice == format;
-      final color = selected ? colors.primary : colors.onSurfaceVariant;
+      final interactive = enabled && supported?.contains(choice) == true;
+      final foreground = selected ? colors.primary : colors.onSurfaceVariant;
+      final color = interactive
+          ? foreground
+          : colors.onSurface.withValues(alpha: 0.38);
+      // The check and underline still identify the current export when
+      // the toolbar is locked. Reserve primary for actionable choices.
+      final mark = interactive ? colors.primary : colors.outline;
       final name = Text(
         label,
         textAlign: TextAlign.center,
@@ -518,25 +525,30 @@ class EarthquakeShareFormatBar extends StatelessWidget {
         ratio,
         style: theme.textTheme.labelMedium!.copyWith(color: color),
       );
-      final icon = _AspectRatioIcon(format: choice, selected: selected);
+      final icon = _AspectRatioIcon(
+        format: choice,
+        color: selected ? mark : color,
+        checkColor: selected
+            ? (interactive ? colors.onPrimary : colors.surface)
+            : null,
+      );
       final indicator = Container(
         height: stacked ? AppSpacing.xxl : AppSpacing.xs,
         width: stacked ? AppSpacing.xs : null,
         decoration: BoxDecoration(
-          color: selected ? colors.primary : null,
+          color: selected ? mark : null,
           borderRadius: AppRadius.small,
         ),
       );
       return TextButton(
         style: TextButton.styleFrom(
+          foregroundColor: foreground,
           padding: EdgeInsets.zero,
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.small),
           minimumSize: const Size.square(kMinInteractiveDimension),
           animationDuration: Duration.zero,
         ),
-        onPressed: enabled && supported?.contains(choice) == true
-            ? () => onChanged(choice)
-            : null,
+        onPressed: interactive ? () => onChanged(choice) : null,
         child: Semantics(
           selected: selected,
           inMutuallyExclusiveGroup: true,
@@ -596,14 +608,19 @@ class EarthquakeShareFormatBar extends StatelessWidget {
 }
 
 class _AspectRatioIcon extends StatelessWidget {
-  const _AspectRatioIcon({required this.format, required this.selected});
+  const _AspectRatioIcon({
+    required this.format,
+    required this.color,
+    required this.checkColor,
+  });
 
   final EqShareFormat format;
-  final bool selected;
+  final Color color;
+  final Color? checkColor;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final selected = checkColor != null;
     return SizedBox.square(
       dimension: AppSpacing.xxl,
       child: Center(
@@ -611,18 +628,12 @@ class _AspectRatioIcon extends StatelessWidget {
           aspectRatio: format.width / format.height,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: selected ? colors.primary : null,
+              color: selected ? color : null,
               borderRadius: BorderRadius.circular(AppSpacing.xs),
-              border: selected
-                  ? null
-                  : Border.all(color: colors.onSurfaceVariant, width: 2),
+              border: selected ? null : Border.all(color: color, width: 2),
             ),
             child: selected
-                ? Icon(
-                    Icons.check,
-                    color: colors.onPrimary,
-                    size: AppSpacing.lg,
-                  )
+                ? Icon(Icons.check, color: checkColor, size: AppSpacing.lg)
                 : null,
           ),
         ),

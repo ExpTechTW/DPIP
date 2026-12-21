@@ -168,21 +168,50 @@ class ShareActionButton extends StatelessWidget {
         ),
       ],
     );
-    return TextButton(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        minimumSize: const Size(_diameter, _diameter),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-      ),
-      child: Semantics(
-        label: accessibilityLabel ?? label,
-        hint: hint,
-        value: progressLabel,
-        excludeSemantics: true,
-        child: !enabled && hint != null
-            ? Tooltip(message: hint, excludeFromSemantics: true, child: content)
-            : content,
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: enabled,
+      label: accessibilityLabel ?? label,
+      hint: hint,
+      value: progressLabel,
+      child: Material(
+        type: MaterialType.transparency,
+        child: _ShareActionInkWell(
+          onTap: onPressed,
+          overlayColor: IconButton.styleFrom(foregroundColor: iconColor)
+              .overlayColor,
+          child: ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+              child: !enabled && hint != null
+                  ? Tooltip(
+                      message: hint,
+                      excludeFromSemantics: true,
+                      child: content,
+                    )
+                  : content,
+            ),
+          ),
+        ),
       ),
     );
   }
+}
+
+/// Keep the whole cell interactive. Only the ink uses the top-centered
+/// circle, even when the pointer starts on a wrapped label below it.
+class _ShareActionInkWell extends InkWell {
+  const _ShareActionInkWell({
+    required super.onTap,
+    required super.overlayColor,
+    required super.child,
+  }) : super(customBorder: const CircleBorder());
+
+  @override
+  RectCallback getRectCallback(RenderBox referenceBox) =>
+      () => Alignment.topCenter.inscribe(
+        const Size.square(ShareActionButton._diameter),
+        Offset.zero & referenceBox.size,
+      );
 }
