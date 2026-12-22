@@ -163,6 +163,24 @@ const List<Object> monitorBoxColor = [
   '#00DB00',
 ];
 
+/// S-wave paint, keyed on the feature's `alert` flag (1 only for a 警報 —
+/// `status == 1`, see `Eew.isWarning`): red for a 警報 ring, orange for a 預警
+/// ring. The two colours are TREM-Lite's `COLOR.EEW.S.ALERT` / `WARN` verbatim;
+/// both run through `.vision` at definition like every other map paint.
+///
+/// A getter, not a `const`: the colour-vision transform runs at the definition
+/// and isn't a compile-time constant.
+List<Object> get eewSWaveColor => [
+  'case',
+  [
+    '==',
+    ['get', 'alert'],
+    1,
+  ],
+  '#FF0000'.vision,
+  '#FFAA00'.vision,
+];
+
 /// A neutral hairline separating overlapping dots — legacy uses the theme's
 /// outlineVariant, but the render path has no `BuildContext`, so a mid-grey
 /// that reads on both light and dark tiles stands in.
@@ -333,8 +351,9 @@ Future<void> addMonitorLayers(
     await controller.addFillLayer(
       ids.eewSource,
       ids.eewSWaveFill,
-      // Vector geometry we draw ourselves, so it recolours with the app.
-      FillLayerProperties(fillColor: '#FF3B30'.vision, fillOpacity: 0.16),
+      // Vector geometry we draw ourselves, so it recolours with the app:
+      // 警報 S-wave discs are red, 預警 ones orange (see [eewSWaveColor]).
+      FillLayerProperties(fillColor: eewSWaveColor, fillOpacity: 0.16),
       // The one anchored layer in the stack: below the whole land/county/town
       // area, not just its borders, so the wash shows over open sea only.
       belowLayerId: landLayerId,
@@ -357,7 +376,7 @@ Future<void> addMonitorLayers(
     await controller.addLineLayer(
       ids.eewSource,
       ids.eewSWave,
-      LineLayerProperties(lineColor: '#FF3B30'.vision, lineWidth: 2),
+      LineLayerProperties(lineColor: eewSWaveColor, lineWidth: 2),
       filter: const [
         '==',
         ['get', 'type'],
