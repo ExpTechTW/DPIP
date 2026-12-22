@@ -1000,14 +1000,10 @@ class AppLocalizationsYue extends AppLocalizations {
   String get reportDetailImageSaveUnavailable => '呢部裝置唔支援儲存到相簿。';
 
   @override
-  String get reportShareInstagram => '限時動態';
+  String get reportShareInstagram => 'Instagram 限時動態';
 
   @override
   String get reportShareInstagramAccessibility => '分享到 Instagram 限時動態';
-
-  @override
-  String get reportShareInstagramUnsupportedFormat =>
-      '橫向圖片唔可以直接分享到限時動態，可以先儲存圖片。';
 
   @override
   String get reportShareInstagramUnavailable => '呢部裝置暫時用唔到 Instagram 限時動態。';
@@ -1019,7 +1015,7 @@ class AppLocalizationsYue extends AppLocalizations {
   String get reportShareInstagramLaunchFailed => '開唔到 Instagram 限時動態，請再試。';
 
   @override
-  String get reportShareSystemShare => '系統分享';
+  String get reportShareOtherMethods => '其他分享方式';
 
   @override
   String get reportShareExporting => '匯出緊圖片';

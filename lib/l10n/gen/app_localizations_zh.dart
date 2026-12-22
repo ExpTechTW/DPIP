@@ -1000,13 +1000,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reportDetailImageSaveUnavailable => '這部裝置不支援儲存到相簿。';
 
   @override
-  String get reportShareInstagram => '限時動態';
+  String get reportShareInstagram => 'Instagram 限時動態';
 
   @override
   String get reportShareInstagramAccessibility => '分享到 Instagram 限時動態';
-
-  @override
-  String get reportShareInstagramUnsupportedFormat => '橫式圖片無法直接分享到限時動態，可先儲存圖片。';
 
   @override
   String get reportShareInstagramUnavailable => '這部裝置目前無法使用 Instagram 限時動態。';
@@ -1018,7 +1015,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reportShareInstagramLaunchFailed => '無法開啟 Instagram 限時動態，請重試。';
 
   @override
-  String get reportShareSystemShare => '系統分享';
+  String get reportShareOtherMethods => '其他分享方式';
 
   @override
   String get reportShareExporting => '正在匯出圖片';
@@ -5606,14 +5603,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get reportDetailImageSaveUnavailable => '此设备不支持保存到相册。';
 
   @override
-  String get reportShareInstagram => '限时动态';
+  String get reportShareInstagram => 'Instagram 快拍';
 
   @override
   String get reportShareInstagramAccessibility => '分享到 Instagram 快拍';
-
-  @override
-  String get reportShareInstagramUnsupportedFormat =>
-      '横向图片无法直接分享到限时动态，可以先保存图片。';
 
   @override
   String get reportShareInstagramUnavailable => '这台设备目前无法使用 Instagram 快拍。';
@@ -5625,7 +5618,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get reportShareInstagramLaunchFailed => '无法打开 Instagram 快拍，请重试。';
 
   @override
-  String get reportShareSystemShare => '系统分享';
+  String get reportShareOtherMethods => '其他分享方式';
 
   @override
   String get reportShareExporting => '正在导出图片';
@@ -10212,13 +10205,10 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get reportDetailImageSaveUnavailable => '此裝置不支援儲存至相簿。';
 
   @override
-  String get reportShareInstagram => '限時動態';
+  String get reportShareInstagram => 'Instagram 限時動態';
 
   @override
   String get reportShareInstagramAccessibility => '分享到 Instagram 限時動態';
-
-  @override
-  String get reportShareInstagramUnsupportedFormat => '橫向圖片無法直接分享到限時動態，可先儲存圖片。';
 
   @override
   String get reportShareInstagramUnavailable => '這部裝置目前無法使用 Instagram 限時動態。';
@@ -10230,7 +10220,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get reportShareInstagramLaunchFailed => '未能開啟 Instagram 限時動態，請重試。';
 
   @override
-  String get reportShareSystemShare => '系統分享';
+  String get reportShareOtherMethods => '其他分享方式';
 
   @override
   String get reportShareExporting => '正在匯出圖片';
@@ -14818,13 +14808,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get reportDetailImageSaveUnavailable => '這部裝置不支援儲存到相簿。';
 
   @override
-  String get reportShareInstagram => '限時動態';
+  String get reportShareInstagram => 'Instagram 限時動態';
 
   @override
   String get reportShareInstagramAccessibility => '分享到 Instagram 限時動態';
-
-  @override
-  String get reportShareInstagramUnsupportedFormat => '橫式圖片無法直接分享到限時動態，可先儲存圖片。';
 
   @override
   String get reportShareInstagramUnavailable => '這部裝置目前無法使用 Instagram 限時動態。';
@@ -14836,7 +14823,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get reportShareInstagramLaunchFailed => '無法開啟 Instagram 限時動態，請重試。';
 
   @override
-  String get reportShareSystemShare => '系統分享';
+  String get reportShareOtherMethods => '其他分享方式';
 
   @override
   String get reportShareExporting => '正在匯出圖片';

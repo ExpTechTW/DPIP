@@ -46,29 +46,29 @@ class _EarthquakeShareCustomizationState
     _MenuChoice appearanceChoice(EqTheme? appearance) => switch (appearance) {
       null => (
         label: l10n.reportShareFollowApp,
-        icon: const Icon(Icons.brightness_6_outlined),
+        icon: const Icon(Icons.brightness_6_rounded),
       ),
       EqTheme.light => (
         label: l10n.themeLight,
-        icon: const Icon(Icons.light_mode_outlined),
+        icon: const Icon(Icons.light_mode_rounded),
       ),
       EqTheme.dark => (
         label: l10n.themeDark,
-        icon: const Icon(Icons.dark_mode_outlined),
+        icon: const Icon(Icons.dark_mode_rounded),
       ),
     };
     _MenuChoice modeChoice(EqMapMode mode) => switch (mode) {
       EqMapMode.cluster => (
         label: l10n.reportShareCluster,
-        icon: const Icon(Icons.scatter_plot_outlined),
+        icon: const Icon(Icons.scatter_plot_rounded),
       ),
       EqMapMode.stations => (
         label: l10n.reportShareStations,
-        icon: const Icon(Icons.place_outlined),
+        icon: const Icon(Icons.place_rounded),
       ),
       EqMapMode.towns => (
         label: l10n.reportShareTowns,
-        icon: const Icon(Icons.grid_on_outlined),
+        icon: const Icon(Icons.grid_on_rounded),
       ),
     };
 
@@ -89,7 +89,7 @@ class _EarthquakeShareCustomizationState
         widest + _SettingMenuState._chromeWidth;
     final menus = [
       _SettingMenu<EqTheme?>(
-        icon: Icons.brightness_6_outlined,
+        icon: Icons.brightness_6_rounded,
         label: l10n.reportShareTheme,
         value: appearanceChoice(widget.appearanceOverride).label,
         current: widget.appearanceOverride,
@@ -102,7 +102,7 @@ class _EarthquakeShareCustomizationState
         onChanged: widget.onAppearanceChanged,
       ),
       _SettingMenu<EqMapMode>(
-        icon: Icons.map_outlined,
+        icon: Icons.map_rounded,
         label: l10n.reportShareMapMode,
         value: widget.showsMap
             ? modeChoice(widget.mode).label
@@ -286,7 +286,7 @@ class _SettingMenuState<T> extends State<_SettingMenu<T>> {
                         dimension: _leadingSize,
                         child: entry.key == widget.current
                             ? Icon(
-                                Icons.check,
+                                Icons.check_rounded,
                                 size: _leadingSize,
                                 color: colors.primary,
                               )
@@ -345,7 +345,10 @@ class _SettingMenuState<T> extends State<_SettingMenu<T>> {
                 Icon(widget.icon, size: _leadingSize),
                 Flexible(child: Text(widget.value)),
                 if (widget.enabled)
-                  const Icon(Icons.keyboard_arrow_down, size: _chevronSize),
+                  const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: _chevronSize,
+                  ),
               ],
             ),
           ),
@@ -503,51 +506,69 @@ class EarthquakeShareFormatBar extends StatelessWidget {
       theme.textTheme.labelLarge!,
       choices.values.expand((pair) => [pair.$1, pair.$2]),
     );
-    final stacked =
-        availableWidth / choices.length < widest + 2 * AppSpacing.xs;
+    // Connected buttons have a 2 dp seam and fully round outer ends. Keep
+    // the same order and selection affordance when the group turns vertical.
+    const gap = AppSpacing.xs / 2;
+    final cellWidth =
+        (availableWidth - gap * (choices.length - 1)) / choices.length;
+    final stacked = cellWidth < widest + 2 * AppSpacing.sm;
+    const inner = Radius.circular(AppRadius.sm);
+    final outer = Radius.circular(
+      stacked ? kMinInteractiveDimension / 2 : kMinInteractiveDimension,
+    );
 
     Widget option(EqShareFormat choice, String label, String ratio) {
       final selected = choice == format;
       final interactive = enabled && supported?.contains(choice) == true;
-      final foreground = selected ? colors.primary : colors.onSurfaceVariant;
+      final foreground = selected ? colors.onPrimary : colors.onSurfaceVariant;
       final color = interactive
           ? foreground
           : colors.onSurface.withValues(alpha: 0.38);
-      // The check and underline still identify the current export when
-      // the toolbar is locked. Reserve primary for actionable choices.
-      final mark = interactive ? colors.primary : colors.outline;
+      final start = choices.keys.first == choice ? outer : inner;
+      final end = choices.keys.last == choice ? outer : inner;
+      final corners = stacked
+          ? BorderRadius.vertical(top: start, bottom: end)
+          : BorderRadiusDirectional.horizontal(start: start, end: end);
       final name = Text(
         label,
-        textAlign: TextAlign.center,
+        textAlign: stacked ? TextAlign.start : TextAlign.center,
         style: theme.textTheme.labelLarge!.copyWith(color: color),
       );
       final value = Text(
         ratio,
         style: theme.textTheme.labelMedium!.copyWith(color: color),
       );
-      final icon = _AspectRatioIcon(
-        format: choice,
-        color: selected ? mark : color,
-        checkColor: selected
-            ? (interactive ? colors.onPrimary : colors.surface)
-            : null,
-      );
-      final indicator = Container(
-        height: stacked ? AppSpacing.xxl : AppSpacing.xs,
-        width: stacked ? AppSpacing.xs : null,
-        decoration: BoxDecoration(
-          color: selected ? mark : null,
-          borderRadius: AppRadius.small,
-        ),
-      );
-      return TextButton(
-        style: TextButton.styleFrom(
-          foregroundColor: foreground,
-          padding: EdgeInsets.zero,
-          shape: const RoundedRectangleBorder(borderRadius: AppRadius.small),
-          minimumSize: const Size.square(kMinInteractiveDimension),
-          animationDuration: Duration.zero,
-        ),
+      return FilledButton.tonal(
+        style:
+            FilledButton.styleFrom(
+              backgroundColor: selected
+                  ? colors.primary
+                  : colors.surfaceContainerHighest,
+              foregroundColor: foreground,
+              disabledBackgroundColor: selected
+                  ? colors.surfaceContainerHighest
+                  : colors.surfaceContainer,
+              padding: EdgeInsets.symmetric(
+                horizontal: stacked ? AppSpacing.lg : AppSpacing.xs,
+                vertical: AppSpacing.sm,
+              ),
+              minimumSize: const Size.square(kMinInteractiveDimension),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.standard,
+              // Change the surface and its foreground on the same frame.
+              animationDuration: Duration.zero,
+            ).copyWith(
+              shape: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.pressed)) {
+                  return const RoundedRectangleBorder(
+                    borderRadius: AppRadius.medium,
+                  );
+                }
+                return selected
+                    ? const StadiumBorder()
+                    : RoundedRectangleBorder(borderRadius: corners);
+              }),
+            ),
         onPressed: interactive ? () => onChanged(choice) : null,
         child: Semantics(
           selected: selected,
@@ -559,25 +580,11 @@ class EarthquakeShareFormatBar extends StatelessWidget {
               ? Row(
                   spacing: AppSpacing.sm,
                   children: [
-                    indicator,
-                    icon,
                     Expanded(child: name),
                     value,
-                    const SizedBox(width: AppSpacing.xs),
                   ],
                 )
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(height: AppSpacing.xs),
-                    icon,
-                    const SizedBox(height: AppSpacing.xs),
-                    name,
-                    value,
-                    const SizedBox(height: AppSpacing.xs),
-                    FractionallySizedBox(widthFactor: 0.7, child: indicator),
-                  ],
-                ),
+              : Column(mainAxisSize: MainAxisSize.min, children: [name, value]),
         ),
       );
     }
@@ -591,53 +598,12 @@ class EarthquakeShareFormatBar extends StatelessWidget {
       container: true,
       explicitChildNodes: true,
       label: l10n.reportShareFormat,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: colors.outlineVariant)),
-        ),
-        child: stacked
-            ? Column(children: buttons)
-            : Row(
-                children: [
-                  for (final button in buttons) Expanded(child: button),
-                ],
-              ),
-      ),
-    );
-  }
-}
-
-class _AspectRatioIcon extends StatelessWidget {
-  const _AspectRatioIcon({
-    required this.format,
-    required this.color,
-    required this.checkColor,
-  });
-
-  final EqShareFormat format;
-  final Color color;
-  final Color? checkColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final selected = checkColor != null;
-    return SizedBox.square(
-      dimension: AppSpacing.xxl,
-      child: Center(
-        child: AspectRatio(
-          aspectRatio: format.width / format.height,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: selected ? color : null,
-              borderRadius: BorderRadius.circular(AppSpacing.xs),
-              border: selected ? null : Border.all(color: color, width: 2),
+      child: stacked
+          ? Column(spacing: gap, children: buttons)
+          : Row(
+              spacing: gap,
+              children: [for (final button in buttons) Expanded(child: button)],
             ),
-            child: selected
-                ? Icon(Icons.check, color: checkColor, size: AppSpacing.lg)
-                : null,
-          ),
-        ),
-      ),
     );
   }
 }
