@@ -172,6 +172,19 @@ void main() {
   });
 
   group('decoding', () {
+    test(
+      'partial HTTP content and a mismatched envelope cannot confirm empty',
+      () async {
+        for (final (status, lang) in [(206, 'en'), (200, 'ja'), (200, '')]) {
+          final api = apiWith(
+            _FakeAdapter((_) => _json('{"lang":"$lang","cards":[]}', status)),
+          );
+          final list = await api.realtime(lang: 'en');
+          expect(list.cards, isA<PartialEventCards>());
+        }
+      },
+    );
+
     test('realtime decodes the list example', () async {
       final api = apiWith(_FakeAdapter((_) => _json(_realtimeBody)));
       final list = await api.realtime(lang: 'en', region: 100);

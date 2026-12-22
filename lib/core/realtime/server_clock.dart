@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/realtime/clock.dart';
 import 'package:dpip/core/realtime/elapsed.dart';
@@ -37,6 +39,11 @@ class ServerClock implements Clock {
   final Clock _device;
   final Elapsed _elapsed;
   final ServerTimeSource _source;
+
+  // One clock for the life of the app. Deadline owners can re-arm timers
+  // after a correction, including the initial sync and foreground resyncs.
+  final _calibrations = StreamController<void>.broadcast();
+  Stream<void> get calibrations => _calibrations.stream;
 
   /// How many recent syncs the anchor is averaged over.
   static const int sampleWindow = 5;
@@ -124,6 +131,7 @@ class ServerClock implements Clock {
       }
       _addSample(serverMs - _elapsed.elapsed.inMilliseconds);
       _isSynced = true;
+      _calibrations.add(null);
     } catch (error, stackTrace) {
       Log.handle(error, stackTrace, 'ServerClock sync');
     }

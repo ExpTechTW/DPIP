@@ -44,6 +44,9 @@ abstract final class AppTime {
   /// Whether the clock has completed at least one NTP sync.
   static bool get isSynced => _clock?.isSynced ?? false;
 
+  /// Successful syncs of the installed clock, regardless of who requested them.
+  static Stream<void>? get calibrations => _clock?.calibrations;
+
   /// The correction added to device time to obtain calibrated time.
   ///
   /// A positive value means the device clock is behind the server; a negative

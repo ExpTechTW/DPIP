@@ -116,21 +116,30 @@ class HomeActiveEventsSection extends StatelessWidget {
                         ),
               ),
             ),
-            if (controller.loading) InlineLoading(size: 14, color: secondary),
+            if (controller.loading)
+              Semantics(
+                label: events.isEmpty ? null : l10n.commonLoading,
+                excludeSemantics: true,
+                child: InlineLoading(size: 14, color: secondary),
+              ),
           ],
         ),
         // Each row pads itself by AppSpacing.xs above and below (see
         // `_homeEventRow` in app_router.dart), which makes up the rest.
         SizedBox(height: events.isEmpty ? AppSpacing.md : AppSpacing.sm),
-        if (controller.loading)
+        if (controller.loading && events.isEmpty)
           Text(
             l10n.commonLoading,
             style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
           )
-        else if (controller.failure != null && events.isEmpty)
-          Row(
+        else if (controller.failure != null)
+          OverflowBar(
+            alignment: MainAxisAlignment.spaceBetween,
+            overflowAlignment: OverflowBarAlignment.end,
+            spacing: AppSpacing.sm,
             children: [
-              Expanded(
+              Semantics(
+                liveRegion: true,
                 child: Text(
                   l10n.commonFetchFailed,
                   style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
@@ -178,19 +187,21 @@ class HomeActiveEventsSection extends StatelessWidget {
               : Text(
                   l10n.homeActiveEventsEmpty,
                   style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
-                )
-        else
-          for (var i = 0; i < events.length; i++) ...[
-            if (expanded && i > 0)
-              Divider(height: 1, thickness: 0.7, color: palette.divider),
-            rowBuilder!(
+                ),
+        for (var i = 0; i < events.length; i++) ...[
+          if (expanded && i > 0)
+            Divider(height: 1, thickness: 0.7, color: palette.divider),
+          KeyedSubtree(
+            key: ValueKey((controller.regionCode, events[i].id)),
+            child: rowBuilder!(
               context,
               events[i],
               regionCode: controller.regionCode,
               foreground: foreground,
               secondary: secondary,
             ),
-          ],
+          ),
+        ],
       ],
     );
 

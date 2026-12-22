@@ -42,6 +42,7 @@ class _Api implements EventApi {
   Object? error;
 
   Staleness? stale;
+  EventCardList? realtimeResult;
 
   @override
   Future<Fetched<EventCardList>> history({
@@ -57,7 +58,7 @@ class _Api implements EventApi {
   Future<EventCardList> realtime({required String lang, int? region}) async {
     calls.add((method: 'realtime', lang: lang, region: region, id: null));
     if (error case final e?) throw e;
-    return EventCardList.fromJson(jsonDecode(_listBody));
+    return realtimeResult ?? EventCardList.fromJson(jsonDecode(_listBody));
   }
 
   @override
@@ -186,6 +187,23 @@ void main() {
   });
 
   group('values', () {
+    test(
+      'active feed preserves partial withdrawals without history fallback',
+      () async {
+        api.realtimeResult = EventCardList.fromJson({
+          'lang': 'en',
+          'cards': [
+            {'id': '007', 'kind': 'cancel'},
+            {'id': 'bad', 'kind': 'cancel'},
+          ],
+        }, realtime: true);
+        final list = (await repo.activeEvents(regionCode: '433')).valueOrNull;
+        expect(list, isA<PartialEventCards>());
+        expect((list! as PartialEventCards).cancelledIds, {7});
+        expect(api.calls.single.method, 'realtime');
+      },
+    );
+
     test('lists come back as their cards; a detail as itself', () async {
       final history = await repo.events();
       final active = await repo.activeEvents();
