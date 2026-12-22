@@ -10,8 +10,12 @@ import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/town.dart';
 import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/realtime/app_time.dart';
+import 'package:dpip/core/realtime/realtime_notifier.dart';
+import 'package:dpip/core/realtime/realtime_state.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/core/settings/region_store.dart';
+import 'package:dpip/features/earthquake/domain/eew.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
 import 'package:dpip/features/home/presentation/home_active_events_controller.dart';
@@ -33,7 +37,7 @@ import 'package:provider/provider.dart';
 /// bottom, and does anything overflow past it" question can be *looked at*
 /// instead of re-derived from arithmetic a second time.
 ///
-/// `mise exec -- flutter test --run-skipped --tags preview
+/// `tool/dev/test.sh --run-skipped --tags preview
 /// test/features/home/presentation/widgets/home_hero_preview_test.dart`
 /// → `build/home_hero_preview/`.
 class _FakeWeatherRepository implements MeteorWeatherRepository {
@@ -49,7 +53,7 @@ class _FakeWeatherRepository implements MeteorWeatherRepository {
             altitude: 40,
             distance: 1.2,
           ),
-          time: 0,
+          time: 1786492800,
           data: WeatherRealtimeData(
             weather: '多雲',
             weatherCode: 200,
@@ -75,7 +79,7 @@ class _FakeHourTrendRepository implements RainHourTrendRepository {
   @override
   Future<Result<RainHourTrend>> hourTrend(String code) async => Ok(
     RainHourTrend(
-      startSecond: 1786362600,
+      startSecond: AppTime.utc.millisecondsSinceEpoch ~/ 1000,
       mm: [
         for (var i = 0; i < 60; i++)
           (i >= 22 && i <= 40)
@@ -100,6 +104,12 @@ class _FakeEventRepository implements EventRepository {
     required int id,
     String? regionCode,
   }) async => const Err(NetworkFailure('offline'));
+}
+
+class _QuietEew extends ChangeNotifier implements RealtimeNotifier<List<Eew>> {
+  @override
+  RealtimeState<List<Eew>> get state =>
+      const RealtimeState(status: RealtimeStatus.live, data: []);
 }
 
 void main() {
@@ -151,6 +161,9 @@ void main() {
             ChangeNotifierProvider<RegionStore>.value(value: store),
             Provider<TownDirectory>.value(value: directory),
             Provider<EventRepository>.value(value: events),
+            ChangeNotifierProvider<RealtimeNotifier<List<Eew>>>(
+              create: (_) => _QuietEew(),
+            ),
             ChangeNotifierProvider<HomeWeatherController>(
               create: (_) => HomeWeatherController(
                 _FakeWeatherRepository(),
@@ -196,14 +209,17 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
     }
 
+    expect(find.textContaining('28.7'), findsOneWidget);
     final boundary =
         key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: 1.0);
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    final dir = Directory('build/home_hero_preview')
-      ..createSync(recursive: true);
-    File('${dir.path}/hero.png').writeAsBytesSync(bytes!.buffer.asUint8List());
-    // ignore: avoid_print
-    print('wrote ${dir.path}/hero.png at ${image.width}x${image.height}');
+    await tester.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: 1.0);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      final dir = Directory('build/home_hero_preview')
+        ..createSync(recursive: true);
+      File('${dir.path}/hero.png')
+          .writeAsBytesSync(bytes!.buffer.asUint8List());
+    });
   });
 }

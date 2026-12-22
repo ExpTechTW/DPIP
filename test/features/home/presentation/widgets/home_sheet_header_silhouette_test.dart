@@ -11,11 +11,8 @@
 /// same pipeline `RainOnCard._capture` runs, without needing the ticker at
 /// all.
 ///
-/// Tagged `preview`, same as `home_hero_preview_test.dart`: this stalled for
-/// minutes in this harness with no diagnosis yet (a second
-/// `RenderRepaintBoundary.toImage()`-based test to do so), so it is excluded
-/// from the default `flutter test` run rather than risking an unattended CI
-/// hang. Run explicitly with `--run-skipped --tags preview`.
+/// Like the hero preview, rasterisation needs real asynchronous work outside
+/// the fake frame clock. Run with `--run-skipped --tags preview`.
 @Tags(['preview'])
 library;
 
@@ -56,7 +53,7 @@ class _FakeWeatherRepository implements MeteorWeatherRepository {
             altitude: 40,
             distance: 1.2,
           ),
-          time: 0,
+          time: 1786492800,
           data: WeatherRealtimeData(
             weather: '短暫雨',
             weatherCode: 200,
@@ -156,18 +153,25 @@ void main() {
       // pumpAndSettle terminates normally here.
       await tester.pumpAndSettle();
 
+      expect(find.textContaining('28.7'), findsOneWidget);
       final boundary =
           key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 1.0);
-      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-      final surface = silhouetteSurface(data!, image.width, image.height);
+      final capture = await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 1.0);
+        final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        final surface = silhouetteSurface(data!, image.width, image.height);
+        final width = image.width;
+        image.dispose();
+        return (surface, width);
+      });
+      final (surface, width) = capture!;
 
       // At least a meaningful fraction of sampled columns must have caught
       // real ink — the area name, the temperature, or a metric — not just a
       // stray anti-aliased pixel or two.
       var solid = 0;
       const columnWidth = 3.0;
-      final columns = (image.width / columnWidth).ceil();
+      final columns = (width / columnWidth).ceil();
       for (var i = 0; i < columns; i++) {
         if (surface.heightAt((i + 0.5) * columnWidth).isFinite) solid++;
       }
