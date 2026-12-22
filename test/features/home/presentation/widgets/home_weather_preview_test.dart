@@ -81,7 +81,7 @@ class _FakeWeatherRepository implements MeteorWeatherRepository {
             altitude: 40,
             distance: 1.2,
           ),
-          time: 0,
+          time: 1786492800,
           data: WeatherRealtimeData(
             weather: '多雲',
             weatherCode: 200,
@@ -102,8 +102,7 @@ class _FakeWeatherRepository implements MeteorWeatherRepository {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-/// The station the fake observation names, and the Taipei time its `time: 0`
-/// prints as.
+/// The sample at 2026-08-12 00:00 UTC renders at 08:00 in Taipei.
 const _stationName = '臺南';
 const _stationTime = '08:00';
 
@@ -112,7 +111,7 @@ class _FakeHourTrendRepository implements RainHourTrendRepository {
   @override
   Future<Result<RainHourTrend>> hourTrend(String code) async => Ok(
     RainHourTrend(
-      startSecond: 1786362600,
+      startSecond: AppTime.utc.millisecondsSinceEpoch ~/ 1000,
       mm: [
         for (var i = 0; i < 60; i++)
           (i >= 22 && i <= 40)
