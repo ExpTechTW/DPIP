@@ -30,6 +30,27 @@ void main() {
     },
   });
 
+  test(
+    'Home cannot reserve until a failed saved catalog is delivered',
+    () async {
+      final regions = RegionStore(SettingsStore.inMemory())..addSaved('407');
+      addTearDown(regions.dispose);
+      final writer = _RecordingWidgetSnapshotWriter()..failures = 2;
+      final coordinator = WidgetLocationCatalogCoordinator(
+        regions,
+        townDirectory,
+        writer,
+      );
+      addTearDown(coordinator.dispose);
+      coordinator.start();
+      await expectLater(coordinator.waitForPendingWrites(), throwsStateError);
+      expect(writer.writes, hasLength(2));
+      // A later explicit Home refresh must recover even without navigation.
+      await coordinator.waitForPendingWrites();
+      expect(writer.writes, hasLength(3));
+    },
+  );
+
   test('retry transient catalog contention without another edit', () async {
     final regions = RegionStore(SettingsStore.inMemory());
     final writer = _RecordingWidgetSnapshotWriter()..failures = 1;

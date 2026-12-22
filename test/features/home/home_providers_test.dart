@@ -315,9 +315,31 @@ void main() {
           'cached other township',
         );
 
+        // A same-station regression is only usable to confirm Current
+        // Location. The coordinator must serialize the actual, older time.
+        final confirmation = controller.refresh();
+        await tester.pump();
+        regions.select(0);
+        regions.select(selections.last);
+        requests.last.complete(Ok(first));
+        await tester.pump();
+        await confirmation;
+        if (selections.last == 1) {
+          published.add(('current-location', first.time));
+        }
+        expect(writtenObservations(), published);
+        expect(controller.weather, same(fresh));
+        expect(controller.failure, isA<UnexpectedFailure>());
+        expect(controller.activeAcquisitionCount, 0);
+        expect(controller.pendingDeliveryCount, 0);
+        expect(
+          writer.currentWeatherSnapshots['region:100'],
+          'cached other township',
+        );
+
         final pending = controller.refresh();
         await tester.pump();
-        expect(requests, hasLength(selections.length + 2));
+        expect(requests, hasLength(selections.length + 3));
         await tester.pumpWidget(const SizedBox());
         requests.last.complete(Ok(_weather(time: 1789398005)));
         await pending;

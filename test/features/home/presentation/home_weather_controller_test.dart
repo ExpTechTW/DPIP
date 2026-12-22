@@ -38,6 +38,348 @@ WeatherTrend _series(String id, int time) => WeatherTrend(
 );
 
 void main() {
+  test('a fresh Current response after display expiry can still confirm its location', () async {
+    final regions = _savedRegions(['660'])..setCurrentCode('660');
+    addTearDown(regions.dispose);
+    final response = Completer<Result<WeatherRealtime?>>();
+    var calls = 0;
+    var age = Duration.zero;
+    final writes = <int>[];
+    final c = HomeWeatherController(
+      _FakeWeatherRepository(
+        onRealtime: (_, _) async =>
+            ++calls == 1 ? Ok(_weather().copyWith(time: 200)) : response.future,
+      ),
+      const _FakeHourTrendRepository(),
+      regions,
+      _directory,
+      elapsed: () => age,
+      onRealtimeLoaded: (_, v) async => writes.add(v.time),
+    );
+    addTearDown(c.dispose);
+    await pumpEventQueue();
+    age = const Duration(seconds: 59);
+    final refresh = c.refresh();
+    regions.select(0);
+    regions.select(1);
+    age = const Duration(minutes: 1);
+    response.complete(Ok(_weather().copyWith(time: 100)));
+    await refresh;
+    await pumpEventQueue();
+    expect(c.weather, isNull);
+    expect(c.failure, isA<UnexpectedFailure>());
+    expect(writes, [200, 100]);
+    expect(calls, 2);
+    expect(c.pendingDeliveryCount, 0);
+  });
+
+  test(
+    'peer expiry during HTTP cannot authorize an older saved observation',
+    () async {
+      final regions = _savedRegions(['660'])..setCurrentCode('660');
+      addTearDown(regions.dispose);
+      final response = Completer<Result<WeatherRealtime?>>();
+      var calls = 0;
+      var age = Duration.zero;
+      final writes = <int>[];
+      final c = HomeWeatherController(
+        _FakeWeatherRepository(
+          onRealtime: (_, _) async => ++calls == 1
+              ? Ok(_weather().copyWith(time: 200))
+              : response.future,
+        ),
+        const _FakeHourTrendRepository(),
+        regions,
+        _directory,
+        elapsed: () => age,
+        onRealtimeLoaded: (_, v) async => writes.add(v.time),
+      );
+      addTearDown(c.dispose);
+      await pumpEventQueue();
+      age = const Duration(seconds: 59);
+      regions.select(2);
+      age = const Duration(minutes: 1);
+      response.complete(Ok(_weather().copyWith(time: 100)));
+      await pumpEventQueue();
+      expect(c.weather, isNull);
+      expect(c.failure, isA<UnexpectedFailure>());
+      expect(writes, [200]);
+      expect(calls, 2);
+      expect(c.pendingDeliveryCount, 0);
+    },
+  );
+
+  test('a retired saved peer cannot veto the first Current response', () async {
+    final regions = _savedRegions(['660'])
+      ..setCurrentCode('660')
+      ..select(2);
+    addTearDown(regions.dispose);
+    final pending = Completer<Result<WeatherRealtime?>>();
+    final writes = <int>[];
+    var calls = 0;
+    final c = HomeWeatherController(
+      _FakeWeatherRepository(
+        onRealtime: (_, _) async =>
+            ++calls == 1 ? Ok(_weather().copyWith(time: 200)) : pending.future,
+      ),
+      const _FakeHourTrendRepository(),
+      regions,
+      _directory,
+      onRealtimeLoaded: (_, v) async => writes.add(v.time),
+    );
+    addTearDown(c.dispose);
+    await pumpEventQueue();
+    regions.select(1);
+    regions.removeSaved('660');
+    pending.complete(Ok(_weather().copyWith(time: 100)));
+    await pumpEventQueue();
+    expect(c.weather?.time, 100);
+    expect(c.failure, isNull);
+    expect(writes, [200, 100]);
+  });
+
+  testWidgets(
+    'synchronous station dispatch cannot reschedule another town expiry',
+    (tester) async {
+      final regions = _savedRegions(['100'])
+        ..setCurrentCode('660')
+        ..select(2);
+      addTearDown(regions.dispose);
+      var age = Duration.zero;
+      var calls = 0;
+      final c = HomeWeatherController(
+        _FakeWeatherRepository(
+          onRealtime: (lat, _) async {
+            if (++calls == 2) return const Err(NetworkFailure('offline'));
+            return Ok(_weather(id: lat == 24.18 ? 'A' : 'B'));
+          },
+          onTrend: (id, _) async {
+            if (id == 'A') regions.select(2);
+            return Ok(_series(id, 10));
+          },
+        ),
+        const _FakeHourTrendRepository(),
+        regions,
+        _directory,
+        elapsed: () => age,
+      );
+      addTearDown(c.dispose);
+      await tester.pump();
+      await c.refresh();
+      age = const Duration(seconds: 59);
+      regions.select(1);
+      await tester.pump();
+      expect(c.areaCode, '100');
+      expect(c.weather?.id, 'B');
+      expect(c.failure, isA<NetworkFailure>());
+      age = const Duration(seconds: 60);
+      await tester.pump(const Duration(seconds: 1));
+      expect(c.weather, isNull);
+    },
+  );
+
+  testWidgets(
+    'repeated reattachment and invalidation release every acquisition',
+    (tester) async {
+      final regions = _savedRegions(['100'])..setCurrentCode('660');
+      addTearDown(regions.dispose);
+      final responses = <Completer<Result<WeatherRealtime?>>>[];
+      var releases = 0;
+      var reservations = 0;
+      final c = HomeWeatherController(
+        _FakeWeatherRepository(
+          onRealtime: (_, _) async {
+            final next = Completer<Result<WeatherRealtime?>>();
+            responses.add(next);
+            return next.future;
+          },
+        ),
+        const _FakeHourTrendRepository(),
+        regions,
+        _directory,
+        elapsed: () => Duration.zero,
+        reservationForRequest: (released) {
+          unawaited(
+            released.then((_) {
+              releases++;
+            }),
+          );
+          return (_, publish) async {
+            reservations++;
+            return publish;
+          };
+        },
+        onRealtimeLoaded: (_, _) async {},
+      );
+      addTearDown(c.dispose);
+      for (var i = 0; i < 32; i++) {
+        await tester.pump();
+        responses.last.complete(Ok(_weather().copyWith(time: 200)));
+        await tester.pump();
+        final refresh = c.refresh();
+        await tester.pump();
+        for (var j = 0; j < 4; j++) {
+          regions.select(0);
+          regions.select(1);
+          expect(c.activeAcquisitionCount, 1);
+        }
+        if (i.isOdd) regions.setCurrentCode(null);
+        responses.last.complete(Ok(_weather().copyWith(time: 100)));
+        await tester.pump();
+        await refresh;
+        expect(c.pendingRequestCount, 0);
+        expect(c.activeAcquisitionCount, 0);
+        expect(c.pendingDeliveryCount, 0);
+        expect(c.cachedEntryCount, lessThanOrEqualTo(4));
+        expect(releases, responses.length);
+        regions.setCurrentCode(null);
+        if (i < 31) regions.setCurrentCode('660');
+      }
+      expect(responses, hasLength(64));
+      expect(reservations, 80);
+      expect(releases, 64);
+    },
+  );
+
+  for (final time in [100, 300]) {
+    test('clock wait cannot outlive the observation lease ($time)', () async {
+      final regions = _savedRegions(['660'])..setCurrentCode('660');
+      addTearDown(regions.dispose);
+      var age = Duration.zero;
+      final clock = Completer<void>();
+      final writes = <int>[];
+      var requests = 0;
+      late HomeWeatherController c;
+      c = HomeWeatherController(
+        _FakeWeatherRepository(
+          onRealtime: (_, _) async =>
+              Ok(_weather().copyWith(time: ++requests == 1 ? 200 : time)),
+        ),
+        const _FakeHourTrendRepository(),
+        regions,
+        _directory,
+        elapsed: () => age,
+        onRealtimeLoaded: (_, value) async {
+          final guard = c.publicationGuard();
+          if (value.time != 200) await clock.future;
+          if (!guard()) throw const WidgetPublicationDeferred();
+          writes.add(value.time);
+        },
+      );
+      addTearDown(c.dispose);
+      await pumpEventQueue();
+      age = const Duration(seconds: 59);
+      await c.refresh();
+      age = Duration(seconds: time == 100 ? 60 : 119);
+      clock.complete();
+      await pumpEventQueue();
+      expect(writes, [200]);
+    });
+  }
+
+  test('detaching Current for the same saved town requires a new acquisition on revisit', () async {
+    final regions = _savedRegions(['660'])..setCurrentCode('660');
+    addTearDown(regions.dispose);
+    final pending = Completer<Result<WeatherRealtime?>>();
+    final writes = <(bool, int)>[];
+    var calls = 0;
+    final c = HomeWeatherController(
+      _FakeWeatherRepository(
+        onRealtime: (_, _) async {
+          if (++calls == 2) return pending.future;
+          return Ok(_weather().copyWith(time: calls == 4 ? 300 : 200));
+        },
+      ),
+      const _FakeHourTrendRepository(),
+      regions,
+      _directory,
+      onRealtimeLoaded: (_, v) async =>
+          writes.add((regions.selectedIndex == 1, v.time)),
+    );
+    addTearDown(c.dispose);
+    await pumpEventQueue();
+    final refresh = c.refresh();
+    regions.select(2);
+    await pumpEventQueue();
+    pending.complete(Ok(_weather().copyWith(time: 100)));
+    await refresh;
+    regions.select(0);
+    regions.select(1);
+    await pumpEventQueue();
+    expect(writes, [(true, 200), (false, 200), (true, 300)]);
+    expect(calls, 4);
+  });
+
+  test(
+    'expiry while away does not cancel a dispatched warm replacement',
+    () async {
+      final regions = _savedRegions(['660'])..setCurrentCode('660');
+      addTearDown(regions.dispose);
+      final response = Completer<Result<WeatherRealtime?>>();
+      var age = Duration.zero;
+      var calls = 0;
+      final writes = <int>[];
+      final c = HomeWeatherController(
+        _FakeWeatherRepository(
+          onRealtime: (_, _) async => ++calls == 1
+              ? Ok(_weather().copyWith(time: 200))
+              : response.future,
+        ),
+        const _FakeHourTrendRepository(),
+        regions,
+        _directory,
+        elapsed: () => age,
+        onRealtimeLoaded: (_, v) async => writes.add(v.time),
+      );
+      addTearDown(c.dispose);
+      await pumpEventQueue();
+      age = const Duration(seconds: 59);
+      final refresh = c.refresh();
+      regions.select(0);
+      age = const Duration(minutes: 1);
+      regions.select(1);
+      expect(c.weather, isNull);
+      response.complete(Ok(_weather().copyWith(time: 300)));
+      await refresh;
+      await pumpEventQueue();
+      expect(writes, [200, 300]);
+      expect(calls, 2);
+    },
+  );
+
+  test(
+    'invalid product epochs cannot fence valid forecast and trend replacements',
+    () async {
+      final regions = _savedRegions(['660'])..select(2);
+      addTearDown(regions.dispose);
+      var stamp = 1;
+      final c = HomeWeatherController(
+        _FakeWeatherRepository(
+          onRealtime: (_, _) async => Ok(_weather()),
+          onForecast: (_) async =>
+              Ok(WeatherForecast(updateTime: stamp * 1000, forecast: const [])),
+          onTrend: (id, _) async => Ok(_series(id, stamp)),
+        ),
+        const _FakeHourTrendRepository(),
+        regions,
+        _directory,
+      );
+      addTearDown(c.dispose);
+      await pumpEventQueue();
+      stamp = 9000000000000;
+      await c.refresh();
+      await pumpEventQueue();
+      expect(c.forecast?.updateTime, 1000);
+      expect(c.forecastFailure, isA<DecodeFailure>());
+      expect(c.stationTrend?.times, [1]);
+      stamp = 2;
+      await c.refresh();
+      await pumpEventQueue();
+      expect(c.forecast?.updateTime, 2000);
+      expect(c.stationTrend?.times, [2]);
+    },
+  );
+
   test(
     'Widget destination resolving to the same station joins its 24h request',
     () async {
@@ -458,6 +800,282 @@ void main() {
       },
     );
   }
+
+  for (final outcome in [
+    'joined',
+    'detached',
+    'denied',
+    'expired',
+    'write failed',
+    'no order',
+    'stale',
+    'invalid',
+  ]) {
+    testWidgets('Current confirmation after warm reattachment: $outcome', (
+      tester,
+    ) async {
+      final regions = _savedRegions(['660'])..setCurrentCode('660');
+      addTearDown(regions.dispose);
+      final response = Completer<Result<WeatherRealtime?>>();
+      final admission = Completer<void>();
+      final first = _weather().copyWith(time: 200);
+      final actual = _weather(temperature: 17).copyWith(time: 100);
+      final retry = _weather().copyWith(time: 300);
+      var calls = 0;
+      var orders = 0;
+      var releases = 0;
+      final tickets = <(String, int)>[];
+      final writes = <(String, int, WeatherRealtime)>[];
+      var age = Duration.zero;
+      final c = HomeWeatherController(
+        _FakeWeatherRepository(
+          onRealtime: (_, _) async {
+            if (++calls == 2) return response.future;
+            return Ok(calls == 1 ? first : retry);
+          },
+        ),
+        const _FakeHourTrendRepository(),
+        regions,
+        _directory,
+        elapsed: () => age,
+        reservationForRequest: (released) {
+          final order = ++orders;
+          unawaited(
+            released.then((_) {
+              releases++;
+            }),
+          );
+          return (source, publish) async {
+            tickets.add((source, order));
+            if (order == 2 && outcome == 'no order') return null;
+            if (order == 2 && tickets.length == 3) {
+              await admission.future;
+              if (outcome == 'denied') return null;
+            }
+            return (code, value) async {
+              if (order == 2 && outcome == 'write failed') {
+                throw const WidgetPublicationDeferred();
+              }
+              writes.add((code, order, value));
+            };
+          };
+        },
+        onRealtimeLoaded: (_, _) async => fail('unreserved write'),
+      );
+      addTearDown(c.dispose);
+      await tester.pump();
+      expect(c.weather, same(first));
+      age = const Duration(seconds: 59);
+      final refresh = c.refresh();
+      await tester.pump();
+      final original = c.publicationGuard();
+      for (var i = 0; i < 3; i++) {
+        regions.select(0);
+        regions.select(1);
+        expect(c.weather, same(first));
+      }
+      expect(original(), isFalse);
+      final selected = c.publicationGuard();
+      if (outcome == 'detached') regions.select(0);
+      response.complete(switch (outcome) {
+        'stale' => Ok(
+          actual,
+          stale: const Staleness(failure: NetworkFailure('offline')),
+        ),
+        'invalid' => Ok(actual.copyWith(time: 0)),
+        _ => Ok(actual),
+      });
+      await tester.pump();
+      await refresh;
+      expect(calls, 2);
+      expect(writes, [('660', 1, first)]);
+      if (outcome == 'detached') {
+        expect(c.weather, isNull);
+        regions.select(1);
+        expect(c.weather, same(first));
+      } else {
+        expect(selected(), isTrue);
+        expect(c.weather, same(first));
+        expect(c.weatherCode, '660');
+        expect(c.failure, switch (outcome) {
+          'invalid' => isA<DecodeFailure>(),
+          'stale' => isA<NetworkFailure>(),
+          _ => isA<UnexpectedFailure>(),
+        });
+      }
+      const source = 'current-location';
+      if (!['detached', 'no order', 'invalid', 'stale'].contains(outcome)) {
+        expect(tickets, [(source, 1), (source, 2), (source, 2)]);
+      }
+      if (outcome == 'expired') age = const Duration(minutes: 1);
+      admission.complete();
+      await tester.pump();
+      if (outcome == 'joined') {
+        expect(writes, [('660', 1, first), ('660', 2, actual)]);
+        expect(writes.last.$3, same(actual));
+        expect(c.weather, same(first));
+        age = const Duration(minutes: 1);
+        await tester.pump(const Duration(seconds: 1));
+        expect(c.weather, isNull);
+        expect(calls, 2);
+      } else if (outcome == 'invalid' ||
+          outcome == 'stale' ||
+          outcome == 'expired') {
+        expect(writes, [('660', 1, first)]);
+        expect(calls, 2);
+      } else {
+        if (outcome != 'detached') {
+          expect(calls, 2);
+          regions.select(0);
+          regions.select(1);
+          await tester.pump();
+        }
+        expect(calls, 3);
+        expect(writes, [('660', 1, first), ('660', 3, retry)]);
+        expect(c.weather, same(retry));
+      }
+      expect(c.pendingRequestCount, 0);
+      expect(c.activeAcquisitionCount, 0);
+      expect(c.pendingDeliveryCount, outcome == 'expired' ? 1 : 0);
+      expect(releases, orders);
+    });
+  }
+
+  for (final sample in [0, -1, 253402300800]) {
+    test(
+      'invalid observation time $sample cannot replace a different station',
+      () async {
+        final regions = _savedRegions(['660'])..select(2);
+        addTearDown(regions.dispose);
+        final delivered = <int>[];
+        var call = 0;
+        final c = HomeWeatherController(
+          _FakeWeatherRepository(
+            onRealtime: (_, _) async => Ok(
+              ++call == 1
+                  ? _weather().copyWith(time: 200)
+                  : _weather(id: 'other').copyWith(time: sample),
+            ),
+          ),
+          const _FakeHourTrendRepository(),
+          regions,
+          _directory,
+          onRealtimeLoaded: (_, value) async => delivered.add(value.time),
+        );
+        addTearDown(c.dispose);
+        await pumpEventQueue();
+        await c.refresh();
+        expect(c.failure, isA<DecodeFailure>());
+        expect(c.weather?.time, 200);
+        expect(delivered, [200]);
+      },
+    );
+  }
+
+  test(
+    'repeated provisional time remains repairable after calibration',
+    () async {
+      final regions = _savedRegions(['660'])..setCurrentCode('660');
+      addTearDown(regions.dispose);
+      var time = 900;
+      DateTime? anchor;
+      final c = HomeWeatherController(
+        _FakeWeatherRepository(
+          onRealtime: (_, _) async => Ok(_weather().copyWith(time: time)),
+        ),
+        const _FakeHourTrendRepository(),
+        regions,
+        _directory,
+        calibratedNow: () => anchor,
+      );
+      addTearDown(c.dispose);
+      await pumpEventQueue();
+      anchor = DateTime.fromMillisecondsSinceEpoch(100000);
+      await c.refresh();
+      time = 100;
+      await c.refresh();
+      expect(c.weather?.time, 100);
+      expect(c.failure, isNull);
+    },
+  );
+
+  test(
+    'synchronous initial reservation cannot cancel another town expiry',
+    () async {
+      final regions = _savedRegions(['100'])
+        ..setCurrentCode('660')
+        ..select(2);
+      addTearDown(regions.dispose);
+      var calls = 0;
+      final c = HomeWeatherController(
+        _FakeWeatherRepository(
+          onRealtime: (_, _) async => ++calls == 1
+              ? Ok(_weather())
+              : const Err(NetworkFailure('offline')),
+        ),
+        const _FakeHourTrendRepository(),
+        regions,
+        _directory,
+        reservePublication: (source, publish) async {
+          if (source == 'current-location') regions.select(2);
+          return publish;
+        },
+        onRealtimeLoaded: (_, _) async {},
+      );
+      addTearDown(c.dispose);
+      await pumpEventQueue();
+      await c.refresh();
+      regions.select(1);
+      await pumpEventQueue();
+      expect(c.areaCode, '100');
+      expect(c.failure, isA<NetworkFailure>());
+      expect(c.weatherCode, '100');
+      expect(calls, 2);
+    },
+  );
+
+  test(
+    'multiple rejoins remember a completed shared station refresh',
+    () async {
+      final regions = _savedRegions(['660', '100'])..select(2);
+      addTearDown(regions.dispose);
+      final response = Completer<Result<WeatherRealtime?>>();
+      final series = Completer<Result<WeatherTrend>>();
+      var requests = 0;
+      var trends = 0;
+      final c = HomeWeatherController(
+        _FakeWeatherRepository(
+          onRealtime: (_, _) async =>
+              ++requests == 3 ? response.future : Ok(_weather(id: 'S')),
+          onTrend: (id, _) async =>
+              ++trends == 1 ? Ok(_series(id, 10)) : series.future,
+        ),
+        const _FakeHourTrendRepository(),
+        regions,
+        _directory,
+      );
+      addTearDown(c.dispose);
+      await pumpEventQueue();
+      regions.select(3);
+      await pumpEventQueue();
+      regions.select(2);
+      final a = c.refresh();
+      regions.select(3);
+      await c.refresh();
+      regions.select(2);
+      regions.select(3);
+      series.complete(Ok(_series('S', 20)));
+      await pumpEventQueue();
+      regions.select(2);
+      response.complete(Ok(_weather(id: 'S')));
+      await a;
+      await pumpEventQueue();
+      expect(c.stationTrend?.times, [20]);
+      expect(trends, 2);
+      expect(requests, 4);
+      expect(c.pendingRequestCount, 0);
+    },
+  );
 
   test(
     'only the live Current acquisition reaches native location ordering',
