@@ -272,8 +272,50 @@ enum WidgetSnapshotFile {
   }
 }
 
+/// Accessed only on the platform channel thread. A handoff rotates the
+/// single-use handle, never the native acquisition order or cache epochs.
+/// Keep at most one per selectable source (Current plus three saved towns).
+struct HomeWeatherReservations {
+  private var active: [(id: String, token: CurrentWeatherSnapshotWriteToken)] = []
+
+  mutating func reserve(source: String, replacing: String?, in container: URL) throws -> String {
+    let token: CurrentWeatherSnapshotWriteToken
+    if let replacing {
+      token = try take(replacing, source: source)
+    } else {
+      token = try WidgetSnapshotFile.beginCurrentWeatherWrite(
+        sourceIdentifier: source, in: container
+      )
+      active.removeAll { $0.token.address.sourceIdentifier == source }
+    }
+    let id = UUID().uuidString
+    // A removed saved town can leave an unused handle behind. FIFO would
+    // evict a still-pending request for a town that remains selectable.
+    if active.count >= 4 {
+      if let catalog = WidgetLocationCatalogStore(containerURL: container).load() {
+        let saved = Set(catalog.locations.map(\.regionCode))
+        active.removeAll { entry in
+          guard case .saved(let code) = entry.token.address else { return false }
+          return !saved.contains(code)
+        }
+      }
+      guard active.count < 4 else { throw WidgetSnapshotError.writeFailed }
+    }
+    active.append((id, token))
+    return id
+  }
+
+  mutating func take(_ id: String, source: String) throws -> CurrentWeatherSnapshotWriteToken {
+    guard let index = active.firstIndex(where: {
+      $0.id == id && $0.token.address.sourceIdentifier == source
+    }) else { throw WidgetSnapshotError.writeFailed }
+    return active.remove(at: index).token
+  }
+}
+
 /// Infrastructure-only Flutter bridge. It never interprets domain JSON.
 public final class WidgetSnapshotPlugin: NSObject, FlutterPlugin {
+  private var reservations = HomeWeatherReservations()
   private let writeQueue = DispatchQueue(label: "com.exptech.dpip.widget-snapshot.write")
 
   public static func register(with registrar: FlutterPluginRegistrar) {
@@ -286,6 +328,28 @@ public final class WidgetSnapshotPlugin: NSObject, FlutterPlugin {
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     if call.method == "clear" {
       handleClear(call, result: result)
+      return
+    }
+
+    if call.method == "reserveCurrentWeather" {
+      guard let arguments = call.arguments as? [String: Any],
+        let source = arguments["sourceIdentifier"] as? String,
+        arguments["handoff"] == nil || arguments["handoff"] is String
+      else {
+        result(flutterError(.invalidPayload))
+        return
+      }
+      guard let group = Bundle.main.object(forInfoDictionaryKey: "DPIPWidgetAppGroupIdentifier") as? String,
+        let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+      else {
+        result(flutterError(.appGroupUnavailable))
+        return
+      }
+      do {
+        result(try reservations.reserve(source: source, replacing: arguments["handoff"] as? String, in: container))
+      } catch {
+        result(flutterError(.writeFailed))
+      }
       return
     }
 
@@ -317,8 +381,8 @@ public final class WidgetSnapshotPlugin: NSObject, FlutterPlugin {
       return
     }
 
-    // Reserve current-weather ordering at MethodChannel request entry, before
-    // the Runner write queue can delay this request behind unrelated files.
+    // Home already reserved before HTTP. Legacy writers still reserve at
+    // channel entry, before the Runner queue can delay the write.
     guard let group = Bundle.main.object(
       forInfoDictionaryKey: "DPIPWidgetAppGroupIdentifier"
     ) as? String,
@@ -331,12 +395,18 @@ public final class WidgetSnapshotPlugin: NSObject, FlutterPlugin {
 
     let currentWeatherWriteToken: CurrentWeatherSnapshotWriteToken?
     do {
-      currentWeatherWriteToken = kind == .currentWeather
-        ? try WidgetSnapshotFile.beginCurrentWeatherWrite(
-            sourceIdentifier: sourceIdentifier,
-            in: container
-          )
-        : nil
+      if let handle = arguments["reservation"] {
+        guard kind == .currentWeather, let id = handle as? String, let sourceIdentifier
+        else { throw WidgetSnapshotError.invalidPayload }
+        currentWeatherWriteToken = try reservations.take(id, source: sourceIdentifier)
+      } else {
+        currentWeatherWriteToken = kind == .currentWeather
+          ? try WidgetSnapshotFile.beginCurrentWeatherWrite(
+              sourceIdentifier: sourceIdentifier,
+              in: container
+            )
+          : nil
+      }
     } catch let error as WidgetSnapshotError {
       result(flutterError(error))
       return

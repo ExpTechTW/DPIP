@@ -47,6 +47,64 @@ base class _MethodChannelWidgetSnapshotWriter implements WidgetSnapshotWriter {
   final MethodChannel _channel;
   final bool _isSupportedPlatform;
 
+  // Zone scope keeps concurrent callbacks isolated across clock sync.
+  static final _reservation = Object();
+
+  /// Each HTTP acquisition owns one ordering position. A new consumer needs
+  /// fresh admission without moving past a worker or clear that intervened
+  /// during HTTP. Android retains the original observation/forecast pair.
+  /// Runner rotates an opaque handle to the same native token and epochs.
+  Future<Future<void> Function(String, T)?> Function(
+    String,
+    Future<void> Function(String, T),
+  )
+  reservationForRequest<T>() {
+    String? originalSource;
+    Object? acquisition;
+    return (source, publish) async {
+      if (!_isSupportedPlatform) return publish;
+      final previous = acquisition;
+      if (originalSource != null &&
+          (source != originalSource || previous == null)) {
+        return null;
+      }
+      originalSource = source;
+      try {
+        final reply = await _channel
+            .invokeMethod<Object>('reserveCurrentWeather', {
+              'sourceIdentifier': source,
+              if (previous is String) 'handoff': previous,
+            })
+            .timeout(const Duration(seconds: 1));
+        final Object order;
+        if (this is IosWidgetSnapshotWriter) {
+          if (reply is! String || reply.isEmpty) return null;
+          order = reply;
+        } else {
+          if (reply is! List ||
+              reply.length != 2 ||
+              reply.any((n) => n is! int || n <= 0)) {
+            return null;
+          }
+          final pair = reply.cast<int>();
+          if (previous is List<int> &&
+              (pair[0] <= previous[0] || pair[1] <= previous[1])) {
+            return null;
+          }
+          order = previous ?? pair;
+        }
+        acquisition = order;
+        return (String code, T value) => runZoned(
+          () => publish(code, value),
+          zoneValues: {_reservation: (source, order)},
+        );
+      } on Object {
+        Log.warning('Could not reserve the weather widget publication');
+        return null;
+      }
+    };
+  }
+
   @override
   Future<Result<void>> write({
     required WidgetSnapshotKind kind,
@@ -56,14 +114,16 @@ base class _MethodChannelWidgetSnapshotWriter implements WidgetSnapshotWriter {
     if (!_isSupportedPlatform) return _unavailable();
 
     try {
-      final ticket = Zone.current[AndroidWidgetSnapshotWriter._reservation];
+      final ticket = Zone.current[_reservation];
       final reserved =
-          this is AndroidWidgetSnapshotWriter &&
           kind == WidgetSnapshotKind.currentWeather &&
-          ticket is (String, List<int>);
+          ticket is (String, Object) &&
+          ((this is AndroidWidgetSnapshotWriter && ticket.$2 is List<int>) ||
+              (this is IosWidgetSnapshotWriter && ticket.$2 is String));
       if (reserved && ticket.$1 != sourceIdentifier) return const Ok(null);
       await _channel.invokeMethod<void>('write', {
-        if (reserved) 'generation': ticket.$2,
+        if (reserved && ticket.$2 is List<int>) 'generation': ticket.$2,
+        if (reserved && ticket.$2 is String) 'reservation': ticket.$2,
         'kind': kind.name,
         'json': json,
         'sourceIdentifier': ?sourceIdentifier,
@@ -182,34 +242,10 @@ final class IosWidgetSnapshotWriter extends _MethodChannelWidgetSnapshotWriter {
 /// Android implementation. No database path or table name crosses this boundary.
 final class AndroidWidgetSnapshotWriter
     extends _MethodChannelWidgetSnapshotWriter {
-  // The callback may await clock synchronization. Scope its ticket to the
-  // async invocation so concurrent Home loads never borrow one another's
-  // generation, and iOS and legacy channel writes stay unchanged.
-  static final _reservation = Object();
-
   Future<Future<void> Function(String, T)?> reserveCurrentWeather<T>(
     String source,
     Future<void> Function(String, T) publish,
-  ) async {
-    if (!_isSupportedPlatform) return publish;
-    try {
-      final generation = await _channel
-          .invokeListMethod<int>('reserveCurrentWeather', {
-            'sourceIdentifier': source,
-          })
-          .timeout(const Duration(seconds: 1));
-      if (generation == null || generation.length != 2) return null;
-      return (String code, T value) => runZoned(
-        () => publish(code, value),
-        zoneValues: {_reservation: (source, generation)},
-      );
-    } on Object {
-      // Home still loads. Publishing without its original reservation would
-      // let a delayed response overwrite a more recent location.
-      Log.warning('Could not reserve the Android weather widget publication');
-      return null;
-    }
-  }
+  ) => reservationForRequest<T>()(source, publish);
 
   AndroidWidgetSnapshotWriter({
     MethodChannel? channel,

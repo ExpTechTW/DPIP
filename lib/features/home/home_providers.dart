@@ -56,7 +56,9 @@ RealtimeWeatherLoadedCallback? createCurrentWeatherWidgetCallback({
 /// Home providers: sheet-extent chrome, tab-reset, map hand-offs, weather
 /// (header + forecast), and active-events (collapsed sheet) — the latter reads
 /// [EventRepository] from `eventsProviders`.
-List<SingleChildWidget> homeProviders() => [
+List<SingleChildWidget> homeProviders({
+  Future<void> Function()? waitForCatalog,
+}) => [
   ChangeNotifierProvider(create: (_) => HomeSheetExtent()),
   ChangeNotifierProvider(create: (_) => HomeResetSignal()),
   ChangeNotifierProvider(create: (_) => MapCameraHandoff()),
@@ -76,10 +78,15 @@ List<SingleChildWidget> homeProviders() => [
         servers: context.read<RegionSelection?>(),
         binding: WidgetsBinding.instance,
         calibratedNow: () => AppTime.isSynced ? AppTime.utc : null,
-        reservePublication: defaultTargetPlatform == TargetPlatform.android
-            ? AndroidWidgetSnapshotWriter()
-                  .reserveCurrentWeather<WeatherRealtime>
-            : null,
+        waitForCatalog: waitForCatalog,
+        reservationForRequest: switch (defaultTargetPlatform) {
+          TargetPlatform.android =>
+            AndroidWidgetSnapshotWriter()
+                .reservationForRequest<WeatherRealtime>,
+          TargetPlatform.iOS =>
+            IosWidgetSnapshotWriter().reservationForRequest<WeatherRealtime>,
+          _ => null,
+        },
         gpsFix: context.read<LocationService>().currentFix,
         onRealtimeLoaded: createCurrentWeatherWidgetCallback(
           platform: defaultTargetPlatform,
