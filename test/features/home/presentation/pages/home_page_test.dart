@@ -133,6 +133,81 @@ void main() {
   );
 
   group('Widget location requests', () {
+    for (final valid in [true, false]) {
+      testWidgets(
+        'resume consumes the queued Widget destination before refreshing (valid=$valid)',
+        (tester) async {
+          final home = _WidgetHomeHarness(
+            tester,
+            onRealtimeLoaded: (_, _) async {},
+          );
+          home.store.select(1);
+          final requests = WidgetLocationRequests();
+          addTearDown(requests.dispose);
+          await tester.pumpWidget(home.app(requests));
+          await _flush(tester);
+          home.expectRequests(['407']);
+          for (final state in [
+            AppLifecycleState.inactive,
+            AppLifecycleState.hidden,
+            AppLifecycleState.paused,
+          ]) {
+            tester.binding.handleAppLifecycleStateChanged(state);
+          }
+          requests.request(_link(valid ? 'region:242' : 'region:888'));
+          for (final state in [
+            AppLifecycleState.hidden,
+            AppLifecycleState.inactive,
+            AppLifecycleState.resumed,
+          ]) {
+            tester.binding.handleAppLifecycleStateChanged(state);
+          }
+          await _flush(tester);
+          home.expectRequests(['407', valid ? '242' : '407']);
+          await tester.pumpWidget(const SizedBox());
+        },
+      );
+    }
+    testWidgets(
+      'a cold current-location link shares the initial complete load',
+      (tester) async {
+        final home = _WidgetHomeHarness(
+          tester,
+          onRealtimeLoaded: (_, _) async {},
+        );
+        home.store.select(1);
+        final requests = WidgetLocationRequests()
+          ..request(_link('current-location'));
+        addTearDown(requests.dispose);
+        await tester.pumpWidget(home.app(requests));
+        await _flush(tester);
+        home.expectRequests(['407']);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+    testWidgets('a Widget tap and Home appearance in one frame fetch once', (
+      tester,
+    ) async {
+      final home = _WidgetHomeHarness(
+        tester,
+        onRealtimeLoaded: (_, _) async {},
+      );
+      final requests = WidgetLocationRequests();
+      final visible = VisibleTab(1);
+      addTearDown(requests.dispose);
+      addTearDown(visible.dispose);
+      await tester.pumpWidget(
+        VisibleTabScope(visibleTab: visible, child: home.app(requests)),
+      );
+      await _flush(tester);
+      requests.request(_link('region:407'));
+      tester.binding.addPostFrameCallback((_) => visible.value = 0);
+      tester.binding.scheduleFrame();
+      await _flush(tester);
+      home.expectRequests(['407']);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('changed codes and repeated taps each fetch exactly once', (
       tester,
     ) async {
@@ -1272,6 +1347,7 @@ List<SingleChildWidget> _providers({
         store,
         directory,
         gpsFix: () async => null,
+        binding: WidgetsBinding.instance,
         onRealtimeLoaded: onRealtimeLoaded,
       ),
     ),

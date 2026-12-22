@@ -43,7 +43,7 @@ class RainHourTrendSummary {
   /// Only meaningful for [RainHourTrendGrade.light] / heavy.
   final bool sustained;
 
-  /// Minutes from [RainHourTrend.startSecond] at which the rain is forecast to
+  /// Minutes from the summarized window start at which the rain is forecast to
   /// have stopped — the minute after the last wet sample. Null when [sustained]
   /// or [RainHourTrendGrade.scattered].
   final int? stopInMinutes;
@@ -70,8 +70,22 @@ class RainHourTrend {
   /// Intensity grade + continuity of the next hour, derived from [mm]: the peak
   /// value picks the grade, and for light/heavy the position of the last wet
   /// minute decides [RainHourTrendSummary.sustained] / stop time.
-  RainHourTrendSummary get summary {
-    final peak = mm.reduce(math.max);
+  RainHourTrendSummary get summary => _summarize(0);
+
+  /// The chart skips minutes that have passed since the batch began. A
+  /// warm return must skip the same rain in its title and countdown, without
+  /// shifting the source stamp or inventing samples beyond the window.
+  /// An exhausted series has no forecast left, distinct from a dry hour.
+  RainHourTrendSummary? summaryAt(int elapsedMinutes) {
+    if (!hasSourceTime || elapsedMinutes <= 0) return summary;
+    if (elapsedMinutes >= mm.length) return null;
+    return _summarize(elapsedMinutes);
+  }
+
+  int get elapsedMinutes => AppTime.utc.difference(startUtc).inMinutes;
+
+  RainHourTrendSummary _summarize(int offset) {
+    final peak = mm.skip(offset).reduce(math.max);
     if (peak <= 0) {
       return const RainHourTrendSummary(
         grade: RainHourTrendGrade.none,
@@ -86,7 +100,7 @@ class RainHourTrend {
     if (grade == RainHourTrendGrade.scattered) {
       return RainHourTrendSummary(grade: grade, sustained: false);
     }
-    final lastRain = mm.lastIndexWhere((v) => v > 0);
+    final lastRain = mm.lastIndexWhere((v) => v > 0) - offset;
     final sustained = lastRain >= sustainedFrom;
     return RainHourTrendSummary(
       grade: grade,

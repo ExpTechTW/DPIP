@@ -5,7 +5,10 @@ import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/location_status.dart';
 import 'package:dpip/core/geo/town.dart';
 import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/realtime/clock.dart';
+import 'package:dpip/core/realtime/server_clock.dart';
+import 'package:dpip/core/realtime/server_time_source.dart';
 import 'package:dpip/core/realtime/elapsed.dart';
 import 'package:dpip/core/realtime/realtime_channel.dart';
 import 'package:dpip/core/realtime/realtime_config.dart';
@@ -45,7 +48,8 @@ import '../../../events/presentation/event_card_fixtures.dart';
 /// Stub weather: home content resolves no towns from an empty directory, so
 /// neither endpoint is invoked in the switch tests.
 class _FakeWeatherRepository implements MeteorWeatherRepository {
-  const _FakeWeatherRepository({this.forecastValue});
+  const _FakeWeatherRepository({this.forecastValue, this.onForecast});
+  final VoidCallback? onForecast;
 
   final WeatherForecast? forecastValue;
 
@@ -54,8 +58,12 @@ class _FakeWeatherRepository implements MeteorWeatherRepository {
       const Ok(null);
 
   @override
-  Future<Result<WeatherForecast>> forecast(String code) async =>
-      Ok(forecastValue ?? WeatherForecast(updateTime: 0, forecast: const []));
+  Future<Result<WeatherForecast>> forecast(String code) async {
+    onForecast?.call();
+    return Ok(
+      forecastValue ?? WeatherForecast(updateTime: 0, forecast: const []),
+    );
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
@@ -63,16 +71,36 @@ class _FakeWeatherRepository implements MeteorWeatherRepository {
 
 /// Stub next-hour rain trend — dry (no rain) or a steady light rain.
 class _FakeHourTrendRepository implements RainHourTrendRepository {
-  _FakeHourTrendRepository({this.dry = false});
+  _FakeHourTrendRepository({this.dry = false, this.dryCode});
+  final String? dryCode;
 
   final bool dry;
 
   @override
   Future<Result<RainHourTrend>> hourTrend(String code) async => Ok(
-    dry
+    dry || code == dryCode
         ? RainHourTrend.dry(startUtc: DateTime.utc(2026, 8, 11))
-        : RainHourTrend(startSecond: 1786362600, mm: List.filled(60, 0.5)),
+        : RainHourTrend(
+            startSecond: AppTime.utc.millisecondsSinceEpoch ~/ 1000,
+            mm: List.filled(60, 0.5),
+          ),
   );
+}
+
+class _PassingShower implements RainHourTrendRepository {
+  int calls = 0;
+
+  @override
+  Future<Result<RainHourTrend>> hourTrend(String code) async {
+    calls++;
+    return Ok(
+      RainHourTrend(
+        startSecond:
+            DateTime.utc(2026, 8, 12, 6, 59).millisecondsSinceEpoch ~/ 1000,
+        mm: [20, ...List<double>.filled(59, 0)],
+      ),
+    );
+  }
 }
 
 class _FakeEventRepository implements EventRepository {
@@ -105,9 +133,15 @@ class _FakeEventRepository implements EventRepository {
 /// A never-started EEW channel: connecting status, no data — the calm state.
 /// `HomeContent` renders nothing for it, so every existing switch/weather test
 /// keeps passing unchanged.
-class _FakeClock implements Clock {
+class _FakeClock implements Clock, ServerTimeSource {
+  DateTime instant = DateTime.utc(2026, 8, 12);
+
   @override
-  DateTime now() => DateTime.utc(2026, 8, 12);
+  DateTime now() => instant;
+
+  @override
+  Future<Result<int>> serverTimeMs() async =>
+      Ok(instant.millisecondsSinceEpoch);
 }
 
 class _FakeElapsed implements Elapsed {
@@ -184,6 +218,7 @@ Widget _wrap(
   ScrollController? controller,
   RainHourTrendRepository? hourTrend,
   WeatherForecast? forecast,
+  VoidCallback? onForecast,
   TownDirectory directory = const TownDirectory(<String, Town>{}),
   bool withWarning = false,
 }) {
@@ -210,7 +245,10 @@ Widget _wrap(
           ),
         ChangeNotifierProvider<HomeWeatherController>(
           create: (_) => HomeWeatherController(
-            _FakeWeatherRepository(forecastValue: forecast),
+            _FakeWeatherRepository(
+              forecastValue: forecast,
+              onForecast: onForecast,
+            ),
             hourTrend ?? _FakeHourTrendRepository(),
             store,
             directory,
@@ -336,6 +374,136 @@ Future<Widget> _dryHeroApp({
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  for (final revisit in [true, false]) {
+    testWidgets(
+      'time labels advance together without another fetch (revisit=$revisit)',
+      (tester) async {
+        final clock = _FakeClock()
+          ..instant = DateTime.utc(2026, 8, 12, 6, 59, 55);
+        AppTime.install(ServerClock(clock, _FakeElapsed(), clock));
+        addTearDown(
+          () => AppTime.install(
+            ServerClock(const SystemClock(), SystemElapsed(), clock),
+          ),
+        );
+        tester.view.physicalSize = const Size(440, 2600);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final store = await _store()
+          ..select(2);
+        const point = WeatherForecastPoint(
+          time: '14:00',
+          temperature: 27,
+          apparentTemp: 28,
+          humidity: 70,
+          weather: 'Clear',
+          weatherCode: 100,
+          pop: 0,
+          wind: ForecastWind(direction: 'NE', speed: 2, beaufort: 2),
+        );
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        final rain = _PassingShower();
+        var calls = 0;
+        final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+        await tester.pumpWidget(
+          _wrap(
+            store,
+            expanded: true,
+            controller: scroll,
+            onForecast: () => calls++,
+            forecast: WeatherForecast(
+              updateTime: clock.instant.millisecondsSinceEpoch,
+              forecast: [
+                point,
+                point.copyWith(time: '15:00', apparentTemp: 33),
+              ],
+            ),
+            hourTrend: rain,
+            directory: const TownDirectory({
+              '100': Town(
+                code: '100',
+                city: 'Test',
+                town: 'North',
+                lat: 25,
+                lng: 121,
+                cityLevel: 'City',
+                townLevel: 'District',
+              ),
+            }),
+          ),
+        );
+        await tester.pumpAndSettle();
+        Finder apparent(String value) => find.descendant(
+          of: find.byType(HomeWeatherDetailGrid),
+          matching: find.text(l10n.homeForecastFeelsLike(value)),
+        );
+        expect(apparent('28'), findsOneWidget);
+        expect(find.text(l10n.homeRainTrendHeavyStopping(1)), findsOneWidget);
+        if (revisit) {
+          store.select(0);
+          await tester.pumpAndSettle();
+        }
+        clock.instant = clock.instant.add(const Duration(seconds: 15));
+        if (revisit) {
+          store.select(2);
+        } else {
+          scroll.jumpTo(10);
+          await tester.pump();
+          scroll.jumpTo(0);
+        }
+        await tester.pumpAndSettle();
+        expect([calls, rain.calls], [1, 1]);
+        expect(apparent('33'), findsOneWidget);
+        expect(apparent('28'), findsNothing);
+        expect(find.text(l10n.homeRainTrendHeavyStopping(1)), findsNothing);
+        expect(find.byType(HomeRainTrendSection), findsNothing);
+        expect(find.byType(HomeForecastSection), findsOneWidget);
+      },
+    );
+  }
+
+  testWidgets('outgoing rain cannot label the warm dry destination as wet', (
+    tester,
+  ) async {
+    final store = await _store()
+      ..select(2);
+    final directory = TownDirectory.fromJson({
+      for (final code in ['100', '200'])
+        code: {
+          'city': 'Test',
+          'town': code,
+          'cityLevel': 'City',
+          'townLevel': 'District',
+          'lat': 25.0,
+          'lng': 121.5,
+        },
+    });
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    await tester.pumpWidget(
+      _wrap(
+        store,
+        expanded: true,
+        directory: directory,
+        hourTrend: _FakeHourTrendRepository(dryCode: '100'),
+      ),
+    );
+    await tester.pump();
+    store.select(3);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text(l10n.homeRainTrendScattered), findsOneWidget);
+    store.select(2);
+    await tester.pump();
+    expect(find.text(l10n.homeRainTrendScattered), findsNothing);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text(l10n.homeRainTrendScattered), findsNothing);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(store.selectedCode, '100');
+    expect(find.byType(HomeForecastSection), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('renders the active area panel', (tester) async {
     await tester.pumpWidget(_wrap(await _store()));

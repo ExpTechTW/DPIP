@@ -302,8 +302,8 @@ class HomeContent extends StatelessWidget {
     // rain-trend card entirely; the hero block's bottom slot is taken over by
     // a compact 24h forecast so the sheet still has a weather card to read at
     // rest. Null (still loading / failed) keeps the trend card's own pane.
-    final trendSummary = hourTrend?.summary;
-    final dryTrend = trendSummary?.grade == RainHourTrendGrade.none;
+    int? rainMinute;
+    RainHourTrendSummary? trendSummary;
     // The hero block needs the sheet's own live pixel height, which only a
     // LayoutBuilder can give — MediaQuery reports the *screen*, not the
     // sheet's current size mid-expand. That height changes on every frame of
@@ -379,6 +379,16 @@ class HomeContent extends StatelessWidget {
                     // max of the ramp extents if a longer ramp is ever added.
                     saturation: expanded ? _forecastExpandExtent : 0,
                     builder: (context, reading) {
+                      // Scrolling can rebuild just this panel after a minute
+                      // rolls over. Choose the slot and its contents together,
+                      // reducing the series only when that minute changes.
+                      final minute = hourTrend?.elapsedMinutes ?? 0;
+                      if (minute != rainMinute) {
+                        rainMinute = minute;
+                        trendSummary = hourTrend?.summaryAt(minute);
+                      }
+                      final dryTrend =
+                          trendSummary?.grade == RainHourTrendGrade.none;
                       final offset = reading.offset;
                       // Rain on the cards fades out as the list scrolls and
                       // the sky freezes under the blur, while the cards keep
@@ -554,6 +564,8 @@ class HomeContent extends StatelessWidget {
                                       HomeRainTrendSection(
                                         key: ValueKey('rain-$areaIndex'),
                                         summary: trendSummary,
+                                        summarySource: hourTrend,
+                                        summaryMinute: minute,
                                         reveal: cardReveal,
                                         sky: sky,
                                         weatherMode: weatherMode,

@@ -13,6 +13,7 @@ import 'package:dpip/core/weather/solar_time.dart';
 import 'package:dpip/core/weather/weather_condition.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
 import 'package:dpip/features/home/presentation/home_weather_palette.dart';
+import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
 import 'package:dpip/features/weather/domain/weather_forecast.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/widgets/loading_view.dart';
@@ -118,6 +119,16 @@ class _HomeForecastSectionState extends State<HomeForecastSection> {
     final colors = theme.colorScheme;
     final expansion = widget.expansion.clamp(0.0, 1.0);
     final controller = context.read<HomeWeatherController>();
+    // A dry hour puts this card in the rain slot. Preserve a way to
+    // retry a retained observation or dry trend there as well.
+    final retainedFailure = context.select<HomeWeatherController, bool>((c) {
+      final rain = c.hourTrend;
+      return c.failure != null ||
+          (c.hourTrendFailure != null &&
+              rain != null &&
+              rain.summaryAt(rain.elapsedMinutes)?.grade ==
+                  RainHourTrendGrade.none);
+    });
     final (:code, :forecast, :loading, :forecastFailure) = context
         .select<
           HomeWeatherController,
@@ -161,7 +172,9 @@ class _HomeForecastSectionState extends State<HomeForecastSection> {
       );
     }
 
-    if (forecast == null) {
+    if (forecast == null ||
+        (forecast.forecast.isEmpty &&
+            (forecastFailure != null || retainedFailure))) {
       if (loading) {
         return _Shell(
           color: cardColor,
@@ -172,20 +185,20 @@ class _HomeForecastSectionState extends State<HomeForecastSection> {
           ),
         );
       }
-      if (forecastFailure != null) {
+      if (forecastFailure != null || retainedFailure) {
         return _Shell(
           color: cardColor,
           borderColor: cardBorder,
-          child: Row(
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Text(
-                  l10n.homeForecastEmpty,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
-                ),
+              Text(
+                l10n.homeForecastEmpty,
+                style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
               ),
               TextButton(
-                onPressed: controller.refresh,
+                onPressed: loading ? null : controller.refresh,
                 style: TextButton.styleFrom(foregroundColor: accent),
                 child: Text(l10n.commonRetry),
               ),
@@ -242,32 +255,46 @@ class _HomeForecastSectionState extends State<HomeForecastSection> {
                   ),
                 ),
               ),
-              // Flexible, not a bare [Text]: a Row lays its non-flex children
-              // out unbounded, so at a large text step this one grew past the
-              // width left over and the whole title row overflowed to the
-              // right. Tight, so the slot is the whole half and the end-aligned
-              // text sits against the card's edge rather than mid-row.
-              //
-              // It hands over to the curve's own axis as the card opens: the
-              // same two numbers, moved beside the line they describe.
-              Flexible(
-                fit: FlexFit.tight,
-                child: Opacity(
-                  opacity: 1 - axisReveal,
-                  child: Text(
-                    l10n.homeForecastHighLow(
-                      maxTemp.round().toString(),
-                      minTemp.round().toString(),
+              if (forecastFailure != null || retainedFailure)
+                // Localized retry labels can exceed the whole card at a
+                // composed accessibility scale. Share the high/low slot.
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      onPressed: loading ? null : controller.refresh,
+                      style: TextButton.styleFrom(foregroundColor: accent),
+                      child: Text(l10n.commonRetry),
                     ),
-                    textAlign: TextAlign.end,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: secondary,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                )
+              else
+                // Flexible, not a bare [Text]: a Row lays its non-flex children
+                // out unbounded, so at a large text step this one grew past the
+                // width left over and the whole title row overflowed to the
+                // right. Tight, so the slot is the whole half and the end-aligned
+                // text sits against the card's edge rather than mid-row.
+                //
+                // It hands over to the curve's own axis as the card opens: the
+                // same two numbers, moved beside the line they describe.
+                Flexible(
+                  fit: FlexFit.tight,
+                  child: Opacity(
+                    opacity: 1 - axisReveal,
+                    child: Text(
+                      l10n.homeForecastHighLow(
+                        maxTemp.round().toString(),
+                        minTemp.round().toString(),
+                      ),
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: secondary,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),

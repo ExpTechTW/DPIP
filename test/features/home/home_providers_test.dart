@@ -657,11 +657,13 @@ class _WidgetSync implements CurrentWeatherWidgetSync {
   int blanketClears = 0;
 
   @override
-  Future<void> publish({
+  Future<bool> publish({
     required String regionCode,
     required WeatherRealtime weather,
+    bool Function()? isCurrent,
   }) async {
     published.add(regionCode);
+    return true;
   }
 
   @override

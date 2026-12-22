@@ -58,12 +58,18 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   bool _widgetRequestScheduled = false;
+  bool _appearancePending = false;
 
   @override
   void initState() {
     super.initState();
     widget.widgetLocationRequests?.addListener(_queueWidgetRequest);
     _queueWidgetRequest();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _tabVisible) {
+        context.read<HomeWeatherController>().refreshIfInvalidated();
+      }
+    });
   }
 
   @override
@@ -81,16 +87,21 @@ class _HomePageState extends State<HomePage> {
       return;
     }
     _widgetRequestScheduled = true;
+    WidgetsBinding.instance.ensureVisualUpdate();
     // RegionStore and weather notify listeners. Consume after the route's
     // build, and drop an older callback if another Widget tap overtook it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _widgetRequestScheduled = false;
       if (!mounted) return;
       final request = widget.widgetLocationRequests?.takePending();
+      final appeared = _appearancePending;
+      _appearancePending = false;
+      if (request == null && !appeared) return;
+      final weather = context.read<HomeWeatherController>();
+      final selected = request != null && weather.selectFromWidget(request);
+      if (appeared && !selected) weather.refreshOnAppear();
       if (request == null) return;
       final regions = context.read<RegionStore>();
-      final weather = context.read<HomeWeatherController>();
-      final selected = weather.selectFromWidget(request);
       Log.debug(
         'WidgetLocation target=${request.identifier} applied=$selected '
         'selectedIndex=${regions.selectedIndex} selectedCode=${regions.selectedCode}',
@@ -218,7 +229,13 @@ class _HomePageState extends State<HomePage> {
     // signal on every Home tap and on leaving Home); an app resume must not —
     // Control and Notification Centre resume the app too.
     _resetSignal?.fire(sheet: false);
-    context.read<HomeWeatherController>().refresh();
+    // On resume a Widget link can already be waiting for the first frame.
+    // Let it pick the destination before asking for a weather update.
+    if (_widgetRequestScheduled) {
+      _appearancePending = true;
+    } else {
+      context.read<HomeWeatherController>().refreshOnAppear();
+    }
     context.read<HomeActiveEventsController>().refresh();
   }
 

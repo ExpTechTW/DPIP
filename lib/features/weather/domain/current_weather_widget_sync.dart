@@ -6,9 +6,12 @@ import 'package:dpip/features/weather/domain/weather_realtime.dart';
 /// Publishes or clears the current-weather Widget state.
 abstract interface class CurrentWeatherWidgetSync {
   /// Publishes [weather] for the selected [regionCode] when it is valid.
-  Future<void> publish({
+  /// Returns whether the native writer accepted delivery. A future selection
+  /// can retry an unavailable clock or writer with a new observation.
+  Future<bool> publish({
     required String regionCode,
     required WeatherRealtime weather,
+    bool Function()? isCurrent,
   });
 
   /// Clears the current-weather Widget state.

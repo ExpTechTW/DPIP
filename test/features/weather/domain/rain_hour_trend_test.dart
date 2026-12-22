@@ -19,6 +19,23 @@ RainHourTrend _trend(List<double> values) => RainHourTrend(
 );
 
 void main() {
+  test(
+    'a warm minute drops past peaks and counts down from the visible bars',
+    () {
+      final trend = _trend([20, 8, 8]);
+      expect(trend.summaryAt(0)!.grade, RainHourTrendGrade.heavy);
+      expect(trend.summaryAt(1)!.grade, RainHourTrendGrade.light);
+      expect(trend.summaryAt(1)!.stopInMinutes, 2);
+      expect(trend.summaryAt(2)!.stopInMinutes, 1);
+      expect(trend.summaryAt(3)!.grade, RainHourTrendGrade.none);
+      expect(trend.summaryAt(59)!.grade, RainHourTrendGrade.none);
+      expect(trend.summaryAt(60), isNull);
+      expect(trend.summaryAt(61), isNull);
+      expect(trend.summary.stopInMinutes, 3);
+      expect(trend.startSecond, 0);
+    },
+  );
+
   test('decode reads the first non-empty rainforecast series', () {
     final trend = RainHourTrend.decode({
       'rainfallWarnings-rkai': [
