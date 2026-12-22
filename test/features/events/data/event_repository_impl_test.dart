@@ -20,6 +20,8 @@ import 'package:dpip/features/events/data/event_repository_impl.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'event_feed_fixture.dart';
+
 const _listBody = '''
 {"lang":"en","cards":[
   {"id":1001,"serial":1,"kind":"issue","type":"thunderstorm","hazard":"thunderstorm","status":1,"author":"test","lang":"en","title":"Taipei thunderstorm","subtitle":"Xinyi alert","send":1699996400000,"expires":1700003600000,"hasPolygon":false},
@@ -187,6 +189,68 @@ void main() {
   });
 
   group('values', () {
+    test(
+      'HTTP feed preserves deadlines, withdrawals and completeness',
+      () async {
+        final feed = EventFeed([wireWarning]);
+        final real = EventRepositoryImpl(
+          feed.api,
+          locale: () => const Locale('en'),
+        );
+        final end = DateTime.utc(2026, 12, 22, 9, 23, 10);
+        final active = (await real.activeEvents()).valueOrNull!;
+        expect(active, isNot(isA<PartialEventCards>()));
+        expect(active.single.id, 71);
+        expect(active.single.expires, end);
+
+        feed.cards = [
+          wireWarning,
+          {...wireWarning, 'id': '72', 'serial': 3, 'title': null},
+          {'id': 73, 'kind': 'cancel'},
+          {...wireWarning, 'id': 74, 'title': null, 'expires': 0},
+          {
+            ...wireWarning,
+            'id': 75,
+            'title': null,
+            'expires': kEventExpiresOpenMs,
+          },
+        ];
+        final partial =
+            (await real.activeEvents()).valueOrNull! as PartialEventCards;
+        expect(partial.single.id, 71);
+        expect(partial.cancelledIds, {73});
+        expect(partial.deadlines.map((d) => d.id), [72, 74, 75]);
+        expect(partial.deadlines.first.revision, (
+          serial: 3,
+          send: DateTime.utc(2026, 12, 22, 9, 23),
+        ));
+        expect(partial.deadlines.map((d) => d.expires), [
+          end,
+          DateTime.utc(1970),
+          null,
+        ]);
+
+        feed.cards = [
+          {...wireWarning, 'expires': 'bad'},
+        ];
+        expect((await real.activeEvents()).failureOrNull, isA<DecodeFailure>());
+        feed.cards = [];
+        final empty = (await real.activeEvents()).valueOrNull!;
+        expect(empty, isEmpty);
+        expect(empty, isNot(isA<PartialEventCards>()));
+
+        feed.cards = [
+          {...wireWarning, 'expires': 1797931390457},
+        ];
+        final history = (await real.events()).valueOrNull!;
+        expect(
+          history.single.expires,
+          end.add(const Duration(milliseconds: 457)),
+        );
+        expect(feed.paths.last, '/api/v2/dpip/en/history');
+      },
+    );
+
     test(
       'active feed preserves partial withdrawals without history fallback',
       () async {

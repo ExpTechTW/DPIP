@@ -263,6 +263,15 @@ typedef EventRevision = ({int serial, DateTime send});
 /// A null expiry here means the issuer explicitly marked the end as open.
 typedef EventDeadline = ({int id, EventRevision revision, DateTime? expires});
 
+/// A newer report can supersede the previous headline even if it has
+/// no readable display deadline. This neither withdraws nor opens a card.
+typedef EventUpdate = ({int id, EventRevision revision, bool needsNewText});
+
+/// A later report can lift a tsunami warning or cancel a detection without
+/// being a withdrawal. Its display deadline may still be a day away.
+bool eventCanEndByUpdate(String? type, {required bool open}) =>
+    type == 'earthquake.detection' || (type == 'tsunami.warning' && !open);
+
 /// Readable notices in an incomplete realtime response. Preserve this fact
 /// across the list-based repository boundary: the last valid card may expire
 /// later, but that still cannot establish that the entire feed is clear.
@@ -271,6 +280,7 @@ final class PartialEventCards extends UnmodifiableListView<EventCard> {
     super.source, {
     this.cancelledIds = const {},
     this.deadlines = const [],
+    this.unreadableUpdates = const [],
   });
 
   /// Explicit withdrawals whose display fields could not be decoded. These
@@ -279,6 +289,9 @@ final class PartialEventCards extends UnmodifiableListView<EventCard> {
 
   /// May shorten a retained notice's lifetime, never extend it.
   final List<EventDeadline> deadlines;
+
+  /// Updates that could reverse the meaning of a previous warning.
+  final List<EventUpdate> unreadableUpdates;
 }
 
 /// A list response: the latest report of each card.
@@ -297,39 +310,66 @@ final class EventCardList {
     final cards = <EventCard>[];
     final cancelledIds = <int>{};
     final deadlines = <EventDeadline>[];
+    final unreadableUpdates = <EventUpdate>[];
     var incomplete = false;
     for (final item in items) {
-      final card = EventCard.tryParse(item, requestedLang: lang);
-      if (card == null) {
-        incomplete = true;
-        // An issuer can lift an open warning with an update, not just a
-        // cancellation. Neither should depend on a well-formed title.
-        final row = _asObject(item);
-        if (realtime && row != null) {
-          final id = _cardId(row['id']);
-          if (id == null) continue;
-          if (row['kind'] == 'cancel') {
-            cancelledIds.add(id);
-          } else if (_deadline(row, id) case final deadline?) {
-            deadlines.add(deadline);
-          }
-        }
+      final row = _asObject(item);
+      final title = row?['title'];
+      // An update can announce a lift in the title alone. A missing
+      // subtitle must not leave the opposite headline on Home. Keep the
+      // response partial so it cannot clear unrelated warnings.
+      final omitSubtitle =
+          realtime && row != null && row['subtitle'] is! String;
+      if (omitSubtitle) incomplete = true;
+      final card = realtime && title is String && title.trim().isEmpty
+          ? null
+          : EventCard.tryParse(
+              omitSubtitle ? {...row, 'subtitle': ''} : item,
+              requestedLang: lang,
+            );
+      // A withdrawal needs no deadline. Zero is a valid wire sentinel.
+      if (card != null &&
+          (!realtime ||
+              card.kind == EventReportKind.cancel ||
+              card.expiresOpen ||
+              card.expires != null ||
+              row?['expires'] == 0)) {
+        cards.add(card);
         continue;
       }
-      // A withdrawal needs no deadline. Zero is a valid wire sentinel,
-      // distinct from a missing, ill-typed or out-of-range expiry.
-      if (realtime &&
-          card.kind != EventReportKind.cancel &&
-          !card.expiresOpen &&
-          card.expires == null &&
-          _asObject(item)?['expires'] != 0) {
-        incomplete = true;
+      incomplete = true;
+      if (!realtime || row == null) continue;
+      final id = _cardId(row['id']);
+      if (id == null) continue;
+      if (row['kind'] == 'cancel') {
+        cancelledIds.add(id);
         continue;
       }
-      cards.add(card);
+      final revision = _revision(row);
+      if (revision == null) continue;
+      final deadline = _deadline(row, id, revision);
+      if (deadline != null) deadlines.add(deadline);
+      // Either side can be missing the event type. If even the deadline
+      // is missing, let Home check the ID against its previous headline.
+      final type = _asString(row['type'])?.trim() ?? '';
+      final needsNewText = eventCanEndByUpdate(
+        type,
+        open: deadline != null && deadline.expires == null,
+      );
+      if (needsNewText ||
+          (deadline == null && (type.isEmpty || row['kind'] != 'issue'))) {
+        unreadableUpdates.add((
+          id: id,
+          revision: revision,
+          needsNewText: needsNewText,
+        ));
+      }
     }
     if (realtime && incomplete) {
-      if (cards.isEmpty && cancelledIds.isEmpty && deadlines.isEmpty) {
+      if (cards.isEmpty &&
+          cancelledIds.isEmpty &&
+          deadlines.isEmpty &&
+          unreadableUpdates.isEmpty) {
         throw const FormatException('App API v2 realtime: no readable card');
       }
       return EventCardList(
@@ -338,24 +378,34 @@ final class EventCardList {
           cards,
           cancelledIds: Set.unmodifiable(cancelledIds),
           deadlines: List.unmodifiable(deadlines),
+          unreadableUpdates: List.unmodifiable(unreadableUpdates),
         ),
       );
     }
     return EventCardList(lang: lang, cards: List.unmodifiable(cards));
   }
 
-  static EventDeadline? _deadline(Map<String, dynamic> row, int id) {
+  static EventRevision? _revision(Map<String, dynamic> row) {
     final serial = _asInt(row['serial']);
     final send = _asInt(row['send']);
-    final end = _asInt(row['expires']);
-    if (serial == null || send == null || end == null) return null;
+    if (serial == null || send == null) return null;
     final sentAt = _utc(send);
-    final expires = _utc(end);
-    if (sentAt == null || expires == null) return null;
+    return sentAt == null ? null : (serial: serial, send: sentAt);
+  }
+
+  static EventDeadline? _deadline(
+    Map<String, dynamic> row,
+    int id,
+    EventRevision revision,
+  ) {
+    final end = _expiry(row['expires']);
+    if (end == null) return null;
     return (
       id: id,
-      revision: (serial: serial, send: sentAt),
-      expires: end == kEventExpiresOpenMs ? null : expires,
+      revision: revision,
+      // A recovered null deadline means open. Wire zero instead retires
+      // the previous text, just as a readable zero-lifetime card would.
+      expires: end.open ? null : end.at ?? DateTime.utc(1970),
     );
   }
 }
@@ -494,17 +544,8 @@ final class _Reader {
   late final String hazardCode = optional('hazard', _asString) ?? '';
 
   /// The end time, and whether it is the open-ended marker.
-  late final ({DateTime? at, bool open}) expiry = _expiry();
-
-  ({DateTime? at, bool open}) _expiry() {
-    final ms = optional('expires', _asInt);
-    // `0` is how the server says there is no end time.
-    if (ms == null || ms == 0) return (at: null, open: false);
-    if (ms == kEventExpiresOpenMs) return (at: null, open: true);
-    final at = _utc(ms);
-    if (at == null) ignored.add('expires');
-    return (at: at, open: false);
-  }
+  late final _Expiry expiry =
+      optional('expires', _expiry) ?? (at: null, open: false);
 
   /// The township codes, keeping only the elements that are integers.
   List<int> area() {
@@ -518,6 +559,52 @@ final class _Reader {
     if (codes.length != raw.length) ignored.add('area');
     return List.unmodifiable(codes);
   }
+}
+
+typedef _Expiry = ({DateTime? at, bool open});
+
+/// Both intact cards and damaged rows need the same deadline. Only numeric
+/// wire values carry sentinel meanings. Null here means an invalid field.
+_Expiry? _expiry(Object? value) {
+  if (value is String) {
+    final at = _fixedOffsetExpiry(value);
+    return at == null ? null : (at: at, open: false);
+  }
+  final ms = _asInt(value);
+  if (ms == null) return null;
+  if (ms == 0) return (at: null, open: false);
+  if (ms == kEventExpiresOpenMs) return (at: null, open: true);
+  final at = _utc(ms);
+  return at == null ? null : (at: at, open: false);
+}
+
+final _expiryPattern = RegExp(
+  r'^([0-9]{4})-([0-9]{2})-([0-9]{2}) ([0-9]{2}):([0-9]{2}):([0-9]{2}) UTC\+8$',
+);
+
+DateTime? _fixedOffsetExpiry(String value) {
+  final match = _expiryPattern.firstMatch(value);
+  if (match == null) return null;
+  int field(int index) => int.parse(match[index]!);
+  final year = field(1);
+  final month = field(2);
+  final day = field(3);
+  final hour = field(4);
+  final minute = field(5);
+  final second = field(6);
+  // DateTime normalizes overflow (e.g. February 30). Check every component
+  // before shifting the Taipei wall clock, without entering the device zone.
+  final wall = DateTime.utc(year, month, day, hour, minute, second);
+  if (year == 0 ||
+      wall.year != year ||
+      wall.month != month ||
+      wall.day != day ||
+      wall.hour != hour ||
+      wall.minute != minute ||
+      wall.second != second) {
+    return null;
+  }
+  return wall.subtract(const Duration(hours: 8));
 }
 
 final RegExp _decimal = RegExp(r'^-?[0-9]+$');

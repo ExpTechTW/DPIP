@@ -4,6 +4,8 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/error/failure.dart';
@@ -16,6 +18,7 @@ import 'package:dpip/core/realtime/server_time_source.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/core/settings/weather_mode.dart';
+import 'package:dpip/features/events/data/event_repository_impl.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/domain/event_hazard.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
@@ -29,18 +32,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import '../../../events/data/event_feed_fixture.dart';
 import '../../../events/presentation/event_card_fixtures.dart';
 
 class _Clock implements Clock, Elapsed, ServerTimeSource {
   DateTime time = DateTime.utc(2026, 1, 15, 4);
+  Completer<Result<int>>? sample;
 
   @override
   DateTime now() => time;
   @override
-  Duration get elapsed => Duration.zero;
+  Duration elapsed = Duration.zero;
   @override
-  Future<Result<int>> serverTimeMs() async =>
-      Ok(time.add(const Duration(hours: 2)).millisecondsSinceEpoch);
+  Future<Result<int>> serverTimeMs() async {
+    if (sample case final pending?) return pending.future;
+    return Ok(time.add(const Duration(hours: 2)).millisecondsSinceEpoch);
+  }
 }
 
 class _Events implements EventRepository {
@@ -99,7 +106,7 @@ Widget _row(
 Future<void> _pump(
   WidgetTester tester, {
   required RegionStore regions,
-  required _Events repo,
+  required EventRepository repo,
   bool expanded = false,
   HomeEventRowBuilder row = _row,
   Locale locale = const Locale('en'),
@@ -149,6 +156,473 @@ void main() {
     clock = _Clock();
     AppTime.install(ServerClock(clock, clock, clock));
   });
+
+  group('realtime HTTP to Home', () {
+    late EventFeed feed;
+    late EventRepository repo;
+    late RegionStore regions;
+    late AppLocalizations l10n;
+
+    HomeActiveEventsController controller(WidgetTester tester) => tester
+        .element(find.byType(HomeActiveEventsSection))
+        .read<HomeActiveEventsController>();
+
+    // Dio queues zero-delay timers. Drain them without advancing the clock
+    // used for the expiry boundary, then verify the request actually settled.
+    Future<void> finishRequest(WidgetTester tester) async {
+      final home = controller(tester);
+      for (var i = 0; home.loading && i < 10; i++) {
+        await tester.pump(Duration.zero);
+      }
+      expect(home.loading, isFalse);
+      await tester.pump();
+    }
+
+    Future<void> refresh(WidgetTester tester) async {
+      final pending = controller(tester).refresh();
+      await finishRequest(tester);
+      await pending;
+    }
+
+    setUp(() async {
+      clock.time = DateTime.utc(2026, 12, 22, 9, 23, 5);
+      feed = EventFeed([wireWarning]);
+      repo = EventRepositoryImpl(feed.api, locale: () => const Locale('en'));
+      regions = RegionStore(SettingsStore.inMemory())..setCurrentCode('100');
+      addTearDown(regions.dispose);
+      l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    });
+
+    testWidgets(
+      'first calibration recovers an active warning hidden by a fast device clock',
+      (tester) async {
+        final server = clock.time;
+        clock.time = server.add(const Duration(minutes: 1));
+        final sample = clock.sample = Completer<Result<int>>();
+        final sync = AppTime.sync();
+        await _pump(tester, regions: regions, repo: repo);
+        await finishRequest(tester);
+        expect(find.byType(EventCardTile), findsNothing);
+        expect(find.text(l10n.homeActiveEventsEmpty), findsNothing);
+        expect(find.text(l10n.commonRetry), findsOneWidget);
+
+        final calibrated = AppTime.calibrations!.first;
+        sample.complete(Ok(server.millisecondsSinceEpoch));
+        await sync;
+        await calibrated;
+        expect(AppTime.utc, server);
+        expect(controller(tester).events.map((c) => c.id), [71]);
+        await tester.pump();
+        expect(find.text('Test advisory'), findsOneWidget);
+        expect(controller(tester).failure, isNull);
+        clock.elapsed = const Duration(seconds: 5);
+        await tester.pump(clock.elapsed);
+        expect(find.byType(EventCardTile), findsNothing);
+        expect(find.text(l10n.homeActiveEventsEmpty), findsOneWidget);
+        // This is an actual calibrated expiry. A later backwards step
+        // cannot give it a second lifetime.
+        await AppTime.sync();
+        await tester.pump();
+        expect(AppTime.utc, server);
+        expect(find.byType(EventCardTile), findsNothing);
+        expect(feed.paths, hasLength(1));
+      },
+    );
+
+    testWidgets(
+      'switching township discards provisional expiries before calibration',
+      (tester) async {
+        final server = clock.time;
+        clock.time = server.add(const Duration(minutes: 1));
+        await _pump(tester, regions: regions, repo: repo);
+        await finishRequest(tester);
+        expect(find.text(l10n.commonRetry), findsOneWidget);
+        feed.cards = [];
+        regions.setCurrentCode('200');
+        await finishRequest(tester);
+        expect(find.text(l10n.homeActiveEventsEmpty), findsOneWidget);
+        clock.sample = Completer<Result<int>>()
+          ..complete(Ok(server.millisecondsSinceEpoch));
+        final calibrated = AppTime.calibrations!.first;
+        await AppTime.sync();
+        await calibrated;
+        await tester.pump();
+        expect(find.byType(EventCardTile), findsNothing);
+        expect(find.text(l10n.homeActiveEventsEmpty), findsOneWidget);
+        expect(feed.paths.last, '/api/v2/dpip/en/realtime/200');
+      },
+    );
+
+    testWidgets(
+      'first calibration respects partial cancellations and earlier deadlines',
+      (tester) async {
+        final server = clock.time;
+        clock.time = server.add(const Duration(minutes: 1));
+        feed.cards.addAll([
+          {...wireWarning, 'id': 72, 'title': 'Withdrawn'},
+          {...wireWarning, 'id': 73, 'title': 'Ended'},
+          {
+            ...wireWarning,
+            'id': 74,
+            'title': 'Later',
+            'expires': '2026-12-22 18:00:00 UTC+8',
+          },
+        ]);
+        await _pump(tester, regions: regions, repo: repo);
+        await finishRequest(tester);
+        expect(find.text('Later'), findsOneWidget);
+        feed.cards = [
+          {'id': 72, 'kind': 'cancel'},
+          {
+            ...wireWarning,
+            'id': 73,
+            'serial': 2,
+            'title': null,
+            'expires': '2026-12-22 17:23:05 UTC+8',
+          },
+        ];
+        await refresh(tester);
+        clock.sample = Completer<Result<int>>()
+          ..complete(Ok(server.millisecondsSinceEpoch));
+        final calibrated = AppTime.calibrations!.first;
+        await AppTime.sync();
+        await calibrated;
+        expect(AppTime.utc, server);
+        expect(controller(tester).events.map((c) => c.id), [74, 71]);
+        await tester.pump();
+        expect(find.text('Test advisory'), findsOneWidget);
+        expect(find.text('Later'), findsOneWidget);
+        expect(find.text('Withdrawn'), findsNothing);
+        expect(find.text('Ended'), findsNothing);
+        expect(find.text(l10n.commonRetry), findsOneWidget);
+        expect(feed.paths, hasLength(2));
+      },
+    );
+
+    testWidgets(
+      'offline refresh keeps the active row until the exact UTC+8 deadline',
+      (tester) async {
+        feed.cards.add({
+          ...wireWarning,
+          'id': 72,
+          'title': 'Already expired',
+          'expires': '2026-12-22 17:23:05 UTC+8',
+        });
+        await _pump(tester, regions: regions, repo: repo);
+        await finishRequest(tester);
+        final home = controller(tester);
+        expect(home.failure, isNull);
+        expect(find.text('Already expired'), findsNothing);
+        expect(find.text('Test advisory'), findsOneWidget);
+        expect(find.text(l10n.eventStatusActive), findsOneWidget);
+        final tile = tester.widget<EventCardTile>(find.byType(EventCardTile));
+        expect(tile.card.id, 71);
+        expect(tile.card.expires, DateTime.utc(2026, 12, 22, 9, 23, 10));
+        expect(tile.regionCode, '100');
+
+        final gate = Completer<void>();
+        feed
+          ..gate = gate
+          ..status = 503;
+        final pending = home.refresh();
+        await tester.pump(Duration.zero);
+        expect(find.byType(InlineLoading), findsOneWidget);
+        expect(find.text('Test advisory'), findsOneWidget);
+        gate.complete();
+        await finishRequest(tester);
+        await pending;
+        expect(home.failure, isA<NetworkFailure>());
+        expect(find.text(l10n.commonRetry), findsOneWidget);
+        final requests = feed.paths.length;
+        const almost = Duration(milliseconds: 4999);
+        clock.time = clock.time.add(almost);
+        await tester.pump(almost);
+        expect(find.text('Test advisory'), findsOneWidget);
+        clock.time = clock.time.add(const Duration(milliseconds: 1));
+        await tester.pump(const Duration(milliseconds: 1));
+        expect(find.byType(EventCardTile), findsNothing);
+        expect(find.text(l10n.commonFetchFailed), findsOneWidget);
+        expect(find.text(l10n.homeActiveEventsEmpty), findsNothing);
+        expect(feed.paths, hasLength(requests));
+      },
+    );
+
+    // Some updates remain on the list for a day after a lift. Project the
+    // source reports onto list fields without relying on detail-only status.
+    Map<String, Object?> report(String name, int serial) {
+      final file = File('test/fixtures/events_v2/${name}_detail.json');
+      final body = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+      final rows = (body['cards'] as List).cast<Map<String, dynamic>>();
+      return Map.of(rows.singleWhere((r) => r['serial'] == serial))
+        ..remove('addition')
+        ..remove('area');
+    }
+
+    for (final synced in [false, true]) {
+      testWidgets(
+        'consecutive damaged updates still advance the revision (synced=$synced)',
+        (tester) async {
+          final second = report('tsunami_warning', 2);
+          final third = report('tsunami_warning', 3);
+          final lift = report('tsunami_warning', 4);
+          clock.time = DateTime.fromMillisecondsSinceEpoch(
+            lift['send']! as int,
+            isUtc: true,
+          );
+          if (synced) await AppTime.sync();
+          feed.cards = [second];
+          await _pump(tester, regions: regions, repo: repo);
+          await finishRequest(tester);
+          expect(find.text('海嘯警報'), findsOneWidget);
+          for (final broken in [
+            Map.of(third)..remove('expires'),
+            Map.of(lift)
+              ..remove('expires')
+              ..remove('type'),
+          ]) {
+            feed.cards = [broken];
+            await refresh(tester);
+            expect(find.byType(EventCardTile), findsNothing);
+          }
+          feed.cards = [third, {}];
+          await refresh(tester);
+          expect(find.text('海嘯警報'), findsNothing);
+          expect(find.text(l10n.commonRetry), findsOneWidget);
+          if (!synced) {
+            final calibrated = AppTime.calibrations!.first;
+            await AppTime.sync();
+            await calibrated;
+            await tester.pump();
+            expect(find.byType(EventCardTile), findsNothing);
+          }
+          feed.cards = [lift, {}];
+          await refresh(tester);
+          expect(find.text('海嘯警報解除'), findsOneWidget);
+          expect(find.text(l10n.eventStatusActive), findsNothing);
+        },
+      );
+    }
+
+    for (final (name, serial, original, update) in [
+      ('tsunami_warning', 3, '海嘯警報', '海嘯警報解除'),
+      ('earthquake_detection', 1, '強震監視器', '檢知取消'),
+    ]) {
+      testWidgets('$name update cannot carry forward the opposite warning', (
+        tester,
+      ) async {
+        final previous = report(name, serial);
+        final latest = report(name, serial + 1);
+        clock.time = DateTime.fromMillisecondsSinceEpoch(
+          latest['send']! as int,
+          isUtc: true,
+        );
+        feed.cards = [previous];
+        await _pump(tester, regions: regions, repo: repo);
+        await finishRequest(tester);
+        expect(find.text(original), findsOneWidget);
+        final home = controller(tester);
+
+        feed.cards = [Map.of(latest)..remove('subtitle')];
+        await refresh(tester);
+        expect(home.failure, isA<DecodeFailure>());
+        expect(find.text(original), findsNothing);
+        expect(find.text(update), findsOneWidget);
+        expect(find.text(l10n.eventStatusActive), findsNothing);
+        expect(home.events.single.serial, serial + 1);
+        expect(
+          home.events.single.expires!.millisecondsSinceEpoch,
+          latest['expires'],
+        );
+
+        // A damaged title or display deadline must not revive the previous
+        // warning. Only the same or a newer readable version can replace it.
+        for (final damaged in [
+          Map.of(latest)..remove('type'),
+          {...latest, 'title': null},
+          Map.of(latest)..remove('expires'),
+          {...latest, 'expires': 'bad'},
+          {...latest, 'type': ' ', 'expires': 'bad'},
+          Map.of(latest)
+            ..remove('type')
+            ..remove('kind')
+            ..remove('expires'),
+          Map.of(latest)
+            ..remove('type')
+            ..remove('expires'),
+        ]) {
+          feed.cards = [previous];
+          await refresh(tester);
+          expect(find.text(original), findsOneWidget);
+          feed.cards = [damaged];
+          await refresh(tester);
+          expect(home.failure, isA<DecodeFailure>());
+          expect(find.byType(EventCardTile), findsNothing);
+          expect(find.text(l10n.homeActiveEventsEmpty), findsNothing);
+          expect(find.text(l10n.commonRetry), findsOneWidget);
+          feed.cards = [
+            {...latest, 'title': null},
+          ];
+          await refresh(tester);
+          expect(find.byType(EventCardTile), findsNothing);
+          feed.cards = [previous, {}];
+          await refresh(tester);
+          expect(find.text(original), findsNothing);
+          feed.cards = [latest, {}];
+          await refresh(tester);
+          expect(find.text(update), findsOneWidget);
+          expect(find.text(l10n.eventStatusActive), findsNothing);
+          feed.cards = [damaged];
+          await refresh(tester);
+          expect(find.text(update), findsOneWidget);
+        }
+        // The update itself may be the only evidence of the event type.
+        feed.cards = [
+          {...previous, 'type': ''},
+        ];
+        await refresh(tester);
+        expect(find.text(original), findsOneWidget);
+        feed.cards = [
+          {...latest, 'title': null},
+        ];
+        await refresh(tester);
+        expect(find.byType(EventCardTile), findsNothing);
+        expect(find.text(l10n.commonRetry), findsOneWidget);
+      });
+
+      testWidgets(
+        '$name display time cannot prove an unknown report is in effect',
+        (tester) async {
+          feed.cards = [
+            {
+              ...wireWarning,
+              'type': name.replaceAll('_', '.'),
+              'title': update,
+              'serial': serial + 1,
+            }..remove('kind'),
+          ];
+          await _pump(tester, regions: regions, repo: repo);
+          await finishRequest(tester);
+          expect(find.text(update), findsOneWidget);
+          expect(find.text(l10n.eventStatusActive), findsNothing);
+        },
+      );
+    }
+
+    testWidgets('an unidentified update cannot retire an ordinary warning', (
+      tester,
+    ) async {
+      await _pump(tester, regions: regions, repo: repo);
+      await finishRequest(tester);
+      feed.cards = [
+        {'id': 71, 'serial': 2, 'send': wireWarning['send']},
+      ];
+      await refresh(tester);
+      expect(find.text('Test advisory'), findsOneWidget);
+      expect(find.text(l10n.commonRetry), findsOneWidget);
+    });
+
+    testWidgets(
+      'a damaged update ends an open warning without confirming all clear',
+      (tester) async {
+        feed.cards = [
+          {...wireWarning, 'expires': kEventExpiresOpenMs},
+        ];
+        await _pump(tester, regions: regions, repo: repo);
+        await finishRequest(tester);
+        expect(find.text('Test advisory'), findsOneWidget);
+        feed.cards = [
+          {...wireWarning, 'kind': 'update', 'serial': 2, 'title': null},
+        ];
+        final home = controller(tester);
+        await refresh(tester);
+        expect(home.failure, isA<DecodeFailure>());
+        expect(
+          home.events.single.expires,
+          DateTime.utc(2026, 12, 22, 9, 23, 10),
+        );
+        expect(find.text('Test advisory'), findsOneWidget);
+        const remaining = Duration(seconds: 5);
+        clock.time = clock.time.add(remaining);
+        await tester.pump(remaining);
+        expect(find.byType(EventCardTile), findsNothing);
+        expect(find.text(l10n.commonFetchFailed), findsOneWidget);
+        expect(find.text(l10n.homeActiveEventsEmpty), findsNothing);
+        expect(feed.paths, hasLength(2));
+      },
+    );
+
+    testWidgets(
+      'withdrawal, a township switch and complete empty are authoritative',
+      (tester) async {
+        final second = {...wireWarning, 'id': 72, 'title': 'Second'};
+        feed.cards.add(second);
+        await _pump(tester, regions: regions, repo: repo);
+        await finishRequest(tester);
+        expect(find.byType(EventCardTile), findsNWidgets(2));
+        feed.cards = [
+          {...wireWarning, 'kind': 'cancel', 'serial': 2},
+          {},
+        ];
+        await refresh(tester);
+        expect(find.text('Test advisory'), findsNothing);
+        expect(find.text('Second'), findsOneWidget);
+        expect(find.text(l10n.commonRetry), findsOneWidget);
+        final gate = Completer<void>();
+        feed
+          ..cards = [wireWarning]
+          ..gate = gate;
+        regions.setCurrentCode('200');
+        await tester.pump(Duration.zero);
+        expect(find.byType(EventCardTile), findsNothing);
+        expect(find.text(l10n.homeActiveEventsEmpty), findsNothing);
+        gate.complete();
+        await finishRequest(tester);
+        expect(feed.paths.last, '/api/v2/dpip/en/realtime/200');
+        expect(find.text('Test advisory'), findsOneWidget);
+        expect(find.text('Second'), findsNothing);
+        feed.cards = [];
+        await refresh(tester);
+        expect(find.byType(EventCardTile), findsNothing);
+        expect(find.text(l10n.commonFetchFailed), findsNothing);
+        expect(find.text(l10n.homeActiveEventsEmpty), findsOneWidget);
+      },
+    );
+  });
+
+  testWidgets(
+    'retired IDs at capacity keep retry visible until a complete feed arrives',
+    (tester) async {
+      await AppTime.sync();
+      final regions = RegionStore(SettingsStore.inMemory())..select(0);
+      addTearDown(regions.dispose);
+      final repo = _Events()
+        ..next = Ok(
+          PartialEventCards([
+            for (var i = 1; i <= 1024; i++)
+              eventCard(id: i, send: clock.time, expires: clock.time),
+          ]),
+        );
+      await _pump(tester, regions: regions, repo: repo);
+      final home = tester
+          .element(find.byType(HomeActiveEventsSection))
+          .read<HomeActiveEventsController>();
+      final incoming = _event(1025, 'New warning', 'Synthetic');
+      repo.next = Ok(PartialEventCards([incoming]));
+      await home.refresh();
+      await tester.pump();
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(find.byType(EventCardTile), findsNothing);
+      expect(find.text(l10n.homeActiveEventsEmpty), findsNothing);
+      expect(find.text(l10n.commonFetchFailed), findsOneWidget);
+      expect(find.text(l10n.commonRetry), findsOneWidget);
+
+      repo.next = Ok([incoming]);
+      await tester.tap(find.text(l10n.commonRetry));
+      await tester.pump();
+      expect(find.text('New warning'), findsOneWidget);
+      expect(find.text(l10n.commonFetchFailed), findsNothing);
+    },
+  );
 
   testWidgets(
     'a late time calibration retires an offline warning without waiting for the device deadline',
@@ -461,6 +935,7 @@ void main() {
   });
 
   testWidgets('a card that has ended is not shown as active', (tester) async {
+    await AppTime.sync();
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
     final regions = RegionStore(SettingsStore.inMemory());
     addTearDown(regions.dispose);

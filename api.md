@@ -91,6 +91,12 @@
 > 容錯時 `If-None-Match` 照樣有效。PG 不可用時回 503（沒有 ETag），`ApiClient`
 > 換另一區重試；400、404 不重試。`history` 是 stale-if-error（`getOrSaved`），
 > `realtime` 與詳情不是。
+>
+> 事件卡片的 `send` 是 Unix 毫秒。`history` 與 `realtime` 都可能回傳整數毫秒的
+> `expires`，即時清單也相容審查回報的 `YYYY-MM-DD HH:MM:SS UTC+8` 字串。
+> 解析時按固定東八區換算為 UTC，截止當下即不再生效。數值 `0` 表示未提供期限，
+> 不算生效中。只有數值 `253402300799000` 表示結束時間未定，撤銷仍優先。
+> 損壞列若能辨識期限，沿用相同規則。缺漏或無效的期限不能當作無限期。
 
 > **地震報告 list（v2）query：** `limit`/`page`、`sort`/`order`
 > （`time`\|`intensity`\|`magnitude`\|`depth` × `asc`\|`desc`）、震度／規模／深度

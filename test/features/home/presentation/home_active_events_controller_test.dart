@@ -22,6 +22,9 @@ import '../../events/presentation/event_card_fixtures.dart';
 
 class _Clock extends Fake implements ServerClock {
   @override
+  bool get isSynced => true;
+
+  @override
   Stream<void> get calibrations => const Stream.empty();
 
   @override
@@ -71,6 +74,56 @@ class _Events implements EventRepository {
 
 void main() {
   setUp(() => AppTime.install(_Clock()));
+
+  test('repairing an expired revision before sync cannot revive it on device rollback', () {
+    final device = AppTime.utc;
+    final server = device.subtract(const Duration(seconds: 5));
+    final original = eventCard(send: server, expiresOpen: true);
+    final repaired = eventCard(serial: 2, send: server, expires: device);
+    for (final previous in [null, original]) {
+      final snapshot = HomeActiveEventSnapshot(awaitingCalibration: true);
+      snapshot.replace([?previous], device);
+      snapshot.replace(
+        PartialEventCards(
+          [],
+          deadlines: [
+            (id: 1, revision: (serial: 2, send: server), expires: device),
+          ],
+        ),
+        device,
+      );
+      snapshot.replace(PartialEventCards([repaired]), server);
+      expect(snapshot.events(server), isEmpty);
+      snapshot.confirmTime(server);
+      expect(snapshot.events(server), [repaired]);
+    }
+  });
+
+  test(
+    'provisional expiry belongs to the displayed revision, not a later renewal',
+    () {
+      final device = AppTime.utc;
+      final server = device.subtract(const Duration(minutes: 1));
+      final snapshot = HomeActiveEventSnapshot(awaitingCalibration: true);
+      snapshot.replace([eventCard(send: server, expires: device)], device);
+      expect(snapshot.events(device), isEmpty);
+      snapshot.replace(
+        PartialEventCards(
+          [],
+          deadlines: [
+            (id: 1, revision: (serial: 2, send: device), expires: null),
+          ],
+        ),
+        device,
+      );
+      expect(snapshot.events(device), isEmpty);
+      final renewal = eventCard(serial: 2, send: device, expiresOpen: true);
+      snapshot.replace(PartialEventCards([renewal]), device);
+      expect(snapshot.events(device), [renewal]);
+      snapshot.confirmTime(server);
+      expect(snapshot.events(server), [renewal]);
+    },
+  );
 
   test('an unreadable open update blocks an older partial without extending the previous text', () {
     final now = AppTime.utc;

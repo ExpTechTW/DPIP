@@ -8,6 +8,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -19,6 +20,8 @@ import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/events/data/event_api.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'event_feed_fixture.dart';
 
 /// `GET /api/v2/dpip/en/realtime/100` (server `TestListShape`).
 const _realtimeBody = '''
@@ -185,20 +188,118 @@ void main() {
       },
     );
 
-    test('realtime decodes the list example', () async {
-      final api = apiWith(_FakeAdapter((_) => _json(_realtimeBody)));
-      final list = await api.realtime(lang: 'en', region: 100);
+    test('realtime decodes both unmodified server list examples', () async {
+      final overview = File('test/fixtures/events_v2/overview_list.json');
+      for (final body in [_realtimeBody, overview.readAsStringSync()]) {
+        final api = apiWith(_FakeAdapter((_) => _json(body)));
+        final list = await api.realtime(lang: 'en', region: 100);
 
-      expect(list.lang, 'en');
-      expect(_ids(list), [1001, 1002, 1003, 1008]);
+        expect(list.lang, 'en');
+        expect(list.cards, isNot(isA<PartialEventCards>()));
+        expect(_ids(list), [1001, 1002, 1003, 1008]);
+        expect(list.cards.map((c) => c.expires!.millisecondsSinceEpoch), [
+          1700003600000,
+          1700007200000,
+          1700010800000,
+          1700021600000,
+        ]);
+        final now = DateTime.utc(2023, 11, 14, 22, 30);
+        expect(
+          list.cards.every((c) => c.expires!.isUtc && c.isActiveAt(now)),
+          isTrue,
+        );
+        expect(list.cards.last.untranslated, isTrue);
+      }
     });
+
+    test('realtime accepts a complete list of UTC+8 warnings', () async {
+      final feed = EventFeed([
+        wireWarning,
+        {...wireWarning, 'id': 72, 'expires': '2026-12-23 00:01:02 UTC+8'},
+      ]);
+      final list = await feed.api.realtime(lang: 'en', region: 100);
+      expect(list.cards, isNot(isA<PartialEventCards>()));
+      expect(_ids(list), [71, 72]);
+      expect(list.cards.map((c) => c.expires), [
+        DateTime.utc(2026, 12, 22, 9, 23, 10),
+        DateTime.utc(2026, 12, 22, 16, 1, 2),
+      ]);
+      expect(
+        list.cards.every(
+          (c) => c.isActiveAt(DateTime.utc(2026, 12, 22, 9, 23)),
+        ),
+        isTrue,
+      );
+    });
+
+    test(
+      'realtime separates withdrawal, open, zero and invalid lifetimes',
+      () async {
+        final feed = EventFeed([
+          {...wireWarning, 'kind': 'cancel'}..remove('expires'),
+          {...wireWarning, 'id': 72, 'expires': kEventExpiresOpenMs},
+          {...wireWarning, 'id': 73, 'expires': 0},
+        ]);
+        final list = await feed.api.realtime(lang: 'en');
+        expect(list.cards, isNot(isA<PartialEventCards>()));
+        expect(_ids(list), [71, 72, 73]);
+        expect(list.cards.first.kind, EventReportKind.cancel);
+        expect(list.cards[1].expiresOpen, isTrue);
+        expect(list.cards.last.isActiveAt(DateTime.utc(2026)), isFalse);
+
+        feed.cards = [
+          {...wireWarning}..remove('expires'),
+        ];
+        await expectLater(feed.api.realtime(lang: 'en'), throwsFormatException);
+        feed.cards = [
+          wireWarning,
+          {...wireWarning, 'id': 72, 'expires': '2026-02-29 12:00:00 UTC+8'},
+        ];
+        final mixed = await feed.api.realtime(lang: 'en');
+        expect(mixed.cards, isA<PartialEventCards>());
+        expect(_ids(mixed), [71]);
+        expect(
+          mixed.cards.single.expires,
+          DateTime.utc(2026, 12, 22, 9, 23, 10),
+        );
+      },
+    );
+
+    test(
+      'a damaged lift can establish a revision without a deadline',
+      () async {
+        final feed = EventFeed([
+          wireWarning,
+          {
+            ...wireWarning,
+            'id': 72,
+            'type': 'tsunami.warning',
+            'kind': 'update',
+            'serial': 4,
+            'expires': 'bad',
+          },
+        ]);
+        final list = await feed.api.realtime(lang: 'en');
+        final partial = list.cards as PartialEventCards;
+        expect(_ids(list), [71]);
+        expect(partial.cancelledIds, isEmpty);
+        expect(partial.deadlines, isEmpty);
+        expect(partial.unreadableUpdates.single, (
+          id: 72,
+          needsNewText: true,
+          revision: (serial: 4, send: DateTime.utc(2026, 12, 22, 9, 23)),
+        ));
+      },
+    );
 
     test(
       'realtime distinguishes empty, unreadable and partial lists',
       () async {
         Future<EventCardList> fetch(String body) =>
             apiWith(_FakeAdapter((_) => _json(body))).realtime(lang: 'en');
-        expect((await fetch('{"lang":"en","cards":[]}')).cards, isEmpty);
+        final empty = await fetch('{"lang":"en","cards":[]}');
+        expect(empty.cards, isEmpty);
+        expect(empty.cards, isNot(isA<PartialEventCards>()));
         await expectLater(
           fetch('{"lang":"en","cards":[{}]}'),
           throwsFormatException,
@@ -246,6 +347,10 @@ void main() {
       expect(fetched.stale, isNull);
       expect(fetched.data.lang, 'zh-TW');
       expect(_ids(fetched.data), [1800000000, 1800000001, 1800000002]);
+      expect(
+        fetched.data.cards[1].expires,
+        DateTime.fromMillisecondsSinceEpoch(1800086400000, isUtc: true),
+      );
     });
 
     test('detail decodes every report, first to latest', () async {
