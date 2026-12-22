@@ -19,6 +19,27 @@ RainHourTrend _trend(List<double> values) => RainHourTrend(
 );
 
 void main() {
+  test('future rain aligns countdown and peak with visible minute buckets', () {
+    final trend = _trend([20]);
+    expect(trend.summaryAt(-2)!.stopInMinutes, 3);
+    expect(trend.summaryAt(-60), isNull);
+    final tail = _trend([...List<double>.filled(59, 0), 20]);
+    expect(tail.summaryAt(-2)!.grade, RainHourTrendGrade.none);
+  });
+
+  test('out-of-range rain seconds cannot enter the display cache', () {
+    for (final start in [1795737600000, 9000000000000]) {
+      expect(
+        () => RainHourTrend.decode({
+          'series': [
+            {'start': start, 'rain': _rain60([])},
+          ],
+        }),
+        throwsFormatException,
+      );
+    }
+  });
+
   test(
     'a warm minute drops past peaks and counts down from the visible bars',
     () {
