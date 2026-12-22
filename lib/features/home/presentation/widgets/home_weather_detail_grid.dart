@@ -200,6 +200,7 @@ class _HomeWeatherDetailGridState extends State<HomeWeatherDetailGrid> {
   static final NumberFormat _intFmt = NumberFormat('#,##0');
 
   WeatherForecast? _cachedForecast;
+  int? _forecastHour;
   _ForecastSummary? _forecastSummary;
 
   WeatherTrend? _cachedTrend;
@@ -264,7 +265,8 @@ class _HomeWeatherDetailGridState extends State<HomeWeatherDetailGrid> {
     final lat = realtime?.station.latitude ?? town?.lat;
     final lng = realtime?.station.longitude ?? town?.lng;
 
-    final summary = _summarizeForecast(forecast);
+    final utcNow = AppTime.utc;
+    final summary = _summarizeForecast(forecast, AppTime.taipei(utcNow).hour);
     final trendSummary = _summarizeTrend(trend);
     // `/weather/realtime` only carries sea-level pressure on low-elevation
     // synoptic (`46*`) stations; automatic and mountain stations supply their
@@ -276,7 +278,6 @@ class _HomeWeatherDetailGridState extends State<HomeWeatherDetailGrid> {
         : HomeWeatherDetailGrid.standardPressureHpa(
             realtime?.station.altitude ?? 0,
           );
-    final utcNow = AppTime.utc;
     final dailyAstro = lat != null && lng != null
         ? _resolveDailyAstro(utcNow, lat, lng)
         : null;
@@ -396,9 +397,11 @@ class _HomeWeatherDetailGridState extends State<HomeWeatherDetailGrid> {
     );
   }
 
-  _ForecastSummary? _summarizeForecast(WeatherForecast? forecast) {
+  _ForecastSummary? _summarizeForecast(WeatherForecast? forecast, int hour) {
     if (forecast == null || forecast.forecast.isEmpty) return null;
-    if (identical(_cachedForecast, forecast) && _forecastSummary != null) {
+    if (identical(_cachedForecast, forecast) &&
+        _forecastHour == hour &&
+        _forecastSummary != null) {
       return _forecastSummary;
     }
     final points = forecast.forecast;
@@ -433,8 +436,16 @@ class _HomeWeatherDetailGridState extends State<HomeWeatherDetailGrid> {
         peakWindTime = p.time;
       }
     }
+    // A five-minute reuse window can straddle a Taipei hour boundary.
+    // The wire labels have no dates. Advance only across an explicit pair
+    // of adjacent hours, without inferring times for missing points.
+    String label(int h) => '${h.toString().padLeft(2, '0')}:00';
+    final advanced =
+        points.length > 1 &&
+        points.first.time == label((hour + 23) % 24) &&
+        points[1].time == label(hour);
     final summary = _ForecastSummary(
-      current: points.first,
+      current: advanced ? points[1] : points.first,
       minTemp: minTemp,
       maxTemp: maxTemp,
       minApparent: minApparent,
@@ -448,6 +459,7 @@ class _HomeWeatherDetailGridState extends State<HomeWeatherDetailGrid> {
       peakWindTime: peakWindTime,
     );
     _cachedForecast = forecast;
+    _forecastHour = hour;
     _forecastSummary = summary;
     return summary;
   }

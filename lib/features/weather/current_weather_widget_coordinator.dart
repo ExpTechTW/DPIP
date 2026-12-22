@@ -58,17 +58,18 @@ final class CurrentWeatherWidgetCoordinator
   int _clearGeneration = 0;
 
   @override
-  Future<void> publish({
+  Future<bool> publish({
     required String regionCode,
     required WeatherRealtime weather,
+    bool Function()? isCurrent,
   }) async {
     final sourceIdentifier = _sourceFor(regionCode);
-    if (sourceIdentifier == null) return;
+    if (sourceIdentifier == null) return false;
 
     final town = _directory.byCode(regionCode);
 
     if (town == null) {
-      return;
+      return false;
     }
 
     if (!_isTimeSynced()) {
@@ -89,9 +90,13 @@ final class CurrentWeatherWidgetCoordinator
       if (invalidated ||
           clearGeneration != _clearGeneration ||
           !_isTimeSynced()) {
-        return;
+        return false;
       }
     }
+
+    // Home may have been disposed, suspended or superseded during sync
+    // without a RegionStore change. Never spend that publication ticket.
+    if (isCurrent != null && !isCurrent()) return false;
 
     // Both values are sampled only after the first successful sync, so schema
     // v4 never encodes unsynchronized device time as calibrated time.
@@ -101,7 +106,7 @@ final class CurrentWeatherWidgetCoordinator
     // a milliseconds value or a future reading become a durable high-water mark.
     if (weather.time <= 0 ||
         weather.time > now.millisecondsSinceEpoch ~/ 1000 + 120) {
-      return;
+      return false;
     }
 
     final isNight = isNightAt(now, latitude: town.lat, longitude: town.lng);
@@ -123,7 +128,7 @@ final class CurrentWeatherWidgetCoordinator
           time.calibratedTimeOffset.inMilliseconds,
     );
 
-    await _publisher.publish(snapshot);
+    return (await _publisher.publish(snapshot)).isOk;
   }
 
   String? _sourceFor(String regionCode) => switch (_regions.selected) {

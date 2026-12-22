@@ -2,6 +2,7 @@ import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/network/region_selection.dart';
 import 'package:dpip/core/platform/widget_snapshot_writer.dart';
+import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/locale_controller.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
@@ -66,13 +67,15 @@ List<SingleChildWidget> homeProviders() => [
       final directory = context.read<TownDirectory>();
       final widgetSync = context.read<CurrentWeatherWidgetSync>();
 
-      return HomeWeatherController(
+      late final HomeWeatherController controller;
+      controller = HomeWeatherController(
         context.read<MeteorWeatherRepository>(),
         context.read<RainHourTrendRepository>(),
         regions,
         directory,
         servers: context.read<RegionSelection?>(),
         binding: WidgetsBinding.instance,
+        calibratedNow: () => AppTime.isSynced ? AppTime.utc : null,
         reservePublication: defaultTargetPlatform == TargetPlatform.android
             ? AndroidWidgetSnapshotWriter()
                   .reserveCurrentWeather<WeatherRealtime>
@@ -80,9 +83,17 @@ List<SingleChildWidget> homeProviders() => [
         gpsFix: context.read<LocationService>().currentFix,
         onRealtimeLoaded: createCurrentWeatherWidgetCallback(
           platform: defaultTargetPlatform,
-          publish: widgetSync.publish,
+          publish: ({required regionCode, required weather}) async {
+            final delivered = await widgetSync.publish(
+              regionCode: regionCode,
+              weather: weather,
+              isCurrent: controller.publicationGuard(),
+            );
+            if (!delivered) throw const WidgetPublicationDeferred();
+          },
         ),
       );
+      return controller;
     },
   ),
   ChangeNotifierProvider<HomeActiveEventsController>(

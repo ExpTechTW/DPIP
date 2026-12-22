@@ -9,6 +9,7 @@
 /// the plate under it changed colour.
 library;
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:dpip/core/realtime/app_time.dart';
@@ -100,6 +101,7 @@ class _Weather implements MeteorWeatherRepository {
   _Weather(this.forecastResult);
 
   Result<WeatherForecast> forecastResult;
+  Completer<void>? delay;
 
   @override
   Future<Result<WeatherRealtime?>> realtime(
@@ -108,7 +110,11 @@ class _Weather implements MeteorWeatherRepository {
   ) async => const Ok(null);
 
   @override
-  Future<Result<WeatherForecast>> forecast(String code) async => forecastResult;
+  Future<Result<WeatherForecast>> forecast(String code) async {
+    if (delay != null) await delay!.future;
+
+    return forecastResult;
+  }
 
   @override
   Future<Result<Map<String, WeatherStation>>> stations() async => const Ok({});
@@ -173,6 +179,7 @@ Widget _card(
   double reveal = 0,
   double expansion = 1,
   Color? sky,
+  Locale? locale,
   bool dark = false,
   double textScale = 1,
 }) => MultiProvider(
@@ -180,6 +187,7 @@ Widget _card(
     ChangeNotifierProvider<HomeWeatherController>.value(value: controller),
   ],
   child: MaterialApp(
+    locale: locale,
     theme: dark ? _darkTheme : _lightTheme,
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
@@ -254,6 +262,114 @@ void main() {
       ServerClock(const _Noon(), const _Elapsed(), const _Source()),
     );
   });
+
+  testWidgets(
+    'large localized retry fits with a retained or expired forecast',
+    (tester) async {
+      // HomeContent insets a 320-wide screen by 16 on each side. The app
+      // multiplier composes with the platform text scale.
+      tester.view.physicalSize = const Size(288, 760);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final regions = RegionStore(SettingsStore.inMemory())
+        ..addSaved(_code)
+        ..select(2);
+      addTearDown(regions.dispose);
+      final weather = _Weather(Ok(_day()));
+      var elapsed = Duration.zero;
+      final controller = HomeWeatherController(
+        weather,
+        _Trend(),
+        regions,
+        _towns(),
+        elapsed: () => elapsed,
+      );
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _card(controller, locale: const Locale('fil'), textScale: 2.9),
+      );
+      await tester.pump();
+      final strings = _l10n(tester);
+      expect(strings.localeName, 'fil');
+      weather.forecastResult = const Err(TimeoutFailure('offline'));
+      for (final expired in [false, true]) {
+        if (expired) elapsed = const Duration(minutes: 5);
+        await controller.refresh();
+        await tester.pump();
+        expect(controller.forecast == null, expired);
+        final retry = find.text(strings.commonRetry);
+        await tester.ensureVisible(retry);
+        await tester.pump();
+        expect(retry.hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+      weather.forecastResult = Ok(_day());
+      await tester.tap(find.text(strings.commonRetry));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(strings.commonRetry), findsNothing);
+      expect(controller.forecast, isNotNull);
+    },
+  );
+
+  for (final dark in [false, true]) {
+    testWidgets(
+      'warm pending, update and retry keep the forecast visible (dark=$dark)',
+      (tester) async {
+        final regions = RegionStore(SettingsStore.inMemory())
+          ..addSaved(_code)
+          ..select(2);
+        addTearDown(regions.dispose);
+        final weather = _Weather(
+          Ok(WeatherForecast(updateTime: 1, forecast: [_point('14:00', 28)])),
+        );
+        final controller = HomeWeatherController(
+          weather,
+          _Trend(),
+          regions,
+          _towns(),
+        );
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(_card(controller, dark: dark));
+        await tester.pump();
+        final l10n = AppLocalizations.of(
+          tester.element(find.byType(HomeForecastSection)),
+        );
+        expect(find.text(l10n.homeForecastTitle), findsOneWidget);
+        weather.delay = Completer<void>();
+        weather.forecastResult = Ok(
+          WeatherForecast(updateTime: 2, forecast: [_point('15:00', 31)]),
+        );
+
+        final pending = controller.refresh();
+        regions.select(0);
+        regions.select(2);
+        await tester.pump();
+        expect(find.text(l10n.homeForecastTitle), findsOneWidget);
+        expect(_chipLabel('28°').hitTestable(), findsOneWidget);
+        weather.delay!.complete();
+        await pending;
+        // The refresh belonged to the previous selection. Flush the joined
+        // listener and paint its scheduled frame on the current selection.
+        await tester.pump();
+        expect(controller.forecast?.updateTime, 2);
+        await tester.pump();
+        expect(_chipLabel('31°').hitTestable(), findsOneWidget);
+        expect(find.textContaining('28°'), findsNothing);
+        weather.forecastResult = const Err(TimeoutFailure('offline'));
+        await controller.refresh();
+        await tester.pump();
+        expect(_chipLabel('31°').hitTestable(), findsOneWidget);
+        expect(find.text(l10n.commonRetry), findsOneWidget);
+        weather.forecastResult = Ok(_day().copyWith(updateTime: 3));
+        await tester.tap(find.text(l10n.commonRetry));
+        await tester.pump();
+        await tester.pump();
+        expect(find.text(l10n.commonRetry), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('nationwide asks for a township', (tester) async {
     final regions = RegionStore(SettingsStore.inMemory())..select(0);

@@ -524,6 +524,33 @@ class WidgetSnapshotChannelTest {
         )
     }
 
+    @Test fun homeLocationConfirmationFencesEarlierMoveWithoutRewritingObservation() {
+        val address = WidgetAddress.CurrentLocation
+        fun observation(time: Long, code: String) = WidgetSnapshotDecoder.decodeCurrentWeather(
+            currentLocationPayload(time).replace("407", code))!!
+        val a = store.beginCurrentWeatherWrite(address)!!
+        assertEquals(WidgetWriteResult.Written, store.commitCurrentWeather(a, observation(1000, "407"), 1))
+        val b = store.beginCurrentWeatherWrite(address)!!
+        val reserved = RecordingResult()
+        channel.onMethodCall(MethodCall("reserveCurrentWeather", mapOf(
+            "sourceIdentifier" to address.sourceIdentifier,
+        )), reserved)
+        val generation = reserved.await().successValue
+        assertNotNull(generation)
+        // Only the live response, never Home's retained 1000. Native ordering
+        // keeps 1000 and still confirms the newer acquisition of 407.
+        val response = RecordingResult()
+        channel.onMethodCall(MethodCall("write", mapOf("sourceIdentifier" to address.sourceIdentifier,
+            "generation" to generation, "json" to currentLocationPayload(900), "kind" to "currentWeather")), response)
+        assertNull(response.await().errorCode)
+        assertEquals(WidgetWriteResult.Superseded, store.commitCurrentWeather(b, observation(1100, "100"), 2))
+        val retained = store.readCurrentWeather(address)!!.snapshot
+        assertEquals("407", retained.regionCode)
+        assertEquals(1000L, retained.observationTime)
+        val later = store.beginCurrentWeatherWrite(address)!!
+        assertEquals(WidgetWriteResult.Written, store.commitCurrentWeather(later, observation(900, "100"), 3))
+    }
+
     @Test fun homeRequestStartedBeforeWorkerCannotMoveTheWidgetBack() {
         val source = "current-location"
         val reserved = RecordingResult()

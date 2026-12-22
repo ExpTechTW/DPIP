@@ -3,6 +3,7 @@
 /// retry, would either invent rain or leave the sheet stuck on a grey pane.
 library;
 
+import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
@@ -49,7 +50,7 @@ class _Trend implements RainHourTrendRepository {
 
 RainHourTrend _series(double peak, {int wetUntil = 10}) {
   return RainHourTrend(
-    startSecond: 1786362600,
+    startSecond: AppTime.utc.millisecondsSinceEpoch ~/ 1000,
     mm: [for (var i = 0; i < 60; i++) i < wetUntil ? peak : 0],
   );
 }
@@ -59,11 +60,13 @@ Future<HomeWeatherController> _pump(
   required _Trend trends,
   RainHourTrend? trend,
   RainHourTrendSummary? summary,
+  Size size = const Size(400, 900),
+  Locale locale = const Locale('en'),
   double reveal = 0,
   double rain = 0,
   Color? sky,
 }) async {
-  tester.view.physicalSize = const Size(400, 900);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final regions = RegionStore(SettingsStore.inMemory());
@@ -93,7 +96,7 @@ Future<HomeWeatherController> _pump(
         ChangeNotifierProvider<HomeWeatherController>.value(value: controller),
       ],
       child: MaterialApp(
-        locale: const Locale('en'),
+        locale: locale,
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
@@ -114,6 +117,100 @@ Future<HomeWeatherController> _pump(
 }
 
 void main() {
+  for (final narrow in [false, true]) {
+    testWidgets(
+      'retained rain stays readable with a working retry (narrow=$narrow)',
+      (tester) async {
+        final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+        final trends = _Trend()..next = Ok(_series(2));
+        if (narrow) {
+          tester.platformDispatcher.textScaleFactorTestValue = 2;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        }
+        final c = await _pump(
+          tester,
+          trends: trends,
+          size: narrow ? const Size(320, 760) : const Size(400, 900),
+        );
+        tester
+            .element(find.byType(HomeRainTrendSection))
+            .read<RegionStore>()
+            .setCurrentCode('6300100');
+        await tester.pump();
+        await tester.pump();
+        trends.next = const Err(TimeoutFailure('offline'));
+        await c.refresh();
+        await tester.pump();
+        expect(
+          find.text(l10n.homeRainTrendScattered).hitTestable(),
+          findsOneWidget,
+        );
+        expect(
+          find.text(l10n.homeRainTrendTitle).hitTestable(),
+          findsOneWidget,
+        );
+        expect(
+          find
+              .textContaining(l10n.homeRainTrendUpdated('').trim())
+              .hitTestable(),
+          findsOneWidget,
+        );
+        expect(find.text(l10n.commonRetry).hitTestable(), findsOneWidget);
+        trends.next = Ok(_series(20, wetUntil: 60));
+        await tester.tap(find.text(l10n.commonRetry));
+        await tester.pump();
+        await tester.pump();
+        expect(
+          find.text(l10n.homeRainTrendHeavySustained).hitTestable(),
+          findsOneWidget,
+        );
+        expect(find.text(l10n.commonRetry), findsNothing);
+        expect(trends.calls, 3);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('localized rain retry fits after a cache miss at large scale', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2.9;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final trends = _Trend();
+    await _pump(
+      tester,
+      trends: trends,
+      locale: const Locale('fil'),
+      size: const Size(288, 1800),
+    );
+    final context = tester.element(find.byType(HomeRainTrendSection));
+    context.read<RegionStore>().setCurrentCode('6300100');
+    await tester.pump();
+    await tester.pump();
+    final retry = find.text(AppLocalizations.of(context).commonRetry);
+    expect(retry.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    trends.next = Ok(_series(8));
+    await tester.tap(retry);
+    await tester.pump();
+    await tester.pump();
+    expect(retry, findsNothing);
+    expect(trends.calls, 2);
+  });
+
+  testWidgets('an exhausted rain window cannot replay the original warning', (
+    tester,
+  ) async {
+    final strings = await AppLocalizations.delegate.load(const Locale('en'));
+    final old = RainHourTrend(
+      startSecond: AppTime.utc.millisecondsSinceEpoch ~/ 1000 - 3600,
+      mm: [20, ...List<double>.filled(59, 0)],
+    );
+    await _pump(tester, trends: _Trend(), trend: old);
+    expect(find.text(strings.homeRainTrendHeavyStopping(1)), findsNothing);
+    expect(find.text(strings.homeRainTrendNoData), findsWidgets);
+  });
+
   testWidgets('grades and a dry hour', (tester) async {
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
     final trends = _Trend();

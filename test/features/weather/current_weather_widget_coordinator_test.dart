@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/platform/widget_snapshot_writer.dart';
@@ -118,6 +119,11 @@ void main() {
 
     expect(syncCallCount, 0);
     expect(writer.writeCallCount, 1);
+    writer.fail = true;
+    expect(
+      await coordinator.publish(regionCode: '660', weather: _weather()),
+      isFalse,
+    );
     expect(writer.writtenKind, WidgetSnapshotKind.currentWeather);
     expect(writer.writtenSourceIdentifier, 'region:660');
 
@@ -285,6 +291,7 @@ void main() {
   });
 
   for (final event in [
+    'controller revoked',
     'selection returns',
     'same town changes target',
     'cleared',
@@ -314,11 +321,15 @@ void main() {
         syncTime: () => sync.future,
       );
 
+      var current = true;
       final publish = coordinator.publish(
         regionCode: '660',
         weather: _weather(),
+        isCurrent: () => current,
       );
       switch (event) {
+        case 'controller revoked':
+          current = false;
         case 'selection returns':
           regions.select(3);
           regions.select(2);
@@ -329,9 +340,12 @@ void main() {
       }
       synced = true;
       sync.complete();
-      await publish;
+      expect(await publish, isFalse);
       expect(writer.writeCallCount, 0);
-      await coordinator.publish(regionCode: '660', weather: _weather());
+      expect(
+        await coordinator.publish(regionCode: '660', weather: _weather()),
+        isTrue,
+      );
       expect(writer.writeCallCount, 1);
     });
   }
@@ -430,6 +444,7 @@ WeatherRealtime _weather({double? windSpeed = 1.5, int time = 1789398000}) {
 }
 
 final class _FakeWidgetSnapshotWriter implements WidgetSnapshotWriter {
+  bool fail = false;
   bool called = false;
   int writeCallCount = 0;
   WidgetSnapshotKind? writtenKind;
@@ -459,6 +474,7 @@ final class _FakeWidgetSnapshotWriter implements WidgetSnapshotWriter {
     writtenKind = kind;
     writtenJson = json;
     writtenSourceIdentifier = sourceIdentifier;
+    if (fail) return const Err(UnexpectedFailure('unavailable'));
 
     return const Ok(null);
   }

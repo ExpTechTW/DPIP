@@ -35,6 +35,8 @@ class HomeRainTrendSection extends StatelessWidget {
     this.reveal = 0,
     this.trend,
     this.summary,
+    this.summarySource,
+    this.summaryMinute = 0,
     this.rain = 0,
     this.rainOpacity,
     this.rainActive = true,
@@ -51,6 +53,8 @@ class HomeRainTrendSection extends StatelessWidget {
   /// Precomputed reading for the resolved trend, supplied by [HomeContent] so
   /// the immutable 60-minute series is not reduced again on every scroll frame.
   final RainHourTrendSummary? summary;
+  final RainHourTrend? summarySource;
+  final int summaryMinute;
 
   /// The sky colour the card tints itself from — `SkyLutCache.cardAmbient`, or
   /// null when no backdrop is running. The card is a film of the sky, so
@@ -104,7 +108,11 @@ class HomeRainTrendSection extends StatelessWidget {
       (value) => value.hourTrendFailure,
     );
     final data = trend ?? controllerTrend;
-    final resolvedSummary = summary ?? data?.summary;
+    // During an area slide the outgoing panel still holds the last
+    // summary, but the chart and the header already follow the new area.
+    final sameSource = data != null && identical(data, summarySource);
+    final elapsed = sameSource ? summaryMinute : data?.elapsedMinutes ?? 0;
+    final resolvedSummary = sameSource ? summary : data?.summaryAt(elapsed);
 
     // An empty `[]` response (or an all-zero series) means no rain this hour —
     // the card has nothing to chart, so it disappears. The hero block's bottom
@@ -119,7 +127,7 @@ class HomeRainTrendSection extends StatelessWidget {
     if (data != null) {
       body = _Chart(
         data: data,
-        elapsedMinutes: AppTime.utc.difference(data.startUtc).inMinutes,
+        elapsedMinutes: elapsed,
         barColor: accent,
         secondary: secondary,
       );
@@ -137,8 +145,8 @@ class HomeRainTrendSection extends StatelessWidget {
     // The one-line reading under the title — intensity and whether the rain
     // keeps up through the hour. Nothing for an all-dry hour.
     String? subtitle;
-    if (data != null) {
-      final s = resolvedSummary!;
+    if (resolvedSummary != null) {
+      final s = resolvedSummary;
       subtitle = switch (s.grade) {
         RainHourTrendGrade.none => null,
         RainHourTrendGrade.scattered => l10n.homeRainTrendScattered,
@@ -182,24 +190,41 @@ class HomeRainTrendSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
+              // Keep the reading time and retry action reachable when the
+              // localized heading no longer fits beside them at large scales.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
                 children: [
-                  Icon(
-                    Icons.water_drop_outlined,
-                    size: 16,
-                    color: Color.lerp(secondary, accent, reveal),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      l10n.homeRainTrendTitle,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: foreground,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.3,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.water_drop_outlined,
+                        size: 16,
+                        color: Color.lerp(secondary, accent, reveal),
                       ),
-                    ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Flexible(
+                        child: Text(
+                          l10n.homeRainTrendTitle,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: foreground,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
+                  if (data != null && failure != null)
+                    TextButton(
+                      onPressed: loading ? null : controller.refresh,
+                      style: TextButton.styleFrom(foregroundColor: accent),
+                      child: Text(l10n.commonRetry),
+                    ),
                   if (data != null)
                     Text(
                       l10n.homeRainTrendUpdated(_updatedClock(data)),
@@ -240,8 +265,7 @@ class HomeRainTrendSection extends StatelessWidget {
   static final DateFormat _clockFormat = DateFormat('HH:mm');
 }
 
-/// Grey pane replacing the chart while no trend data is available: the same
-/// 120px band the chart would occupy, tinted by the card's surface role.
+/// The empty pane reserves the chart height and grows for large retry labels.
 class _NoData extends StatelessWidget {
   const _NoData({
     required this.loading,
@@ -266,13 +290,13 @@ class _NoData extends StatelessWidget {
     if (loading) {
       child = InlineLoading(color: secondary);
     } else if (failure != null) {
-      child = Row(
+      child = Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Expanded(
-            child: Text(
-              AppLocalizations.of(context).homeForecastEmpty,
-              style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
-            ),
+          Text(
+            AppLocalizations.of(context).homeForecastEmpty,
+            style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
           ),
           TextButton(
             onPressed: onRetry,
@@ -295,7 +319,7 @@ class _NoData extends StatelessWidget {
       );
     }
     return Container(
-      height: 120,
+      constraints: const BoxConstraints(minHeight: 120),
       decoration: BoxDecoration(color: fill, borderRadius: AppRadius.medium),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: Center(child: child),
