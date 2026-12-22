@@ -279,9 +279,8 @@ void main() {
   ) async {
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
     final trends = _Trend();
-    // AppTime is the device clock until a sync is installed. Put the hour
-    // two minutes ahead of that clock so the chart has a head it cannot plot.
-    final start = DateTime.now().toUtc().add(const Duration(minutes: 2));
+    // Keep clear of the whole-minute boundary when truncating to seconds.
+    final start = AppTime.utc.add(const Duration(minutes: 2, seconds: 30));
     final trend = RainHourTrend(
       startSecond: start.millisecondsSinceEpoch ~/ 1000,
       mm: [for (var i = 0; i < 60; i++) i < 20 ? 8.0 : 0],
@@ -294,6 +293,8 @@ void main() {
     // Same series again: the chart state is kept, and the repaint conditions
     // after the data identity all have to be read.
     await _pump(tester, trends: trends, trend: trend, reveal: 1);
-    expect(find.text(l10n.homeRainTrendLightStopping(20)), findsOneWidget);
+    // Two uncovered minutes precede the twenty wet minutes.
+    expect(trend.elapsedMinutes, -2);
+    expect(find.text(l10n.homeRainTrendLightStopping(22)), findsOneWidget);
   });
 }

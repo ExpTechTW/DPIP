@@ -77,15 +77,16 @@ class RainHourTrend {
   /// shifting the source stamp or inventing samples beyond the window.
   /// An exhausted series has no forecast left, distinct from a dry hour.
   RainHourTrendSummary? summaryAt(int elapsedMinutes) {
-    if (!hasSourceTime || elapsedMinutes <= 0) return summary;
-    if (elapsedMinutes >= mm.length) return null;
+    if (!hasSourceTime || elapsedMinutes == 0) return summary;
+    if (elapsedMinutes.abs() >= mm.length) return null;
     return _summarize(elapsedMinutes);
   }
 
   int get elapsedMinutes => AppTime.utc.difference(startUtc).inMinutes;
 
   RainHourTrendSummary _summarize(int offset) {
-    final peak = mm.skip(offset).reduce(math.max);
+    final end = math.min(mm.length, mm.length + offset);
+    final peak = mm.getRange(math.max(0, offset), end).reduce(math.max);
     if (peak <= 0) {
       return const RainHourTrendSummary(
         grade: RainHourTrendGrade.none,
@@ -100,7 +101,7 @@ class RainHourTrend {
     if (grade == RainHourTrendGrade.scattered) {
       return RainHourTrendSummary(grade: grade, sustained: false);
     }
-    final lastRain = mm.lastIndexWhere((v) => v > 0) - offset;
+    final lastRain = mm.lastIndexWhere((v) => v > 0, end - 1) - offset;
     final sustained = lastRain >= sustainedFrom;
     return RainHourTrendSummary(
       grade: grade,
@@ -128,7 +129,11 @@ class RainHourTrend {
       }
       final start = raw['start'];
       final rain = raw['rain'];
-      if (start is! num || rain is! List<dynamic>) {
+      if (start is! num ||
+          !start.isFinite ||
+          start < 0 ||
+          start > 253402300799 ||
+          rain is! List<dynamic>) {
         throw const FormatException('Malformed rainforecast series');
       }
       if (rain.length != 60) {
