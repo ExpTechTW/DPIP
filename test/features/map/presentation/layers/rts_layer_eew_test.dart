@@ -15,11 +15,13 @@ Eew _alert({
   double longitude = 121.5,
   double latitude = 23.5,
   String location = '花蓮縣',
+  int max = 4,
+  int status = 0,
 }) => Eew(
   agency: 'CWA',
   id: id,
   serial: 1,
-  status: 0,
+  status: status,
   isFinal: false,
   info: EewInfo(
     time: origin.millisecondsSinceEpoch,
@@ -28,9 +30,12 @@ Eew _alert({
     depth: 10,
     magnitude: 6.0,
     location: location,
-    max: 4,
+    max: max,
   ),
 );
+
+bool _isAlertFeature(Map<String, dynamic> feature) =>
+    feature['properties']['alert'] == 1;
 
 void main() {
   test('a cancelled alert draws neither rings nor a cross', () {
@@ -92,6 +97,40 @@ void main() {
       's-line',
       'x',
     });
+  });
+
+  test('S-wave features carry alert=1 only for a 警報 (status 1) — a 預警 with '
+      'max intensity 5弱 and above still paints as ordinary', () {
+    final origin = DateTime.utc(2026, 1, 1);
+    final alert = eewWaveGeoJson(
+      [_alert(origin: origin, status: 1, max: 4)],
+      _table,
+      origin.add(const Duration(seconds: 5)),
+    );
+    final alertFeatures = (alert['features'] as List)
+        .whereType<Map<String, dynamic>>()
+        .where(
+          (f) =>
+              f['properties']['type'] == 's-line' ||
+              f['properties']['type'] == 's-fill',
+        );
+    expect(alertFeatures, isNotEmpty);
+    expect(alertFeatures.every(_isAlertFeature), isTrue);
+
+    final forecast = eewWaveGeoJson(
+      [_alert(origin: origin, status: 0, max: 6)],
+      _table,
+      origin.add(const Duration(seconds: 5)),
+    );
+    final forecastFeatures = (forecast['features'] as List)
+        .whereType<Map<String, dynamic>>()
+        .where(
+          (f) =>
+              f['properties']['type'] == 's-line' ||
+              f['properties']['type'] == 's-fill',
+        );
+    expect(forecastFeatures, isNotEmpty);
+    expect(forecastFeatures.any(_isAlertFeature), isFalse);
   });
 
   test('a not-yet-originated report draws only the cross — no wavefront that '

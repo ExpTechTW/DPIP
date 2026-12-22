@@ -98,6 +98,11 @@ extension EewStatusX on Eew {
   bool get isCancelled => kind == EewReportKind.cancelled;
 
   /// Whether this is the agency's public 警報 rather than a 預警.
+  ///
+  /// This is also what the EEW S-wave overlay paints on: 警報 rings are red,
+  /// 預警 rings orange — exactly TREM-Lite's `status == 1` split, not a
+  /// maximum-intensity threshold. A 預警 whose maximum is already 5弱 still
+  /// paints orange, and a 警報 paints red however low its maximum is.
   bool get isWarning => kind == EewReportKind.warning;
 }
 

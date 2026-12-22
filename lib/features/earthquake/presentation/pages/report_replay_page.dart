@@ -1468,6 +1468,14 @@ class _ReplayMapState extends State<_ReplayMap> {
     return rings;
   }
 
+  /// Properties for an S-wave feature: `alert` (1 only for a 警報 — [Eew.isWarning],
+  /// the `status == 1` split TREM-Lite paints on) drives the S-wave fill/line
+  /// paint — 警報 rings render red, 預警 rings orange.
+  Map<String, dynamic> _sWaveProperties(String type, Eew eew) => {
+    'type': type,
+    'alert': eew.isWarning ? 1 : 0,
+  };
+
   Map<String, dynamic> _eewGeoJsonFromRings(List<WavefrontRing> rings) {
     final features = <Map<String, dynamic>>[];
     var ringIdx = 0;
@@ -1491,8 +1499,8 @@ class _ReplayMapState extends State<_ReplayMap> {
           features,
           center,
           ring.sMetres,
-          fillProperties: const {'type': 's-fill'},
-          lineProperties: const {'type': 's-line'},
+          fillProperties: _sWaveProperties('s-fill', eew),
+          lineProperties: _sWaveProperties('s-line', eew),
         );
       }
       features.add({

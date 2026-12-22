@@ -78,8 +78,8 @@ Map<String, dynamic> eewWaveGeoJson(
           features,
           info.latlng,
           radius.s * 1000,
-          fillProperties: const {'type': 's-fill'},
-          lineProperties: const {'type': 's-line'},
+          fillProperties: _sWaveProperties('s-fill', eew),
+          lineProperties: _sWaveProperties('s-line', eew),
         );
       }
     }
@@ -94,6 +94,14 @@ Map<String, dynamic> eewWaveGeoJson(
   }
   return {'type': 'FeatureCollection', 'features': features};
 }
+
+/// Properties for an S-wave feature. `alert` (1 only for a 警報 — [Eew.isWarning],
+/// the `status == 1` split TREM-Lite paints on) is what the S-wave fill and
+/// line paint on: 警報 rings red, 預警 rings orange.
+Map<String, dynamic> _sWaveProperties(String type, Eew eew) => {
+  'type': type,
+  'alert': eew.isWarning ? 1 : 0,
+};
 
 typedef _SWaveCover = ({double metres, geo.DistanceWithin reach});
 
@@ -668,8 +676,8 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
           features,
           info.latlng,
           ring.sMetres,
-          fillProperties: const {'type': 's-fill'},
-          lineProperties: const {'type': 's-line'},
+          fillProperties: _sWaveProperties('s-fill', eew),
+          lineProperties: _sWaveProperties('s-line', eew),
         );
       }
       features.add({
