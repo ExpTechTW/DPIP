@@ -2,6 +2,37 @@ import XCTest
 @testable import Runner
 
 final class WidgetSnapshotFileTests: XCTestCase {
+    func testCurrentHandoffConfirmsLocationWithoutReplacingNewerWeather() throws {
+        let container = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: container) }
+        let storage = Runner.CurrentWeatherSnapshotStorage(containerURL: container)
+        let source = "current-location"
+        let first = Data(#"{"sourceIdentifier":"current-location","regionCode":"407","observationTime":200}"#.utf8)
+        let older = Data(#"{"sourceIdentifier":"current-location","regionCode":"407","observationTime":100}"#.utf8)
+        let moved = Data(#"{"sourceIdentifier":"current-location","regionCode":"100","observationTime":150}"#.utf8)
+        var reservations = HomeWeatherReservations()
+        try WidgetSnapshotFile.replace(first, kind: .currentWeather, sourceIdentifier: source, in: container)
+        let early = try storage.beginWrite(for: .currentLocation)
+        let original = try reservations.reserve(source: source, replacing: nil, in: container)
+        let later = try storage.beginWrite(for: .currentLocation)
+        let handle = try reservations.reserve(source: source, replacing: original, in: container)
+        reservations.release(original)
+        let token = try reservations.take(handle, source: source)
+        XCTAssertEqual(token.generation, early.generation + 1)
+        XCTAssertEqual(token.observationEpoch, early.observationEpoch)
+        XCTAssertLessThan(token.generation, later.generation)
+        XCTAssertEqual(try WidgetSnapshotFile.replace(older, kind: .currentWeather, sourceIdentifier: source,
+            in: container, currentWeatherWriteToken: token), .rejected)
+        XCTAssertEqual(try storage.observationForForecast(at: .currentLocation)?.0.locationGeneration, token.generation)
+        XCTAssertEqual(try storage.replace(moved, using: early), .rejected)
+        XCTAssertEqual(try storage.loadObservation(for: .currentLocation), first)
+        XCTAssertEqual(try storage.replace(moved, using: later), .written)
+        XCTAssertEqual(try storage.loadObservation(for: .currentLocation), moved)
+        let unused = try reservations.reserve(source: source, replacing: nil, in: container)
+        reservations.release(unused)
+        XCTAssertThrowsError(try reservations.take(unused, source: source))
+    }
+
     func testHomeHandoffKeepsNativeAcquisitionOrderAndRotatesHandle() throws {
         let container = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: container) }

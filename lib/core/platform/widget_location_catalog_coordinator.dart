@@ -38,7 +38,20 @@ final class WidgetLocationCatalogCoordinator {
     _started = false;
   }
 
-  Future<void> waitForPendingWrites() => _pendingWrite;
+  Future<void> waitForPendingWrites() async {
+    // The queue must keep running after failure. Home still needs to know
+    // whether the saved target was admitted before it reserves an order.
+    // A new explicit refresh can recover without another RegionStore change.
+    if (_started && _lastSavedCodes == null && _undelivered != null) {
+      _schedulePublish();
+    }
+    Future<void> pending;
+    do {
+      pending = _pendingWrite;
+      await pending;
+    } while (!identical(pending, _pendingWrite));
+    if (_undelivered != null) throw StateError('Widget catalog not delivered');
+  }
 
   void _handleRegionChanged() {
     _schedulePublish();

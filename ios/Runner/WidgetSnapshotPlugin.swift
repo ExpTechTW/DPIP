@@ -305,6 +305,11 @@ struct HomeWeatherReservations {
     return id
   }
 
+  mutating func release(_ id: String) {
+    // A delayed cancellation must never revoke a newer handle for this source.
+    active.removeAll { $0.id == id }
+  }
+
   mutating func take(_ id: String, source: String) throws -> CurrentWeatherSnapshotWriteToken {
     guard let index = active.firstIndex(where: {
       $0.id == id && $0.token.address.sourceIdentifier == source
@@ -328,6 +333,18 @@ public final class WidgetSnapshotPlugin: NSObject, FlutterPlugin {
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     if call.method == "clear" {
       handleClear(call, result: result)
+      return
+    }
+
+    if call.method == "releaseCurrentWeather" {
+      guard let arguments = call.arguments as? [String: Any],
+        let id = arguments["reservation"] as? String
+      else {
+        result(flutterError(.invalidPayload))
+        return
+      }
+      reservations.release(id)
+      result(nil)
       return
     }
 

@@ -58,10 +58,32 @@ base class _MethodChannelWidgetSnapshotWriter implements WidgetSnapshotWriter {
     String,
     Future<void> Function(String, T),
   )
-  reservationForRequest<T>() {
+  reservationForRequest<T>([Future<void>? released]) {
     String? originalSource;
     Object? acquisition;
+    // Runner owns opaque, single-use handles. Release the last one even if
+    // HTTP fails, all subscribers leave or a late reservation times out.
+    String? handle;
+    var closed = false;
+    Future<void> release() async {
+      closed = true;
+      final id = handle;
+      if (id == null) return;
+      handle = null;
+      try {
+        await _channel.invokeMethod<void>('releaseCurrentWeather', {
+          'reservation': id,
+        });
+      } on Object {
+        Log.warning('Could not release the weather widget reservation');
+      }
+    }
+
+    if (this is IosWidgetSnapshotWriter && released != null) {
+      unawaited(released.then((_) => release()));
+    }
     return (source, publish) async {
+      if (closed) return null;
       if (!_isSupportedPlatform) return publish;
       final previous = acquisition;
       if (originalSource != null &&
@@ -75,7 +97,17 @@ base class _MethodChannelWidgetSnapshotWriter implements WidgetSnapshotWriter {
               'sourceIdentifier': source,
               if (previous is String) 'handoff': previous,
             })
+            .then((reply) {
+              if (this is IosWidgetSnapshotWriter &&
+                  reply is String &&
+                  reply.isNotEmpty) {
+                handle = reply;
+                if (closed) unawaited(release());
+              }
+              return reply;
+            })
             .timeout(const Duration(seconds: 1));
+        if (closed) return null;
         final Object order;
         if (this is IosWidgetSnapshotWriter) {
           if (reply is! String || reply.isEmpty) return null;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/platform/widget_snapshot_writer.dart';
 import 'package:flutter/services.dart';
@@ -286,6 +288,46 @@ void main() {
       ]);
     },
   );
+
+  for (final handoff in [false, true]) {
+    testWidgets(
+      'late iOS reservation is released after timeout (handoff=$handoff)',
+      (tester) async {
+        final writer = IosWidgetSnapshotWriter(
+          channel: channel,
+          isSupportedPlatform: true,
+        );
+        final released = Completer<void>();
+        final late = Completer<String>();
+        final reserve = writer.reservationForRequest<int>(released.future);
+        Future<void> publish(String code, int value) async => fail('timed out');
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          if (call.method == 'reserveCurrentWeather') {
+            if (handoff && calls.length == 1) return 'first';
+            return late.future;
+          }
+          return null;
+        });
+        const source = 'current-location';
+        if (handoff) expect(await reserve(source, publish), isNotNull);
+        final pending = reserve(source, publish);
+        await tester.pump(const Duration(seconds: 1));
+        expect(await pending, isNull);
+        released.complete();
+        await tester.pump();
+        late.complete('late');
+        await tester.pump();
+        expect(await reserve(source, publish), isNull);
+        expect(
+          calls.where((c) => c.method == 'reserveCurrentWeather'),
+          hasLength(handoff ? 2 : 1),
+        );
+        expect(calls.last.method, 'releaseCurrentWeather');
+        expect(calls.last.arguments, {'reservation': 'late'});
+      },
+    );
+  }
 
   group('AndroidWidgetSnapshotWriter', () {
     test(

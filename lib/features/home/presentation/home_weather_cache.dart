@@ -48,6 +48,8 @@ final class HomeWeatherCache<K, T> {
 
   T? peek(K key) => _fresh(key)?.value;
   Failure? failure(K key) => _fresh(key)?.failure;
+  Duration? expiresAt(K key) => _fresh(key)?.until;
+
   Duration remaining(K key) {
     final until = _entries[key]?.until;
     return until == null ? Duration.zero : until - _elapsed();
@@ -67,6 +69,9 @@ final class HomeWeatherCache<K, T> {
     K key,
     Future<Result<T>> Function() request, {
     required bool refresh,
+    // Only the owner may classify a direct response. A rejected response
+    // records a failure without replacing or extending the last good entry.
+    Failure? Function(T)? validate,
     void Function(T)? onAccepted,
     void Function()? onAbsent,
   }) {
@@ -96,9 +101,13 @@ final class HomeWeatherCache<K, T> {
             } else {
               // A delayed failover can cross the deadline. Neither batch is then
               // reusable: do not give the older one a brand new lifetime.
-              if (previous != null &&
-                  (_older?.call(previous.value, value) ?? false)) {
-                const rejected = UnexpectedFailure('Regressing weather batch');
+              final rejected =
+                  validate?.call(value) ??
+                  (previous != null &&
+                          (_older?.call(previous.value, value) ?? false)
+                      ? const UnexpectedFailure('Regressing weather batch')
+                      : null);
+              if (rejected != null) {
                 _fresh(key)?.failure = rejected;
                 return Err<T>(rejected);
               }
