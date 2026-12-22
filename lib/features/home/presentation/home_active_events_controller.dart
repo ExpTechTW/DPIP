@@ -33,10 +33,12 @@ class HomeActiveEventsController extends ChangeNotifier
   }) {
     _regions.addListener(_sync);
     _calibrations = AppTime.calibrations?.listen((_) {
-      if (_expiry == null || _disposed) return;
+      if (_disposed) return;
+      final rechecked = _snapshot.confirmTime(AppTime.utc);
+      if (_expiry == null && !rechecked) return;
       final previous = _deadline;
       _scheduleExpiry();
-      if (_deadline != previous) notifyListeners();
+      if (rechecked || _deadline != previous) notifyListeners();
     });
     _locale?.addListener(_languageChanged);
     if (_locale != null) WidgetsBinding.instance.addObserver(this);
@@ -48,7 +50,9 @@ class HomeActiveEventsController extends ChangeNotifier
   final LocaleController? _locale;
   final TownDirectory? _directory;
 
-  final _snapshot = HomeActiveEventSnapshot();
+  final _snapshot = HomeActiveEventSnapshot(
+    awaitingCalibration: !AppTime.isSynced,
+  );
   bool _disposed = false;
   Timer? _expiry;
   DateTime? _deadline;
@@ -66,7 +70,14 @@ class HomeActiveEventsController extends ChangeNotifier
   bool get loading => _loading;
 
   /// The last failure, if the most recent fetch failed.
-  Failure? get failure => _failure;
+  Failure? get failure {
+    if (_failure != null || _loading) return _failure;
+    // A feed with only device-clock expiries cannot yet confirm all clear.
+    if (_snapshot.hasProvisionalExpiry && events.isEmpty) {
+      return const UnexpectedFailure('Unconfirmed active event expiry');
+    }
+    return null;
+  }
 
   /// The township the list is for; null for the nationwide list. A detail
   /// opened from the list asks for this township's text.

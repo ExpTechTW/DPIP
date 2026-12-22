@@ -666,6 +666,65 @@ void main() {
   });
 
   group('expires', () {
+    test(
+      'fixed UTC+8 preserves the instant and the strict expiry boundary',
+      () {
+        final end = DateTime.utc(2026, 12, 22, 9, 23, 10);
+        for (final value in ['2026-12-22 17:23:10 UTC+8', 1797931390000]) {
+          final card = EventCard.tryParse({..._card(), 'expires': value})!;
+          expect(card.expires, end);
+          expect(card.expires!.isUtc, isTrue);
+          expect(card.expiresOpen, isFalse);
+          expect(card.isActiveAt(_utc(1797931389999).toLocal()), isTrue);
+          expect(card.isActiveAt(end), isFalse);
+          expect(card.isActiveAt(_utc(1797931390001)), isFalse);
+        }
+        final report = EventReport.tryParse({
+          ..._report(),
+          'expires': '2024-02-29 00:01:02 UTC+8',
+        })!;
+        expect(report.expires, DateTime.utc(2024, 2, 28, 16, 1, 2));
+      },
+    );
+
+    test('malformed expiry cannot normalize, open or recover a deadline', () {
+      for (final value in [
+        '2026-02-29 17:23:10 UTC+8',
+        '2026-04-31 17:23:10 UTC+8',
+        '2026-00-01 17:23:10 UTC+8',
+        '2026-12-22 24:00:00 UTC+8',
+        '2026-12-22 17:60:00 UTC+8',
+        '2026-12-22 17:23:60 UTC+8',
+        '2026-12-22 17:23:10 UTC+9',
+        '2026-12-22 17:23:10 UTC+08:00',
+        '2026-12-22 17:23:10',
+        '2026-12-22T09:23:10Z',
+        '2026-12-22 17:23:10 UTC+8\n',
+        '2026-1-02 17:23:10 UTC+8',
+        '253402300799000',
+        8640000000000001,
+        -8640000000000001,
+      ]) {
+        final row = {..._card(), 'expires': value};
+        final card = EventCard.tryParse(row)!;
+        expect(card.expires, isNull, reason: '$value');
+        expect(card.isActiveAt(DateTime.utc(2026)), isFalse);
+        for (final item in [
+          row,
+          {...row, 'title': null},
+        ]) {
+          expect(
+            () => EventCardList.fromJson({
+              'lang': 'en',
+              'cards': [item],
+            }, realtime: true),
+            throwsFormatException,
+            reason: '$value',
+          );
+        }
+      }
+    });
+
     test('0 means no end time', () {
       final card = EventCard.tryParse({..._card(), 'expires': 0})!;
       expect(card.expires, isNull);

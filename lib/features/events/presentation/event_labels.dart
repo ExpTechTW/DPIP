@@ -67,8 +67,12 @@ enum EventCardStatus {
   /// time yet" would say nothing true about it. An allow-list, so a type added
   /// later shows none until it is known to carry a real range; the table is
   /// dpip-server-go's api.md §2, "結束時間的來源".
-  static bool showsLifetime(EventCard card) =>
-      _typesWithLifetime.contains(card.type);
+  static bool showsLifetime(EventCard card) {
+    // A lift is an update whose display period can extend a day past the
+    // lift. Neither "in effect" nor a future warning end can be inferred.
+    if (card.type == 'tsunami.warning') return card.expiresOpen;
+    return _typesWithLifetime.contains(card.type);
+  }
 
   static const Set<String> _typesWithLifetime = {
     // CWA advisories: validTime.endTime.
@@ -84,8 +88,6 @@ enum EventCardStatus {
     'workSchlClos',
     'barrierLake',
     'reservoirDischarge',
-    // Open until lifted, then ended.
-    'tsunami.warning',
   };
 
   /// The state's label.
