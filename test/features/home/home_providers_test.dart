@@ -295,11 +295,31 @@ void main() {
           writer.currentWeatherSnapshots['region:100'],
           'cached other township',
         );
+        // The selected source stays eligible across a warm round trip.
+        // Check the serialized snapshot, not just the controller callback.
+        final handoff = controller.refresh();
+        await tester.pump();
+        regions.select(0);
+        regions.select(selections.last);
+        expect(controller.weather, same(latest));
+        final fresh = _weather(time: 1789398004);
+        requests.last.complete(Ok(fresh));
+        await tester.pump();
+        await handoff;
+        expect(requests, hasLength(selections.length + 1));
+        expect(controller.weather, same(fresh));
+        published.add((sourceFor(selections.last), fresh.time));
+        expect(writtenObservations(), published);
+        expect(
+          writer.currentWeatherSnapshots['region:100'],
+          'cached other township',
+        );
+
         final pending = controller.refresh();
         await tester.pump();
-        expect(requests, hasLength(selections.length + 1));
+        expect(requests, hasLength(selections.length + 2));
         await tester.pumpWidget(const SizedBox());
-        requests.last.complete(Ok(_weather(time: 1789398004)));
+        requests.last.complete(Ok(_weather(time: 1789398005)));
         await pending;
         expect(writtenObservations(), published);
         regions.dispose();

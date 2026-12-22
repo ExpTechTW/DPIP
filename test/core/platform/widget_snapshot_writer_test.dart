@@ -247,6 +247,46 @@ void main() {
     },
   );
 
+  test(
+    'iOS renews the same acquisition and writes with the new handle',
+    () async {
+      final writer = IosWidgetSnapshotWriter(
+        channel: channel,
+        isSupportedPlatform: true,
+      );
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        if (call.method == 'reserveCurrentWeather') {
+          return 'ticket-${calls.length}';
+        }
+        return null;
+      });
+      const source = 'region:407';
+      final reserve = writer.reservationForRequest<int>();
+      Future<void> publish(String code, int time) async {
+        await writer.write(
+          kind: WidgetSnapshotKind.currentWeather,
+          json: '$time',
+          sourceIdentifier: source,
+        );
+      }
+
+      expect(await reserve(source, publish), isNotNull);
+      final handoff = await reserve(source, publish);
+      await handoff!('407', 20);
+      expect(calls.map((call) => call.arguments), [
+        {'sourceIdentifier': source},
+        {'sourceIdentifier': source, 'handoff': 'ticket-1'},
+        {
+          'sourceIdentifier': source,
+          'kind': 'currentWeather',
+          'json': '20',
+          'reservation': 'ticket-2',
+        },
+      ]);
+    },
+  );
+
   group('AndroidWidgetSnapshotWriter', () {
     test(
       'reservations follow asynchronous publications in reverse order',
@@ -289,6 +329,60 @@ void main() {
         ]);
       },
     );
+
+    test(
+      'handoff renews admission without overtaking a native worker',
+      () async {
+        final writer = AndroidWidgetSnapshotWriter(
+          channel: channel,
+          isSupportedPlatform: true,
+        );
+        var issued = 0;
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'reserveCurrentWeather') {
+            return [++issued, issued + 7];
+          }
+          calls.add(call);
+          return null;
+        });
+        const source = 'current-location';
+        Future<void> publish(String code, int time) async {
+          await writer.write(
+            kind: WidgetSnapshotKind.currentWeather,
+            json: '$time',
+            sourceIdentifier: source,
+          );
+        }
+
+        final reserve = writer.reservationForRequest<int>();
+        expect(await reserve(source, publish), isNotNull);
+        issued++; // A worker acquired a newer location while HTTP was pending.
+        final handoff = await reserve(source, publish);
+        expect(issued, 3);
+        await handoff!('407', 20);
+        expect((calls.single.arguments as Map)['generation'], [1, 8]);
+      },
+    );
+
+    test('handoff cannot invent a missing order or change source', () async {
+      final writer = AndroidWidgetSnapshotWriter(
+        channel: channel,
+        isSupportedPlatform: true,
+      );
+      var issued = 0;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (++issued == 1) return null;
+        return [issued, issued];
+      });
+      Future<void> publish(String code, int time) async {}
+      final failed = writer.reservationForRequest<int>();
+      expect(await failed('current-location', publish), isNull);
+      expect(await failed('current-location', publish), isNull);
+      final next = writer.reservationForRequest<int>();
+      expect(await next('current-location', publish), isNotNull);
+      expect(await next('region:407', publish), isNull);
+      expect(issued, 2);
+    });
 
     test('speaks the same protocol as the iOS writer', () async {
       final writer = AndroidWidgetSnapshotWriter(

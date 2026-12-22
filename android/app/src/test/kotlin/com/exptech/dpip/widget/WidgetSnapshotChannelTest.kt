@@ -524,6 +524,42 @@ class WidgetSnapshotChannelTest {
         )
     }
 
+    @Test
+    fun `a fresh handoff reservation advances only its saved snapshot and rejects late data`() {
+        val address = WidgetAddress.Saved("407")
+        val source = address.sourceIdentifier
+        fun reserve(): Any {
+            val result = RecordingResult()
+            channel.onMethodCall(MethodCall("reserveCurrentWeather", mapOf("sourceIdentifier" to source)), result)
+            return checkNotNull(result.await().successValue)
+        }
+        fun publish(ticket: Any, time: Long) {
+            val result = RecordingResult()
+            channel.onMethodCall(
+                MethodCall("write", mapOf(
+                    "kind" to "currentWeather",
+                    "sourceIdentifier" to source,
+                    "generation" to ticket,
+                    "json" to payload(time),
+                )),
+                result,
+            )
+            assertNull(result.await().errorCode)
+        }
+
+        publish(reserve(), 10)
+        assertEquals(10L, store.readCurrentWeather(address)!!.snapshot.observationTime)
+        val delayed = reserve()
+        val acquisition = reserve()
+        assertNull(write("currentWeather", currentLocationPayload(15), "current-location").errorCode)
+        reserve() // Fresh admission, still ordered by the HTTP acquisition.
+        publish(acquisition, 20)
+        assertEquals(20L, store.readCurrentWeather(address)!!.snapshot.observationTime)
+        publish(delayed, 12)
+        assertEquals(20L, store.readCurrentWeather(address)!!.snapshot.observationTime)
+        assertEquals(15L, store.readCurrentWeather(WidgetAddress.CurrentLocation)!!.snapshot.observationTime)
+    }
+
     @Test fun homeLocationConfirmationFencesEarlierMoveWithoutRewritingObservation() {
         val address = WidgetAddress.CurrentLocation
         fun observation(time: Long, code: String) = WidgetSnapshotDecoder.decodeCurrentWeather(
@@ -560,6 +596,9 @@ class WidgetSnapshotChannelTest {
         val address = WidgetAddress.CurrentLocation
         val b = WidgetSnapshotDecoder.decodeCurrentWeather(currentLocationPayload(900).replace("407", "100"))!!
         assertEquals(WidgetWriteResult.Written, store.commitCurrentWeather(store.beginCurrentWeatherWrite(address)!!, b, 2))
+        val handoff = RecordingResult()
+        channel.onMethodCall(MethodCall("reserveCurrentWeather", mapOf("sourceIdentifier" to source)), handoff)
+        assertNotNull(handoff.await().successValue)
         val result = RecordingResult()
         channel.onMethodCall(MethodCall("write", mapOf("sourceIdentifier" to source,
             "generation" to generation, "json" to currentLocationPayload(1000), "kind" to "currentWeather")), result)

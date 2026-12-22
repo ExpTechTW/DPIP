@@ -2,6 +2,75 @@ import XCTest
 @testable import Runner
 
 final class WidgetSnapshotFileTests: XCTestCase {
+    func testHomeHandoffKeepsNativeAcquisitionOrderAndRotatesHandle() throws {
+        let container = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: container) }
+        var reservations = HomeWeatherReservations()
+        let storage = Runner.CurrentWeatherSnapshotStorage(containerURL: container)
+        let source = "current-location"
+        let a = Data(#"{"sourceIdentifier":"current-location","regionCode":"407","observationTime":10}"#.utf8)
+        let update = Data(#"{"sourceIdentifier":"current-location","regionCode":"407","observationTime":20}"#.utf8)
+        let moved = Data(#"{"sourceIdentifier":"current-location","regionCode":"100","observationTime":15}"#.utf8)
+        XCTAssertEqual(try WidgetSnapshotFile.replace(a, kind: .currentWeather,
+            sourceIdentifier: source, in: container), .written)
+        let original = try reservations.reserve(source: source, replacing: nil, in: container)
+        let fresh = try reservations.reserve(source: source, replacing: original, in: container)
+        XCTAssertThrowsError(try reservations.take(original, source: source))
+        XCTAssertThrowsError(try reservations.take(fresh, source: "region:407"))
+        let ticket = try reservations.take(fresh, source: source)
+        XCTAssertEqual(try storage.replace(update, using: ticket), .written)
+        XCTAssertEqual(try storage.loadObservation(for: .currentLocation), update)
+        XCTAssertThrowsError(try reservations.take(fresh, source: source))
+
+        let pending = try reservations.reserve(source: source, replacing: nil, in: container)
+        let worker = try storage.beginWrite(for: .currentLocation)
+        XCTAssertEqual(try storage.replace(moved, using: worker), .written)
+        let handoff = try reservations.reserve(source: source, replacing: pending, in: container)
+        let late = try reservations.take(handoff, source: source)
+        XCTAssertLessThan(late.generation, worker.generation)
+        XCTAssertEqual(try storage.replace(update, using: late), .rejected)
+        XCTAssertEqual(try storage.loadObservation(for: .currentLocation), moved)
+    }
+
+    func testCatalogChurnKeepsTheOldestStillSelectableReservation() throws {
+        let container = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: container) }
+        func catalog(_ codes: [String]) throws {
+            let locations = codes.map { code in
+                ["regionCode": code, "displayName": "A", "administrativeAreaName": "B",
+                 "latitude": 25.0, "longitude": 121.0] as [String: Any]
+            }
+            let data = try JSONSerialization.data(withJSONObject: ["schemaVersion": 1, "locations": locations])
+            try WidgetSnapshotFile.replace(data, kind: .locationCatalog, in: container)
+        }
+        var reservations = HomeWeatherReservations()
+        try catalog(["407", "242", "100"])
+        let a = try reservations.reserve(source: "region:407", replacing: nil, in: container)
+        let b = try reservations.reserve(source: "region:242", replacing: nil, in: container)
+        _ = try reservations.reserve(source: "region:100", replacing: nil, in: container)
+        _ = try reservations.reserve(source: "current-location", replacing: nil, in: container)
+        try catalog(["407", "433", "100"])
+        _ = try reservations.reserve(source: "region:433", replacing: nil, in: container)
+        XCTAssertThrowsError(try reservations.take(b, source: "region:242"))
+        _ = try reservations.reserve(source: "region:407", replacing: a, in: container)
+    }
+
+    func testHomeHandoffCannotBypassClearOrAReplacement() throws {
+        let container = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: container) }
+        let source = "region:407"
+        var reservations = HomeWeatherReservations()
+        let old = try reservations.reserve(source: source, replacing: nil, in: container)
+        let next = try reservations.reserve(source: source, replacing: nil, in: container)
+        XCTAssertThrowsError(try reservations.reserve(source: source, replacing: old, in: container))
+        try WidgetSnapshotFile.clear(.currentWeather, in: container)
+        let handoff = try reservations.reserve(source: source, replacing: next, in: container)
+        let token = try reservations.take(handoff, source: source)
+        let data = Data(#"{"sourceIdentifier":"region:407","regionCode":"407","observationTime":20}"#.utf8)
+        XCTAssertThrowsError(try WidgetSnapshotFile.replace(data, kind: .currentWeather,
+            sourceIdentifier: source, in: container, currentWeatherWriteToken: token))
+    }
+
     func testCatalogRecoveryInvalidatesOrphanTokenOnceAndNotifiesAfterCommit() throws {
         let container = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: container) }

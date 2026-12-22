@@ -648,7 +648,9 @@ Future<void> bootstrap() async {
         ...meshtasticProviders(deps),
         ...releaseHighlightsProviders(deps),
         ...sponsorProviders(),
-        ...homeProviders(),
+        ...homeProviders(
+          waitForCatalog: widgetLocationCatalogCoordinator.waitForPendingWrites,
+        ),
         ...bugTrackerProviders(deps),
         ...aiChatProviders(deps),
       ],
