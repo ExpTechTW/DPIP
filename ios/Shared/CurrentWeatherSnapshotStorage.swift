@@ -273,7 +273,19 @@ struct CurrentWeatherSnapshotStorage: Sendable {
                         state.committedSnapshot = existing.withLocationGeneration(
                             token.generation
                         )
-                        try admit(authorization) { try persist(state, to: stateURL) }
+                        try admit(authorization) {
+                            // A worker may already have recorded a different fix
+                            // before fetching its observation. A Home confirmation
+                            // must restore forecast eligibility too. Persist the
+                            // fix first so a failed sidecar write cannot admit
+                            // the intervening move on retry.
+                            if authorization == nil, let fix = identity.currentLocation,
+                               fix.regionCode != existing.regionCode {
+                                try fence.recordCurrentLocation(existing.regionCode,
+                                    generation: token.generation, state: &identity)
+                            }
+                            try persist(state, to: stateURL)
+                        }
                     }
                     return .rejected
                 }

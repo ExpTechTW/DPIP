@@ -982,6 +982,34 @@ final class CurrentWeatherSnapshotStorageTests: XCTestCase {
         XCTAssertEqual(identity.locationRegion, "110")
     }
 
+    func testHomeConfirmationReconcilesEarlierWorkerFix() throws {
+        let address = CurrentWeatherSnapshotAddress.currentLocation
+        let fence = WeatherPublicationFence(containerURL: containerURL)
+        let a = snapshotData(sourceIdentifier: "current-location", regionCode: "407", observationTime: 200)
+        let old = snapshotData(sourceIdentifier: "current-location", regionCode: "407", observationTime: 100)
+        let b = snapshotData(sourceIdentifier: "current-location", regionCode: "110", observationTime: 150)
+        let first = try storage.beginWrite(for: address)
+        XCTAssertEqual(try storage.replace(a, using: first), .written)
+        let worker = try storage.beginWrite(for: address)
+        try storage.recordCurrentLocation("110", using: worker, authorization: .init(budgetNanoseconds: 2_000_000_000))
+        XCTAssertNil(try storage.observationForForecast(at: address))
+        let home = try storage.beginWrite(for: address)
+        XCTAssertEqual(home.generation, worker.generation + 1)
+        XCTAssertEqual(try storage.replace(old, using: home), .rejected)
+        XCTAssertEqual(try fence.refreshIdentity(for: address).locationRegion, "407")
+        XCTAssertEqual(try storage.observationForForecast(at: address)?.0.locationGeneration, home.generation)
+        XCTAssertEqual(try storage.replace(b, using: worker), .rejected)
+        XCTAssertEqual(try storage.loadObservation(for: address), a)
+
+        let pending = try storage.beginWrite(for: address)
+        let later = try storage.beginWrite(for: address)
+        try storage.recordCurrentLocation("110", using: later, authorization: .init(budgetNanoseconds: 2_000_000_000))
+        XCTAssertEqual(try storage.replace(old, using: pending), .rejected)
+        XCTAssertEqual(try fence.refreshIdentity(for: address).locationRegion, "110")
+        XCTAssertEqual(try storage.replace(b, using: later), .written)
+        XCTAssertEqual(try storage.loadObservation(for: address), b)
+    }
+
     func testRecoveryRestoresMatchingLocationAfterAnInterveningFailedMove() throws {
         let address = CurrentWeatherSnapshotAddress.currentLocation
         let first = try storage.beginWrite(for: address)
