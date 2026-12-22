@@ -1,6 +1,13 @@
 import 'package:dpip/features/events/domain/event_card.dart';
 
-typedef _Notice = ({EventCard? card, EventRevision revision, DateTime? end});
+// An unreadable open report can have neither text nor a deadline, but its
+// translation can still arrive. Only an ended version must stay retired.
+typedef _Notice = ({
+  EventCard? card,
+  EventRevision revision,
+  DateTime? end,
+  bool ended,
+});
 
 extension on EventRevision {
   int compare(EventRevision other) {
@@ -51,12 +58,14 @@ final class HomeActiveEventSnapshot {
       if (order < 0) continue;
       // Permit translations of the same report, without extending its
       // deadline or reopening an ended report after a clock correction.
-      if (order == 0 && old?.card == null && old?.end == null) continue;
+      if (order == 0 && (old?.ended ?? false)) continue;
       final current = order == 0 ? card.withDeadline(old?.end) : card;
+      final active = current.isActiveAt(now);
       _reports[id] = (
-        card: current.isActiveAt(now) ? current : null,
+        card: active ? current : null,
         revision: revision,
-        end: current.expiresOpen ? null : current.expires,
+        end: active && !current.expiresOpen ? current.expires : null,
+        ended: !active,
       );
     }
     if (cards is PartialEventCards) {
@@ -79,40 +88,54 @@ final class HomeActiveEventSnapshot {
     if (old == null && _reports.containsKey(id)) return;
     if (old != null) {
       final order = deadline.revision.compare(old.revision);
-      if (order < 0 || (order == 0 && old.end == null && old.card == null)) {
-        return;
-      }
+      if (order < 0 || (order == 0 && old.ended)) return;
     }
     // The previous text may have to disappear before the new report ends.
     // Keep the newer report's own deadline for when its text becomes readable.
     final previous = old?.revision == deadline.revision ? old?.end : null;
-    final end = previous != null && previous.isBefore(deadline.expires)
-        ? previous
-        : deadline.expires;
+    var end = deadline.expires;
+    if (previous != null && (end == null || previous.isBefore(end))) {
+      end = previous;
+    }
     _reports[id] = (
       card: old?.card?.withDeadline(end),
       revision: deadline.revision,
       end: end,
+      ended: false,
     );
   }
 
   void _prune(DateTime now) {
     _next = null;
     _reports.updateAll((id, notice) {
-      final end = notice?.end;
-      if (notice == null || end == null) return notice;
-      if (!end.isAfter(now)) {
-        _sorted = null;
-        return (card: null, revision: notice.revision, end: null);
+      if (notice == null || notice.ended) return notice;
+      final end = notice.end;
+      if (end != null) {
+        if (!end.isAfter(now)) {
+          _sorted = null;
+          return (
+            card: null,
+            revision: notice.revision,
+            end: null,
+            ended: true,
+          );
+        }
+        if (_next == null || end.isBefore(_next!)) _next = end;
       }
-      if (_next == null || end.isBefore(_next!)) _next = end;
       final displayedEnd = notice.card?.expires;
-      if (displayedEnd != null && displayedEnd.isBefore(end)) {
+      if (displayedEnd != null && (end == null || displayedEnd.isBefore(end))) {
         if (!displayedEnd.isAfter(now)) {
           _sorted = null;
-          return (card: null, revision: notice.revision, end: end);
+          return (
+            card: null,
+            revision: notice.revision,
+            end: end,
+            ended: false,
+          );
         }
-        if (displayedEnd.isBefore(_next!)) _next = displayedEnd;
+        if (_next == null || displayedEnd.isBefore(_next!)) {
+          _next = displayedEnd;
+        }
       }
       return notice;
     });
