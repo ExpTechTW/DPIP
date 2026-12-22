@@ -668,14 +668,21 @@ Future<void> bootstrap() async {
 /// its columns do not match v2, then creates a clean columnar cache.
 Future<({EtagCacheStore etag, NetworkUsageStore usage, SqliteDatabase db})?>
 _openCache() async {
+  SqliteDatabase? db;
   try {
     final base = await getApplicationCacheDirectory();
-    final db = EtagCacheStore.open(path: '${base.path}/http_etag_cache.db');
+    db = EtagCacheStore.open(path: '${base.path}/http_etag_cache.db');
     await NetworkUsageStore.createSchema(db);
     await EtagCacheStore.createSchema(db);
     final usage = NetworkUsageStore(db);
     return (etag: EtagCacheStore(db, usage: usage), usage: usage, db: db);
   } catch (error, stackTrace) {
+    try {
+      await db?.close();
+    } on Object {
+      // The schema/open error is the useful failure; closing the partial
+      // database must not replace it.
+    }
     Log.handle(error, stackTrace, 'ETag cache unavailable');
     return null;
   }
@@ -704,9 +711,10 @@ Future<SqliteDatabase?> _openDurable() async {
   Object? lastError;
   StackTrace? lastStackTrace;
   for (var attempt = 1; attempt <= attempts; attempt++) {
+    SqliteDatabase? db;
     try {
       final base = await getApplicationSupportDirectory();
-      final db = SqliteDatabase(
+      db = SqliteDatabase(
         path: '${base.path}/dpip.db',
         options: const SqliteOptions(
           // WAL + busy_timeout are package defaults; FULL fsyncs every commit,
@@ -721,6 +729,12 @@ Future<SqliteDatabase?> _openDurable() async {
       }
       return db;
     } catch (error, stackTrace) {
+      try {
+        await db?.close();
+      } on Object {
+        // The open/schema error is the useful failure; closing the partial
+        // database must not replace it or prevent the next attempt.
+      }
       lastError = error;
       lastStackTrace = stackTrace;
       if (attempt < attempts) {
