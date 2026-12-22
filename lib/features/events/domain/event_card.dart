@@ -260,7 +260,8 @@ final class EventReport extends EventCard {
 typedef EventRevision = ({int serial, DateTime send});
 
 /// A deadline that is still readable when the report's text is not.
-typedef EventDeadline = ({int id, EventRevision revision, DateTime expires});
+/// A null expiry here means the issuer explicitly marked the end as open.
+typedef EventDeadline = ({int id, EventRevision revision, DateTime? expires});
 
 /// Readable notices in an incomplete realtime response. Preserve this fact
 /// across the list-based repository boundary: the last valid card may expire
@@ -347,16 +348,15 @@ final class EventCardList {
     final serial = _asInt(row['serial']);
     final send = _asInt(row['send']);
     final end = _asInt(row['expires']);
-    if (serial == null ||
-        send == null ||
-        end == null ||
-        end == kEventExpiresOpenMs) {
-      return null;
-    }
+    if (serial == null || send == null || end == null) return null;
     final sentAt = _utc(send);
     final expires = _utc(end);
     if (sentAt == null || expires == null) return null;
-    return (id: id, revision: (serial: serial, send: sentAt), expires: expires);
+    return (
+      id: id,
+      revision: (serial: serial, send: sentAt),
+      expires: end == kEventExpiresOpenMs ? null : expires,
+    );
   }
 }
 

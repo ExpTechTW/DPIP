@@ -72,6 +72,52 @@ class _Events implements EventRepository {
 void main() {
   setUp(() => AppTime.install(_Clock()));
 
+  test('an unreadable open update blocks an older partial without extending the previous text', () {
+    final now = AppTime.utc;
+    final soon = now.add(const Duration(seconds: 5));
+    final end = now.add(const Duration(minutes: 1));
+    final damaged = EventCardList.fromJson({
+      'lang': 'en',
+      'cards': [
+        {
+          'id': 1,
+          'serial': 3,
+          'kind': 'update',
+          'type': 'heavy-rain',
+          'status': 1,
+          'author': 'test',
+          'lang': 'en',
+          'title': null,
+          'subtitle': 'Synthetic',
+          'send': now.millisecondsSinceEpoch,
+          'expires': kEventExpiresOpenMs,
+        },
+        {'id': 9, 'kind': 'cancel'},
+      ],
+    }, realtime: true);
+    expect(damaged.cards, isA<PartialEventCards>());
+    final stale = eventCard(send: now, serial: 2, expires: soon);
+    final readable = eventCard(send: now, serial: 3, expiresOpen: true);
+    for (final original in [
+      eventCard(send: now, expiresOpen: true),
+      eventCard(send: now, expires: end),
+      null,
+    ]) {
+      final snapshot = HomeActiveEventSnapshot();
+      snapshot.replace([?original], now);
+      snapshot.replace(damaged.cards, now);
+      snapshot.replace(PartialEventCards([stale]), now);
+      expect(snapshot.events(soon), [?original]);
+      expect(snapshot.expire(soon), original?.expires);
+      expect(snapshot.events(end), [
+        if (original != null && original.expiresOpen) original,
+      ]);
+      snapshot.replace(PartialEventCards([readable]), end);
+      expect(snapshot.events(end), [readable]);
+      expect(snapshot.expire(end), isNull);
+    }
+  });
+
   test('a readable renewal owns its later deadline even if its text was initially broken', () {
     final now = AppTime.utc;
     final first = now.add(const Duration(minutes: 1));
