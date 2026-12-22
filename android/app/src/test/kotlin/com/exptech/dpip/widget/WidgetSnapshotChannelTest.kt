@@ -573,6 +573,12 @@ class WidgetSnapshotChannelTest {
         )), reserved)
         val generation = reserved.await().successValue
         assertNotNull(generation)
+        val newer = store.beginRefreshWrites(address, true)!!
+        val handoff = RecordingResult()
+        channel.onMethodCall(MethodCall("reserveCurrentWeather", mapOf(
+            "sourceIdentifier" to address.sourceIdentifier,
+        )), handoff)
+        assertNotNull(handoff.await().successValue)
         // Only the live response, never Home's retained 1000. Native ordering
         // keeps 1000 and still confirms the newer acquisition of 407.
         val response = RecordingResult()
@@ -580,11 +586,14 @@ class WidgetSnapshotChannelTest {
             "generation" to generation, "json" to currentLocationPayload(900), "kind" to "currentWeather")), response)
         assertNull(response.await().errorCode)
         assertEquals(WidgetWriteResult.Superseded, store.commitCurrentWeather(b, observation(1100, "100"), 2))
-        val retained = store.readCurrentWeather(address)!!.snapshot
-        assertEquals("407", retained.regionCode)
-        assertEquals(1000L, retained.observationTime)
-        val later = store.beginCurrentWeatherWrite(address)!!
-        assertEquals(WidgetWriteResult.Written, store.commitCurrentWeather(later, observation(900, "100"), 3))
+        val retained = store.readCurrentWeather(address)!!
+        assertEquals("407", retained.snapshot.regionCode)
+        assertEquals(1000L, retained.snapshot.observationTime)
+        assertEquals(a.generation, retained.writeGeneration)
+        assertEquals(((generation as List<*>).first() as Number).toLong(), retained.locationGeneration)
+        assertEquals(WidgetWriteResult.Written, store.commitCurrentWeather(
+            newer.currentWeather, observation(900, "100"), 3, pairedForecast = newer.forecast))
+        assertEquals("100", store.readCurrentWeather(address)!!.snapshot.regionCode)
     }
 
     @Test fun homeRequestStartedBeforeWorkerCannotMoveTheWidgetBack() {

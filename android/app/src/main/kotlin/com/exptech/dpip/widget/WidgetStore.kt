@@ -591,11 +591,17 @@ class WidgetStore private constructor(
             if (old == null || old.regionCode != region || old.locationGeneration >= token.generation) {
                 return@commit WidgetWriteResult.Superseded
             }
-            writeOrdering(db, token.kind, token.sourceIdentifier, old.copy(locationGeneration = token.generation))
-            db.execSQL("UPDATE $TABLE_SNAPSHOTS SET location_generation=? WHERE source_identifier=?",
-                arrayOf<Any>(token.generation, token.sourceIdentifier))
+            advanceLocation(db, token, old)
             WidgetWriteResult.Written
         }
+    }
+
+    // Both readers must see the same location generation. Keep the original
+    // observation and its write generation intact in the same transaction.
+    private fun advanceLocation(db: SQLiteDatabase, token: WidgetWriteToken, old: SnapshotOrderingMetadata) {
+        writeOrdering(db, token.kind, token.sourceIdentifier, old.copy(locationGeneration = token.generation))
+        db.execSQL("UPDATE $TABLE_SNAPSHOTS SET location_generation=? WHERE source_identifier=?",
+            arrayOf<Any>(token.generation, token.sourceIdentifier))
     }
 
     // Recheck in the deleting transaction. An independently committed
@@ -679,12 +685,7 @@ class WidgetStore private constructor(
                     candidate.regionCode == existing.regionCode &&
                     token.generation > existing.locationGeneration
                 ) {
-                    writeOrdering(
-                        database,
-                        WidgetSnapshotKind.CurrentWeather,
-                        token.sourceIdentifier,
-                        existing.copy(locationGeneration = token.generation),
-                    )
+                    advanceLocation(database, token, existing)
                 }
                 return@commit WidgetWriteResult.Superseded
             }

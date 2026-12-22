@@ -1008,6 +1008,33 @@ class WidgetRefreshServiceTest {
         assertEquals(WidgetWriteResult.Written, write(store.beginCurrentWeatherWrite(saved)!!, 800))
     }
 
+    @Test fun homeMayHaveAlreadyReachedTheResolvedTownWhileGpsWasPending() {
+        service().refresh(currentLocation, true)
+        val home = store.beginRefreshWrites(currentLocation, true)!!
+        val result = service(resolve = {
+            assertEquals(WidgetWriteResult.Written, store.commitCurrentWeather(
+                home.currentWeather, currentSnapshot("100"), 2, pairedForecast = home.forecast))
+            LocationResolution.Resolved(resolved("100"))
+        }, fetchWeather = { _, _ -> error("forecast-only hit must not fetch an observation") })
+            .refreshProducts(currentLocation, true, products = WidgetDemand.FORECAST)
+        assertEquals(WidgetRefreshResult.NotRequested, result.current)
+        assertEquals(WidgetRefreshResult.Refreshed, result.forecast)
+        assertEquals("100", store.readForecast(currentLocation)?.regionCode)
+        assertEquals(home.currentWeather.generation + 1, store.readCurrentWeather(currentLocation)?.locationGeneration)
+    }
+
+    @Test fun earlierHomeMoveDuringLocationResolutionCannotTurnANewerFixIntoACacheHit() {
+        service().refresh(currentLocation, true)
+        val home = store.beginRefreshWrites(currentLocation, true)!!
+        val result = service(resolve = {
+            assertEquals(WidgetWriteResult.Written, store.commitCurrentWeather(
+                home.currentWeather, currentSnapshot("100"), 2, pairedForecast = home.forecast))
+            LocationResolution.Resolved(resolved("407"))
+        }).refreshProducts(currentLocation, true, products = WidgetDemand.CURRENT)
+        assertEquals(WidgetRefreshResult.Refreshed, result.current)
+        assertEquals("407", store.readCurrentWeather(currentLocation)?.snapshot?.regionCode)
+    }
+
     @Test fun newerCachedFixRejectsOppositeHomeTownship() {
         val service = service()
         service.refresh(currentLocation, true)
