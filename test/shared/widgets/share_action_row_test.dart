@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 
 import 'package:dpip/app/theme/app_theme.dart';
 import 'package:dpip/core/settings/display_settings.dart';
+import 'package:dpip/core/settings/locale_config.dart';
+import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/widgets/share_action_row.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -11,26 +13,142 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _icons = [
-  Icons.photo_camera_outlined,
-  Icons.content_copy_outlined,
-  Icons.download_outlined,
-  Icons.share_outlined,
+  Icons.content_copy_rounded,
+  Icons.share_rounded,
+  Icons.download_rounded,
 ];
 
 void main() {
+  testWidgets('localized and RTL methods stay reachable with 250% text', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 300);
+    tester.view.padding = const FakeViewPadding(
+      left: 12,
+      top: 24,
+      right: 8,
+      bottom: 16,
+    );
+    tester.platformDispatcher.textScaleFactorTestValue = 2.5;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final calls = <ShareAction>[];
+    for (final locale in appSupportedLocales) {
+      final strings = lookupAppLocalizations(locale);
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: locale,
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: appSupportedLocales,
+            home: Scaffold(
+              body: SafeArea(
+                child: Directionality(
+                  textDirection: direction,
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: ShareActionRow(
+                      offerInstagram: true,
+                      onAction: (action, _) => calls.add(action),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final primary = find.byType(FilledButton);
+        final buttons = [
+          find.byType(IconButton).first,
+          primary,
+          find.byType(IconButton).last,
+        ];
+        List<Rect> bounds() => buttons.map((f) => tester.getRect(f)).toList();
+        final before = bounds();
+        expect(
+          before.first.center.dx < before.last.center.dx,
+          direction == TextDirection.ltr,
+        );
+        await tester.tap(primary);
+        await tester.pumpAndSettle();
+        expect(bounds(), before);
+        for (final (label, semantics) in [
+          (
+            strings.reportShareInstagram,
+            strings.reportShareInstagramAccessibility,
+          ),
+          (strings.reportShareOtherMethods, strings.reportShareOtherMethods),
+        ]) {
+          final item = find.widgetWithText(MenuItemButton, label);
+          final node = tester.getSemantics(item).getSemanticsData();
+          expect(node.label, semantics);
+          expect(node.hasAction(ui.SemanticsAction.tap), isTrue);
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.text(label),
+          );
+          expect(paragraph.didExceedMaxLines, isFalse);
+          final element = tester.element(item);
+          final position = Scrollable.of(element).position;
+          for (final alignment in [0.0, 1.0]) {
+            await position.ensureVisible(
+              element.findRenderObject()!,
+              alignment: alignment,
+            );
+            await tester.pump();
+            final rect = tester.getRect(item);
+            expect(rect.left, greaterThanOrEqualTo(12));
+            expect(rect.right, lessThanOrEqualTo(312));
+            if (alignment == 0) {
+              expect(rect.top, greaterThanOrEqualTo(24));
+            } else {
+              expect(rect.bottom, lessThanOrEqualTo(before[1].top));
+            }
+          }
+          await position.ensureVisible(
+            element.findRenderObject()!,
+            alignment: 0.5,
+          );
+          await tester.pump();
+          expect(item.hitTestable(), findsOneWidget);
+        }
+        await tester.tap(primary);
+        await tester.pumpAndSettle();
+        expect(find.byType(MenuItemButton), findsNothing);
+        expect(bounds(), before);
+        expect(calls, isEmpty);
+        expect(tester.takeException(), isNull, reason: '$locale $direction');
+      }
+    }
+  });
+
   for (final brightness in Brightness.values) {
     for (final contrast in [ContrastStep.standard, ContrastStep.high]) {
       testWidgets(
-        'one circular state layer per action, ${brightness.name} ${contrast.name}',
+        'one contained state layer per action, ${brightness.name} ${contrast.name}',
         (tester) async {
           final key = GlobalKey();
           final calls = <int>[];
           final theme = AppTheme.of(brightness, contrast: contrast);
-          final actions = find.byType(ShareActionButton);
+          final actions = [
+            find.byType(IconButton).first,
+            find.byType(FilledButton),
+            find.byType(IconButton).last,
+          ];
+          final strings = lookupAppLocalizations(kHomeLocale);
+          final labels = [
+            strings.reportShareCopy,
+            strings.reportShareSend,
+            strings.reportShareSave,
+          ];
           Future<void> show({int? busy}) async {
             await tester.pumpWidget(
               MaterialApp(
                 theme: theme,
+                locale: kHomeLocale,
+                localizationsDelegates: appLocalizationsDelegates,
+                supportedLocales: appSupportedLocales,
                 home: Scaffold(
                   body: Center(
                     child: RepaintBoundary(
@@ -38,19 +156,9 @@ void main() {
                       child: SizedBox(
                         width: 380,
                         child: ShareActionRow(
-                          actions: [
-                            for (final (i, icon) in _icons.indexed)
-                              ShareActionButton(
-                                icon: icon,
-                                label: 'Act $i',
-                                accessibilityLabel: 'Share $i',
-                                onPressed: busy == null
-                                    ? () => calls.add(i)
-                                    : null,
-                                primary: i == 3,
-                                progressLabel: busy == i ? 'Busy' : null,
-                              ),
-                          ],
+                          offerInstagram: false,
+                          busy: busy == null ? null : ShareAction.values[busy],
+                          onAction: (action, origin) => calls.add(action.index),
                         ),
                       ),
                     ),
@@ -78,15 +186,19 @@ void main() {
 
           final idle = await pixels();
           Future<void> checkLayer(int i) async {
-            final center = tester.getCenter(find.byIcon(_icons[i])) - origin;
+            final rect = tester.getRect(actions[i]).shift(-origin);
+            final shape = RRect.fromRectAndRadius(
+              rect.inflate(1),
+              Radius.circular(rect.height / 2 + 1),
+            );
             final frame = await pixels();
             var changed = 0;
             for (var p = 0; p < frame.length; p++) {
               if (frame[p] == idle[p]) continue;
               final pixel = Offset(p % width + 0.5, p ~/ width + 0.5);
-              // Allow one antialiased edge pixel. Compare the entire row,
-              // including the external label and the other three cells.
-              if ((pixel - center).distance > 29) {
+              // Check the full row outside the circle or Share stadium,
+              // allowing one antialiased edge pixel.
+              if (!shape.contains(pixel)) {
                 fail('Action $i leaked ink at $pixel');
               }
               changed++;
@@ -98,10 +210,10 @@ void main() {
             );
           }
 
-          for (var i = 0; i < 4; i++) {
-            final action = actions.at(i);
+          for (var i = 0; i < 3; i++) {
+            final action = actions[i];
             final node = tester.getSemantics(action);
-            expect(node.label, 'Share $i');
+            expect(node.label, labels[i]);
             expect(node.childrenCount, 0);
             expect(
               node.getSemanticsData().hasAction(ui.SemanticsAction.tap),
@@ -109,8 +221,8 @@ void main() {
             );
             expect(node.rect.shortestSide, greaterThanOrEqualTo(48));
             final icon = find.byIcon(_icons[i]);
-            final label = find.text('Act $i');
-            for (final target in [icon, label]) {
+            final label = find.text(strings.reportShareSend);
+            for (final target in [icon, if (i == 1) label]) {
               final press = await tester.startGesture(tester.getCenter(target));
               await tester.pump();
               await tester.pump(const Duration(milliseconds: 650));
@@ -135,7 +247,7 @@ void main() {
               kind: PointerDeviceKind.mouse,
             );
             await mouse.addPointer(location: Offset.zero);
-            await mouse.moveTo(tester.getCenter(label));
+            await mouse.moveTo(tester.getCenter(i == 1 ? label : icon));
             await tester.pumpAndSettle();
             await checkLayer(i);
             await mouse.removePointer();
@@ -143,11 +255,11 @@ void main() {
             expect(await pixels(), idle);
           }
 
-          for (var i = 0; i < 4; i++) {
+          for (var i = 0; i < 3; i++) {
             await tester.sendKeyEvent(LogicalKeyboardKey.tab);
             await tester.pumpAndSettle();
             expect(
-              tester.getSemantics(actions.at(i)).flagsCollection.isFocused,
+              tester.getSemantics(actions[i]).flagsCollection.isFocused,
               ui.Tristate.isTrue,
             );
             await checkLayer(i);
@@ -159,22 +271,23 @@ void main() {
 
           for (var busy = 0; busy < 4; busy++) {
             await show(busy: busy);
-            for (var i = 0; i < 4; i++) {
-              final action = actions.at(i);
+            for (var i = 0; i < 3; i++) {
+              final action = actions[i];
               final node = tester.getSemantics(action);
               expect(node.flagsCollection.isEnabled, ui.Tristate.isFalse);
               expect(
                 node.getSemanticsData().hasAction(ui.SemanticsAction.tap),
                 isFalse,
               );
-              expect(node.value, i == busy ? 'Busy' : '');
+              final pending = i == (busy == 3 ? 1 : busy);
+              expect(node.value, pending ? strings.reportShareExporting : '');
               expect(node.childrenCount, 0);
               await tester.tap(
-                i == busy
+                pending
                     ? find.byType(CircularProgressIndicator)
                     : find.byIcon(_icons[i]),
               );
-              await tester.tap(find.text('Act $i'));
+              if (i == 1) await tester.tap(find.text(strings.reportShareSend));
             }
             await tester.sendKeyEvent(LogicalKeyboardKey.tab);
             await tester.sendKeyEvent(LogicalKeyboardKey.enter);

@@ -1036,15 +1036,11 @@ class AppLocalizationsFil extends AppLocalizations {
       'Hindi puwedeng mag-save sa mga larawan sa device na ito.';
 
   @override
-  String get reportShareInstagram => 'Mga Story';
+  String get reportShareInstagram => 'Instagram Stories';
 
   @override
   String get reportShareInstagramAccessibility =>
       'Ibahagi sa Instagram Stories';
-
-  @override
-  String get reportShareInstagramUnsupportedFormat =>
-      'Hindi direktang maibabahagi sa Stories ang pahalang na larawan. I-save muna ito.';
 
   @override
   String get reportShareInstagramUnavailable =>
@@ -1059,7 +1055,7 @@ class AppLocalizationsFil extends AppLocalizations {
       'Hindi mabuksan ang Instagram Stories. Subukan ulit.';
 
   @override
-  String get reportShareSystemShare => 'Menu ng system para sa pagbabahagi';
+  String get reportShareOtherMethods => 'Iba pang paraan ng pagbabahagi';
 
   @override
   String get reportShareExporting => 'Inie-export ang larawan';

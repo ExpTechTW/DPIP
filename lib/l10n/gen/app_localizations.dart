@@ -1950,7 +1950,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportShareInstagram.
   ///
   /// In en, this message translates to:
-  /// **'Stories'**
+  /// **'Instagram Stories'**
   String get reportShareInstagram;
 
   /// No description provided for @reportShareInstagramAccessibility.
@@ -1958,12 +1958,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share to Instagram Stories'**
   String get reportShareInstagramAccessibility;
-
-  /// No description provided for @reportShareInstagramUnsupportedFormat.
-  ///
-  /// In en, this message translates to:
-  /// **'Landscape images can’t be shared directly to Stories. Save the image first.'**
-  String get reportShareInstagramUnsupportedFormat;
 
   /// No description provided for @reportShareInstagramUnavailable.
   ///
@@ -1983,11 +1977,11 @@ abstract class AppLocalizations {
   /// **'Could not open Instagram Stories. Try again.'**
   String get reportShareInstagramLaunchFailed;
 
-  /// No description provided for @reportShareSystemShare.
+  /// No description provided for @reportShareOtherMethods.
   ///
   /// In en, this message translates to:
-  /// **'System sharing'**
-  String get reportShareSystemShare;
+  /// **'Other sharing methods'**
+  String get reportShareOtherMethods;
 
   /// No description provided for @reportShareExporting.
   ///

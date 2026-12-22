@@ -49,10 +49,7 @@ enum _ExportFeedback {
   instagramOpened,
   instagramUnavailable,
   instagramLaunchFailed,
-  landscapeUnsupported,
 }
-
-enum _ExportAction { save, copy, share, instagramStories }
 
 /// Displays and exports the current PNG rendered for one report.
 class _ShareOptions {
@@ -145,10 +142,9 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
   EarthquakeShareRenderKey? _requested;
   int _cacheEpoch = 0;
   int _generation = 0;
-  int _instagramLifecycleEpoch = 0;
-  _ExportAction? _activeExport;
+  int _lifecycleEpoch = 0;
+  ShareAction? _activeExport;
   bool get _exporting => _activeExport != null;
-  final _systemShareButton = GlobalKey();
   final _instagramAvailability =
       <InstagramStoriesMode, InstagramStoriesAvailability>{};
   final _availabilityQueries =
@@ -176,7 +172,9 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) ++_instagramLifecycleEpoch;
+    if (state != AppLifecycleState.resumed) {
+      setState(() => ++_lifecycleEpoch);
+    }
     if (state == AppLifecycleState.resumed && _route?.isCurrent == true) {
       _refreshInstagramAvailability();
     }
@@ -492,20 +490,18 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
   Future<void> _export(
     int generation,
     Uint8List png,
-    _ExportAction action, {
+    ShareAction action, {
     Rect? shareOrigin,
   }) async {
     if (_exporting || !_isCurrent(generation) || !identical(png, _readyPng)) {
       return;
     }
     final instagramMode = _instagramMode;
-    if (action == _ExportAction.instagramStories) {
+    if (action == ShareAction.instagramStories) {
       if (!InstagramStories.isEnabled) return;
-      if (instagramMode == null) {
-        _showFeedback(_ExportFeedback.landscapeUnsupported);
+      if (instagramMode == null || _isInstagramUnavailable(instagramMode)) {
         return;
       }
-      if (_isInstagramUnavailable(instagramMode)) return;
     }
     final availabilityQuery = _availabilityQueries[instagramMode];
     _dismissFeedback();
@@ -515,7 +511,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     Object? feedback;
     try {
       switch (action) {
-        case _ExportAction.share:
+        case ShareAction.share:
           final result = await _sharePng(
             generation,
             png,
@@ -525,7 +521,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
           if (result?.status == ShareResultStatus.unavailable) {
             feedback = _ExportFeedback.shareFailed;
           }
-        case _ExportAction.save:
+        case ShareAction.save:
           final result = await widget.saver.saveToGalleryIfCurrent(
             bytes: png,
             fileName: fileName,
@@ -535,15 +531,15 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
             ok: (_) => _ExportFeedback.saved,
             err: imageSaveFailureReason,
           );
-        case _ExportAction.copy:
+        case ShareAction.copy:
           if (await copyPngToClipboard(png)) feedback = _ExportFeedback.copied;
-        case _ExportAction.instagramStories:
-          final lifecycleEpoch = _instagramLifecycleEpoch;
+        case ShareAction.instagramStories:
+          final lifecycleEpoch = _lifecycleEpoch;
           final handoff = await InstagramStories.sharePng(
             png,
             mode: instagramMode!,
             isCurrent: () =>
-                lifecycleEpoch == _instagramLifecycleEpoch &&
+                lifecycleEpoch == _lifecycleEpoch &&
                 _isCurrent(generation) &&
                 identical(png, _readyPng),
             dark: _theme == EqTheme.dark,
@@ -564,10 +560,10 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
         'Exporting the earthquake share image failed',
       );
       feedback = switch (action) {
-        _ExportAction.save => ImageSaveFailureReason.failed,
-        _ExportAction.copy => _ExportFeedback.copyFailed,
-        _ExportAction.share => _ExportFeedback.shareFailed,
-        _ExportAction.instagramStories => _ExportFeedback.instagramLaunchFailed,
+        ShareAction.save => ImageSaveFailureReason.failed,
+        ShareAction.copy => _ExportFeedback.copyFailed,
+        ShareAction.share => _ExportFeedback.shareFailed,
+        ShareAction.instagramStories => _ExportFeedback.instagramLaunchFailed,
       };
     } finally {
       if (mounted) {
@@ -656,8 +652,12 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     final current = widget.isReportCurrent();
     final issue = current ? _issue : _ShareIssue.report;
     final png = current && issue == null ? _readyPng : null;
-    final showInstagram = InstagramStories.isEnabled;
-    final instagramReason = showInstagram ? _instagramReason(l10n) : null;
+    final instagramMode = _instagramMode;
+    final offerInstagram =
+        InstagramStories.isEnabled &&
+        instagramMode != null &&
+        !_isInstagramUnavailable(instagramMode);
+    final lifecycle = _lifecycleEpoch;
     final message = switch (issue) {
       _ShareIssue.language => l10n.reportShareUnsupportedLanguage,
       _ShareIssue.report => l10n.reportShareUnsupportedReport,
@@ -700,7 +700,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
             tooltip: l10n.commonClose,
-            icon: const Icon(Icons.close),
+            icon: const Icon(Icons.close_rounded),
           ),
         ],
       ),
@@ -732,15 +732,26 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
             onAppearanceChanged: _selectAppearance,
             onModeChanged: _selectMode,
           );
-          final actions = showInstagram
-              ? _buildSocialActions(
-                  l10n,
-                  generation,
-                  png,
-                  instagramReason,
-                  width,
-                )
-              : _buildActions(l10n, generation, png);
+          final actions = ShareActionRow(
+            // Drop the overlay and any pending menu gesture with its source.
+            key: ValueKey((
+              generation,
+              lifecycle,
+              offerInstagram,
+              current,
+              _route?.isCurrent,
+            )),
+            offerInstagram: offerInstagram,
+            busy: _activeExport,
+            onAction: png == null
+                ? null
+                : (action, origin) {
+                    if (lifecycle != _lifecycleEpoch) return;
+                    unawaited(
+                      _export(generation, png, action, shareOrigin: origin),
+                    );
+                  },
+          );
           const inset = EdgeInsets.symmetric(horizontal: AppSpacing.lg);
           final controls = Padding(
             padding: inset,
@@ -759,11 +770,11 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
           // surplus height to the preview. Never ask the image, spinner or
           // error text for its intrinsic height.
           final minimum = math.max(
-            showInstagram && _locale == kHomeLocale
+            InstagramStories.isEnabled && _locale == kHomeLocale
                 ? _feedbackHeight(
                     context,
                     width,
-                    l10n.reportShareInstagramUnsupportedFormat,
+                    l10n.reportShareInstagramOpened,
                   )
                 : 3 * kMinInteractiveDimension,
             math.min(width * 9 / 16, constraints.maxHeight / 3),
@@ -860,15 +871,6 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     });
   }
 
-  String? _instagramReason(AppLocalizations l10n) {
-    final mode = _instagramMode;
-    if (mode == null) return l10n.reportShareInstagramUnsupportedFormat;
-    if (_isInstagramUnavailable(mode)) {
-      return l10n.reportShareInstagramUnavailable;
-    }
-    return null;
-  }
-
   // Reserve space before selection, including the close target. A large
   // text size can otherwise push the last line below the preview on a
   // short screen. Longer export errors can still scroll independently.
@@ -918,8 +920,6 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
       _ExportFeedback.instagramLaunchFailed =>
         l10n.reportShareInstagramLaunchFailed,
       _ExportFeedback.shareFailed => l10n.reportShareExportFailed,
-      _ExportFeedback.landscapeUnsupported =>
-        l10n.reportShareInstagramUnsupportedFormat,
       _ => throw StateError('Unexpected share feedback'),
     };
 
@@ -928,10 +928,6 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     // tappable. In a scrolled sheet reveal the preview only when needed.
     final box = messenger.context.findRenderObject()! as RenderBox;
     box.showOnScreen();
-    if (feedback == _ExportFeedback.landscapeUnsupported &&
-        _feedback?.message == feedback) {
-      return;
-    }
     _dismissFeedback();
     final settings =
         feedback == ImageSaveFailureReason.permissionSettingsRequired;
@@ -975,74 +971,6 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
       bar.closed.then((_) {
         if (_feedback?.closed == bar.closed) _feedback = null;
       }),
-    );
-  }
-
-  Widget _buildSocialActions(
-    AppLocalizations l10n,
-    int generation,
-    Uint8List? png,
-    String? instagramReason,
-    double width,
-  ) {
-    VoidCallback? callback(_ExportAction action) {
-      if (png == null || _exporting) return null;
-      return () {
-        final box = action == _ExportAction.share
-            ? _systemShareButton.currentContext!.findRenderObject()!
-                  as RenderBox
-            : null;
-        unawaited(
-          _export(
-            generation,
-            png,
-            action,
-            shareOrigin: box == null
-                ? null
-                : box.localToGlobal(Offset.zero) & box.size,
-          ),
-        );
-      };
-    }
-
-    String? progress(_ExportAction action) =>
-        _activeExport == action ? l10n.reportShareExporting : null;
-
-    return ShareActionRow(
-      availableWidth: width,
-      actions: [
-        ShareActionButton(
-          icon: Icons.photo_camera_outlined,
-          label: l10n.reportShareInstagram,
-          accessibilityLabel: l10n.reportShareInstagramAccessibility,
-          hint: instagramReason,
-          onPressed: _instagramMode == null || instagramReason == null
-              ? callback(_ExportAction.instagramStories)
-              : null,
-          progressLabel: progress(_ExportAction.instagramStories),
-        ),
-        ShareActionButton(
-          icon: Icons.content_copy_outlined,
-          label: l10n.reportShareCopy,
-          onPressed: callback(_ExportAction.copy),
-          progressLabel: progress(_ExportAction.copy),
-        ),
-        ShareActionButton(
-          icon: Icons.download_outlined,
-          label: l10n.reportShareSave,
-          onPressed: callback(_ExportAction.save),
-          progressLabel: progress(_ExportAction.save),
-        ),
-        ShareActionButton(
-          key: _systemShareButton,
-          icon: Icons.share_outlined,
-          label: l10n.reportShareSend,
-          accessibilityLabel: l10n.reportShareSystemShare,
-          primary: true,
-          onPressed: callback(_ExportAction.share),
-          progressLabel: progress(_ExportAction.share),
-        ),
-      ],
     );
   }
 
@@ -1098,7 +1026,10 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     return Center(
       child: preview == null
           ? _reduceMotion(context)
-                ? Icon(Icons.hourglass_empty, semanticLabel: l10n.commonLoading)
+                ? Icon(
+                    Icons.hourglass_empty_rounded,
+                    semanticLabel: l10n.commonLoading,
+                  )
                 : CircularProgressIndicator(semanticsLabel: l10n.commonLoading)
           : Semantics(
               image: true,
@@ -1113,49 +1044,6 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
                 child: RawImage(image: preview.image, fit: BoxFit.contain),
               ),
             ),
-    );
-  }
-
-  Widget _buildActions(AppLocalizations l10n, int generation, Uint8List? png) {
-    final enabled = png != null && !_exporting;
-    return Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.xs,
-      children: [
-        OutlinedButton.icon(
-          onPressed: enabled
-              ? () => _export(generation, png, _ExportAction.copy)
-              : null,
-          icon: const Icon(Icons.content_copy_outlined),
-          label: Text(l10n.reportShareCopy),
-        ),
-        OutlinedButton.icon(
-          onPressed: enabled
-              ? () => _export(generation, png, _ExportAction.save)
-              : null,
-          icon: const Icon(Icons.download_outlined),
-          label: Text(l10n.reportShareSave),
-        ),
-        Builder(
-          builder: (buttonContext) => FilledButton.icon(
-            onPressed: enabled
-                ? () {
-                    final box = buttonContext.findRenderObject()! as RenderBox;
-                    _export(
-                      generation,
-                      png,
-                      _ExportAction.share,
-                      shareOrigin: box.localToGlobal(Offset.zero) & box.size,
-                    );
-                  }
-                : null,
-            icon: const Icon(Icons.share_outlined),
-            label: Text(l10n.reportShareSend),
-          ),
-        ),
-      ],
     );
   }
 }

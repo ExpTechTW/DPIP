@@ -1005,14 +1005,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reportDetailImageSaveUnavailable => '이 기기에서는 사진에 저장할 수 없습니다.';
 
   @override
-  String get reportShareInstagram => '스토리';
+  String get reportShareInstagram => 'Instagram 스토리';
 
   @override
   String get reportShareInstagramAccessibility => 'Instagram 스토리에 공유';
-
-  @override
-  String get reportShareInstagramUnsupportedFormat =>
-      '가로 이미지는 스토리에 바로 공유할 수 없습니다. 먼저 이미지를 저장하세요.';
 
   @override
   String get reportShareInstagramUnavailable =>
@@ -1027,7 +1023,7 @@ class AppLocalizationsKo extends AppLocalizations {
       'Instagram 스토리를 열 수 없습니다. 다시 시도해 주세요.';
 
   @override
-  String get reportShareSystemShare => '시스템 공유';
+  String get reportShareOtherMethods => '다른 공유 방법';
 
   @override
   String get reportShareExporting => '이미지 내보내는 중';
