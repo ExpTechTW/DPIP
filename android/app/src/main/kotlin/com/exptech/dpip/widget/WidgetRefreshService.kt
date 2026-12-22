@@ -100,12 +100,12 @@ class WidgetRefreshService(
             val token = if (product == WidgetDemand.CURRENT) tokens.currentWeather else checkNotNull(tokens.forecast)
             failed(product, delay, token)
         }
-        val cached = store.readCurrentWeather(address)?.snapshot
+        val initial = store.readCurrentWeather(address)?.snapshot
         val cachedForecast = if (allowForecast) store.readForecast(address) else null
         val before = calibratedNowMilliseconds()
         val needsClock = before == null || manual ||
-            (allowCurrent && WidgetDeadlines.observationDue(cached, before)) ||
-            (allowForecast && WidgetDeadlines.forecastDue(cachedForecast, cached?.regionCode, before))
+            (allowCurrent && WidgetDeadlines.observationDue(initial, before)) ||
+            (allowForecast && WidgetDeadlines.forecastDue(cachedForecast, initial?.regionCode, before))
         val trusted = !needsClock || synchronizeClock()
         if (!valid()) return unavailable(rejected())
         val location = when (val resolution = resolveAddress(address)) {
@@ -126,9 +126,14 @@ class WidgetRefreshService(
         if (location.address != address) return unavailable(WidgetRefreshResult.Invalidated)
         WidgetLog.info(context, "position resolved source=${address.sourceIdentifier} region=${location.regionCode}")
         val now = if (trusted) calibratedNowMilliseconds() else null
-        val sameRegion = cached?.regionCode == location.regionCode
+        // An earlier Home acquisition may have moved the snapshot during
+        // clock sync or GPS resolution. Fence it before trusting a cache hit.
+        if (mobile) store.confirmLocation(tokens.currentWeather, location.regionCode, ::valid)
+        val resolved = if (mobile) store.readCurrentWeather(address) else null
+        val cached = if (mobile) resolved?.snapshot else initial
+        val sameRegion = cached?.regionCode == location.regionCode &&
+            (!mobile || (resolved?.locationGeneration ?: 0) >= tokens.currentWeather.generation)
         val moved = mobile && !sameRegion
-        if (mobile && sameRegion) store.confirmLocation(tokens.currentWeather, location.regionCode, ::valid)
         fun fetch(product: Int, operation: () -> WidgetRefreshResult): WidgetRefreshResult {
             if (!valid()) return rejected()
             val result = try {
