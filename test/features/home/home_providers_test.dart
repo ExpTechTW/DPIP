@@ -37,6 +37,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import '../events/presentation/event_card_fixtures.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -432,41 +434,91 @@ void main() {
         ),
       );
       expect(pending, hasLength(1));
+      final original = eventCard(send: DateTime.utc(2026), expiresOpen: true);
+      pending.single.complete(Ok([original]));
+      await tester.pump();
+      expect(controller.events, [original]);
+      unawaited(controller.refresh());
       await locale.setLocale(const Locale('ja'));
-      expect(pending, hasLength(2));
+      expect(pending, hasLength(3));
+      expect(controller.events, [original]);
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
       tester.platformDispatcher.localesTestValue = const [Locale('en')];
-      expect(pending, hasLength(2), reason: 'The app has a language override');
+      expect(pending, hasLength(3), reason: 'The app has a language override');
+      pending.last.complete(const Err(NetworkFailure('language refresh')));
+      await tester.pump();
+      expect(controller.failure, isA<NetworkFailure>());
+      expect(controller.events, [original]);
+      final japanese = eventCard(
+        send: original.send,
+        expiresOpen: true,
+        lang: 'ja',
+      );
+      final retry = controller.refresh();
+      expect(controller.events, [original]);
+      pending.last.complete(Ok([japanese]));
+      await retry;
+      expect(controller.events, [japanese]);
+      expect(controller.failure, isNull);
       await locale.setLocale(null);
       tester.platformDispatcher.localesTestValue = const [Locale('ko')];
-      expect(pending, hasLength(4));
-      for (final request in pending.take(3)) {
-        request.complete(const Err(NetworkFailure('old language')));
-      }
+      expect(pending, hasLength(6));
+      pending[1].complete(const Ok([]));
+      pending[4].complete(const Err(NetworkFailure('old language')));
       await tester.pump();
       expect(controller.loading, isTrue);
       expect(controller.failure, isNull);
-
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      expect(pending, hasLength(4));
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      expect(pending, hasLength(5));
-      pending.last.complete(const Ok([]));
+      expect(controller.events, [japanese]);
+      final localized = eventCard(
+        send: original.send,
+        expiresOpen: true,
+        lang: 'ko',
+      );
+      pending.last.complete(Ok([localized]));
       await tester.pump();
-      pending[3].complete(const Err(NetworkFailure('pre-resume')));
+      expect(controller.events, [localized]);
+
+      unawaited(controller.refresh());
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      expect(pending, hasLength(7));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      expect(pending, hasLength(8));
+      expect(controller.events, [localized]);
+      pending.last.complete(Ok([localized]));
+      await tester.pump();
+      pending[6].complete(const Err(NetworkFailure('pre-resume')));
       await tester.pump();
       expect(controller.failure, isNull);
       expect(controller.loading, isFalse);
+      expect(controller.events, [localized]);
 
+      await locale.setLocale(const Locale('ja'));
+      expect(pending, hasLength(9));
+      expect(controller.events, [localized]);
+      regions.select(0);
+      expect(controller.events, isEmpty);
+      expect(pending, hasLength(10));
+      pending[8].complete(Ok([japanese]));
+      await tester.pump();
+      expect(controller.loading, isTrue);
+      expect(controller.events, isEmpty);
+      pending.last.complete(const Ok([]));
+      await tester.pump();
+      expect(controller.loading, isFalse);
+      regions.select(1);
+      pending.last.complete(Ok([japanese]));
+      await tester.pump();
+      expect(controller.events, [japanese]);
       regions.setCurrentCode('invalid');
+      expect(controller.events, isEmpty);
       await controller.refresh();
-      expect(pending, hasLength(5), reason: 'Do not fall back to nationwide');
+      expect(pending, hasLength(11), reason: 'Do not fall back to nationwide');
       expect(controller.failure, isA<DecodeFailure>());
       await tester.pumpWidget(const SizedBox());
       regions.setCurrentCode('660');
       await locale.setLocale(const Locale('en'));
       tester.platformDispatcher.localesTestValue = const [Locale('ja')];
-      expect(pending, hasLength(5));
+      expect(pending, hasLength(11));
     },
   );
 

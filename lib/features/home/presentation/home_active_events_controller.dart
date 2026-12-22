@@ -4,13 +4,16 @@ library;
 import 'dart:async';
 
 import 'package:dpip/core/error/failure.dart';
+import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/locale_controller.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
+import 'package:dpip/features/home/presentation/home_active_event_snapshot.dart';
 import 'package:flutter/widgets.dart';
 
 /// Fetches the *active* (realtime) event feed for the home sheet, following the
@@ -29,6 +32,12 @@ class HomeActiveEventsController extends ChangeNotifier
     this._directory,
   }) {
     _regions.addListener(_sync);
+    _calibrations = AppTime.calibrations?.listen((_) {
+      if (_expiry == null || _disposed) return;
+      final previous = _deadline;
+      _scheduleExpiry();
+      if (_deadline != previous) notifyListeners();
+    });
     _locale?.addListener(_languageChanged);
     if (_locale != null) WidgetsBinding.instance.addObserver(this);
     _sync();
@@ -39,20 +48,19 @@ class HomeActiveEventsController extends ChangeNotifier
   final LocaleController? _locale;
   final TownDirectory? _directory;
 
-  List<EventCard> _events = const [];
+  final _snapshot = HomeActiveEventSnapshot();
+  bool _disposed = false;
+  Timer? _expiry;
+  DateTime? _deadline;
+  late final StreamSubscription<void>? _calibrations;
   bool _loading = false;
   Failure? _failure;
   ({String? code, bool nationwide})? _selection;
   int _generation = 0;
 
   /// Cards in force at [AppTime.utc] for the current area, newest first.
-  List<EventCard> get events {
-    final now = AppTime.utc;
-    return [
-      for (final card in _events)
-        if (card.kind != EventReportKind.cancel && card.isActiveAt(now)) card,
-    ];
-  }
+  List<EventCard> get events =>
+      _selection == _scope ? _snapshot.events(AppTime.utc) : const [];
 
   /// Whether a fetch is in flight.
   bool get loading => _loading;
@@ -67,14 +75,11 @@ class HomeActiveEventsController extends ChangeNotifier
   /// A missing GPS fix has no feed, including on a manual or resume refresh.
   bool get hasArea => regionCode != null || _regions.selected is NationwideArea;
 
+  ({String? code, bool nationwide}) get _scope =>
+      (code: regionCode, nationwide: _regions.selected is NationwideArea);
+
   void _sync() {
-    final selection = (
-      code: regionCode,
-      nationwide: _regions.selected is NationwideArea,
-    );
-    if (_selection == selection) return;
-    _selection = selection;
-    unawaited(refresh());
+    if (_selection != _scope) unawaited(refresh());
   }
 
   // The repository resolves the app language at request time. Invalidate the
@@ -87,11 +92,18 @@ class HomeActiveEventsController extends ChangeNotifier
   }
 
   Future<void> refresh() async {
+    if (_disposed) return;
+    final scope = _scope;
+    if (_selection != scope) {
+      // Loss of GPS and an explicit national selection both have a null
+      // code, but only the latter owns a national snapshot.
+      _snapshot.clear();
+      _selection = scope;
+    }
     // The same township can be selected again before its first request ends.
     // Invalidate on every request, including retries and loss of GPS.
     final generation = ++_generation;
-    final code = regionCode;
-    _events = const [];
+    final code = scope.code;
     _failure = null;
     _loading = hasArea;
     // EventRepository treats a malformed code as nationwide. A damaged saved
@@ -101,38 +113,56 @@ class HomeActiveEventsController extends ChangeNotifier
       _failure = const DecodeFailure('Unknown township');
       _loading = false;
     }
+    _scheduleExpiry();
     notifyListeners();
     if (!_loading || generation != _generation) return;
 
-    final result = await _repository.activeEvents(regionCode: code);
+    Result<List<EventCard>> result;
+    try {
+      result = await _repository.activeEvents(regionCode: code);
+    } catch (error, stack) {
+      // The repository normally returns Err. A throwing implementation must
+      // not strand an unawaited resume or locale refresh in loading either.
+      Log.handle(error, stack, 'Home active events');
+      result = const Err(UnexpectedFailure('Active event request failed'));
+    }
     if (generation != _generation) return;
     _loading = false;
     result.when(
       ok: (value) {
-        _events = _newestFirst(value);
+        _snapshot.replace(value, AppTime.utc);
         if (value is PartialEventCards) {
           _failure = const DecodeFailure('Incomplete active event list');
         }
       },
       err: (failure) => _failure = failure,
     );
+    _scheduleExpiry();
     notifyListeners();
   }
 
-  /// [cards] (the server's ascending-id order) by send time, newest first;
-  /// cards sent at the same instant keep the newer card first.
-  static List<EventCard> _newestFirst(List<EventCard> cards) {
-    final sorted = [...cards];
-    sorted.sort((a, b) {
-      final bySend = b.send.compareTo(a.send);
-      return bySend != 0 ? bySend : b.id.compareTo(a.id);
-    });
-    return sorted;
+  // A hung request or a failed retry may never cause another build. Wake
+  // only at the next server deadline, without polling or extending it.
+  void _scheduleExpiry() {
+    _expiry?.cancel();
+    final now = AppTime.utc;
+    final next = _snapshot.expire(now);
+    _deadline = next;
+    _expiry = null;
+    if (next != null) {
+      _expiry = Timer(next.difference(now), () {
+        _scheduleExpiry();
+        notifyListeners();
+      });
+    }
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _generation++;
+    unawaited(_calibrations?.cancel());
+    _expiry?.cancel();
     _regions.removeListener(_sync);
     _locale?.removeListener(_languageChanged);
     if (_locale != null) WidgetsBinding.instance.removeObserver(this);

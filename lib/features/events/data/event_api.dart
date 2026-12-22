@@ -61,11 +61,20 @@ class EventApi {
   /// Cards in force now, nationwide or for the township [region].
   ///
   /// `https://api.core-{tyo1,tnn1}.exptech.dev/api/v2/dpip/{lang}/realtime[/{region}]`
-  Future<EventCardList> realtime({required String lang, int? region}) async =>
-      EventCardList.fromJson(
-        await _client.get(_tier, _listPath(lang, 'realtime', region)),
-        realtime: true,
-      );
+  Future<EventCardList> realtime({required String lang, int? region}) async {
+    final response = await _client.request(
+      _tier,
+      _listPath(lang, 'realtime', region),
+    );
+    // A revalidated 304 is already a 200 here. A partial body or a response
+    // for another locale cannot establish that a warning has disappeared.
+    final list = EventCardList.fromJson(response.data, realtime: true);
+    if (list.cards is PartialEventCards ||
+        (response.statusCode == 200 && list.lang == lang)) {
+      return list;
+    }
+    return EventCardList(lang: list.lang, cards: PartialEventCards(list.cards));
+  }
 
   /// Every report of card [id], first to latest, with the per-township text
   /// for [region] (`0` for the nationwide text).

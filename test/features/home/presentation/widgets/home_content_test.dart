@@ -40,6 +40,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import '../../../events/presentation/event_card_fixtures.dart';
+
 /// Stub weather: home content resolves no towns from an empty directory, so
 /// neither endpoint is invoked in the switch tests.
 class _FakeWeatherRepository implements MeteorWeatherRepository {
@@ -74,13 +76,24 @@ class _FakeHourTrendRepository implements RainHourTrendRepository {
 }
 
 class _FakeEventRepository implements EventRepository {
+  _FakeEventRepository({this.withWarning = false});
+
+  final bool withWarning;
+
   @override
   Future<Result<List<EventCard>>> events({String? regionCode}) async =>
       const Ok([]);
 
   @override
   Future<Result<List<EventCard>>> activeEvents({String? regionCode}) async =>
-      const Ok([]);
+      Ok([
+        if (withWarning)
+          eventCard(
+            title: 'Warning $regionCode',
+            send: DateTime.utc(2025),
+            expiresOpen: true,
+          ),
+      ]);
 
   @override
   Future<Result<EventCardDetail>> detail({
@@ -172,8 +185,9 @@ Widget _wrap(
   RainHourTrendRepository? hourTrend,
   WeatherForecast? forecast,
   TownDirectory directory = const TownDirectory(<String, Town>{}),
+  bool withWarning = false,
 }) {
-  final events = _FakeEventRepository();
+  final events = _FakeEventRepository(withWarning: withWarning);
   final resolvedController = controller ?? ScrollController();
   return MaterialApp(
     localizationsDelegates: appLocalizationsDelegates,
@@ -184,6 +198,16 @@ Widget _wrap(
         ChangeNotifierProvider<RegionStore>.value(value: store),
         Provider<TownDirectory>.value(value: directory),
         Provider<EventRepository>.value(value: events),
+        if (withWarning)
+          Provider<HomeEventRowBuilder>.value(
+            value: (
+              _,
+              card, {
+              required regionCode,
+              required foreground,
+              required secondary,
+            }) => Text('${card.title} / $regionCode'),
+          ),
         ChangeNotifierProvider<HomeWeatherController>(
           create: (_) => HomeWeatherController(
             _FakeWeatherRepository(forecastValue: forecast),
@@ -398,6 +422,43 @@ void main() {
     expect(find.byType(HomeSheetHeader), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'interrupted slides show only the selected warning under the live EEW',
+    (tester) async {
+      final store = await _store()
+        ..select(0)
+        ..setCurrentCode('100');
+      final eew = await _liveEew();
+      addTearDown(eew.dispose);
+      await tester.pumpWidget(
+        _wrap(store, withWarning: true, eew: eew, expanded: true),
+      );
+      await tester.pump();
+      expect(find.text('Warning null / null'), findsOneWidget);
+      for (final index in [1, 3, 2, 1, 0]) {
+        store.select(index);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 40));
+        final code = store.selectedCode;
+        final panel = find.byKey(ValueKey('active-$index'));
+        final row = find.text('Warning $code / $code');
+        expect(find.textContaining('Warning '), findsOneWidget);
+        expect(find.descendant(of: panel, matching: row), findsOneWidget);
+        expect(find.byType(HomeSheetHeader), findsNWidgets(2));
+      }
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(HomeEewSection), findsOneWidget);
+      expect(find.text('臺東縣'), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.byType(HomeEewSection)).dy,
+        lessThanOrEqualTo(
+          tester.getTopLeft(find.byType(HomeActiveEventsSection)).dy,
+        ),
+      );
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('no GPS fix → the header says the location is unavailable', (
     tester,

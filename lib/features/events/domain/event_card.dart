@@ -170,6 +170,29 @@ final class EventCard {
   bool isActiveAt(DateTime nowUtc) =>
       expiresOpen || (expires?.isAfter(nowUtc) ?? false);
 
+  /// Keep displayed status consistent with a shorter known deadline when
+  /// the new report cannot supply display text. Never extend this report.
+  EventCard withDeadline(DateTime? end) {
+    if (end == null || !isActiveAt(end)) return this;
+    return EventCard(
+      id: id,
+      serial: serial,
+      kind: kind,
+      type: type,
+      hazard: hazard,
+      hazardCode: hazardCode,
+      status: status,
+      author: author,
+      lang: lang,
+      requestedLang: requestedLang,
+      title: title,
+      subtitle: subtitle,
+      send: send,
+      expires: end,
+      hasPolygon: hasPolygon,
+    );
+  }
+
   /// The card in [json]; null, with a warning logged, when it is not an
   /// object or lacks a field it cannot be shown without. Never throws.
   ///
@@ -233,11 +256,28 @@ final class EventReport extends EventCard {
       _parse(json, 'report', EventReport._read, requestedLang: requestedLang);
 }
 
+/// A report's ordering within its card. Some serials repeat.
+typedef EventRevision = ({int serial, DateTime send});
+
+/// A deadline that is still readable when the report's text is not.
+typedef EventDeadline = ({int id, EventRevision revision, DateTime expires});
+
 /// Readable notices in an incomplete realtime response. Preserve this fact
 /// across the list-based repository boundary: the last valid card may expire
 /// later, but that still cannot establish that the entire feed is clear.
 final class PartialEventCards extends UnmodifiableListView<EventCard> {
-  PartialEventCards(super.source);
+  PartialEventCards(
+    super.source, {
+    this.cancelledIds = const {},
+    this.deadlines = const [],
+  });
+
+  /// Explicit withdrawals whose display fields could not be decoded. These
+  /// still identify a card to remove, even when no row can be rendered.
+  final Set<int> cancelledIds;
+
+  /// May shorten a retained notice's lifetime, never extend it.
+  final List<EventDeadline> deadlines;
 }
 
 /// A list response: the latest report of each card.
@@ -254,11 +294,25 @@ final class EventCardList {
   static EventCardList fromJson(Object? json, {bool realtime = false}) {
     final (lang, items) = _envelope(json, 'list');
     final cards = <EventCard>[];
+    final cancelledIds = <int>{};
+    final deadlines = <EventDeadline>[];
     var incomplete = false;
     for (final item in items) {
       final card = EventCard.tryParse(item, requestedLang: lang);
       if (card == null) {
         incomplete = true;
+        // An issuer can lift an open warning with an update, not just a
+        // cancellation. Neither should depend on a well-formed title.
+        final row = _asObject(item);
+        if (realtime && row != null) {
+          final id = _cardId(row['id']);
+          if (id == null) continue;
+          if (row['kind'] == 'cancel') {
+            cancelledIds.add(id);
+          } else if (_deadline(row, id) case final deadline?) {
+            deadlines.add(deadline);
+          }
+        }
         continue;
       }
       // A withdrawal needs no deadline. Zero is a valid wire sentinel,
@@ -274,12 +328,35 @@ final class EventCardList {
       cards.add(card);
     }
     if (realtime && incomplete) {
-      if (cards.isEmpty) {
+      if (cards.isEmpty && cancelledIds.isEmpty && deadlines.isEmpty) {
         throw const FormatException('App API v2 realtime: no readable card');
       }
-      return EventCardList(lang: lang, cards: PartialEventCards(cards));
+      return EventCardList(
+        lang: lang,
+        cards: PartialEventCards(
+          cards,
+          cancelledIds: Set.unmodifiable(cancelledIds),
+          deadlines: List.unmodifiable(deadlines),
+        ),
+      );
     }
     return EventCardList(lang: lang, cards: List.unmodifiable(cards));
+  }
+
+  static EventDeadline? _deadline(Map<String, dynamic> row, int id) {
+    final serial = _asInt(row['serial']);
+    final send = _asInt(row['send']);
+    final end = _asInt(row['expires']);
+    if (serial == null ||
+        send == null ||
+        end == null ||
+        end == kEventExpiresOpenMs) {
+      return null;
+    }
+    final sentAt = _utc(send);
+    final expires = _utc(end);
+    if (sentAt == null || expires == null) return null;
+    return (id: id, revision: (serial: serial, send: sentAt), expires: expires);
   }
 }
 
@@ -397,11 +474,7 @@ final class _Reader {
   final List<String> ignored = [];
 
   /// A JSON number, or a decimal string such as `"1001"`.
-  int id() => switch (_json['id']) {
-    final String text when _decimal.hasMatch(text) =>
-      int.tryParse(text) ?? (throw const _MissingField('id')),
-    final Object? value => _asInt(value) ?? (throw const _MissingField('id')),
-  };
+  int id() => _cardId(_json['id']) ?? (throw const _MissingField('id'));
 
   int integer(String key) => _asInt(_json[key]) ?? (throw _MissingField(key));
 
@@ -448,6 +521,11 @@ final class _Reader {
 }
 
 final RegExp _decimal = RegExp(r'^-?[0-9]+$');
+
+int? _cardId(Object? value) => switch (value) {
+  final String text when _decimal.hasMatch(text) => int.tryParse(text),
+  _ => _asInt(value),
+};
 
 /// The widest instant [DateTime] can hold, in epoch milliseconds.
 const int _maxEpochMs = 8640000000000000;

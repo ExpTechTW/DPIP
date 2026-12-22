@@ -3,6 +3,8 @@
 /// that never settles.
 library;
 
+import 'dart:async';
+
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
@@ -34,6 +36,7 @@ import 'package:dpip/features/home/presentation/home_reset_signal.dart';
 import 'package:dpip/features/home/presentation/home_sheet_extent.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
 import 'package:dpip/features/home/presentation/pages/home_page.dart';
+import 'package:dpip/features/home/presentation/widgets/home_active_events_section.dart';
 import 'package:dpip/features/home/presentation/widgets/home_map_backdrop.dart';
 import 'package:dpip/features/home/presentation/widgets/home_sheet.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_lut_cache.dart';
@@ -61,8 +64,73 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
+import '../../../events/presentation/event_card_fixtures.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+    'returning to Home and resuming fetch without blanking a warning',
+    (tester) async {
+      final home = _WidgetHomeHarness(tester);
+      home.store.select(1);
+      final tab = VisibleTab(HomePage.tabIndex);
+      addTearDown(tab.dispose);
+      final warning = eventCard(send: DateTime.utc(2026), expiresOpen: true);
+      final requests = <Completer<Result<List<EventCard>>>>[];
+      final events = _Events()
+        ..onActive = () {
+          final request = Completer<Result<List<EventCard>>>();
+          requests.add(request);
+          return request.future;
+        };
+      home.providers.addAll([
+        ChangeNotifierProvider(
+          create: (_) => HomeActiveEventsController(events, home.store),
+        ),
+        Provider<HomeEventRowBuilder>.value(
+          value: (
+            _,
+            card, {
+            required regionCode,
+            required foreground,
+            required secondary,
+          }) => Text(card.title),
+        ),
+      ]);
+      await tester.pumpWidget(
+        VisibleTabScope(visibleTab: tab, child: home.app(null)),
+      );
+      requests.single.complete(Ok([warning]));
+      await _flush(tester);
+      expect(find.text(warning.title), findsOneWidget);
+      tab.value = 1;
+      await tester.pump();
+      expect(requests, hasLength(1));
+      tab.value = HomePage.tabIndex;
+      expect(requests, hasLength(2));
+      await tester.pump();
+      expect(find.text(warning.title), findsOneWidget);
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      expect(requests, hasLength(3));
+      requests[1].complete(const Ok([]));
+      await _flush(tester);
+      expect(find.text(warning.title), findsOneWidget);
+      requests.last.complete(const Err(NetworkFailure('offline')));
+      await _flush(tester);
+      expect(find.text(warning.title), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   group('Widget location requests', () {
     testWidgets('changed codes and repeated taps each fetch exactly once', (
@@ -1371,13 +1439,15 @@ class _NoEew extends RealtimeSource<List<Eew>> {
 }
 
 class _Events implements EventRepository {
+  Future<Result<List<EventCard>>> Function()? onActive;
+
   @override
   Future<Result<List<EventCard>>> events({String? regionCode}) async =>
       const Ok([]);
 
   @override
-  Future<Result<List<EventCard>>> activeEvents({String? regionCode}) async =>
-      const Ok([]);
+  Future<Result<List<EventCard>>> activeEvents({String? regionCode}) =>
+      onActive?.call() ?? Future.value(const Ok([]));
 
   @override
   Future<Result<EventCardDetail>> detail({
