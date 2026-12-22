@@ -186,7 +186,7 @@ jobs:
         # release matching the action's tag.
         uses: alibaba/open-code-review@30b060606ce57d6e4bf83348f18cf165ea5b2847 # v1.14.10
         with:
-          ocr_version: 1.13.1
+          ocr_version: 1.14.10
           llm_url: ${{ secrets.OCR_LLM_URL }}
           llm_auth_token: ${{ secrets.OCR_LLM_AUTH_TOKEN }}
           llm_model: ${{ secrets.OCR_LLM_MODEL }}
