@@ -566,6 +566,7 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
             range: current,
             selectedDay: day,
           ),
+          generation,
         );
         return;
       }
@@ -609,6 +610,7 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
             range: current,
             selectedDay: day,
           ),
+          generation,
         );
         return;
       }
@@ -644,6 +646,7 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
           digest: digest,
           timeline: timeline,
         ),
+        generation,
       );
       if (frame && !digest.isEmpty) {
         _framed = true;
@@ -674,7 +677,10 @@ class LocationTrackMapLayer with MapLayerDefaults implements MapLayer {
 
   Future<LocationTrack?>? _opening;
 
-  Future<void> _publish(LocationTrackSnapshot next) async {
+  Future<void> _publish(LocationTrackSnapshot next, int generation) async {
+    // A clear (or a newer load) that lands between the caller's generation
+    // check and this call must not leave a draw behind on a cleared map.
+    if (generation != _generation) return;
     snapshot.value = next;
     final controller = _controller;
     if (controller == null) return;
