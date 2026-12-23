@@ -308,7 +308,7 @@ actor RadarRefreshCoordinator {
         return .init(observation: cached, outcome: outcome, diagnostics: diagnostics, slots: slots)
     }
 
-    private static func networkOutcome(_ error: Error) -> RadarRefreshOutcome {
+    static func networkOutcome(_ error: Error) -> RadarRefreshOutcome {
         if Task.isCancelled || error is CancellationError { return .cancelled }
         switch error {
         case RefreshError.deadline: return .deadlineExceeded

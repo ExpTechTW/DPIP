@@ -112,6 +112,17 @@ final class LocalRadarTests: XCTestCase {
             let v = try view("970", zoom: z)
             let tiles = try v.grid.tiles.reversed().map { try tile($0, in: v, data: LocalRadarTestData.webp) }
             let frame = try RadarMosaicComposer().compose(tiles, observation: observation, viewport: v)
+            let source = try LocalRadarObservation(tiles: tiles, observation: observation, viewport: v)
+            let town = try XCTUnwrap(resolver().directory.township(regionCode: "970"))
+            for (family, w, h) in [(LocalRadarViewport.Family.small, 316, 316), (.medium, 676, 316),
+                                   (.large, 700, 730), (.extraLarge, 1298, 618)] {
+                let target = try XCTUnwrap(LocalRadarViewport(township: town, fallback: false, family: family,
+                                                             width: w, height: h, zoom: z))
+                let direct = try RadarMosaicComposer().compose(tiles, observation: observation, viewport: target)
+                let rendered = try source.render(target)
+                XCTAssertEqual(rendered.png, direct.png)
+                XCTAssertEqual(rendered.hasVisibleEchoes, direct.hasVisibleEchoes)
+            }
             XCTAssertTrue(frame.hasVisibleEchoes)
             XCTAssertEqual(frame.viewport, v)
             XCTAssertLessThanOrEqual(frame.png.count, RadarPNG.maximumBytes)
@@ -136,6 +147,9 @@ final class LocalRadarTests: XCTestCase {
         tiles[index] = try tile(first, in: v, data: LocalRadarTestData.webp)
         XCTAssertFalse(try XCTUnwrap(tiles[index].pixels).isEmpty)
         let frame = try composer.compose(tiles, observation: observation, viewport: v)
+        let source = try LocalRadarObservation(tiles: tiles, observation: observation, viewport: v)
+        XCTAssertFalse(try source.render(v).hasVisibleEchoes)
+        XCTAssertThrowsError(try source.render(view("100")))
         XCTAssertFalse(frame.hasVisibleEchoes)
         XCTAssertEqual(RadarPNG.decode(frame.png, width: v.width, height: v.height), Data(count: v.width * v.height * 4))
         XCTAssertThrowsError(try composer.compose(tiles))
@@ -160,6 +174,7 @@ final class LocalRadarTests: XCTestCase {
                                        try tile(first, in: v, data: marker, frame: other),
                                        try tile(small.grid.tiles[0], in: small, data: marker)] {
             let invalid = Array(tiles.dropFirst()) + (replacement.map { [$0] } ?? [])
+            XCTAssertThrowsError(try LocalRadarObservation(tiles: invalid, observation: observation, viewport: v))
             XCTAssertThrowsError(try composer.compose(invalid, observation: observation, viewport: v))
         }
         XCTAssertThrowsError(try tile(.init(z: 9, x: first.x - 1, y: first.y), in: v, data: marker))

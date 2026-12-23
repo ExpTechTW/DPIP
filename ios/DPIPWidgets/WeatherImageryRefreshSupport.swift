@@ -67,6 +67,7 @@ final class WeatherImageryFlight<Result: Sendable>: @unchecked Sendable {
     private var closed = false
 
     var callerCount: Int { lock.withLock { subscribers.count } }
+    var callerIDs: Set<UUID> { lock.withLock { Set(subscribers.keys) } }
 
     static func start(with id: UUID) -> (WeatherImageryFlight, AsyncStream<Result>) {
         let flight = WeatherImageryFlight()
@@ -110,9 +111,13 @@ final class WeatherImageryFlight<Result: Sendable>: @unchecked Sendable {
     }
 
     func publish(_ body: () throws -> Void) throws {
+        try publishForSubscribers { _ in try body() }
+    }
+
+    func publishForSubscribers(_ body: (Set<UUID>) throws -> Void) throws {
         try lock.withLock {
             guard !subscribers.isEmpty else { throw CancellationError() }
-            try body()
+            try body(Set(subscribers.keys))
         }
     }
 }
