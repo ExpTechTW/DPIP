@@ -731,7 +731,21 @@ The gallery reads eligible cached observations, and the placeholder renders
 the basemap. A complete transparent observation retains its exact time.
 Radar requests only the newest eligible time at the pinned node. If it cannot
 complete that grid, it keeps the last complete observation. Its persistent
-attempt reservation and Retry-After deadlines use the radar writer lock.
+attempt reservation and local backoff use the radar writer lock.
+
+Server-directed relative and absolute holds also apply to all tnn1 radar
+targets, including nationwide. List and tile endpoints are both required
+for a frame. Without a narrower upstream contract, a restriction on either
+pauses both, potentially delaying a healthy list. Satellite, weather and
+other nodes do not consult this ledger. Import an existing nationwide
+server restriction once, without its local backoff. Merge received headers
+even on cancellation or timeout, preserving trusted dates and same-boot
+elapsed time across out-of-order samples. Use a second bounded ledger if
+the primary writer is unavailable during handoff. Check both before
+reserving and again inside each transfer permit. Previously admitted
+requests may finish. A local timeline checkpoint may occur during a shared
+hold and cannot admit a transfer. Loss of both persistent writers cannot
+guarantee durable handoff.
 
 Both products share three FIFO transfer permits per process. Time waiting for
 a permit counts against the operation and network deadlines. Each product

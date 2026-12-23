@@ -127,7 +127,12 @@ actor RadarRefreshCoordinator {
     func timelineSchedule() async -> (effective: Date, device: Date, next: Date?) {
         let time = await clock.timelineTime()
         let next = WeatherImageryAttemptState.nextAttempt(load: { try store?.loadAttemptState() }, at: time)
-        return (time.effective, time.device, next)
+        let shared = try? store?.serverHold.deadline(at: time)
+        // Keep the nationwide recovery checkpoint (including the legacy
+        // bounded probe). At that checkpoint the shared gate still applies
+        // before any transfer or local reservation.
+        if let next, next > time.effective { return (time.effective, time.device, next) }
+        return (time.effective, time.device, shared ?? next)
     }
 
     func cachedObservation(at now: Date) -> RadarStoredObservation? {
@@ -194,6 +199,7 @@ actor RadarRefreshCoordinator {
                 return .throttled
             }
 
+            if try store.serverHold.deadline(at: time) != nil { return .throttled }
             try writer.prepareObservationWrite()
             let attempt = await clock.timelineTime()
             try checkDeadline()
@@ -203,7 +209,7 @@ actor RadarRefreshCoordinator {
             let networkStart = clock.instant()
             let network = WeatherImageryNetwork(
                 clock: clock, policy: policy, deadline: min(deadline, networkStart + policy.networkDuration),
-                permits: permits
+                permits: permits, serverHold: store.serverHold
             )
             let client = RadarTileClient(transport: RadarBudgetedTransport(base: transport, network: network))
             var tiles: [RadarTile] = []

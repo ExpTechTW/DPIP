@@ -787,4 +787,24 @@ final class RadarRefreshTests: XCTestCase {
             lock.withLock { count -= 1 }
         }
     }
+
+    func testOutOfOrderAdmissionAndIndependentDatedAndUndatedHolds() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let hold = RadarServerHold(containerURL: root)
+        let boot = UUID()
+        let date = Date(timeIntervalSince1970: 1_796_638_801)
+        func sample(_ offset: Double) -> WeatherImageryTime {
+            .init(effective: date.addingTimeInterval(offset), device: date.addingTimeInterval(offset),
+                  instant: 100 + offset, boot: boot, trusted: false)
+        }
+        let end = date.addingTimeInterval(7201)
+        _ = try hold.deadline(at: sample(1), receiving: .init(relative: [(7301, end)]))
+        _ = try hold.deadline(at: sample(0))
+        XCTAssertEqual(try hold.deadline(at: sample(2)), end)
+        _ = try hold.deadline(at: sample(3), receiving: .init(relative: [(8103, nil)]))
+        let now = date.addingTimeInterval(601)
+        let reboot = WeatherImageryTime(effective: now, device: now, instant: 1, boot: UUID(), trusted: true)
+        XCTAssertEqual(try hold.deadline(at: reboot), end)
+    }
 }

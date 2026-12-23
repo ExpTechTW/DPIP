@@ -529,6 +529,7 @@
 				RadarObservationStore.swift,
 				RadarPNG.swift,
 				RadarRefreshCoordinator.swift,
+				RadarServerHold.swift,
 				RadarTileClient.swift,
 				RadarTimelineProvider.swift,
 				RadarView.swift,
