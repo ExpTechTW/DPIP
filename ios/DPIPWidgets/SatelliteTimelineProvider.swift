@@ -62,13 +62,13 @@ enum SatelliteTimelinePlanner {
     ) -> Timeline<SatelliteEntry> {
         // Observation timestamps remain in the API's time domain. Only the
         // dates used for WidgetKit scheduling are projected to device time.
-        let deviceOffset = deviceNow.timeIntervalSince(effectiveNow)
+        let projection = WeatherImageryProjection(effective: effectiveNow, device: deviceNow)
         let current = entry(observation: observation, effectiveNow: effectiveNow, deviceNow: deviceNow, policy: policy)
         var entries = [current]
         if let frame = current.frame {
             let observedAt = frame.observation.observedAt
-            let staleAt = observedAt.addingTimeInterval(staleAfter + deviceOffset)
-            let expiresAt = observedAt.addingTimeInterval(policy.hardExpiry + deviceOffset)
+            let staleAt = projection.date(observedAt.addingTimeInterval(staleAfter))
+            let expiresAt = projection.date(observedAt.addingTimeInterval(policy.hardExpiry))
             if current.freshness == .fresh, staleAt > deviceNow, staleAt < expiresAt {
                 entries.append(SatelliteEntry(date: staleAt, frame: frame, freshness: .stale))
             }
@@ -76,11 +76,10 @@ enum SatelliteTimelinePlanner {
                 entries.append(SatelliteEntry(date: expiresAt))
             }
         }
-        let reloadAt = nextEligibleRefresh.flatMap { $0 > effectiveNow ? $0 : nil }
-            ?? effectiveNow.addingTimeInterval(policy.attemptInterval)
+        let reloadAt = projection.reload(nextEligibleRefresh, interval: policy.attemptInterval)
         // Keep the transitions even when requesting an earlier reload.
         // WidgetKit may deliver either a reload or a transition late.
-        return Timeline(entries: entries, policy: .after(reloadAt.addingTimeInterval(deviceOffset)))
+        return Timeline(entries: entries, policy: .after(reloadAt))
     }
 }
 

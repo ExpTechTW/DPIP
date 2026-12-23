@@ -317,6 +317,26 @@ final class SatelliteRefreshCoordinatorTests: XCTestCase {
         XCTAssertNil(try fixture.store.loadLatest())
     }
 
+    func testInvalidConcurrentDelayCannotDisplaceAValidServerHold() async throws {
+        let fixture = makeFixture()
+        let gate = RefreshGate()
+        let transport = RefreshTransport { request in
+            if request.observation == nil { return .body(Self.list([0])) }
+            await gate.wait()
+            let header = request.index == 1 ? "7200" : "253402300799"
+            throw SatelliteTileError.httpRetryAfter(status: 429, value: header)
+        }
+        let refresh = Task { await fixture.coordinator(transport: transport).refresh() }
+        await waitUntil { await transport.activeTiles == 3 }
+        await gate.open()
+        let result = await refresh.value
+        XCTAssertEqual(result.diagnostics.requests, 4)
+        XCTAssertEqual(result.nextEligibleRefresh, fixture.time.wall.addingTimeInterval(7_200))
+        let next = await fixture.coordinator().refresh()
+        XCTAssertEqual(next.diagnostics.requests, 0)
+        XCTAssertEqual(next.nextEligibleRefresh, result.nextEligibleRefresh)
+    }
+
     func testNegativeCacheExpiresByElapsedTimeAfterForwardCorrection() async {
         let fixture = makeFixture()
         let transport = RefreshTransport { request in

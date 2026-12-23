@@ -26,7 +26,7 @@ struct SatelliteRefreshPolicy: Sendable {
 }
 
 struct SatelliteRefreshClock: Sendable {
-    let timelineTime: @Sendable () async -> (effective: Date, device: Date)
+    let timelineTime: @Sendable () async -> WeatherImageryTime
     let instant: @Sendable () -> TimeInterval
     let sleep: @Sendable (TimeInterval) async throws -> Void
 
@@ -39,21 +39,24 @@ struct SatelliteRefreshClock: Sendable {
     init(
         now: @escaping @Sendable () async -> Date,
         deviceNow: (@Sendable () -> Date)? = nil,
+        boot: UUID? = WeatherImageryTime.systemBoot,
+        trusted: Bool = true,
         instant: @escaping @Sendable () -> TimeInterval = { Self.elapsedSeconds() },
         sleep: (@Sendable (TimeInterval) async throws -> Void)? = nil
     ) {
-        self.init(timelineTime: {
+        self.init(sample: {
             let effective = await now()
-            return (effective, deviceNow?() ?? effective)
+            return WeatherImageryTime(effective: effective, device: deviceNow?() ?? effective,
+                                      instant: instant(), boot: boot, trusted: trusted)
         }, instant: instant, sleep: sleep)
     }
 
     private init(
-        timelineTime: @escaping @Sendable () async -> (effective: Date, device: Date),
+        sample: @escaping @Sendable () async -> WeatherImageryTime,
         instant: @escaping @Sendable () -> TimeInterval = { Self.elapsedSeconds() },
         sleep: (@Sendable (TimeInterval) async throws -> Void)? = nil
     ) {
-        self.timelineTime = timelineTime
+        self.timelineTime = sample
         self.instant = instant
         self.sleep = sleep ?? { deadline in
             let remaining = max(0, deadline - instant())
@@ -64,15 +67,20 @@ struct SatelliteRefreshClock: Sendable {
     /// Use DPIP's current calibration (or its device-time fallback). Time
     /// synchronization has its own network work and stays outside refresh.
     init(serverClock: WidgetServerClock) {
-        self.init(timelineTime: {
-            let sample = await serverClock.currentWeatherSnapshotTime()
-            let effective = Date(timeIntervalSince1970: TimeInterval(sample.calibratedNowUnixMilliseconds) / 1_000)
-            let offset = TimeInterval(sample.calibratedTimeOffsetMilliseconds) / 1_000
-            return (effective, effective.addingTimeInterval(-offset))
-        })
+        self.init(sample: { await serverClock.imageryTime() })
     }
 
     func now() async -> Date { await timelineTime().effective }
+}
+
+private extension WidgetServerClock {
+    func imageryTime() -> WeatherImageryTime {
+        // Read elapsed time on the clock actor, before sample() can do disk I/O.
+        let instant = TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1_000_000_000
+        let time = sample()
+        return WeatherImageryTime(effective: time.effective, device: time.device, instant: instant,
+                                  boot: WeatherImageryTime.systemBoot, trusted: time.source != .device)
+    }
 }
 
 enum SatelliteRefreshOutcome: String, Sendable {
@@ -171,18 +179,15 @@ actor SatelliteRefreshCoordinator {
 
     var activeCallerCount: Int { active?.flight.callerCount ?? 0 }
 
-    func timelineTime() async -> (effective: Date, device: Date) {
-        await clock.timelineTime()
-    }
+    func timelineTime() async -> WeatherImageryTime { await clock.timelineTime() }
 
     func timelineSchedule() async -> (effective: Date, device: Date, next: Date?) {
-        // No second actor hop between the wall sample and elapsed-time projection.
         let time = await clock.timelineTime()
-        return (time.effective, time.device, nextEligibleRefresh(at: time.effective))
+        return (time.effective, time.device, nextEligibleRefresh(at: time))
     }
 
-    private func nextEligibleRefresh(at now: Date) -> Date? {
-        AttemptState.nextAttempt(in: store, at: now, instant: clock.instant(), tolerance: policy.futureTolerance)
+    private func nextEligibleRefresh(at time: WeatherImageryTime) -> Date? {
+        WeatherImageryAttemptState.nextAttempt(load: { try store?.loadAttemptState() }, at: time)
     }
 
     func cachedObservation(at now: Date) -> SatelliteStoredObservation? {
@@ -190,11 +195,11 @@ actor SatelliteRefreshCoordinator {
     }
 
     private func cachedResult(_ outcome: SatelliteRefreshOutcome) async -> SatelliteRefreshResult {
-        let now = await clock.now()
-        let cached = cachedObservation(at: now)
+        let time = await clock.timelineTime()
+        let cached = cachedObservation(at: time.effective)
         let result = Task.isCancelled ? SatelliteRefreshOutcome.cancelled : outcome
         Self.log.debug("Refresh caller outcome=\(result.rawValue, privacy: .public)")
-        let next = nextEligibleRefresh(at: now)
+        let next = nextEligibleRefresh(at: time)
         return .init(observation: cached, outcome: result, nextEligibleRefresh: next,
                      diagnostics: .init(cacheHit: cached != nil))
     }
@@ -315,30 +320,29 @@ actor SatelliteRefreshCoordinator {
                 // The initial read can race a different writer's publication.
                 try await read(store)
                 try checkDeadline()
-                let now = await clock.now()
                 var state = try measureStorage {
                     try writer.recoverAbandonedWrites()
-                    return try AttemptState.read(from: store)
+                    return WeatherImageryAttemptState.read(try store.loadAttemptState())
                 }
-                if state.projectRelativeDates(at: now, instant: clock.instant(), tolerance: policy.futureTolerance) {
-                    try measureStorage { try state.write(to: writer) }
+                let time = await clock.timelineTime()
+                if state.project(at: time) {
+                    try measureStorage { try writer.writeAttemptState(state.encoded()) }
                 }
-                if state.eligibleAt > now { return .throttled }
+                if state.eligibleAt > time.effective {
+                    let basis = state.retryBasis(at: time)
+                    let wait = state.eligibleAt.timeIntervalSince(time.effective)
+                    SatelliteRefreshCoordinator.log.debug("Throttle basis=\(basis, privacy: .public) remainingSeconds=\(wait, privacy: .public)")
+                    return .throttled
+                }
 
                 try measureStorage { try writer.prepareObservationWrite() }
                 try checkDeadline()
-                let attemptAt = await clock.now()
+                let attempt = await clock.timelineTime()
                 try checkDeadline()
-                let attemptInstant = clock.instant()
-                state.projectRelativeDates(at: attemptAt, instant: attemptInstant, tolerance: policy.futureTolerance)
-                state.missing = state.missing.filter { $0.value > attemptAt }
-                state.recordedAt = attemptAt
-                state.recordedInstant = attemptInstant
-                state.nextAttemptAt = attemptAt.addingTimeInterval(policy.attemptInterval)
-                state.serverRetryAt = nil
+                guard state.reserve(at: attempt, interval: policy.attemptInterval) else { return .throttled }
                 // Persist the attempt before any network traffic, including
                 // when this process is terminated before recording the result.
-                try measureStorage { try state.write(to: writer) }
+                try measureStorage { try writer.writeAttemptState(state.encoded()) }
                 try checkDeadline()
 
                 let networkStart = clock.instant()
@@ -347,7 +351,6 @@ actor SatelliteRefreshCoordinator {
                     deadline: min(deadline, networkStart + policy.networkDuration)
                 )
                 let client = SatelliteTileClient(transport: network)
-                let previousFailures = state.failures
                 var missing: [Int64] = []
                 var tiles: [SatelliteTile] = []
                 var outcome = SatelliteRefreshOutcome.noUpdate
@@ -408,35 +411,21 @@ actor SatelliteRefreshCoordinator {
                     diagnostics.compositionDuration = clock.instant() - composeStart
                 }
 
-                let completedAt = await clock.now()
-                let completedInstant = clock.instant()
-                state.projectRelativeDates(at: completedAt, instant: completedInstant,
-                                           tolerance: policy.futureTolerance)
+                let completion = await clock.timelineTime()
+                let completedAt = completion.effective
+                let completedInstant = completion.instant
+                let stateChanged = state.finish(
+                    at: completion, retry: network.retryAfter, cancelled: outcome == .cancelled,
+                    transient: outcome == .transientNetworkFailure || outcome == .deadlineExceeded,
+                    first: policy.firstTransientBackoff, repeated: policy.repeatedTransientBackoff
+                )
                 for observation in missing {
                     state.missing[observation] = completedAt.addingTimeInterval(policy.negativeCacheInterval)
                 }
-                if outcome == .transientNetworkFailure || outcome == .deadlineExceeded {
-                    state.failures = min(2, state.failures + 1)
-                    let delay = state.failures == 1 ? policy.firstTransientBackoff : policy.repeatedTransientBackoff
-                    state.nextAttemptAt = max(state.nextAttemptAt, completedAt.addingTimeInterval(delay))
-                } else if outcome != .cancelled {
-                    state.failures = 0
-                }
-                let retryAfter = network.retryAfter
-                if let retryAfter = retryAfter.relative {
-                    let deadline = completedAt.addingTimeInterval(retryAfter - completedInstant)
-                    state.nextAttemptAt = max(state.nextAttemptAt, deadline)
-                }
-                state.serverRetryAt = retryAfter.absolute
-                // The attempt reservation already survives cancellation. Only
-                // write again when there is a recovery decision to persist.
-                let stateChanged = !missing.isEmpty || retryAfter.relative != nil || retryAfter.absolute != nil
-                    || state.failures != previousFailures
-                    || outcome == .transientNetworkFailure || outcome == .deadlineExceeded
                 // The deadline ends transfers and image publication. The writer
                 // still owns this attempt and its already received server hold.
-                if stateChanged {
-                    try measureStorage { try state.write(to: writer) }
+                if stateChanged || !missing.isEmpty {
+                    try measureStorage { try writer.writeAttemptState(state.encoded()) }
                 }
 
                 guard let mosaic else { return outcome }
@@ -477,11 +466,11 @@ actor SatelliteRefreshCoordinator {
             } catch {
                 outcome = .storageFailure
             }
-            let now = await clock.now()
+            let time = await clock.timelineTime()
+            let now = time.effective
             if let value = cached, !policy.accepts(value.observation, at: now) { cached = nil }
             diagnostics.totalDuration = clock.instant() - started
-            let next = AttemptState.nextAttempt(in: store, at: now, instant: clock.instant(),
-                                                tolerance: policy.futureTolerance)
+            let next = WeatherImageryAttemptState.nextAttempt(load: { try self.store?.loadAttemptState() }, at: time)
             return .init(observation: cached, outcome: outcome, nextEligibleRefresh: next,
                          diagnostics: diagnostics)
         }
@@ -515,7 +504,49 @@ private enum RefreshError: Error {
     case deadline, requestTimedOut, budget, obsolete, retryDeferred
 }
 
-private struct AttemptState: Codable {
+struct WeatherImageryProjection {
+    let effective: Date
+    let device: Date
+
+    func date(_ deadline: Date) -> Date {
+        device.addingTimeInterval(deadline.timeIntervalSince(effective))
+    }
+
+    func reload(_ deadline: Date?, interval: TimeInterval) -> Date {
+        guard let deadline, deadline > effective else { return device.addingTimeInterval(interval) }
+        return date(deadline)
+    }
+}
+
+struct WeatherImageryTime: Sendable {
+    static let systemBoot = WidgetSystemMonotonicTimeSource().bootSessionIdentifier()
+    // A live process cannot straddle a reboot. Never infer continuity from
+    // two missing UUIDs, a boot date calculated from wall time, or uptime alone.
+    static let process = UUID()
+
+    let effective: Date
+    let device: Date
+    let instant: TimeInterval
+    let boot: UUID?
+    let trusted: Bool
+    var continuity: UUID { boot ?? Self.process }
+}
+
+private extension Date {
+    var validImageryDate: Bool {
+        (0..<253_402_300_800).contains(timeIntervalSince1970)
+    }
+}
+
+struct WeatherImageryRetry {
+    // At most one entry per admitted request. Validate against the same
+    // completion sample before comparing concurrent responses. Otherwise an
+    // unrepresentable duration can displace a shorter valid instruction.
+    var relative: [(instant: TimeInterval, serverDate: Date?)] = []
+    var absolute: Date?
+}
+
+struct WeatherImageryAttemptState: Codable {
     var nextAttemptAt = Date.distantPast
     var failures = 0
     var missing: [Int64: Date] = [:]
@@ -523,55 +554,243 @@ private struct AttemptState: Codable {
     var recordedInstant: TimeInterval?
     var serverRetryAt: Date?
 
-    var eligibleAt: Date { max(nextAttemptAt, serverRetryAt ?? .distantPast) }
+    // Optional additions to refresh.json. Keep the local reservation separate
+    // from both kinds of server instruction and retain trusted dates through
+    // a temporary loss of calibration.
+    var continuity: UUID?
+    var recordedTrusted: Bool?
+    var relativeRetryAt: Date?
+    var trustedRelativeDeadline: Date?
+    var absoluteFallbackAt: Date?
+    var recoveryUntil: Date?
+    // A shorter concurrent hold may be the only one with a server Date.
+    // Its wall deadline matters only if elapsed continuity is lost.
+    var concurrentDeadline: Date?
+    // A probe after bounded recovery cannot establish that a hold expired.
+    // Keep the date dormant until calibration returns, even across probes.
+    var deferredDeadline: Date?
 
-    /// Project local deadlines onto the current wall clock without moving
-    /// an absolute server deadline. Legacy records and detected uptime resets
-    /// use the wall clock, with the existing rollback safeguard.
-    @discardableResult
-    mutating func projectRelativeDates(at now: Date, instant: TimeInterval, tolerance: TimeInterval) -> Bool {
-        guard let recordedAt else { return false }
-        let wallElapsed = now.timeIntervalSince(recordedAt)
-        let elapsed: TimeInterval
-        let needsNewAnchor: Bool
-        if let recordedInstant, instant >= recordedInstant {
-            elapsed = instant - recordedInstant
-            needsNewAnchor = false
-        } else {
-            elapsed = wallElapsed < -tolerance ? 0 : wallElapsed
-            needsNewAnchor = true
-        }
-        let shift = wallElapsed - elapsed
-        if shift != 0 {
-            nextAttemptAt.addTimeInterval(shift)
-            missing = missing.mapValues { $0.addingTimeInterval(shift) }
-        }
-        self.recordedAt = now
-        recordedInstant = instant
-        return needsNewAnchor
+    var eligibleAt: Date {
+        max(nextAttemptAt, relativeRetryAt ?? .distantPast, absoluteFallbackAt ?? .distantPast)
     }
 
-    static func nextAttempt(in store: (any SatelliteRefreshStorage)?, at now: Date,
-                            instant: TimeInterval, tolerance: TimeInterval) -> Date? {
-        guard let store, var state = try? read(from: store), state.eligibleAt != .distantPast else { return nil }
-        state.projectRelativeDates(at: now, instant: instant, tolerance: tolerance)
+    private mutating func anchor(_ time: WeatherImageryTime) {
+        recordedAt = time.effective
+        recordedInstant = time.instant
+        continuity = time.continuity
+        recordedTrusted = time.trusted
+    }
+
+    // Without either time reference the true elapsed interval is unknowable.
+    // Give an ambiguous server hold one recovery window (at most the longest
+    // local backoff). Anchor it under the writer lock. Another process without
+    // a boot UUID may only spend the remainder of that same device-time window.
+    // This is a retry budget, never evidence the server deadline has passed.
+    private static let recoveryLimit: TimeInterval = 3_600
+
+    func retryBasis(at time: WeatherImageryTime) -> String {
+        if recoveryUntil != nil { return "bounded-recovery" }
+        if serverRetryAt != nil && eligibleAt == absoluteFallbackAt {
+            return time.trusted ? "absolute" : "device-estimate"
+        }
+        if relativeRetryAt == eligibleAt { return "server-duration" }
+        return "local"
+    }
+
+    @discardableResult
+    mutating func project(at time: WeatherImageryTime) -> Bool {
+        let now = time.effective
+        guard let recordedAt else {
+            // Old unanchored reservations are local wall dates.
+            nextAttemptAt = min(nextAttemptAt, now.addingTimeInterval(Self.recoveryLimit))
+            if let serverRetryAt {
+                absoluteFallbackAt = time.trusted ? serverRetryAt : now.addingTimeInterval(Self.recoveryLimit)
+                if !time.trusted { recoveryUntil = time.device.addingTimeInterval(Self.recoveryLimit) }
+            }
+            anchor(time)
+            return eligibleAt > now
+        }
+        let wall = now.timeIntervalSince(recordedAt)
+        let sameBoot = continuity == time.continuity && recordedInstant.map { time.instant >= $0 } == true
+        let elapsed: TimeInterval?
+        if sameBoot, let recordedInstant {
+            elapsed = time.instant - recordedInstant
+        } else if recordedTrusted == true && time.trusted && wall >= 0 {
+            elapsed = wall
+        } else {
+            elapsed = nil
+        }
+
+        // Older writers folded a relative Retry-After into nextAttemptAt.
+        // Only a wait exceeding the local ceiling is unambiguously server-directed.
+        let legacyLimit = TimeInterval(failures + 1) * 1_200
+        if continuity == nil, nextAttemptAt.timeIntervalSince(recordedAt) > legacyLimit {
+            relativeRetryAt = nextAttemptAt
+            nextAttemptAt = recordedAt
+        }
+        func shifted(_ date: Date) -> Date {
+            date.addingTimeInterval(wall - (elapsed ?? max(0, wall)))
+        }
+        nextAttemptAt = shifted(nextAttemptAt)
+        missing = missing.mapValues(shifted)
+
+        if !sameBoot, let concurrentDeadline {
+            deferredDeadline = max(deferredDeadline ?? concurrentDeadline, concurrentDeadline)
+            self.concurrentDeadline = nil
+        }
+        if time.trusted, let deferredDeadline {
+            serverRetryAt = max(serverRetryAt ?? deferredDeadline, deferredDeadline)
+            self.deferredDeadline = nil
+        }
+        let previousRecovery = recoveryUntil
+        func recovered(_ deadline: Date) -> Date {
+            let duration = min(Self.recoveryLimit, max(0, deadline.timeIntervalSince(recordedAt)))
+            let remaining = previousRecovery.map { max(0, $0.timeIntervalSince(time.device)) } ?? duration
+            return now.addingTimeInterval(min(duration, remaining))
+        }
+        var recovering = false
+        if let relative = relativeRetryAt {
+            if time.trusted, let trustedRelativeDeadline, !sameBoot || previousRecovery != nil {
+                // Restore once. Subsequent same-boot corrections must not move
+                // the remaining duration of a relative instruction.
+                relativeRetryAt = trustedRelativeDeadline
+            } else if elapsed != nil {
+                relativeRetryAt = shifted(relative)
+                recovering = previousRecovery != nil
+            } else {
+                relativeRetryAt = recovered(relative)
+                recovering = true
+            }
+            if time.trusted, !recovering, let projected = relativeRetryAt {
+                // A cached response's Date can predate receipt. Never let it
+                // shorten a duration established by a calibrated sample.
+                trustedRelativeDeadline = max(trustedRelativeDeadline ?? projected, projected)
+            }
+        }
+        if let serverRetryAt {
+            if time.trusted {
+                absoluteFallbackAt = serverRetryAt
+            } else if let fallback = absoluteFallbackAt, sameBoot {
+                absoluteFallbackAt = shifted(fallback)
+                recovering = recovering || previousRecovery != nil
+            } else {
+                let estimate = absoluteFallbackAt ?? serverRetryAt
+                absoluteFallbackAt = recovered(estimate)
+                recovering = true
+            }
+        }
+        if recovering {
+            let end = max(relativeRetryAt ?? now, absoluteFallbackAt ?? now)
+            let limit = time.device.addingTimeInterval(min(Self.recoveryLimit, end.timeIntervalSince(now)))
+            recoveryUntil = min(previousRecovery ?? limit, limit)
+        } else {
+            recoveryUntil = nil
+        }
+        let reanchor = !sameBoot || recordedTrusted != time.trusted || (recoveryUntil == nil) != (previousRecovery == nil)
+        anchor(time)
+        return reanchor
+    }
+
+    mutating func reserve(at time: WeatherImageryTime, interval: TimeInterval) -> Bool {
+        project(at: time)
+        guard eligibleAt <= time.effective else { return false }
+        missing = missing.filter { $0.value > time.effective }
+        nextAttemptAt = time.effective.addingTimeInterval(interval)
+        if !time.trusted {
+            if let serverRetryAt {
+                deferredDeadline = max(deferredDeadline ?? serverRetryAt, serverRetryAt)
+            }
+            if recoveryUntil != nil, let trustedRelativeDeadline {
+                deferredDeadline = max(deferredDeadline ?? trustedRelativeDeadline, trustedRelativeDeadline)
+            }
+        }
+        concurrentDeadline = nil
+        serverRetryAt = nil
+        relativeRetryAt = nil
+        trustedRelativeDeadline = nil
+        absoluteFallbackAt = nil
+        recoveryUntil = nil
+        return true
+    }
+
+    mutating func finish(
+        at time: WeatherImageryTime, retry: WeatherImageryRetry,
+        cancelled: Bool, transient: Bool, first: TimeInterval, repeated: TimeInterval
+    ) -> Bool {
+        let changed = project(at: time)
+        let prior = failures
+        if transient {
+            failures = min(2, failures + 1)
+            nextAttemptAt = max(nextAttemptAt, time.effective.addingTimeInterval(failures == 1 ? first : repeated))
+        } else if !cancelled {
+            failures = 0
+        }
+        for candidate in retry.relative where candidate.instant > time.instant {
+            let deadline = time.effective.addingTimeInterval(candidate.instant - time.instant)
+            guard deadline.validImageryDate else { continue }
+            if let date = candidate.serverDate {
+                concurrentDeadline = max(concurrentDeadline ?? date, date)
+            }
+            if let current = relativeRetryAt, current > deadline { continue }
+            if relativeRetryAt == deadline && candidate.serverDate == nil { continue }
+            relativeRetryAt = deadline
+            trustedRelativeDeadline = time.trusted ? max(candidate.serverDate ?? deadline, deadline) : candidate.serverDate
+        }
+        if let concurrentDeadline, let trustedRelativeDeadline, concurrentDeadline <= trustedRelativeDeadline {
+            self.concurrentDeadline = nil
+        }
+        if let date = retry.absolute, date.validImageryDate {
+            // Calibration may have restored a prior hold during this probe.
+            let absolute = max(serverRetryAt ?? date, date)
+            serverRetryAt = absolute
+            // Without server Date an uncalibrated device can already be ahead.
+            // Preserve the original date for later calibration and count down a
+            // bounded estimate monotonically until then.
+            let estimate = absolute.timeIntervalSince(time.effective)
+            let delay = estimate > 0 ? min(estimate, 86_400) : Self.recoveryLimit
+            absoluteFallbackAt = time.trusted ? absolute : time.effective.addingTimeInterval(delay)
+        }
+        return changed || transient || prior != failures || relativeRetryAt != nil || serverRetryAt != nil
+    }
+
+    static func nextAttempt(load: () throws -> Data?, at time: WeatherImageryTime) -> Date? {
+        guard var state = try? read(load()), state.nextAttemptAt != .distantPast else { return nil }
+        state.project(at: time)
         return state.eligibleAt
     }
 
-    static func read(from store: any SatelliteRefreshStorage) throws -> Self {
-        guard let data = try store.loadAttemptState(),
-              let state = try? JSONDecoder().decode(Self.self, from: data),
-              (0...2).contains(state.failures), state.missing.count <= 32 else { return Self() }
+    static func read(_ data: Data?) -> Self {
+        guard let data,
+              var state = try? JSONDecoder().decode(Self.self, from: data),
+              (0...2).contains(state.failures), state.missing.count <= 32,
+              state.recordedInstant.map({ $0.isFinite && $0 >= 0 }) ?? true else { return Self() }
+        guard state.nextAttemptAt.validImageryDate, state.recordedAt?.validImageryDate != false else { return Self() }
+        if let anchor = state.recordedAt, state.continuity != nil {
+            state.nextAttemptAt = min(state.nextAttemptAt, anchor.addingTimeInterval(recoveryLimit))
+        }
+        state.missing = state.missing.filter { _, date in
+            date.validImageryDate && state.recordedAt.map { date.timeIntervalSince($0) <= recoveryLimit } != false
+        }
+        // A malformed optional field must not erase a valid local reservation.
+        if state.relativeRetryAt?.validImageryDate == false { state.relativeRetryAt = nil }
+        if state.trustedRelativeDeadline?.validImageryDate == false { state.trustedRelativeDeadline = nil }
+        if state.serverRetryAt?.validImageryDate == false { state.serverRetryAt = nil }
+        if state.absoluteFallbackAt?.validImageryDate == false || state.serverRetryAt == nil {
+            state.absoluteFallbackAt = nil
+        }
+        if state.deferredDeadline?.validImageryDate == false { state.deferredDeadline = nil }
+        if state.concurrentDeadline?.validImageryDate == false { state.concurrentDeadline = nil }
+        if state.recoveryUntil?.validImageryDate == false { state.recoveryUntil = nil }
         return state
     }
 
-    mutating func write(to writer: SatelliteObservationStore.Writer) throws {
+    mutating func encoded() throws -> Data {
         if missing.count > 32 {
             missing = Dictionary(uniqueKeysWithValues: missing.sorted { $0.value > $1.value }.prefix(32).map {
                 ($0.key, $0.value)
             })
         }
-        try writer.writeAttemptState(JSONEncoder().encode(self))
+        return try JSONEncoder().encode(self)
     }
 }
 
@@ -586,7 +805,7 @@ private final class Network: SatelliteHTTPTransport, @unchecked Sendable {
     private var bytes = 0
     private var successfulTiles = 0
     private var retries = 0
-    private var retryUntil: (relative: TimeInterval?, absolute: Date?) = (nil, nil)
+    private var retryUntil = WeatherImageryRetry()
 
     init(
         base: any SatelliteHTTPTransport, clock: SatelliteRefreshClock, policy: SatelliteRefreshPolicy,
@@ -602,9 +821,9 @@ private final class Network: SatelliteHTTPTransport, @unchecked Sendable {
         lock.withLock { (requests, successfulTiles, bytes, retries) }
     }
 
-    var retryAfter: (relative: TimeInterval?, absolute: Date?) { lock.withLock { retryUntil } }
+    var retryAfter: WeatherImageryRetry { lock.withLock { retryUntil } }
 
-    private var hasRetryAfter: Bool { retryUntil.relative != nil || retryUntil.absolute != nil }
+    private var hasRetryAfter: Bool { !retryUntil.relative.isEmpty || retryUntil.absolute != nil }
 
     var canAttemptFallback: Bool {
         guard !Task.isCancelled, clock.instant() + policy.requestDuration <= deadline else { return false }
@@ -709,7 +928,7 @@ private final class Network: SatelliteHTTPTransport, @unchecked Sendable {
                     // Record the header in the transport child before group
                     // cancellation or a sibling tile can hide the response.
                     if case SatelliteTileError.httpRetryAfter(_, let value, let responseDate) = error {
-                        await self.recordRetryAfter(value, responseDate: responseDate)
+                        self.recordRetryAfter(value, responseDate: responseDate)
                     }
                     throw error
                 }
@@ -754,28 +973,31 @@ private final class Network: SatelliteHTTPTransport, @unchecked Sendable {
         }
     }
 
-    private func recordRetryAfter(_ value: String, responseDate: String?) async {
+    private func recordRetryAfter(_ value: String, responseDate: String?) {
         // Charge parsing and subsequent clock reads against the server delay.
         let received = clock.instant()
         let field = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        let serverDate = responseDate.flatMap(Self.httpDate)
         if !field.isEmpty, field.utf8.allSatisfy({ (48...57).contains($0) }), let seconds = UInt64(field) {
-            recordRetryDelay(TimeInterval(seconds), received: received)
+            let duration = TimeInterval(seconds)
+            recordRetryDelay(duration, received: received, deadline: serverDate?.addingTimeInterval(duration))
             return
         }
         guard let date = Self.httpDate(field) else { return }
-        if let responseDate = responseDate.flatMap(Self.httpDate) {
+        if let responseDate = serverDate {
             // Both headers came from the server's clock. Keep the resulting
             // delay even if the device clock is wrong or is corrected later.
-            recordRetryDelay(date.timeIntervalSince(responseDate), received: received)
-        } else if date > (await clock.now()) {
+            recordRetryDelay(date.timeIntervalSince(responseDate), received: received, deadline: date)
+        } else {
             lock.withLock { retryUntil.absolute = max(retryUntil.absolute ?? date, date) }
         }
     }
 
-    private func recordRetryDelay(_ seconds: TimeInterval, received: TimeInterval) {
-        guard seconds > 0 else { return }
-        let until = received + seconds
-        lock.withLock { retryUntil.relative = max(retryUntil.relative ?? until, until) }
+    private func recordRetryDelay(_ seconds: TimeInterval, received: TimeInterval, deadline: Date?) {
+        // Reject intervals that cannot be represented as a calendar date.
+        guard seconds > 0, seconds < 253_402_300_800 else { return }
+        let date = deadline?.validImageryDate == true ? deadline : nil
+        lock.withLock { retryUntil.relative.append((received + seconds, date)) }
     }
 
     private static func httpDate(_ field: String) -> Date? {
@@ -787,7 +1009,7 @@ private final class Network: SatelliteHTTPTransport, @unchecked Sendable {
         for format in ["EEE, dd MMM yyyy HH:mm:ss 'GMT'", "EEEE, dd-MMM-yy HH:mm:ss 'GMT'",
                        "EEE MMM d HH:mm:ss yyyy"] {
             formatter.dateFormat = format
-            if let date = formatter.date(from: field) { return date }
+            if let date = formatter.date(from: field), date.validImageryDate { return date }
         }
         return nil
     }
