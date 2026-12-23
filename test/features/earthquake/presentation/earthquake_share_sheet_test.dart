@@ -67,8 +67,12 @@ class _Saver implements ImageSaver {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const mobile = {TargetPlatform.android, TargetPlatform.iOS};
-  testWidgets('Stories follows the mobile production flavor', (tester) async {
-    expect(InstagramStories.isEnabled, appFlavor == 'production');
+  const flavor = String.fromEnvironment('FLUTTER_APP_FLAVOR');
+  testWidgets('Stories follows the mobile production flavor ($appFlavor)', (
+    tester,
+  ) async {
+    expect(appFlavor, flavor.isEmpty ? null : flavor);
+    expect(InstagramStories.isEnabled, flavor == 'production');
   }, variant: const TargetPlatformVariant(mobile));
   final source = CoreEarthquakeReportSnapshot.decode(
     File(
