@@ -679,6 +679,50 @@ void main() {
     expect(calls, isEmpty);
   });
 
+  testWidgets('iPad rejects invalid popovers and anchors the next share once', (
+    tester,
+  ) async {
+    final origins = <Rect?>[];
+    await openModal(
+      tester,
+      const Size(1024, 1366),
+      1,
+      Brightness.light,
+      share: (params) async {
+        origins.add(params.sharePositionOrigin);
+        return const ShareResult('', ShareResultStatus.dismissed);
+      },
+    );
+    await selectFormat(tester, '16:9');
+    await waitForImage(tester);
+    final send = tester
+        .widget<ShareActionRow>(find.byType(ShareActionRow))
+        .onAction!;
+    for (final rect in [
+      null,
+      Rect.zero,
+      const Rect.fromLTWH(0, 0, double.infinity, 20),
+      const Rect.fromLTWH(double.nan, 0, 20, 20),
+    ]) {
+      send(ShareAction.share, () => rect);
+      await tester.pumpAndSettle();
+      expect(origins, isEmpty);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(canAct(tester, primary), isTrue);
+    }
+    send(ShareAction.share, null);
+    await tester.pumpAndSettle();
+    expect(origins, isEmpty);
+    tester.view.physicalSize = const Size(1366, 1024);
+    await tester.pumpAndSettle();
+    final expected = tester.getRect(primary);
+    await tester.tap(primary);
+    await tester.tap(primary);
+    await tester.pumpAndSettle();
+    expect(origins, [expected]);
+    expect(find.byType(SnackBar), findsNothing);
+  }, variant: TargetPlatformVariant({TargetPlatform.iOS}));
+
   testWidgets('a double selection hands off one PNG after dismissal', (
     tester,
   ) async {
@@ -1078,7 +1122,7 @@ void main() {
     await selectFormat(tester, '4:5');
     void tryStaleActions() {
       for (final action in ShareAction.values) {
-        previous(action, tester.getRect(primary));
+        previous(action, () => tester.getRect(primary));
       }
       expect(actions.every((a) => !canAct(tester, a)), isTrue);
     }
@@ -2955,6 +2999,81 @@ void main() {
       expect(find.text(message), findsOneWidget);
       expect(retry, findsNothing);
       expect(canSave(tester), isFalse);
+    });
+  }
+
+  testWidgets('floating feedback survives pending work and rapid replacement', (
+    tester,
+  ) async {
+    final pending = Completer<ShareResult>();
+    final saver = _Saver();
+    await openModal(
+      tester,
+      const Size(390, 844),
+      1,
+      Brightness.light,
+      saver: saver,
+      share: (_) => pending.future,
+    );
+    final bounds = geometry(tester);
+    final saved = find.text(l10n.reportDetailImageSaved);
+    final failed = find.text(l10n.reportShareExportFailed);
+    final snack = find.byType(SnackBar);
+    await tapVisible(tester, save);
+    await tester.pumpAndSettle();
+    expect(saved, findsOneWidget);
+    await selectMethod(tester, other);
+    expect(saved, findsOneWidget);
+    pending.complete(const ShareResult('', ShareResultStatus.unavailable));
+    await tester.pump();
+    expect(saved, findsNothing);
+    expect(failed, findsOneWidget);
+    await tester.tap(save);
+    await tester.pump();
+    expect(failed, findsNothing);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(saved, findsOneWidget);
+    expect(tester.widget<SnackBar>(snack).behavior, SnackBarBehavior.floating);
+    expect(geometry(tester), bounds);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(snack, findsNothing);
+    expect(geometry(tester), bounds);
+  });
+
+  for (final invalidation in ['pop', 'unmount', 'resume']) {
+    testWidgets('late export feedback is ignored after $invalidation', (
+      tester,
+    ) async {
+      final pending = Completer<ShareResult>();
+      await openModal(
+        tester,
+        const Size(390, 844),
+        1,
+        Brightness.light,
+        share: (_) => pending.future,
+      );
+      await selectMethod(tester, other);
+      switch (invalidation) {
+        case 'pop':
+          Navigator.of(tester.element(primary)).pop();
+        case 'unmount':
+          await tester.pumpWidget(const SizedBox.shrink());
+        case 'resume':
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.inactive,
+          );
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.resumed,
+          );
+      }
+      pending.complete(const ShareResult('', ShareResultStatus.unavailable));
+      await tester.pump();
+      expect(find.byType(SnackBar, skipOffstage: false), findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+      expect(tester.takeException(), isNull);
     });
   }
 

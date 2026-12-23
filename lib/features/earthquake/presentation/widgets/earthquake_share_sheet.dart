@@ -159,6 +159,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
   bool _isInstagramUnavailable(InstagramStoriesMode mode) =>
       _instagramAvailability[mode] == InstagramStoriesAvailability.unavailable;
   final _previewMessenger = GlobalKey<ScaffoldMessengerState>();
+  final _previewScaffold = GlobalKey<ScaffoldState>();
   ({Object message, Future<SnackBarClosedReason> closed})? _feedback;
 
   bool get _canCustomize => !_exporting && _supportedFormats?.isEmpty != true;
@@ -491,7 +492,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     int generation,
     Uint8List png,
     ShareAction action, {
-    Rect? shareOrigin,
+    ShareOrigin? shareOrigin,
   }) async {
     if (_exporting || !_isCurrent(generation) || !identical(png, _readyPng)) {
       return;
@@ -504,7 +505,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
       }
     }
     final availabilityQuery = _availabilityQueries[instagramMode];
-    _dismissFeedback();
+    final lifecycle = _lifecycleEpoch;
     setState(() => _activeExport = action);
     final fileName =
         'dpip-earthquake-${widget.report.id}-${_options.fileSuffix}.png';
@@ -512,11 +513,13 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     try {
       switch (action) {
         case ShareAction.share:
+          if (shareOrigin == null) return;
           final result = await _sharePng(
             generation,
             png,
             fileName,
-            shareOrigin!,
+            shareOrigin,
+            lifecycle,
           );
           if (result?.status == ShareResultStatus.unavailable) {
             feedback = _ExportFeedback.shareFailed;
@@ -534,12 +537,11 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
         case ShareAction.copy:
           if (await copyPngToClipboard(png)) feedback = _ExportFeedback.copied;
         case ShareAction.instagramStories:
-          final lifecycleEpoch = _lifecycleEpoch;
           final handoff = await InstagramStories.sharePng(
             png,
             mode: instagramMode!,
             isCurrent: () =>
-                lifecycleEpoch == _lifecycleEpoch &&
+                lifecycle == _lifecycleEpoch &&
                 _isCurrent(generation) &&
                 identical(png, _readyPng),
             dark: _theme == EqTheme.dark,
@@ -578,7 +580,9 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
                 InstagramStoriesAvailability.unavailable;
           }
         });
-        if (feedback != null && _isCurrent(generation)) _showFeedback(feedback);
+        if (feedback != null && lifecycle == _lifecycleEpoch) {
+          _showFeedback(generation, feedback);
+        }
       }
     }
   }
@@ -587,30 +591,32 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     int generation,
     Uint8List bytes,
     String fileName,
-    Rect origin,
+    ShareOrigin shareOrigin,
+    int lifecycle,
   ) async {
-    if (widget.share case final share?) {
+    Future<ShareResult?> present(XFile file) async {
+      if (!_isCurrent(generation) || lifecycle != _lifecycleEpoch) return null;
+      final origin = shareOrigin();
+      if (origin == null || !origin.isFinite || origin.isEmpty) return null;
+      final share = widget.share ?? SharePlus.instance.share;
       return share(
         ShareParams(
-          files: [XFile.fromData(bytes, mimeType: 'image/png')],
-          fileNameOverrides: [fileName],
+          files: [file],
+          fileNameOverrides: widget.share == null ? null : [fileName],
           sharePositionOrigin: origin,
         ),
       );
     }
 
+    if (widget.share != null) {
+      return present(XFile.fromData(bytes, mimeType: 'image/png'));
+    }
     final cache = await getTemporaryDirectory();
     final directory = await cache.createTemp('dpip-earthquake-share-');
     try {
       final file = File.fromUri(directory.uri.resolve(fileName));
       await file.writeAsBytes(bytes);
-      if (!_isCurrent(generation)) return null;
-      return await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path, mimeType: 'image/png')],
-          sharePositionOrigin: origin,
-        ),
-      );
+      return await present(XFile(file.path, mimeType: 'image/png'));
     } finally {
       // Android's chooser uses Share Plus's separate shared cache. On iOS
       // the activity controller has completed before the future returns.
@@ -790,6 +796,7 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
                   child: ScaffoldMessenger(
                     key: _previewMessenger,
                     child: Scaffold(
+                      key: _previewScaffold,
                       backgroundColor: Colors.transparent,
                       body: SizedBox.expand(
                         child: message == null
@@ -901,13 +908,30 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
   }
 
   void _dismissFeedback() {
+    if (_feedback == null) return;
     _feedback = null;
     _previewMessenger.currentState?.removeCurrentSnackBar();
   }
 
-  void _showFeedback(Object feedback) {
+  void _showFeedback(int generation, Object feedback) {
+    if (!_isCurrent(generation)) return;
     final messenger = _previewMessenger.currentState;
-    if (messenger == null) return;
+    final scaffold = _previewScaffold.currentState;
+    if (messenger == null ||
+        !messenger.mounted ||
+        scaffold == null ||
+        !scaffold.mounted ||
+        ScaffoldMessenger.maybeOf(scaffold.context) != messenger) {
+      return;
+    }
+    final box = scaffold.context.findRenderObject();
+    if (box is! RenderBox ||
+        !box.attached ||
+        !box.hasSize ||
+        !box.size.isFinite ||
+        box.size.isEmpty) {
+      return;
+    }
     final l10n = AppLocalizations.of(context);
     final message = switch (feedback) {
       _ExportFeedback.saved => l10n.reportDetailImageSaved,
@@ -926,42 +950,44 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     // A page-level messenger sits behind the modal barrier. This scaffold
     // occupies only the preview, so even a large message leaves the controls
     // tappable. In a scrolled sheet reveal the preview only when needed.
-    final box = messenger.context.findRenderObject()! as RenderBox;
-    box.showOnScreen();
-    _dismissFeedback();
     final settings =
         feedback == ImageSaveFailureReason.permissionSettingsRequired;
-    final bar = messenger.showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        showCloseIcon: true,
-        margin: EdgeInsets.zero,
-        padding: const EdgeInsetsDirectional.only(start: AppSpacing.lg),
-        persist: settings || MediaQuery.accessibleNavigationOf(context),
-        content: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: box.size.height),
-          child: SingleChildScrollView(
-            primary: false,
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(message),
-                if (settings)
-                  TextButton(
-                    onPressed: openAppSettingsPage,
-                    style: TextButton.styleFrom(
-                      foregroundColor: Theme.of(context)
-                          .colorScheme
-                          .inversePrimary,
-                    ),
-                    child: Text(l10n.permissionOpenSettings),
+    final snack = SnackBar(
+      behavior: SnackBarBehavior.floating,
+      showCloseIcon: true,
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsetsDirectional.only(start: AppSpacing.lg),
+      persist: settings || MediaQuery.accessibleNavigationOf(context),
+      content: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: box.size.height),
+        child: SingleChildScrollView(
+          primary: false,
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(message),
+              if (settings)
+                TextButton(
+                  onPressed: openAppSettingsPage,
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context)
+                        .colorScheme
+                        .inversePrimary,
                   ),
-              ],
-            ),
+                  child: Text(l10n.permissionOpenSettings),
+                ),
+            ],
           ),
         ),
       ),
+    );
+    box.showOnScreen();
+    // showSnackBar queues by default. Keep the previous result until the
+    // replacement and its local presentation target are both ready.
+    _dismissFeedback();
+    final bar = messenger.showSnackBar(
+      snack,
       snackBarAnimationStyle: _reduceMotion(context)
           ? AnimationStyle.noAnimation
           : null,
@@ -969,7 +995,9 @@ class _EarthquakeShareSheetState extends State<EarthquakeShareSheet>
     _feedback = (message: feedback, closed: bar.closed);
     unawaited(
       bar.closed.then((_) {
-        if (_feedback?.closed == bar.closed) _feedback = null;
+        if (mounted && identical(_feedback?.closed, bar.closed)) {
+          _feedback = null;
+        }
       }),
     );
   }
