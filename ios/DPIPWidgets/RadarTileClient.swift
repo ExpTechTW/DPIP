@@ -23,9 +23,10 @@ struct RadarTile: Sendable {
     let pixels: RadarPixels?
 
     init(
-        observation: RadarObservation, coordinate: WeatherImageryTileCoordinate, data: Data, mimeType: String
+        observation: RadarObservation, coordinate: WeatherImageryTileCoordinate, data: Data, mimeType: String,
+        grid: WeatherImageryGrid = .nationwide
     ) throws {
-        guard WeatherImageryGrid.contains(coordinate) else { throw WeatherImageryTileError.invalidCoordinate }
+        guard grid.includes(coordinate) else { throw WeatherImageryTileError.invalidCoordinate }
         guard data.count <= WeatherImageryGrid.maximumTileBytes else { throw WeatherImageryTileError.responseTooLarge }
         guard mimeType == "image/webp" || mimeType == "image/gif" else {
             throw WeatherImageryTileError.unexpectedContentType
@@ -77,17 +78,18 @@ struct RadarTileClient: Sendable {
     func fetchTile(
         for observation: RadarObservation,
         at coordinate: WeatherImageryTileCoordinate,
+        grid: WeatherImageryGrid = .nationwide,
         accountBytes: (@Sendable (Int) throws -> Void)? = nil
     ) async throws -> RadarTile {
         guard observation.sourceNode == Self.sourceNode else { throw RadarTileError.foreignSourceNode }
-        guard WeatherImageryGrid.contains(coordinate) else { throw WeatherImageryTileError.invalidCoordinate }
+        guard grid.includes(coordinate) else { throw WeatherImageryTileError.invalidCoordinate }
         let path = "/\(observation.observedAtUnixSeconds)/\(coordinate.z)/\(coordinate.x)/\(coordinate.y).webp"
         let response = try await fetch(
             tier: "static", path: path, maximumBytes: WeatherImageryGrid.maximumTileBytes,
             accept: "image/webp, image/gif", acceptedMIMETypes: ["image/webp", "image/gif"], accountBytes: accountBytes
         )
         let tile = try RadarTile(
-            observation: observation, coordinate: coordinate, data: response.data, mimeType: response.mimeType
+            observation: observation, coordinate: coordinate, data: response.data, mimeType: response.mimeType, grid: grid
         )
         try Task.checkCancellation()
         return tile

@@ -123,6 +123,7 @@ struct RadarMosaicComposer {
         var isEmpty = true
         for tile in tiles {
             try Task.checkCancellation()
+            guard WeatherImageryGrid.contains(tile.coordinate) else { throw RadarMosaicError.incompleteGrid }
             guard tile.observation.observedAtUnixSeconds == observation.observedAtUnixSeconds else {
                 throw RadarMosaicError.mixedTimestamps
             }

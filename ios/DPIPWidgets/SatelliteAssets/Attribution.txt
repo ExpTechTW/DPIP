@@ -16,5 +16,6 @@ https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/
 https://www.naturalearthdata.com/about/terms-of-use/
 
 DPIP reprojected the source polygons, extracted land, coastlines and county
-boundaries, and rasterized them into masks. The data providers do not endorse
+boundaries, and rasterized them into masks. Local radar uses simplified
+land and county vectors derived from the same two sources. The data providers do not endorse
 DPIP or the resulting maps.
