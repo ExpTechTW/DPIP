@@ -17,8 +17,14 @@ Flutter 讀取 `appFlavor`，iOS 只為 `com.exptech.dpip.dpip` 註冊通道。
 Android 的 `production`（`com.exptech.dpip`）同時啟用私有 provider 及到期
 receiver，MainActivity 依 provider 註冊通道。`storyqa` 維持停用。
 不再使用獨立的 Dart define 或 plist 開關。
-`tool/dev/instagram_stories_internal.sh` 仍選用 production 並略過 iOS Crashlytics
-dSYM 上傳。不要用 `run` 進行安裝前檢查。
+`tool/dev/instagram_stories_internal.sh` 固定選用 production。為避免把本機驗收版
+的 dSYM 上傳到正式 Crashlytics，只有 `ios`（預設 Release）及 `run --release`
+的 Release 建置會在子程序套用 `InstagramStoriesInternal.xcconfig`。
+設定僅影響 Xcode 的上傳階段。Debug、Profile 原本就略過上傳，Android 建置
+不需要此設定。一般 iOS Release 仍會上傳。不要用 `run` 進行安裝前檢查。
+
+`--config-only` 不會把這個環境變數留給下一個指令。分開執行 `xcodebuild`
+時，必須像下方範例一樣只對該次建置指定設定檔，請勿在 shell 全域匯出。
 
 ## 本機 Release 建置與安裝前檢查
 

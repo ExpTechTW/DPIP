@@ -48,6 +48,46 @@ ProcessResult runPrePush(String input) {
 }
 
 void main() {
+  test('Stories launcher scopes the local Xcode override to Release', () {
+    for (final (args, override) in [
+      (['ios'], true),
+      (['ios', '--release', '--config-only'], true),
+      (['ios', '--debug'], false),
+      (['ios', '--profile'], false),
+      (['run'], false),
+      (['run', '--release'], true),
+      (['android', '--release'], false),
+      (['android-debug'], false),
+      (['android-profile'], false),
+      (['bundle'], false),
+    ]) {
+      // Inspect the launcher's final exec without running a build or device.
+      final result = Process.runSync('bash', [
+        '-c',
+        r'''
+unset XCODE_XCCONFIG_FILE
+function exec() {
+  echo "${XCODE_XCCONFIG_FILE:-none}"
+  echo "$@"
+}
+source tool/dev/instagram_stories_internal.sh
+''',
+        'launcher',
+        ...args,
+      ]);
+      final command = args.first == 'run'
+          ? 'tool/run.sh'
+          : 'tool/dev/build.sh ${args.first}';
+      expect(result.exitCode, 0, reason: result.stderr.toString());
+      expect((result.stdout as String).trim().split('\n'), [
+        override
+            ? '${Directory.current.resolveSymbolicLinksSync()}/ios/Flutter/InstagramStoriesInternal.xcconfig'
+            : 'none',
+        [command, '--flavor production', ...args.skip(1)].join(' '),
+      ], reason: args.toString());
+    }
+  });
+
   test('a failed build is not reported as success', () {
     // Without `pipefail` this is 0, because the colouriser succeeded.
     expect(runWith(exitCode: 7).exitCode, 7);
