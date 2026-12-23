@@ -13,6 +13,7 @@ library;
 
 import 'dart:async';
 
+import 'package:dpip/app/router/local_radar_link.dart';
 import 'package:dpip/core/settings/default_map_layer.dart';
 import 'package:dpip/core/settings/map_layer_visibility_controller.dart';
 import 'package:dpip/shared/map/base_map.dart';
@@ -68,6 +69,11 @@ String? mapLayerRedirect(BuildContext context, GoRouterState state) {
     // decodes the incoming query when reporting a replacement on the same
     // path, so use Home as the safe destination for these URLs.
     return AppRoutes.homePath;
+  }
+  if (query.containsKey('widgetLocation')) {
+    final local = localRadarLink(state.uri);
+    if (local == null) return AppRoutes.mapPath;
+    return LocalRadarNavigation.redirect(context, local);
   }
   final layer = query.remove('layer');
   if (layer == null) return null;

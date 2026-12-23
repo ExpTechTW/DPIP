@@ -30,11 +30,28 @@ class MapCameraHandoff extends ChangeNotifier {
   String? _pendingLayerId;
   CameraPosition? _pendingCamera;
   bool _requested = false;
+  int _generation = 0;
+  Future<CameraPosition?> Function()? _resolve;
+
+  /// Resolve a sensitive widget request only after the map is ready.
+  void requestDeferred(
+    Future<CameraPosition?> Function() resolve, {
+    required String layerId,
+  }) {
+    _generation++;
+    _pending = null;
+    _pendingCamera = null;
+    _resolve = resolve;
+    _pendingLayerId = layerId;
+    _requested = true;
+    notifyListeners();
+  }
 
   /// Whether a framing is waiting to be consumed by a ready map. A layer-only
   /// request ([requestLayer]) is not one: it must not stop the map restoring
   /// its own camera.
-  bool get hasPending => _pending != null || _pendingCamera != null;
+  bool get hasPending =>
+      _resolve != null || _pending != null || _pendingCamera != null;
 
   /// Requests the map open framed on the home backdrop's current view. No-op if
   /// the backdrop hasn't framed anything yet.
@@ -49,6 +66,8 @@ class MapCameraHandoff extends ChangeNotifier {
   /// When [layerId] is set, [MapScaffold] switches to that overlay before
   /// framing (must match a `MapLayer.id`).
   void request(LatLngBounds bounds, {String? layerId}) {
+    _generation++;
+    _resolve = null;
     _pending = bounds;
     _pendingLayerId = layerId;
     _pendingCamera = null;
@@ -61,6 +80,8 @@ class MapCameraHandoff extends ChangeNotifier {
   void requestCamera(CameraPosition camera, {String? layerId}) {
     _pending = null;
     _pendingLayerId = layerId;
+    _generation++;
+    _resolve = null;
     _pendingCamera = camera;
     _requested = true;
     notifyListeners();
@@ -68,6 +89,8 @@ class MapCameraHandoff extends ChangeNotifier {
 
   /// Requests the map switch to [layerId] without moving its camera.
   void requestLayer(String layerId) {
+    _generation++;
+    _resolve = null;
     _pending = null;
     _pendingLayerId = layerId;
     _pendingCamera = null;
@@ -79,7 +102,17 @@ class MapCameraHandoff extends ChangeNotifier {
   /// its current view / overlay).
   MapCameraRequest? takePending() {
     if (!_requested) return null;
+    final generation = _generation;
+    final resolve = _resolve;
+    _resolve = null;
     final request = MapCameraRequest(
+      resolve: resolve == null
+          ? null
+          : () async {
+              if (generation != _generation) return null;
+              final camera = await resolve();
+              return generation == _generation ? camera : null;
+            },
       bounds: _pending,
       layerId: _pendingLayerId,
       camera: _pendingCamera,
@@ -94,7 +127,14 @@ class MapCameraHandoff extends ChangeNotifier {
 
 /// Immutable payload returned by [MapCameraHandoff.takePending].
 class MapCameraRequest {
-  const MapCameraRequest({this.bounds, this.layerId, this.camera});
+  const MapCameraRequest({
+    this.bounds,
+    this.layerId,
+    this.camera,
+    this.resolve,
+  });
+
+  final Future<CameraPosition?> Function()? resolve;
 
   /// What to frame, or null to keep the map's current camera (unless [camera]
   /// is set).

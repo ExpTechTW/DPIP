@@ -503,6 +503,10 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
     await _switchToLayerId(pending.layerId);
     if (!mounted) return;
     final camera = pending.camera;
+    if (pending.resolve != null) {
+      await _resolveWidgetCamera(pending);
+      return;
+    }
     if (camera != null) {
       _moveToCamera(camera);
       return;
@@ -510,6 +514,19 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
     final bounds = pending.bounds;
     if (bounds == null) return;
     _frameBounds(bounds, northUp: true);
+  }
+
+  Future<void> _resolveWidgetCamera(MapCameraRequest request) async {
+    final controller = _controller;
+    final camera = await request.resolve?.call();
+    if (mounted &&
+        _styleLoaded &&
+        _isVisible &&
+        camera != null &&
+        identical(controller, _controller) &&
+        _active.id == request.layerId) {
+      _moveToCamera(camera);
+    }
   }
 
   /// Moves to an exact [camera] (the 台灣置中 overview), north-up, and drops
@@ -982,7 +999,11 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
         }
       }
       final camera = pending?.camera;
-      if (camera != null) {
+      if (pending?.resolve != null) {
+        // A withdrawn location or a timeout must still leave a usable map.
+        _frameBounds(BaseMap.taiwanBounds);
+        unawaited(_resolveWidgetCamera(pending!));
+      } else if (camera != null) {
         _moveToCamera(camera);
       } else {
         _frameBounds(pending?.bounds ?? BaseMap.taiwanBounds);

@@ -1,3 +1,4 @@
+import 'package:dpip/app/router/local_radar_link.dart';
 import 'package:dpip/app/router/route_params.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:dpip/shared/navigation/widget_location_link.dart';
@@ -64,6 +65,9 @@ final class WidgetLocationRoutes {
 
   bool _opensImagery(Uri uri) {
     try {
+      if (uri.queryParametersAll.containsKey(WidgetLocationLink.queryKey)) {
+        return localRadarLink(uri) != null;
+      }
       return widgetMapLayer(uri.queryParametersAll['layer']) != null;
     } on FormatException {
       return false;
