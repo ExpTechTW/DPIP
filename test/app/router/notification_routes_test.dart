@@ -131,7 +131,7 @@ void main() {
     }, channelKey: 'int_report-general-v2');
     expect(tap.channelKey, 'int_report-general-v2');
     expect(tap.id, '1897213924');
-    expect(routeForNotificationChannel(tap.channelKey), AppRoutes.home);
+    expect(routeForNotificationChannel(tap.channelKey), AppRoutes.events);
   });
 
   test('a malformed content string still routes', () {
@@ -438,6 +438,54 @@ void main() {
       }
     },
   );
+
+  test('thunderstorm, evacuation and intensity taps open nationwide events, weather taps open current-location events', () {
+    for (final channel in [
+      'thunderstorm-important-v2',
+      'thunderstorm-general-v2',
+      'evacuation_major-important-v2',
+      'evacuation_minor-general-v2',
+      'int_report-general-v2',
+      'int_report-silence-v2',
+    ]) {
+      final order = <String>[];
+      routeNotificationTap(
+        NotificationTap(channelKey: channel),
+        navigate: (
+          name, {
+          Map<String, String> pathParameters = const {},
+          Map<String, dynamic> queryParameters = const {},
+          String? fragment,
+          Object? extra,
+        }) => order.add('go:$name'),
+        selectNationwide: () => order.add('nationwide'),
+        selectCurrentLocation: () => order.add('current-location'),
+      );
+      expect(order, ['nationwide', 'go:${AppRoutes.events}'], reason: channel);
+    }
+    for (final channel in [
+      'weather_major-important-v2',
+      'weather_minor-general-v2',
+    ]) {
+      final order = <String>[];
+      routeNotificationTap(
+        NotificationTap(channelKey: channel),
+        navigate: (
+          name, {
+          Map<String, String> pathParameters = const {},
+          Map<String, dynamic> queryParameters = const {},
+          String? fragment,
+          Object? extra,
+        }) => order.add('go:$name'),
+        selectNationwide: () => order.add('nationwide'),
+        selectCurrentLocation: () => order.add('current-location'),
+      );
+      expect(order, [
+        'current-location',
+        'go:${AppRoutes.events}',
+      ], reason: channel);
+    }
+  });
 
   test('a tsunami tap asks the map for the tsunami overlay', () {
     final order = <String>[];

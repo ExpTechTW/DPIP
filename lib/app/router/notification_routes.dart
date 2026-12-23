@@ -38,6 +38,7 @@ void routeNotificationTap(
   NotificationUrlLauncher? launch,
   NotificationMapFocus? focusMapLayer,
   void Function()? selectNationwide,
+  void Function()? selectCurrentLocation,
 }) {
   final go = navigate ?? appRouter.goNamed;
   Log.info(
@@ -59,9 +60,16 @@ void routeNotificationTap(
     return;
   }
   final route = routeForNotificationChannel(tap.channelKey);
-  if (tap.channelKey == 'tsunami-silent-v2') {
-    // Pacific news is nationwide, not whichever township the session last read.
+  if (_nationwideEventNotificationChannels.contains(tap.channelKey)) {
+    // These are read in the nationwide timeline, not whichever township the
+    // session last read.
     selectNationwide?.call();
+  } else if (_currentLocationEventNotificationChannels.contains(
+    tap.channelKey,
+  )) {
+    // Weather advisories are read for the user's current township, not
+    // whichever area the session last read.
+    selectCurrentLocation?.call();
   }
   // Says *why* it is the list rather than an item, because "went to the list"
   // is what both a channel with no detail route and a missing target look like.
@@ -115,6 +123,25 @@ const Map<String, String> notificationChannelMapLayers = {
   'eq-v2': monitorMapLayerId,
   'tsunami-important-v2': tsunamiMapLayerId,
   'tsunami-general-v2': tsunamiMapLayerId,
+};
+
+/// Channels whose event timeline must be opened nationwide, regardless of the
+/// session's last selected area.
+const Set<String> _nationwideEventNotificationChannels = {
+  'thunderstorm-important-v2',
+  'thunderstorm-general-v2',
+  'evacuation_major-important-v2',
+  'evacuation_minor-general-v2',
+  'int_report-general-v2',
+  'int_report-silence-v2',
+  'tsunami-silent-v2',
+};
+
+/// Channels whose event timeline must be opened for the user's current
+/// township, regardless of the session's last selected area.
+const Set<String> _currentLocationEventNotificationChannels = {
+  'weather_major-important-v2',
+  'weather_minor-general-v2',
 };
 
 /// `RtsMapLayer.id` — 強震監視器. A literal because `app/router` must not import
@@ -214,26 +241,28 @@ const Map<String, String> notificationChannelRoutes = {
   'eew-general-v2': AppRoutes.map,
   'eew-silence-v2': AppRoutes.map,
   'eq-v2': AppRoutes.map,
-  'int_report-general-v2': AppRoutes.home, // 需要 ID
-  'int_report-silence-v2': AppRoutes.home, // 需要 ID
+  'int_report-general-v2': AppRoutes.events, // 需要 ID
+  'int_report-silence-v2': AppRoutes.events, // 需要 ID
   // 地震 — the report list. Detail-by-id comes later; the tap already carries
   // the id, so that is a change to `routeNotificationTap`, not to this table.
   'report-general-v2': AppRoutes.earthquake, // 需要 ID
   'report-silence-v2': AppRoutes.earthquake, // 需要 ID
-  // 天氣 — no dedicated screen yet, so Home, which surfaces active events.
-  'thunderstorm-important-v2': AppRoutes.home, // 需要 ID
-  'thunderstorm-general-v2': AppRoutes.home, // 需要 ID
-  'weather_major-important-v2': AppRoutes.home, // 需要 ID
-  'weather_minor-general-v2': AppRoutes.home, // 需要 ID
-  'evacuation_major-important-v2': AppRoutes.home, // 需要 ID
-  'evacuation_minor-general-v2': AppRoutes.home, // 需要 ID
+  // 雷雨即時訊息 and 防災資訊 are read in the nationwide event timeline;
+  // 天氣警特報 is read for the user's current township. The area switch is
+  // applied by routeNotificationTap before navigation.
+  'thunderstorm-important-v2': AppRoutes.events, // 需要 ID
+  'thunderstorm-general-v2': AppRoutes.events, // 需要 ID
+  'weather_major-important-v2': AppRoutes.events, // 需要 ID
+  'weather_minor-general-v2': AppRoutes.events, // 需要 ID
+  'evacuation_major-important-v2': AppRoutes.events, // 需要 ID
+  'evacuation_minor-general-v2': AppRoutes.events, // 需要 ID
   // 海嘯 — the tsunami overlay, where the bulletin and its coastal readings
   // are. Same reasoning as the 地震速報 row above: the map tab keeps whichever
   // overlay the session last used, so the route alone is not a destination.
   'tsunami-important-v2': AppRoutes.map,
   'tsunami-general-v2': AppRoutes.map,
   // Pacific news has no warning overlay; read it in the nationwide timeline.
-  'tsunami-silent-v2': AppRoutes.events,
+  'tsunami-silent-v2': AppRoutes.events, // 需要 ID
   // LoRa 網狀網路
   'mesh_message': AppRoutes.meshtastic,
   'mesh_node': AppRoutes.meshtastic,
