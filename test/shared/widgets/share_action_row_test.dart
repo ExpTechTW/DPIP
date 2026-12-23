@@ -19,6 +19,89 @@ const _icons = [
 ];
 
 void main() {
+  for (final change in ['replace', 'unmount', 'rotate', 'disable']) {
+    testWidgets('deferred menu action expires on $change', (tester) async {
+      final calls = <ShareAction>[];
+      final navigator = GlobalKey<NavigatorState>();
+      Widget app({bool enabled = true}) => MaterialApp(
+        navigatorKey: navigator,
+        locale: kHomeLocale,
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: Scaffold(
+          body: Center(
+            child: ShareActionRow(
+              offerInstagram: true,
+              onAction: enabled ? (action, _) => calls.add(action) : null,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(FilledButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(MenuItemButton).last);
+      await tester.pump();
+      expect(calls, isEmpty);
+      switch (change) {
+        case 'replace':
+          navigator.currentState!.pushReplacement<void, void>(
+            MaterialPageRoute(builder: (_) => const SizedBox.shrink()),
+          );
+        case 'unmount':
+          await tester.pumpWidget(const SizedBox.shrink());
+        case 'rotate':
+          tester.view.physicalSize = const Size(600, 800);
+          addTearDown(tester.view.resetPhysicalSize);
+        case 'disable':
+          await tester.pumpWidget(app(enabled: false));
+      }
+      await tester.pumpAndSettle();
+      expect(calls, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final menu in [false, true]) {
+    testWidgets('collapsed anchor rejects sharing and recovers (menu $menu)', (
+      tester,
+    ) async {
+      final calls = <ShareAction>[];
+      Widget app(double scale) => MaterialApp(
+        locale: kHomeLocale,
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: Scaffold(
+          body: Center(
+            child: Transform.scale(
+              scale: scale,
+              child: ShareActionRow(
+                offerInstagram: menu,
+                onAction: (action, _) => calls.add(action),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(app(0));
+      await tester.pumpAndSettle();
+      final button = find.byType(FilledButton);
+      tester.widget<FilledButton>(button).onPressed!();
+      await tester.pumpAndSettle();
+      expect(calls, isEmpty);
+      expect(find.byType(MenuItemButton), findsNothing);
+      await tester.pumpWidget(app(1));
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      if (menu) {
+        await tester.tap(find.byType(MenuItemButton).last);
+        await tester.pumpAndSettle();
+      }
+      expect(calls, [ShareAction.share]);
+    });
+  }
+
   testWidgets('localized and RTL methods stay reachable with 250% text', (
     tester,
   ) async {

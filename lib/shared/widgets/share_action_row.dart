@@ -9,6 +9,9 @@ import 'package:provider/provider.dart';
 
 enum ShareAction { copy, share, save, instagramStories }
 
+/// Resolves the button's current global bounds, or null if it has gone away.
+typedef ShareOrigin = Rect? Function();
+
 /// A single row even when the selected image has only one destination.
 class ShareActionRow extends StatefulWidget {
   const ShareActionRow({
@@ -19,7 +22,9 @@ class ShareActionRow extends StatefulWidget {
   });
 
   final bool offerInstagram;
-  final void Function(ShareAction action, Rect? shareOrigin)? onAction;
+  // System sharing may need to stage a file before presenting the popover.
+  // Measure again at presentation time instead of keeping a stale rectangle.
+  final void Function(ShareAction action, ShareOrigin? shareOrigin)? onAction;
   final ShareAction? busy;
 
   @override
@@ -31,6 +36,7 @@ class _ShareActionRowState extends State<ShareActionRow> {
   final _focus = FocusNode();
   final _menu = MenuController();
   int _opening = 0;
+  bool _sentThisFrame = false;
   double _maxHeight = double.infinity;
 
   @override
@@ -39,17 +45,26 @@ class _ShareActionRowState extends State<ShareActionRow> {
     super.dispose();
   }
 
-  Rect get _anchor {
-    final box = _focus.context!.findRenderObject()! as RenderBox;
-    return box.localToGlobal(Offset.zero) & box.size;
+  Rect? _anchor() {
+    if (!mounted) return null;
+    final trigger = _focus.context;
+    if (trigger == null || !trigger.mounted) return null;
+    final box = trigger.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    final rect = MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      Offset.zero & box.size,
+    );
+    final screen = Offset.zero & MediaQuery.sizeOf(context);
+    if (!rect.isFinite || rect.isEmpty || !rect.overlaps(screen)) return null;
+    return rect;
   }
 
-  void _toggle(MediaQueryData viewport) {
+  void _toggle(MediaQueryData viewport, Rect anchor) {
     if (_menu.isOpen) {
       _menu.close();
       return;
     }
-    final anchor = _anchor;
     final safe = viewport.padding.deflateRect(
       viewport.viewInsets.deflateRect(Offset.zero & viewport.size),
     );
@@ -71,6 +86,12 @@ class _ShareActionRowState extends State<ShareActionRow> {
     final l10n = AppLocalizations.of(context);
     final busy = widget.busy;
     final send = busy == null ? widget.onAction : null;
+    final route = ModalRoute.of(context);
+    bool canSend() =>
+        mounted &&
+        route?.isCurrent == true &&
+        widget.busy == null &&
+        widget.onAction != null;
     final reduced =
         MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.reduceMotionOf(context);
@@ -112,11 +133,19 @@ class _ShareActionRowState extends State<ShareActionRow> {
       onPressed: send == null
           ? null
           : () {
-              if (!mounted) return;
+              if (!canSend() || _sentThisFrame) return;
+              final anchor = _anchor();
+              if (anchor == null) return;
               if (widget.offerInstagram) {
-                _toggle(viewport);
+                _toggle(viewport, anchor);
               } else {
-                send(ShareAction.share, _anchor);
+                // A chooser can dismiss before the next frame rebuilds the
+                // busy button. Consume only one direct activation per frame.
+                _sentThisFrame = true;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  _sentThisFrame = false;
+                });
+                widget.onAction?.call(ShareAction.share, _anchor);
               }
             },
       style: FilledButton.styleFrom(
@@ -172,11 +201,23 @@ class _ShareActionRowState extends State<ShareActionRow> {
           onPressed: send == null
               ? null
               : () {
-                  if (!mounted || opening != _opening || !_menu.isOpen) return;
+                  if (!canSend() || opening != _opening || !_menu.isOpen) {
+                    return;
+                  }
                   _menu.close();
                   WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (!mounted || opening != _opening || _menu.isOpen) return;
-                    send(action, action == ShareAction.share ? _anchor : null);
+                    if (!canSend() ||
+                        opening != _opening ||
+                        !widget.offerInstagram ||
+                        _menu.isOpen ||
+                        MediaQuery.sizeOf(context) != viewport.size ||
+                        _anchor() == null) {
+                      return;
+                    }
+                    widget.onAction?.call(
+                      action,
+                      action == ShareAction.share ? _anchor : null,
+                    );
                   });
                 },
           style: MenuItemButton.styleFrom(
