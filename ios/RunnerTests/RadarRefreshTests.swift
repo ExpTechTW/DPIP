@@ -8,6 +8,50 @@ final class RadarRefreshTests: XCTestCase {
     private static let transparent = Data(base64Encoded: "R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBADs=")!
     private static let cloud = Data(base64Encoded: "UklGRigAAABXRUJQVlA4TBwAAAAv/8A/EA8w//M//0egiAcIBJL9pccoov8Z/+c/")!
 
+    func testClockCorrectionDuringListReselectsEligibleSlot() async throws {
+        let fixture = try Fixture()
+        let old = await fixture.coordinator(Transport()).refresh()
+        XCTAssertEqual(old.outcome, .refreshed)
+        fixture.time.advance(1_200)
+        let new = await fixture.coordinator(Transport(list: "[\(Self.timestamp + 1_200)]")).refresh()
+        XCTAssertEqual(new.outcome, .refreshed)
+        fixture.time.advance(1_200)
+        let transport = Transport(list: "[]", beforeList: { [time = fixture.time] in
+            time.advance(0, wall: -1_800)
+        })
+        let provider = RadarTimelineProvider(coordinator: fixture.coordinator(transport))
+        let plan: Timeline<RadarEntry> = await withCheckedContinuation { continuation in
+            provider.getTimeline { continuation.resume(returning: $0) }
+        }
+        XCTAssertEqual(transport.urls.count, 1)
+        XCTAssertEqual(plan.entries.first?.frame?.observation.observedAtUnixSeconds, Self.timestamp)
+        XCTAssertEqual(plan.entries.map(\.freshness), [.fresh, .stale, .unavailable])
+        XCTAssertEqual(plan.entries.last?.date, fixture.time.wall.addingTimeInterval(3_000))
+    }
+
+    func testOneUnreadableSlotDoesNotHideValidObservationOrPermitOverwrite() async throws {
+        let fixture = try Fixture()
+        let seed = await fixture.coordinator(Transport()).refresh()
+        XCTAssertEqual(seed.outcome, .refreshed)
+        let files = WeatherImageryObservationFiles(containerURL: fixture.directory, namespace: "RadarWidget")
+        let slot = files.slots[1]
+        try Data("unreadable".utf8).write(to: slot)
+        let manager = FileManager.default
+        try manager.setAttributes([.posixPermissions: 0], ofItemAtPath: slot.path)
+        defer { try? manager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: slot.path) }
+        XCTAssertThrowsError(try files.readRecord(at: slot))
+        fixture.time.advance(1_200)
+        let transport = Transport()
+        let coordinator = fixture.coordinator(transport)
+        let cache = await coordinator.cachedObservation(at: fixture.time.wall)
+        XCTAssertEqual(cache?.observation.observedAtUnixSeconds, Self.timestamp)
+        let result = await coordinator.refresh()
+        XCTAssertEqual(result.outcome, .storageFailure)
+        XCTAssertEqual(result.observation?.png, seed.observation?.png)
+        XCTAssertTrue(transport.urls.isEmpty)
+        XCTAssertThrowsError(try files.readRecord(at: slot))
+    }
+
     func testRefreshPersistsCompleteEmptyGridAndThrottlesAcrossInstances() async throws {
         let fixture = try Fixture()
         let transport = Transport()

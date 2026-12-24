@@ -119,7 +119,7 @@ actor RadarRefreshCoordinator {
     }
 
     func cachedObservation(at now: Date) -> RadarStoredObservation? {
-        try? store?.loadLatest { policy.accepts($0, at: now) }
+        try? store?.loadLatest(forDisplayOnly: true) { policy.accepts($0, at: now) }
     }
 
     private func cachedResult(_ outcome: RadarRefreshOutcome) async -> RadarRefreshResult {
@@ -190,7 +190,11 @@ actor RadarRefreshCoordinator {
             do {
                 let list = try await client.fetchObservations()
                 let selectionTime = await clock.now()
-                if let record = cached, !policy.accepts(record.observation, at: selectionTime) { cached = nil }
+                if let record = cached, !policy.accepts(record.observation, at: selectionTime) {
+                    // A calibration step can move the newest slot into the
+                    // future while the previous observation is still usable.
+                    cached = cachedObservation(at: selectionTime)
+                }
                 if let latest = list.last(where: { policy.accepts($0, at: selectionTime) }),
                    latest.observedAtUnixSeconds > (cached?.observation.observedAtUnixSeconds ?? 0) {
                     // One candidate. If any tile fails, keep the last complete record.
@@ -272,7 +276,11 @@ actor RadarRefreshCoordinator {
             outcome = .storageFailure
         }
         let now = await clock.now()
-        if let record = cached, !policy.accepts(record.observation, at: now) { cached = nil }
+        if let record = cached, !policy.accepts(record.observation, at: now) {
+            cached = cachedObservation(at: now)
+        } else if cached == nil, outcome == .storageFailure {
+            cached = cachedObservation(at: now)
+        }
         diagnostics.totalDuration = clock.instant() - started
         return .init(observation: cached, outcome: outcome, diagnostics: diagnostics)
     }

@@ -32,11 +32,20 @@ struct RadarObservationStore: Sendable {
     }
 
     func loadLatest(
+        forDisplayOnly: Bool = false,
         accepting: (RadarObservation) -> Bool = { _ in true }
     ) throws -> RadarStoredObservation? {
         var latest: RadarStoredObservation?
         for slot in files.slots {
-            if let record = try readSlot(slot), accepting(record.observation),
+            // A reader may still display the other validated slot. A writer
+            // must not proceed if it cannot tell which slot is safe to replace.
+            let candidate: RadarStoredObservation?
+            do {
+                candidate = try readSlot(slot)
+            } catch where forDisplayOnly {
+                continue
+            }
+            if let record = candidate, accepting(record.observation),
                record.observation.observedAtUnixSeconds > (latest?.observation.observedAtUnixSeconds ?? 0) {
                 latest = record
             }

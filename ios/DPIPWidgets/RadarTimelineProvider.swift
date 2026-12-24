@@ -108,8 +108,12 @@ struct RadarTimelineProvider: TimelineProvider {
         Task {
             let result = await coordinator.refresh()
             let time = await coordinator.timelineSchedule()
+            var observation = result.observation
+            if let record = observation, !coordinator.policy.accepts(record.observation, at: time.effective) {
+                observation = await coordinator.cachedObservation(at: time.effective)
+            }
             completion(RadarTimelinePlanner.timeline(
-                observation: result.observation, effectiveNow: time.effective, deviceNow: time.device,
+                observation: observation, effectiveNow: time.effective, deviceNow: time.device,
                 nextEligibleRefresh: time.next, policy: coordinator.policy
             ))
         }
