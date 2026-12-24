@@ -127,7 +127,8 @@ actor LocalRadarRefreshCoordinator {
             } catch is RadarMosaicError {
                 outcome = .incompleteObservation
             } catch {
-                outcome = RadarRefreshCoordinator.networkOutcome(error)
+                outcome = RadarRefreshCoordinator.networkOutcome(error, requests: network.counts.requests)
+                if outcome == .throttled { return outcome }
             }
             let completion = await clock.timelineTime()
             if state.finish(at: completion, retry: network.retryAfter, cancelled: outcome == .cancelled,

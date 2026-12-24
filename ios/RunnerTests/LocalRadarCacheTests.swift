@@ -207,6 +207,58 @@ final class LocalRadarCacheTests: XCTestCase {
         XCTAssertEqual(next.outcome, .refreshed)
     }
 
+    func testSharedHoldDuringPermitWaitPreservesLocalReservationAndFailures() async throws {
+        for seconds in [60, 1_800] {
+            let fixture = try Fixture(["100"])
+            let failure = Transport(fixture.time) { _ in throw WeatherImageryTileError.httpStatus(503) }
+            let failing = LocalRadarRefreshCoordinator(store: fixture.store, transport: failure, clock: fixture.time.clock())
+            let failed = await fixture.refresh(using: failing)
+            XCTAssertEqual(failed.outcome, .transientNetworkFailure)
+            fixture.time.advance(2_400)
+
+            let permits = WeatherImageryNetworkPermits.shared
+            let occupied = expectation(description: "all three permits held")
+            occupied.expectedFulfillmentCount = 3
+            let holders = (0..<3).map { _ in
+                Task {
+                    try await permits.withPermit {
+                        occupied.fulfill()
+                        try await Task.sleep(nanoseconds: 10_000_000_000)
+                    }
+                }
+            }
+            defer { for holder in holders { holder.cancel() } }
+            await fulfillment(of: [occupied], timeout: 2)
+            let queued = Task { await fixture.refresh() }
+            try await waitFor { await permits.waitingCount == 1 }
+            let time = await fixture.time.clock().timelineTime()
+            let hold = RadarServerHold(containerURL: fixture.root)
+            let duration = TimeInterval(seconds)
+            _ = try hold.deadline(at: time, receiving: .init(relative: [(time.instant + duration, nil)]))
+            for holder in holders { holder.cancel() }
+            let result = await queued.value
+            XCTAssertEqual(result.outcome, .throttled)
+            XCTAssertEqual(fixture.transport.count, 0)
+            let state = try XCTUnwrap(fixture.store.acquire(fixture.leases[0])).attempt()
+            XCTAssertEqual(state.failures, 1)
+            XCTAssertEqual(state.eligibleAt, time.effective.addingTimeInterval(1_200))
+            XCTAssertEqual(try hold.deadline(at: time), time.effective.addingTimeInterval(duration))
+            fixture.time.advance(1_199)
+            let early = await fixture.refresh()
+            XCTAssertEqual(early.outcome, .throttled)
+            fixture.time.advance(1)
+            if seconds > 1_200 {
+                let deferred = await fixture.refresh()
+                XCTAssertEqual(deferred.outcome, .throttled)
+                fixture.time.advance(duration - 1_200)
+            }
+            XCTAssertEqual(fixture.transport.count, 0)
+            let due = await fixture.refresh()
+            XCTAssertEqual(due.outcome, .refreshed)
+            XCTAssertNotNil(due.frame)
+        }
+    }
+
     func testSharedRelativeAndAbsoluteRetrySurviveReconstructionAndClockChanges() async throws {
         for absolute in [false, true] {
             let f = try Fixture(["100", "407"])

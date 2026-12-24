@@ -228,11 +228,15 @@ actor RadarRefreshCoordinator {
                 try network.checkDeadline()
             } catch {
                 tiles.removeAll()
-                outcome = Self.networkOutcome(error)
+                outcome = Self.networkOutcome(error, requests: network.counts.requests)
             }
             diagnostics.networkDuration = clock.instant() - networkStart
             (diagnostics.requests, diagnostics.successfulTiles, diagnostics.receivedBytes, diagnostics.retries) =
                 network.counts
+
+            // A different target may have received Retry-After while our
+            // list was queued. Keep the reservation and prior failures intact.
+            if outcome == .throttled { return outcome }
 
             let downloadedAt = await clock.now()
             let mosaic: RadarMosaic?
@@ -308,7 +312,7 @@ actor RadarRefreshCoordinator {
         return .init(observation: cached, outcome: outcome, diagnostics: diagnostics, slots: slots)
     }
 
-    static func networkOutcome(_ error: Error) -> RadarRefreshOutcome {
+    static func networkOutcome(_ error: Error, requests: Int) -> RadarRefreshOutcome {
         if Task.isCancelled || error is CancellationError { return .cancelled }
         switch error {
         case RefreshError.deadline: return .deadlineExceeded
@@ -319,7 +323,7 @@ actor RadarRefreshCoordinator {
              WeatherImageryTileError.httpRetryAfter(status: 404, value: _, responseDate: _),
              WeatherImageryTileError.httpRetryAfter(status: 410, value: _, responseDate: _):
             return .incompleteObservation
-        case RefreshError.retryDeferred: return .transientNetworkFailure
+        case RefreshError.retryDeferred: return requests == 0 ? .throttled : .transientNetworkFailure
         default: return WeatherImageryNetwork.isTransient(error) ? .transientNetworkFailure : .networkFailure
         }
     }

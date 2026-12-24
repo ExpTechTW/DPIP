@@ -788,6 +788,57 @@ final class RadarRefreshTests: XCTestCase {
         }
     }
 
+    func testSharedHoldDuringPermitWaitDoesNotCreateNationwideNetworkFailure() async throws {
+        try await checkSharedHold(priorFailure: false)
+        try await checkSharedHold(priorFailure: true)
+    }
+
+    private func checkSharedHold(priorFailure: Bool) async throws {
+        let fixture = try Fixture()
+        if priorFailure {
+            let failed = await fixture.coordinator(Transport(listError: .httpStatus(503))).refresh()
+            XCTAssertEqual(failed.outcome, .transientNetworkFailure)
+            fixture.time.advance(2_400)
+        }
+        let permits = WeatherImageryNetworkPermits(capacity: 1)
+        let occupied = expectation(description: "permit held before list")
+        let holder = Task {
+            try await permits.withPermit {
+                occupied.fulfill()
+                try await Task.sleep(nanoseconds: 10_000_000_000)
+            }
+        }
+        defer { holder.cancel() }
+        await fulfillment(of: [occupied], timeout: 1)
+        let transport = Transport(listError: priorFailure ? .httpStatus(503) : nil)
+        let coordinator = fixture.coordinator(transport, permits: permits)
+        let refresh = Task { await coordinator.refresh() }
+        let queued = await waitUntil { await permits.waitingCount == 1 }
+        XCTAssertTrue(queued)
+        let time = await fixture.time.clock.timelineTime()
+        _ = try fixture.store.serverHold.deadline(at: time, receiving: .init(relative: [(time.instant + 60, nil)]))
+        holder.cancel()
+        let result = await refresh.value
+        XCTAssertEqual(result.outcome, .throttled)
+        XCTAssertEqual(result.diagnostics.requests, 0)
+        XCTAssertTrue(transport.urls.isEmpty)
+        XCTAssertEqual(WeatherImageryAttemptState.read(try fixture.store.loadAttemptState()).failures, priorFailure ? 1 : 0)
+        let schedule = await coordinator.timelineSchedule()
+        XCTAssertEqual(schedule.next, time.effective.addingTimeInterval(1_200))
+        fixture.time.advance(1_199)
+        let early = await coordinator.refresh()
+        XCTAssertEqual(early.outcome, .throttled)
+        fixture.time.advance(1)
+        let due = await coordinator.refresh()
+        if priorFailure {
+            XCTAssertEqual(due.outcome, .transientNetworkFailure)
+            let next = await coordinator.timelineSchedule().next
+            XCTAssertEqual(next, fixture.time.wall.addingTimeInterval(3_600))
+        } else {
+            XCTAssertEqual(due.outcome, .refreshed)
+        }
+    }
+
     func testOutOfOrderAdmissionAndIndependentDatedAndUndatedHolds() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
