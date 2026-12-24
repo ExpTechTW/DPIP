@@ -24,6 +24,7 @@ import 'package:dpip/features/events/domain/event_hazard.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
 import 'package:dpip/features/events/presentation/event_labels.dart';
 import 'package:dpip/features/events/presentation/widgets/event_card_tile.dart';
+import 'package:dpip/features/events/presentation/widgets/event_timeline.dart';
 import 'package:dpip/features/home/presentation/home_active_events_controller.dart';
 import 'package:dpip/features/home/presentation/widgets/home_active_events_section.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
@@ -88,19 +89,20 @@ EventCard _event(int id, String title, String subtitle) {
   );
 }
 
-/// The row the app layer hands the section (see `app_router.dart`).
-Widget _row(
+/// The list the app layer hands the section (see `app_router.dart`).
+Widget _list(
   BuildContext context,
-  EventCard card, {
+  List<EventCard> cards, {
   required String? regionCode,
   required Color foreground,
   required Color secondary,
-}) => EventCardTile(
-  card: card,
+  required Color divider,
+}) => EventTimelineList(
+  cards: cards,
   regionCode: regionCode,
-  compact: true,
   foreground: foreground,
   secondary: secondary,
+  divider: divider,
 );
 
 Future<void> _pump(
@@ -108,7 +110,7 @@ Future<void> _pump(
   required RegionStore regions,
   required EventRepository repo,
   bool expanded = false,
-  HomeEventRowBuilder row = _row,
+  HomeEventListBuilder list = _list,
   Locale locale = const Locale('en'),
   double scale = 1,
   double width = 400,
@@ -119,7 +121,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     MultiProvider(
       providers: [
-        Provider<HomeEventRowBuilder>.value(value: row),
+        Provider<HomeEventListBuilder>.value(value: list),
         ChangeNotifierProvider<RegionStore>.value(value: regions),
         ChangeNotifierProvider<HomeActiveEventsController>(
           create: (_) => HomeActiveEventsController(repo, regions),
@@ -717,13 +719,26 @@ void main() {
       tester,
       regions: regions,
       repo: repo,
-      row: (
-        _,
-        card, {
-        required regionCode,
-        required foreground,
-        required secondary,
-      }) => InkWell(onTap: () => taps.add(card.id), child: Text(card.title)),
+      list:
+          (
+            _,
+            cards, {
+            required regionCode,
+            required foreground,
+            required secondary,
+            required divider,
+          }) => Column(
+            children: [
+              for (final card in cards)
+                KeyedSubtree(
+                  key: ValueKey((regionCode, card.id)),
+                  child: InkWell(
+                    onTap: () => taps.add(card.id),
+                    child: Text(card.title),
+                  ),
+                ),
+            ],
+          ),
     );
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('First')),

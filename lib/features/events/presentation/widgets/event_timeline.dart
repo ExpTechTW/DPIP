@@ -65,19 +65,8 @@ class EventTimeline extends StatelessWidget {
             AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
           ),
           itemCount: rows.length,
-          itemBuilder: (context, index) => switch (rows[index]) {
-            EventTimelineDay(:final day, :final count, :final first) => Padding(
-              padding: EdgeInsets.only(top: first ? 0 : AppSpacing.md),
-              child: DayHeader(day: day, count: count),
-            ),
-            EventTimelineCard(:final card, :final isFirst, :final isLast) =>
-              _TimelineEntry(
-                card: card,
-                regionCode: regionCode,
-                isFirst: isFirst,
-                isLast: isLast,
-              ),
-          },
+          itemBuilder: (context, index) =>
+              _EventTimelineRow(row: rows[index], regionCode: regionCode),
         );
       },
     );
@@ -113,6 +102,99 @@ class EventTimeline extends StatelessWidget {
     }
     return rows;
   }
+}
+
+/// The same rows as [EventTimeline] without the fetch or the scroll view: a
+/// column for places that already own their scrolling and their loading state,
+/// such as the home sheet's active-event list. Both go through
+/// [_EventTimelineRow], so a day heading, the rail and the card itself stay
+/// the same wherever an event is listed.
+class EventTimelineList extends StatelessWidget {
+  const EventTimelineList({
+    super.key,
+    required this.cards,
+    this.regionCode,
+    this.foreground,
+    this.secondary,
+    this.divider,
+  });
+
+  /// Cards to list; ordered by [EventTimeline.newestFirst] here.
+  final List<EventCard> cards;
+
+  /// The township whose text the rows open; null for the nationwide text.
+  final String? regionCode;
+
+  /// Title ink; the theme's on-surface colour when null.
+  final Color? foreground;
+
+  /// Subtitle and label ink; the theme's on-surface-variant when null.
+  final Color? secondary;
+
+  /// Rail and day-rule colour; the theme's outline variant when null.
+  final Color? divider;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = EventTimeline.rowsOf(EventTimeline.newestFirst(cards));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final row in rows)
+          _EventTimelineRow(
+            row: row,
+            regionCode: regionCode,
+            foreground: foreground,
+            secondary: secondary,
+            divider: divider,
+          ),
+      ],
+    );
+  }
+}
+
+/// One [EventTimelineRow] drawn: a day heading or a rail-threaded card.
+class _EventTimelineRow extends StatelessWidget {
+  const _EventTimelineRow({
+    required this.row,
+    required this.regionCode,
+    this.foreground,
+    this.secondary,
+    this.divider,
+  });
+
+  final EventTimelineRow row;
+  final String? regionCode;
+  final Color? foreground;
+  final Color? secondary;
+  final Color? divider;
+
+  @override
+  Widget build(BuildContext context) => switch (row) {
+    EventTimelineDay(:final day, :final count, :final first) => Padding(
+      padding: EdgeInsets.only(top: first ? 0 : AppSpacing.md),
+      child: DayHeader(
+        day: day,
+        count: count,
+        dateColor: foreground,
+        countColor: secondary,
+        ruleColor: divider,
+      ),
+    ),
+    EventTimelineCard(:final card, :final isFirst, :final isLast) =>
+      KeyedSubtree(
+        key: ValueKey((regionCode, card.id)),
+        child: _TimelineEntry(
+          card: card,
+          regionCode: regionCode,
+          isFirst: isFirst,
+          isLast: isLast,
+          foreground: foreground,
+          secondary: secondary,
+          divider: divider,
+        ),
+      ),
+  };
 }
 
 /// One row of an [EventTimeline].
@@ -169,12 +251,18 @@ class _TimelineEntry extends StatelessWidget {
     required this.regionCode,
     required this.isFirst,
     required this.isLast,
+    this.foreground,
+    this.secondary,
+    this.divider,
   });
 
   final EventCard card;
   final String? regionCode;
   final bool isFirst;
   final bool isLast;
+  final Color? foreground;
+  final Color? secondary;
+  final Color? divider;
 
   static const EdgeInsets _padding = EdgeInsets.only(
     top: AppSpacing.sm,
@@ -197,11 +285,14 @@ class _TimelineEntry extends StatelessWidget {
             stub: _padding.top + badge / 2,
             isFirst: isFirst,
             isLast: isLast,
+            color: divider ?? Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
         EventCardTile(
           card: card,
           regionCode: regionCode,
+          foreground: foreground,
+          secondary: secondary,
           padding: _padding,
           // The day heading above names the date.
           showDate: false,
@@ -219,16 +310,18 @@ class _Rail extends StatelessWidget {
     required this.stub,
     required this.isFirst,
     required this.isLast,
+    required this.color,
   });
 
   /// Height from the top of the entry to the badge's centre.
   final double stub;
   final bool isFirst;
   final bool isLast;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final line = Theme.of(context).colorScheme.outlineVariant;
+    final line = color;
     return Column(
       children: [
         Container(

@@ -88,14 +88,15 @@ void main() {
         ChangeNotifierProvider(
           create: (_) => HomeActiveEventsController(events, home.store),
         ),
-        Provider<HomeEventRowBuilder>.value(
+        Provider<HomeEventListBuilder>.value(
           value: (
             _,
-            card, {
+            cards, {
             required regionCode,
             required foreground,
             required secondary,
-          }) => Text(card.title),
+            required divider,
+          }) => Column(children: [for (final card in cards) Text(card.title)]),
         ),
       ]);
       await tester.pumpWidget(
