@@ -44,6 +44,18 @@ struct RadarRefreshResult: Sendable {
     var observation: RadarStoredObservation?
     let outcome: RadarRefreshOutcome
     var diagnostics = RadarRefreshDiagnostics()
+    var slots: [RadarObservation] = []
+}
+
+extension RadarRefreshPolicy {
+    // Only keep the two timestamps and their source, never a second decoded
+    // raster. An initially expired or future slot may enter the valid window
+    // without invalidating the current choice (which can itself be nil).
+    func needsReselection(_ selected: RadarStoredObservation?, among slots: [RadarObservation], at now: Date) -> Bool {
+        if let selected, !accepts(selected.observation, at: now) { return true }
+        let timestamp = selected?.observation.observedAtUnixSeconds ?? 0
+        return slots.contains { $0.observedAtUnixSeconds > timestamp && accepts($0, at: now) }
+    }
 }
 
 /// A single operation per process, with a separately owned App Group writer.
@@ -132,6 +144,15 @@ actor RadarRefreshCoordinator {
         let deadline = started + policy.operationDuration
         var diagnostics = RadarRefreshDiagnostics()
         var cached: RadarStoredObservation?
+        var slots: [RadarObservation] = []
+
+        func select(at date: Date, forDisplayOnly: Bool = false) throws -> RadarStoredObservation? {
+            slots.removeAll(keepingCapacity: true)
+            return try store?.loadLatest(forDisplayOnly: forDisplayOnly) {
+                slots.append($0)
+                return policy.accepts($0, at: date)
+            }
+        }
 
         func checkDeadline() throws {
             try Task.checkCancellation()
@@ -149,16 +170,16 @@ actor RadarRefreshCoordinator {
             } catch {
                 // The coordination directory can fail independently of the
                 // two read-only cache slots. Never recover or reserve here.
-                cached = cachedObservation(at: await clock.now())
+                cached = try select(at: await clock.now(), forDisplayOnly: true)
                 return .storageFailure
             }
             guard let writer = acquired else {
                 let now = await clock.now()
-                cached = try store.loadLatest { policy.accepts($0, at: now) }
+                cached = try select(at: now)
                 return .lockContention
             }
             let now = await clock.now()
-            cached = try store.loadLatest { policy.accepts($0, at: now) }
+            cached = try select(at: now)
             try checkDeadline()
             try writer.recoverAbandonedWrites()
             var state = WeatherImageryAttemptState.read(try store.loadAttemptState())
@@ -190,10 +211,8 @@ actor RadarRefreshCoordinator {
             do {
                 let list = try await client.fetchObservations()
                 let selectionTime = await clock.now()
-                if let record = cached, !policy.accepts(record.observation, at: selectionTime) {
-                    // A calibration step can move the newest slot into the
-                    // future while the previous observation is still usable.
-                    cached = cachedObservation(at: selectionTime)
+                if policy.needsReselection(cached, among: slots, at: selectionTime) {
+                    cached = try select(at: selectionTime, forDisplayOnly: true)
                 }
                 if let latest = list.last(where: { policy.accepts($0, at: selectionTime) }),
                    latest.observedAtUnixSeconds > (cached?.observation.observedAtUnixSeconds ?? 0) {
@@ -276,13 +295,11 @@ actor RadarRefreshCoordinator {
             outcome = .storageFailure
         }
         let now = await clock.now()
-        if let record = cached, !policy.accepts(record.observation, at: now) {
-            cached = cachedObservation(at: now)
-        } else if cached == nil, outcome == .storageFailure {
-            cached = cachedObservation(at: now)
+        if policy.needsReselection(cached, among: slots, at: now) || (cached == nil && outcome == .storageFailure) {
+            cached = try? select(at: now, forDisplayOnly: true)
         }
         diagnostics.totalDuration = clock.instant() - started
-        return .init(observation: cached, outcome: outcome, diagnostics: diagnostics)
+        return .init(observation: cached, outcome: outcome, diagnostics: diagnostics, slots: slots)
     }
 
     private static func networkOutcome(_ error: Error) -> RadarRefreshOutcome {

@@ -109,7 +109,7 @@ struct RadarTimelineProvider: TimelineProvider {
             let result = await coordinator.refresh()
             let time = await coordinator.timelineSchedule()
             var observation = result.observation
-            if let record = observation, !coordinator.policy.accepts(record.observation, at: time.effective) {
+            if coordinator.policy.needsReselection(observation, among: result.slots, at: time.effective) {
                 observation = await coordinator.cachedObservation(at: time.effective)
             }
             completion(RadarTimelinePlanner.timeline(

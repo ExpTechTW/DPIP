@@ -29,6 +29,42 @@ final class RadarRefreshTests: XCTestCase {
         XCTAssertEqual(plan.entries.last?.date, fixture.time.wall.addingTimeInterval(3_000))
     }
 
+    func testClockCorrectionRestoresPreviouslyExpiredSlotDuringList() async throws {
+        for list in ["[]", "[\(Self.timestamp)]"] {
+            let fixture = try Fixture()
+            let seed = await fixture.coordinator(Transport()).refresh()
+            XCTAssertEqual(seed.outcome, .refreshed)
+            fixture.time.advance(3_600)
+            let transport = Transport(list: list, beforeList: { [time = fixture.time] in
+                time.advance(0, wall: -600)
+            })
+            let provider = RadarTimelineProvider(coordinator: fixture.coordinator(transport))
+            let plan: Timeline<RadarEntry> = await withCheckedContinuation { continuation in
+                provider.getTimeline { continuation.resume(returning: $0) }
+            }
+            XCTAssertEqual(transport.urls.count, 1)
+            XCTAssertEqual(plan.entries.first?.frame?.observation.observedAtUnixSeconds, Self.timestamp)
+            XCTAssertEqual(plan.entries.map(\.freshness), [.stale, .unavailable])
+            XCTAssertEqual(plan.entries.last?.date, fixture.time.wall.addingTimeInterval(600))
+        }
+    }
+
+    func testClockCorrectionCanMakeANewerSlotEligibleWithoutInvalidatingTheFirst() async throws {
+        let fixture = try Fixture()
+        let old = await fixture.coordinator(Transport()).refresh()
+        XCTAssertEqual(old.outcome, .refreshed)
+        fixture.time.advance(1_200)
+        let new = await fixture.coordinator(Transport(list: "[\(Self.timestamp + 1_200)]")).refresh()
+        XCTAssertEqual(new.outcome, .refreshed)
+        fixture.time.advance(1_200, wall: -600)
+        let transport = Transport(list: "[]", beforeList: { [time = fixture.time] in
+            time.advance(0, wall: 900)
+        })
+        let result = await fixture.coordinator(transport).refresh()
+        XCTAssertEqual(transport.urls.count, 1)
+        XCTAssertEqual(result.observation?.observation.observedAtUnixSeconds, Self.timestamp + 1_200)
+    }
+
     func testOneUnreadableSlotDoesNotHideValidObservationOrPermitOverwrite() async throws {
         let fixture = try Fixture()
         let seed = await fixture.coordinator(Transport()).refresh()
