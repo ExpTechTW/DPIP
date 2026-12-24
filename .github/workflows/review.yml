@@ -184,7 +184,7 @@ jobs:
         # the `uses:` line and cannot see that one, so it sits directly below,
         # where a Dependabot diff shows it: bump the two together, to the npm
         # release matching the action's tag.
-        uses: alibaba/open-code-review@30b060606ce57d6e4bf83348f18cf165ea5b2847 # v1.14.10
+        uses: alibaba/open-code-review@9cb5ae13aa2a842e0f03e5638e5ac2f00df56931 # v1.14.14
         with:
           ocr_version: 1.14.10
           llm_url: ${{ secrets.OCR_LLM_URL }}
