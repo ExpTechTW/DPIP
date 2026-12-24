@@ -36,16 +36,12 @@ class EventCardTile extends StatelessWidget {
     this.regionCode,
     this.foreground,
     this.secondary,
-    this.compact = false,
     this.padding = const EdgeInsets.symmetric(vertical: AppSpacing.sm),
     this.showDate = true,
   });
 
   /// Badge diameter in the regular row.
   static const double badgeSize = 36;
-
-  /// Badge diameter in the [compact] row.
-  static const double compactBadgeSize = 32;
 
   /// The card shown.
   final EventCard card;
@@ -62,18 +58,12 @@ class EventCardTile extends StatelessWidget {
   /// colour when null.
   final Color? secondary;
 
-  /// A one-line title and a smaller badge, for the home sheet.
-  final bool compact;
-
   /// Space around the row, inside its tap target.
   final EdgeInsetsGeometry padding;
 
   /// Whether the time names its day when that is not today. False under a
   /// day heading that already does, where the row shows the clock alone.
   final bool showDate;
-
-  /// The badge diameter this row uses.
-  double get badgeDiameter => compact ? compactBadgeSize : badgeSize;
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +98,7 @@ class EventCardTile extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              EventHazardBadge(hazard: card.hazard, size: badgeDiameter),
+              EventHazardBadge(hazard: card.hazard, size: badgeSize),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -124,7 +114,7 @@ class EventCardTile extends StatelessWidget {
                               color: ink,
                               fontWeight: FontWeight.w600,
                             ),
-                            maxLines: compact ? 1 : 2,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
