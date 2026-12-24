@@ -15,6 +15,21 @@ cat > "$tmp/WriterProcessTest.swift" <<'SWIFT'
 import Darwin
 import Foundation
 
+// Compile the real hold ledger and retry state used by RadarObservationStore.
+// The writer harness has no refresh loop or WidgetKit runtime. Keep the two
+// clock interfaces local to this test executable, without supplying test time.
+struct SatelliteRefreshClock: Sendable {
+    let timelineTime: @Sendable () async -> WeatherImageryTime
+    let instant: @Sendable () -> TimeInterval
+    let sleep: @Sendable (TimeInterval) async throws -> Void
+}
+
+struct WidgetSystemMonotonicTimeSource {
+    func bootSessionIdentifier() -> UUID? {
+        preconditionFailure("The observation writer must not sample the refresh clock")
+    }
+}
+
 @main
 struct WriterProcessTest {
     typealias Publish = (() throws -> Void) throws -> Void
@@ -185,6 +200,8 @@ xcrun --sdk macosx swiftc -swift-version 6 -O \
   ios/DPIPWidgets/RadarEmptyTileGIF.swift \
   ios/DPIPWidgets/RadarMosaicComposer.swift \
   ios/DPIPWidgets/RadarPNG.swift \
+  ios/DPIPWidgets/WeatherImageryRefreshSupport.swift \
+  ios/DPIPWidgets/RadarServerHold.swift \
   ios/DPIPWidgets/RadarObservationStore.swift \
   ios/DPIPWidgets/SatelliteTileClient.swift \
   ios/DPIPWidgets/SatelliteMosaicComposer.swift \
