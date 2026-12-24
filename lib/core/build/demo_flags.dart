@@ -59,3 +59,12 @@ const bool kMonitorDemoSoundEnabled =
     kMonitorDemoEnabled &&
     (_monitorDemoSoundRaw == 'true' || _monitorDemoSoundRaw == '1') &&
     kDebugMode;
+
+const String _eventsDemoRaw = String.fromEnvironment('DPIP_DEMO_EVENTS');
+
+/// Whether the Home sheet and Events tab are fed synthetic active event cards:
+/// debug builds launched with `--dart-define=DPIP_DEMO_EVENTS=true` (or `=1`).
+/// Forced off outside [kDebugMode] so a release build can never ship fake
+/// warnings.
+const bool kEventsDemoEnabled =
+    (_eventsDemoRaw == 'true' || _eventsDemoRaw == '1') && kDebugMode;
