@@ -52,6 +52,32 @@ final class RadarRefreshTests: XCTestCase {
         XCTAssertThrowsError(try files.readRecord(at: slot))
     }
 
+    func testLargeRadarReusesOutlinesAndEchoesWithinRasterBudget() throws {
+        let directory = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
+        let bundle = try XCTUnwrap(Bundle(url: directory.appendingPathComponent("DPIPWidgetsExtension.appex")))
+        let entry = try renderEntry(color: [255, 72, 0, 255])
+        for size in [CGSize(width: 338, height: 354), CGSize(width: 350, height: 365)] {
+            for scale in [CGFloat(2), CGFloat(3)] {
+                let renderer = MapRaster(bundle: bundle)
+                func draw(_ value: RadarEntry) -> MapRaster.RadarLayers {
+                    renderer.renderRadar(size: size, scale: scale, isDark: false, mode: .fullColor, entry: value)
+                }
+                let first = draw(entry)
+                let next = draw(RadarEntry(date: entry.date, frame: entry.frame, freshness: .stale))
+                let base = try XCTUnwrap(first.base)
+                let outlines = try XCTUnwrap(first.outlines)
+                let echoes = try XCTUnwrap(first.echoes)
+                XCTAssertEqual(base.height, min(1_000, Int(size.height * scale)))
+                XCTAssertEqual(base.width, Int((size.width * CGFloat(base.height) / size.height).rounded()))
+                XCTAssertTrue(next.outlines === outlines, "\(size) @\(scale)")
+                XCTAssertTrue(next.echoes === echoes, "\(size) @\(scale)")
+                XCTAssertNotNil(next.base)
+                if scale == 2 { XCTAssertTrue(next.base === base) }
+                XCTAssertNil(draw(RadarEntry(date: entry.date)).echoes)
+            }
+        }
+    }
+
     func testRefreshPersistsCompleteEmptyGridAndThrottlesAcrossInstances() async throws {
         let fixture = try Fixture()
         let transport = Transport()

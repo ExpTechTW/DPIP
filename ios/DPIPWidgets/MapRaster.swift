@@ -171,8 +171,8 @@ final class MapRaster {
         let viewportKey = "radar-\(width)x\(height)-\(density)"
         let appearanceKey = "\(viewportKey)-\(mode.rawValue)-\(isDark)"
 
-        func render(_ key: String, draw: (CGContext) -> Void) -> CGImage? {
-            radarRenders.image(key: key) {
+        func render(_ key: String, layersToFit: Int = 1, draw: (CGContext) -> Void) -> CGImage? {
+            radarRenders.image(key: key, layersToFit: layersToFit) {
                 guard let context = CGContext(
                     data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                     space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -191,7 +191,11 @@ final class MapRaster {
             context.restoreGState()
         }
 
-        let base = render("\(appearanceKey)-base") { context in
+        // At 3× a Large frame can fit two rasters but not three. Inserting
+        // the base first would evict the next layer on every pass. Draw it
+        // at full resolution, retaining the outlines and shared echo instead.
+        let layersToFit = entry.frame?.imagery.isEmpty == false && masks != nil ? 3 : 1
+        let base = render("\(appearanceKey)-base", layersToFit: layersToFit) { context in
             context.setFillColor(palette.water)
             context.fill(bounds)
             context.interpolationQuality = .medium
@@ -230,7 +234,7 @@ private final class RadarRasterCache {
     private var entries: [(key: String, image: CGImage, cost: Int)] = []
     private var cost = 0
 
-    func image(key: String, render: () -> CGImage?) -> CGImage? {
+    func image(key: String, layersToFit: Int, render: () -> CGImage?) -> CGImage? {
         lock.withLock {
             if let index = entries.firstIndex(where: { $0.key == key }) {
                 let hit = entries.remove(at: index)
@@ -239,7 +243,7 @@ private final class RadarRasterCache {
             }
             guard let image = render() else { return nil }
             let allocation = image.bytesPerRow * image.height
-            if allocation <= limit {
+            if allocation <= limit / layersToFit {
                 while cost + allocation > limit {
                     cost -= entries.removeFirst().cost
                 }
