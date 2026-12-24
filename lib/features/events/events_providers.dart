@@ -3,9 +3,11 @@ library;
 
 import 'dart:ui' show Locale, PlatformDispatcher;
 
+import 'package:dpip/core/build/demo_flags.dart';
 import 'package:dpip/core/di/shared_deps.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/locale_controller.dart';
+import 'package:dpip/features/events/data/demo_event_repository.dart';
 import 'package:dpip/features/events/data/event_api.dart';
 import 'package:dpip/features/events/data/event_repository_impl.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
@@ -16,10 +18,12 @@ import 'package:provider/single_child_widget.dart';
 /// importing the feature's `data/`.
 List<SingleChildWidget> eventsProviders(SharedDeps deps) => [
   Provider<EventRepository>.value(
-    value: EventRepositoryImpl(
-      EventApi(deps.apiClient),
-      locale: () => _appLocale(deps.locale),
-    ),
+    value: kEventsDemoEnabled
+        ? const DemoEventRepository()
+        : EventRepositoryImpl(
+            EventApi(deps.apiClient),
+            locale: () => _appLocale(deps.locale),
+          ),
   ),
 ];
 
