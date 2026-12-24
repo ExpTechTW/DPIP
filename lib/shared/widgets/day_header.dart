@@ -19,13 +19,29 @@ DateTime taipeiCalendarDay(DateTime utc) {
 /// whatever is left between them. The earthquake report list and the event
 /// timeline both group this way.
 class DayHeader extends StatelessWidget {
-  const DayHeader({required this.day, required this.count, super.key});
+  const DayHeader({
+    required this.day,
+    required this.count,
+    this.dateColor,
+    this.countColor,
+    this.ruleColor,
+    super.key,
+  });
 
   /// Calendar day at midnight Taipei, as [taipeiCalendarDay] returns it.
   final DateTime day;
 
   /// How many items this day holds.
   final int count;
+
+  /// Ink of the date; the theme's primary colour when null.
+  final Color? dateColor;
+
+  /// Ink of the count; the theme's on-surface-variant colour when null.
+  final Color? countColor;
+
+  /// The rule between them; the theme's outline variant at 55% when null.
+  final Color? ruleColor;
 
   /// Width held back from the date for everything to its right: the two gaps, a
   /// stub of rule so the row never reads as a bare date, and room for a
@@ -82,7 +98,7 @@ class DayHeader extends StatelessWidget {
                   ),
                   softWrap: false,
                   style: theme.textTheme.titleSmall?.copyWith(
-                    color: colors.primary,
+                    color: dateColor ?? colors.primary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -93,14 +109,15 @@ class DayHeader extends StatelessWidget {
               child: Divider(
                 height: 1,
                 thickness: 1,
-                color: colors.outlineVariant.withValues(alpha: 0.55),
+                color:
+                    ruleColor ?? colors.outlineVariant.withValues(alpha: 0.55),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
             Text(
               l10n.reportListDayCount(count),
               style: theme.textTheme.labelMedium?.copyWith(
-                color: colors.onSurfaceVariant,
+                color: countColor ?? colors.onSurfaceVariant,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
