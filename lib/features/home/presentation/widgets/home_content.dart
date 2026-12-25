@@ -4,6 +4,7 @@ import 'package:dpip/app/theme/app_glass.dart' show heroBackdrop;
 import 'package:dpip/app/theme/app_motion.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
+import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/weather_mode.dart';
@@ -304,6 +305,24 @@ class HomeContent extends StatelessWidget {
     // rest. Null (still loading / failed) keeps the trend card's own pane.
     int? rainMinute;
     RainHourTrendSummary? trendSummary;
+    // What the panel holds that does not follow the scroll, kept from one tick
+    // to the next: handed the widget it already has, the framework leaves the
+    // whole subtree alone. The telemetry grid alone is over two hundred
+    // widgets. Everything these are built from is either fixed for one run of
+    // this method or listened to by the card itself, except the clock, which
+    // they read as they build and no finer than the minute: the sun and moon
+    // of now, the current hour, day or night, the age of the rain series. So
+    // a new minute, on either count, makes new ones.
+    //
+    // The forecast and the detail grid sit in a [RepaintBoundary] each as well:
+    // a tick repaints the whole panel, and nothing in those two has changed.
+    //
+    // The alert and active-events cards are not among them. When a warning is
+    // over is theirs to read on every build, to the instant.
+    (int, int)? heldFor;
+    ({double dim, Widget child})? heldHeader;
+    Widget? heldForecast;
+    Widget? heldDetail;
     // The hero block needs the sheet's own live pixel height, which only a
     // LayoutBuilder can give — MediaQuery reports the *screen*, not the
     // sheet's current size mid-expand. That height changes on every frame of
@@ -387,6 +406,17 @@ class HomeContent extends StatelessWidget {
                         rainMinute = minute;
                         trendSummary = hourTrend?.summaryAt(minute);
                       }
+                      final now = (
+                        AppTime.utc.millisecondsSinceEpoch ~/
+                            Duration.millisecondsPerMinute,
+                        minute,
+                      );
+                      if (now != heldFor) {
+                        heldFor = now;
+                        heldHeader = null;
+                        heldForecast = null;
+                        heldDetail = null;
+                      }
                       final dryTrend =
                           trendSummary?.grade == RainHourTrendGrade.none;
                       final offset = reading.offset;
@@ -397,6 +427,31 @@ class HomeContent extends StatelessWidget {
                       final rainOpacity =
                           reveal * (1 - HomeScrollFocus.dial(offset));
                       final cardReveal = reveal;
+                      final dim = HomeScrollFocus.dim(offset);
+                      if (heldHeader?.dim != dim) {
+                        heldHeader = (
+                          dim: dim,
+                          child: HomeSheetHeader(
+                            // The sheet's reveal, not the one the
+                            // scroll has wound back for the cards. A
+                            // card turns back into a plate of the
+                            // theme as the list scrolls, and its ink
+                            // goes back to the theme with it; the
+                            // header has no plate. What is behind it
+                            // is still the sky, only darker, so its
+                            // ink stays the sky's and is told how
+                            // much darker. Handing it the wound-back
+                            // reveal put the light theme's dark ink
+                            // on a sky dimmed by half: 1.0 to 1.7 : 1
+                            // with the readings still on screen.
+                            reveal: reveal,
+                            dim: dim,
+                            expanded: expanded,
+                            weatherMode: weatherMode,
+                            sky: SkyLutCache.heroAmbient.value,
+                          ),
+                        );
+                      }
                       final forecastExpansion = _forecastExpansion(
                         offset,
                         reading.reach,
@@ -502,25 +557,7 @@ class HomeContent extends StatelessWidget {
                                     // type over a few frames.
                                     silhouetteToken: (expanded, headerReading),
                                     gated: false,
-                                    child: HomeSheetHeader(
-                                      // The sheet's reveal, not the one the
-                                      // scroll has wound back for the cards. A
-                                      // card turns back into a plate of the
-                                      // theme as the list scrolls, and its ink
-                                      // goes back to the theme with it; the
-                                      // header has no plate. What is behind it
-                                      // is still the sky, only darker, so its
-                                      // ink stays the sky's and is told how
-                                      // much darker. Handing it the wound-back
-                                      // reveal put the light theme's dark ink
-                                      // on a sky dimmed by half: 1.0 to 1.7 : 1
-                                      // with the readings still on screen.
-                                      reveal: reveal,
-                                      dim: HomeScrollFocus.dim(offset),
-                                      expanded: expanded,
-                                      weatherMode: weatherMode,
-                                      sky: SkyLutCache.heroAmbient.value,
-                                    ),
+                                    child: heldHeader!.child,
                                   ),
                                   if (hero) ...[
                                     // The gap between this card and the header —
@@ -619,11 +656,13 @@ class HomeContent extends StatelessWidget {
                           // (no point weather). A dry hour carries its one forecast
                           // card in the hero itself, so nothing repeats below the fold.
                           if (hero && !dryTrend) ...[
-                            HomeForecastSection(
+                            heldForecast ??= RepaintBoundary(
                               key: ValueKey('forecast-$areaIndex'),
-                              reveal: cardReveal,
-                              sky: sky,
-                              weatherMode: weatherMode,
+                              child: HomeForecastSection(
+                                reveal: cardReveal,
+                                sky: sky,
+                                weatherMode: weatherMode,
+                              ),
                             ),
                             const SizedBox(height: AppSpacing.lg),
                           ],
@@ -638,11 +677,13 @@ class HomeContent extends StatelessWidget {
                             ),
                           if (hero) ...[
                             const SizedBox(height: AppSpacing.lg),
-                            HomeWeatherDetailGrid(
+                            heldDetail ??= RepaintBoundary(
                               key: ValueKey('detail-$areaIndex'),
-                              reveal: cardReveal,
-                              sky: sky,
-                              weatherMode: weatherMode,
+                              child: HomeWeatherDetailGrid(
+                                reveal: cardReveal,
+                                sky: sky,
+                                weatherMode: weatherMode,
+                              ),
                             ),
                           ],
                         ],
