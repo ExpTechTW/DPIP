@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import SwiftUI
 import WidgetKit
 import XCTest
 
@@ -280,7 +281,109 @@ final class SatelliteTimelineTests: XCTestCase {
         }
     }
 
-    func testAccentedFooterGentlyFadesCloudsAndKeepsTheRestOfTheImage() throws {
+    @available(iOS 16.0, *)
+    @MainActor func testImageryStatusStaysAboveTheSharedBaselineInFullColorAndAccentedModes() throws {
+        // Flat-bottomed glyphs of different sizes reveal a bottom-aligned
+        // stack. Compare actual ink, including the Clear/Tinted mask.
+        func rows(_ status: String, _ accented: Bool, _ size: DynamicTypeSize) throws -> (Int, Int, Int) {
+            let caption = ImageryWidgetCaption(family: .systemLarge, title: "HH", state: status,
+                                               stamp: "HH", lightInk: accented, accented: accented)
+                .environment(\.dynamicTypeSize, size)
+                .frame(width: 290, height: 110, alignment: .bottom)
+            let renderer = ImageRenderer(content: caption)
+            renderer.scale = 3
+            let image = try XCTUnwrap(renderer.cgImage)
+            let context = try XCTUnwrap(CGContext(data: nil, width: image.width, height: image.height,
+                                                  bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                                  space: CGColorSpaceCreateDeviceRGB(),
+                                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            let bytes = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+            func occupied(_ xs: Range<Int>) -> [Int] {
+                (0..<image.height).filter { y in
+                    xs.contains { x in bytes[y * context.bytesPerRow + x * 4 + 3] > 127 }
+                }
+            }
+            // Check both tones, not just the silhouette. An all-white
+            // mask can have the right bounds and still lose the edge.
+            let pixels = stride(from: 0, to: image.height * context.bytesPerRow, by: 4)
+            XCTAssertTrue(pixels.contains { bytes[$0 + 3] > 200 && bytes[$0] < 50 })
+            XCTAssertTrue(pixels.contains { bytes[$0 + 3] > 200 && bytes[$0] > 200 })
+            let left = occupied(0..<450), right = occupied(700..<image.width)
+            let baseline = try XCTUnwrap(right.last)
+            // Long status labels can span the gap above the primary row.
+            // The gap alongside the timestamp itself must stay transparent.
+            XCTAssertTrue(occupied(500..<680).allSatisfy { $0 < baseline - 24 })
+            return try (XCTUnwrap(left.first), XCTUnwrap(left.last), baseline)
+        }
+        for accented in [false, true] {
+            for size in [DynamicTypeSize.large, .accessibility5] {
+                let fresh = try rows("", accented, size)
+                for state in ["較早觀測", "Offline · Older", "オフライン · 過去の観測"] {
+                    let stale = try rows(state, accented, size)
+                    XCTAssertLessThan(stale.0, fresh.0)
+                    XCTAssertEqual(stale.1, fresh.1)
+                    XCTAssertEqual(stale.2, fresh.2)
+                    XCTAssertLessThanOrEqual(abs(stale.1 - stale.2), 2)
+                }
+            }
+        }
+    }
+
+    @available(iOS 16.0, *)
+    @MainActor func testSatelliteMissingRasterKeepsTheUnavailableCaptionOnTheBottomMargin() throws {
+        let bundle = try XCTUnwrap(Bundle(url: Bundle.main.builtInPlugInsURL!.appendingPathComponent("DPIPWidgetsExtension.appex")))
+        let frame = try SatelliteFrame(storedObservation())
+        let entry = SatelliteEntry(date: frame.observation.observedAt, frame: frame, freshness: .stale)
+        let locale = Locale(identifier: "en")
+        let margins = EdgeInsets(top: 10, leading: 12, bottom: 16, trailing: 20)
+        let view = SatelliteView(entry: entry, family: .systemMedium, margins: margins,
+                                 bundle: bundle, rasterizer: MapRaster(bundle: Bundle(for: NSObject.self)))
+        let reference = ImageryWidgetCaption(family: .systemMedium,
+                                              title: WidgetCopy(locale: locale, resourceBundle: bundle).title,
+                                              state: "", stamp: "—", lightInk: false)
+            .padding(margins)
+        func pixels(_ content: some View) throws -> Data {
+            let renderer = ImageRenderer(content: content
+                .environment(\.locale, locale)
+                .environment(\.colorScheme, .light)
+                .frame(width: screen.width, height: screen.height, alignment: .bottom))
+            renderer.scale = 2
+            return try SatelliteFixtures.rgba(XCTUnwrap(renderer.cgImage))
+        }
+        let expected = try pixels(reference)
+        XCTAssertTrue(expected.contains { $0 != 0 })
+        XCTAssertEqual(try pixels(view), expected)
+    }
+
+    @available(iOS 16.0, *)
+    @MainActor func testSatelliteCaptionFitsLocalizedObservationTimesAndPreviewLabels() throws {
+        let bundle = try XCTUnwrap(Bundle(url: Bundle.main.builtInPlugInsURL!.appendingPathComponent("DPIPWidgetsExtension.appex")))
+        let observed = try SatelliteFixtures.observation().observedAt
+        for lang in ["zh-Hant", "en", "ja"] {
+            let copy = WidgetCopy(locale: Locale(identifier: lang), resourceBundle: bundle)
+            var titles = [copy.title]
+#if DEBUG
+            titles.append(copy.preview)
+#endif
+            for title in titles {
+                for family in [WidgetFamily.systemMedium, .systemLarge, .systemExtraLarge] {
+                    let caption = ImageryWidgetCaption(
+                        family: family, title: title, state: copy.stale, stamp: copy.time(observed), lightInk: false
+                    )
+                    .environment(\.locale, copy.locale)
+                    .environment(\.dynamicTypeSize, .accessibility5)
+                    let renderer = ImageRenderer(content: caption)
+                    renderer.proposedSize = ProposedViewSize(width: 260, height: nil)
+                    let size = try XCTUnwrap(renderer.uiImage).size
+                    XCTAssertLessThanOrEqual(size.width, 260, title)
+                    XCTAssertLessThanOrEqual(size.height, family == .systemMedium ? 109 : 260, title)
+                }
+            }
+        }
+    }
+
+    func testAccentedCloudsKeepFullOpacityBehindTheCaption() throws {
         let renderer = MapRaster(bundle: Bundle(for: Self.self))
         let side = SatelliteTileGrid.size
         let colorSpace = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
@@ -297,21 +400,13 @@ final class SatelliteTimelineTests: XCTestCase {
         for size in [screen, CGSize(width: 338, height: 354), CGSize(width: 748, height: 354)] {
             let raw = try XCTUnwrap(renderer.render(size: size, scale: 2, isDark: false,
                                                     mode: .accented, entry: entry))
-            let protected = try XCTUnwrap(renderer.render(size: size, scale: 2, isDark: false,
-                                                          mode: .accented, entry: entry, footerHeight: 65))
-            let baseline = try SatelliteFixtures.rgba(raw)
-            let pixels = try SatelliteFixtures.rgba(protected)
-            let column = protected.width * 4 / 5
-            let aboveFooter = protected.height - 65 * 2
-            let top = (protected.width * (aboveFooter - 1) + column) * 4 + 3
-            let bottom = (protected.width * (protected.height - 8) + column) * 4 + 3
-            XCTAssertEqual(baseline[bottom], 255)
-            XCTAssertGreaterThanOrEqual(pixels[bottom], 166, "\(size)")
-            XCTAssertLessThan(pixels[bottom], 181, "\(size)")
-            XCTAssertEqual(pixels[top], 255, "\(size)")
-            XCTAssertTrue(protected === renderer.render(size: size, scale: 2, isDark: false,
-                                                         mode: .accented, entry: entry, footerHeight: 65))
-            XCTAssertFalse(raw === protected)
+            let pixels = try SatelliteFixtures.rgba(raw)
+            let column = raw.width * 4 / 5
+            for y in (raw.height - 130)..<raw.height {
+                XCTAssertEqual(pixels[(raw.width * y + column) * 4 + 3], 255, "\(size) row \(y)")
+            }
+            XCTAssertTrue(raw === renderer.render(size: size, scale: 2, isDark: false,
+                                                   mode: .accented, entry: entry))
         }
     }
 

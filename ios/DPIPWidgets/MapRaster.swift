@@ -76,12 +76,6 @@ final class MapRaster {
         }
     }
 
-    private static let cloudFade = CGGradient(
-        colorsSpace: CGColorSpaceCreateDeviceGray(),
-        colors: [CGColor(gray: 1, alpha: 0.65), CGColor(gray: 1, alpha: 1)] as CFArray,
-        locations: nil
-    )
-
     private let masks: Masks?
     private let renders = NSCache<NSString, CGImage>()
 
@@ -104,18 +98,16 @@ final class MapRaster {
     }
 
     func render(size: CGSize, scale: CGFloat, isDark: Bool,
-                mode: MapRendering, entry: SatelliteEntry, footerHeight: CGFloat = 0) -> CGImage? {
+                mode: MapRendering, entry: SatelliteEntry) -> CGImage? {
         guard let masks, size.width > 1, size.height > 1 else { return nil }
         let density = min(scale, 1300 / max(size.width, size.height))
         let width = Int((size.width * density).rounded())
         let height = Int((size.height * density).rounded())
-        let footerPixels = mode == .accented && entry.frame != nil
-            ? Int(min(footerHeight * density, CGFloat(height)).rounded(.up)) : 0
         let frame = entry.frame
         let observation = frame?.observation.observedAtUnixSeconds ?? 0
         let revision = frame?.imagery.revision.base64EncodedString() ?? ""
         // Density also controls the dark shoreline outline at a fixed pixel size.
-        let key = "\(width)x\(height)-\(density)-\(mode.rawValue)-\(isDark)-\(entry.freshness.rawValue)-\(observation)-\(revision)-\(footerPixels)" as NSString
+        let key = "\(width)x\(height)-\(density)-\(mode.rawValue)-\(isDark)-\(entry.freshness.rawValue)-\(observation)-\(revision)" as NSString
         if let rendered = renders.object(forKey: key) { return rendered }
 
         let canvas = CGSize(width: width, height: height)
@@ -141,21 +133,7 @@ final class MapRaster {
 
         apply(masks.land, color: palette.land)
         if let frame {
-            if footerPixels > 0, let gradient = Self.cloudFade {
-                // WidgetKit remaps colors in clear and tinted appearances but keeps
-                // opacity. Fade the cloud layer before drawing the geographic outlines.
-                context.beginTransparencyLayer(auxiliaryInfo: nil)
-                context.draw(frame.imagery.image, in: map)
-                context.saveGState()
-                context.setBlendMode(.destinationIn)
-                context.drawLinearGradient(gradient, start: .zero,
-                                           end: CGPoint(x: 0, y: footerPixels),
-                                           options: .drawsAfterEndLocation)
-                context.restoreGState()
-                context.endTransparencyLayer()
-            } else {
-                context.draw(frame.imagery.image, in: map)
-            }
+            context.draw(frame.imagery.image, in: map)
         }
         if isDark && mode == .fullColor {
             // A subdued dark outline protects the light shoreline in dense cloud.
