@@ -385,6 +385,10 @@ struct WidgetTownshipBoundaryTable: Sendable {
         Set(shapesByCode.keys)
     }
 
+    func shape(regionCode: String) -> WidgetTownshipShape? {
+        shapesByCode[regionCode]
+    }
+
     func codeAt(latitude: Double, longitude: Double) -> String? {
         for regionCode in grid.candidates(
             latitude: latitude,

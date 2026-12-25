@@ -7,21 +7,17 @@ import zlib
 enum RadarPNG {
     static let maximumBytes = 1024 * 1024
 
-    private static let size = WeatherImageryGrid.size
-    private static let stride = size * 4
-    private static let scanlineStride = stride + 1
-    private static let scanlineBytes = size * scanlineStride
     private static let imageDataTag = Data("IDAT".utf8)
-    private static let prefix: Data = {
+    private static func prefix(width: Int, height: Int) -> Data {
         var header = Data()
-        appendUInt32(UInt32(size), to: &header)
-        appendUInt32(UInt32(size), to: &header)
+        appendUInt32(UInt32(width), to: &header)
+        appendUInt32(UInt32(height), to: &header)
         header.append(contentsOf: [8, 6, 0, 0, 0]) // RGBA8, deflate, no interlace.
         var bytes = Data([137, 80, 78, 71, 13, 10, 26, 10])
         appendChunk("IHDR", payload: header, to: &bytes)
         appendChunk("sRGB", payload: Data([0]), to: &bytes)
         return bytes
-    }()
+    }
     private static let suffix: Data = {
         var bytes = Data()
         appendChunk("IEND", payload: Data(), to: &bytes)
@@ -29,6 +25,10 @@ enum RadarPNG {
     }()
 
     static func encode(_ rgba: Data) throws -> Data {
+        let size = WeatherImageryGrid.size
+        let stride = size * 4
+        let scanlineStride = stride + 1
+        let scanlineBytes = size * scanlineStride
         guard rgba.count == size * stride else { throw RadarMosaicError.encodingFailed }
         var scanlines = Data(count: scanlineBytes)
         scanlines.withUnsafeMutableBytes { (rows: UnsafeMutableRawBufferPointer) in
@@ -40,13 +40,20 @@ enum RadarPNG {
                 }
             }
         }
+        return try encodeScanlines(scanlines, width: size, height: size)
+    }
+
+    static func encodeScanlines(_ scanlines: Data, width: Int, height: Int) throws -> Data {
+        guard (1...1300).contains(width), (1...1300).contains(height),
+              scanlines.count == (width * 4 + 1) * height else { throw RadarMosaicError.encodingFailed }
+        let prefix = prefix(width: width, height: height)
         let capacity = maximumBytes - prefix.count - suffix.count - 12
         var compressed = Data(count: capacity)
         var length = UInt(capacity)
         let result = compressed.withUnsafeMutableBytes { output in
             scanlines.withUnsafeBytes { input in
                 compress2(output.bindMemory(to: UInt8.self).baseAddress, &length,
-                          input.bindMemory(to: UInt8.self).baseAddress, UInt(scanlineBytes), Z_DEFAULT_COMPRESSION)
+                          input.bindMemory(to: UInt8.self).baseAddress, UInt(scanlines.count), Z_DEFAULT_COMPRESSION)
             }
         }
         if result == Z_BUF_ERROR { throw RadarMosaicError.imageTooLarge }
@@ -57,7 +64,13 @@ enum RadarPNG {
         return png
     }
 
-    static func decode(_ png: Data) -> Data? {
+    static func decode(_ png: Data, width: Int = WeatherImageryGrid.size,
+                       height: Int = WeatherImageryGrid.size) -> Data? {
+        guard (1...1300).contains(width), (1...1300).contains(height) else { return nil }
+        let prefix = prefix(width: width, height: height)
+        let stride = width * 4
+        let scanlineStride = stride + 1
+        let scanlineBytes = height * scanlineStride
         // The cache accepts the exact PNG subset it writes: a fixed header,
         // one IDAT with a verified CRC and a complete zlib stream, then IEND.
         let start = png.startIndex + prefix.count
@@ -83,10 +96,10 @@ enum RadarPNG {
         }
         guard result == Z_OK, decodedLength == scanlineBytes, compressedLength == length else { return nil }
 
-        var rgba = Data(count: size * stride)
+        var rgba = Data(count: height * stride)
         let valid = rgba.withUnsafeMutableBytes { (pixels: UnsafeMutableRawBufferPointer) in
             scanlines.withUnsafeBytes { (rows: UnsafeRawBufferPointer) in
-                for row in 0..<size {
+                for row in 0..<height {
                     let offset = row * scanlineStride
                     guard rows[offset] == 0 else { return false }
                     pixels[(row * stride)..<((row + 1) * stride)]

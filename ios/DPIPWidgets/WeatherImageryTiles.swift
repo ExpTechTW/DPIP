@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 struct WeatherImageryTileCoordinate: Hashable, Sendable {
@@ -6,7 +7,7 @@ struct WeatherImageryTileCoordinate: Hashable, Sendable {
     let y: Int
 }
 
-enum WeatherImageryGrid {
+struct WeatherImageryGrid: Equatable, Sendable {
     static let revision = 1
     static let zoom = 6
     static let columns = 52...54
@@ -15,12 +16,42 @@ enum WeatherImageryGrid {
     static let size = columns.count * tileSize
     static let maximumTileBytes = 256 * 1024
 
-    static let coordinates = rows.flatMap { y in
-        columns.map { x in WeatherImageryTileCoordinate(z: zoom, x: x, y: y) }
-    }
+    static let nationwide = Self(z: zoom, x: columns, y: rows)
+    static let coordinates = nationwide.tiles
 
     static func contains(_ coordinate: WeatherImageryTileCoordinate) -> Bool {
-        coordinate.z == zoom && columns.contains(coordinate.x) && rows.contains(coordinate.y)
+        nationwide.includes(coordinate)
+    }
+
+    let z: Int
+    let x: ClosedRange<Int>
+    let y: ClosedRange<Int>
+
+    private init(z: Int, x: ClosedRange<Int>, y: ClosedRange<Int>) {
+        self.z = z
+        self.x = x
+        self.y = y
+    }
+
+    /// XYZ tile bounds are half-open. An exact right or bottom edge
+    /// belongs to the next tile and needs no additional request.
+    init?(covering rect: CGRect, zoom: Int) {
+        guard zoom == 8 || zoom == 9, rect.size.width > 0, rect.size.height > 0,
+              rect.minX >= 0, rect.minY >= 0, rect.maxX <= Double(1 << zoom),
+              rect.maxY <= Double(1 << zoom), rect.maxX > rect.minX, rect.maxY > rect.minY else { return nil }
+        let x = Int(floor(rect.minX))...(Int(ceil(rect.maxX)) - 1)
+        let y = Int(floor(rect.minY))...(Int(ceil(rect.maxY)) - 1)
+        // Reserve the list request and a single retry even for a full grid.
+        guard x.count * y.count <= 18 else { return nil }
+        self.init(z: zoom, x: x, y: y)
+    }
+
+    var tiles: [WeatherImageryTileCoordinate] {
+        y.flatMap { row in x.map { WeatherImageryTileCoordinate(z: z, x: $0, y: row) } }
+    }
+
+    func includes(_ coordinate: WeatherImageryTileCoordinate) -> Bool {
+        coordinate.z == z && x.contains(coordinate.x) && y.contains(coordinate.y)
     }
 }
 

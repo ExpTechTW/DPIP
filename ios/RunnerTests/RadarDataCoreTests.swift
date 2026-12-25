@@ -342,6 +342,11 @@ final class RadarObservationStoreTests: XCTestCase {
     }
 }
 
+enum LocalRadarTestData {
+    static let marker = RadarFixture.marker
+    static let webp = RadarFixture.webp
+}
+
 private enum RadarFixture {
     static let coordinate = WeatherImageryGrid.coordinates[0]
     static let observation = frame()

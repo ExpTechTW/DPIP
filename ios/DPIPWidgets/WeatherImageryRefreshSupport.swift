@@ -457,9 +457,10 @@ final class WeatherImageryNetwork: @unchecked Sendable {
     }
 
     func tiles<Tile: Sendable>(
+        grid: [WeatherImageryTileCoordinate] = WeatherImageryGrid.coordinates,
         fetch: @escaping @Sendable (WeatherImageryTileCoordinate) async throws -> Tile
     ) async throws -> [Tile] {
-        let grid = WeatherImageryGrid.coordinates
+        try checkDeadline()
         return try await withThrowingTaskGroup(of: Tile.self) { group in
             defer { group.cancelAll() }
             var remaining = grid.makeIterator()

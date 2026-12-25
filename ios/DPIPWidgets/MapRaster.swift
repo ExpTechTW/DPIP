@@ -21,7 +21,7 @@ struct MapViewport {
                         width: width, height: height)
     }
 
-    static func worldPoint(longitude: Double, latitude: Double) -> CGPoint {
+    static func worldPoint(longitude: Double, latitude: Double, world: Double = Self.world) -> CGPoint {
         CGPoint(x: world * (longitude + 180) / 360,
                 y: world * (1 - asinh(tan(latitude * .pi / 180)) / .pi) / 2)
     }

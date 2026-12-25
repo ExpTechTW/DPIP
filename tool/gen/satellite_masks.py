@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import json
 import math
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from PIL import Image, ImageDraw
 from shapefile import Reader
 from shapely import get_parts, make_valid, union_all
 from shapely.geometry import box, shape
+from shapely.ops import linemerge
 
 SIDE = 1536
 SUPERSAMPLE = 3
@@ -68,11 +70,30 @@ def write_mask(path, areas=(), lines=None, width=1.0):
     png.save(path, optimize=True)
 
 
+def write_local_vectors(path, land, admin):
+    # Keep the clip edges outside the radar grid. At z9 the simplification
+    # tolerance is below a fifth of a source pixel. Encode 1e-4 degrees.
+    region = box(114, 17, 127.5, 30)
+
+    def coordinates(line):
+        return [round(value * 10_000) for point in line.coords for value in point[:2]]
+
+    terrain = land.intersection(region).simplify(0.00035)
+    rings = [coordinates(ring) for polygon in parts(terrain, "Polygon")
+             for ring in (polygon.exterior, *polygon.interiors)]
+    borders = linemerge(admin.intersection(region)).simplify(0.00035)
+    lines = [coordinates(line) for line in parts(borders, "LineString")]
+    with path.open("w", encoding="utf-8") as stream:
+        json.dump({"land": rings, "county": lines}, stream, separators=(",", ":"))
+        stream.write("\n")
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("natural_earth", type=Path)
     cli.add_argument("nlsc_county", type=Path)
     cli.add_argument("output", type=Path)
+    cli.add_argument("--local-vectors", action="store_true", help="write local radar vector JSON instead of masks")
     args = cli.parse_args()
     for source, digest in zip((args.natural_earth, args.nlsc_county), SOURCES):
         if hashlib.sha256(source.read_bytes()).hexdigest() != digest:
@@ -94,6 +115,10 @@ def main():
                 surroundings.append(clipped)
     land = union_all([taiwan, *surroundings])
     admin = union_all([county.boundary for county in counties]).difference(taiwan.boundary)
+
+    if args.local_vectors:
+        write_local_vectors(args.output, land, admin)
+        return
 
     args.output.mkdir(parents=True, exist_ok=True)
     write_mask(args.output / "land.png", areas=parts(land, "Polygon"))

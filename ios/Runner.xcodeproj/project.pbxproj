@@ -36,6 +36,7 @@
 		3101D2FBDD6323A333E1D9FB /* CurrentWeatherRemoteDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4066B35C995E2221DFB8BF48 /* CurrentWeatherRemoteDTO.swift */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		CB6842000000000000000001 /* WeatherImageryRetryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB6842000000000000000002 /* WeatherImageryRetryTests.swift */; };
+		CF6851000000000000000001 /* LocalRadarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF6851000000000000000002 /* LocalRadarTests.swift */; };
 		CA6831000000000000000001 /* RadarDataCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6831000000000000000002 /* RadarDataCoreTests.swift */; };
 		CA6832000000000000000001 /* RadarRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6832000000000000000002 /* RadarRefreshTests.swift */; };
 		CA6830000000000000000001 /* SatelliteDataCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6830000000000000000002 /* SatelliteDataCoreTests.swift */; };
@@ -275,6 +276,7 @@
 		30BED390CC724BADAAB3B0E3 /* WidgetLocationCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetLocationCatalog.swift; path = Shared/WidgetLocationCatalog.swift; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		CB6842000000000000000002 /* WeatherImageryRetryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherImageryRetryTests.swift; sourceTree = "<group>"; };
+		CF6851000000000000000002 /* LocalRadarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalRadarTests.swift; sourceTree = "<group>"; };
 		CA6831000000000000000002 /* RadarDataCoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarDataCoreTests.swift; sourceTree = "<group>"; };
 		CA6832000000000000000002 /* RadarRefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarRefreshTests.swift; sourceTree = "<group>"; };
 		CA6830000000000000000002 /* SatelliteDataCoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SatelliteDataCoreTests.swift; sourceTree = "<group>"; };
@@ -517,6 +519,10 @@
 				ForecastWidgetSnapshotStore.swift,
 				ImageryWidgetCaption.swift,
 				Localizable.xcstrings,
+				LocalRadarBasemap.swift,
+				LocalRadarGeography.json,
+				LocalRadarObservation.swift,
+				LocalRadarViewport.swift,
 				MapRaster.swift,
 				RadarEmptyTileGIF.swift,
 				RadarMosaicComposer.swift,
@@ -734,6 +740,7 @@
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
 				CB6842000000000000000002 /* WeatherImageryRetryTests.swift */,
+				CF6851000000000000000002 /* LocalRadarTests.swift */,
 				CA6831000000000000000002 /* RadarDataCoreTests.swift */,
 				CA6832000000000000000002 /* RadarRefreshTests.swift */,
 				CA6830000000000000000002 /* SatelliteDataCoreTests.swift */,
@@ -1334,6 +1341,7 @@
 				4F5000000000000000000002 /* CurrentWeatherWidgetTestFixtures.swift in Sources */,
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
 				CB6842000000000000000001 /* WeatherImageryRetryTests.swift in Sources */,
+				CF6851000000000000000001 /* LocalRadarTests.swift in Sources */,
 				CA6831000000000000000001 /* RadarDataCoreTests.swift in Sources */,
 				CA6832000000000000000001 /* RadarRefreshTests.swift in Sources */,
 				CA6830000000000000000001 /* SatelliteDataCoreTests.swift in Sources */,

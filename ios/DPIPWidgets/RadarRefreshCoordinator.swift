@@ -319,7 +319,7 @@ actor RadarRefreshCoordinator {
     }
 }
 
-private struct RadarBudgetedTransport: WeatherImageryHTTPTransport {
+struct RadarBudgetedTransport: WeatherImageryHTTPTransport {
     let base: any WeatherImageryHTTPTransport
     let network: WeatherImageryNetwork
 

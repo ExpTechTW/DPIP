@@ -678,13 +678,35 @@ y26–28, 256 px per tile) for B13 and radar. The products share bounded
 URLSession transfers, exact delta decoding, and validated WebP decoding.
 Each product owns its endpoints, observation identity and empty-tile rules.
 The radar client pins the list and all tiles for a frame to Tainan (tnn1).
-A radar mosaic requires nine distinct validated positions with the same
+A nationwide radar mosaic requires nine distinct validated positions with the same
 source node and Unix-second identifier. It copies straight RGBA samples
 and preserves them in a bounded 768 × 768 RGBA8 PNG. The radar cache
 reads its own fixed PNG representation to retain straight samples when
 platform decoders premultiply alpha. The `isEmpty` flag records
 that every alpha value in that complete grid is zero. It describes the
 rendered observation within the product's coverage and detection limits.
+
+The local radar core has no WidgetKit entry, writer or persistent cache.
+`LocalRadarViewport` projects the exact GPS or township center to fractional
+XYZ coordinates at z9 (z8 for comparison). The shared 160 × 128 km source
+uses the Mercator scale at that latitude. Family width and pixel aspect
+determine the centered crop. Reject crops extending beyond the source.
+Identity includes the source kind, township code where applicable, center,
+zoom, family and raster dimensions. GPS coordinates never snap to a town.
+
+`LocalRadarOperation` uses the same transport, permits, budgets, validation
+and expiry as nationwide radar. Request only the latest eligible frame.
+Check every position in the half-open source grid before sampling pixel
+centers by nearest neighbor directly into PNG rows. Only a complete crop
+can report visible echoes or no visible echoes. Missing observations,
+invalid frames and unsupported coverage remain distinct. A fitted scan
+footprint cannot establish station health or whether it is raining.
+
+`LocalRadarBasemap` projects land and county vectors plus existing township
+geometry through that same crop. Generate `LocalRadarGeography.json` with
+`tool/gen/satellite_masks.py LAND.zip COUNTY.zip OUTPUT.json --local-vectors`
+using the pinned archives credited in `SatelliteAssets/Attribution.txt`.
+Keep township administrative boundaries separate from physical coastlines.
 
 Both stores expose `loadRecent()` with at most two validated observations
 in descending timestamp order. Satellite retains its DPSO v1 records,
