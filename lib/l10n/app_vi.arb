@@ -2497,5 +2497,7 @@
   "accountErrorTooManyTokens": "Tài khoản này đã đạt giới hạn số API token. Hãy xóa token không dùng trong trang quản lý tài khoản rồi đăng nhập lại.",
   "accountErrorNoBrowser": "Không mở được trình duyệt.",
   "accountErrorStorage": "Điện thoại này không lưu được thông tin đăng nhập một cách an toàn nên bạn chưa đăng nhập.",
-  "accountErrorExpired": "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại."
+  "accountErrorExpired": "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.",
+  "mapEventNoArea": "Sự kiện này không có khu vực để đánh dấu",
+  "mapEventAreaFailed": "Không tải được khu vực của sự kiện"
 }

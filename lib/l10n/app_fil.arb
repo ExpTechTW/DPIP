@@ -2497,5 +2497,7 @@
   "accountErrorTooManyTokens": "Naabot na ng account na ito ang limitasyon ng API token. Burahin ang hindi na ginagamit sa pahina ng account, saka mag-sign in ulit.",
   "accountErrorNoBrowser": "Walang mabuksang browser.",
   "accountErrorStorage": "Hindi ligtas na mai-save ng teleponong ito ang sign-in, kaya hindi ka naka-sign in.",
-  "accountErrorExpired": "Hindi na valid ang sign-in mo. Mag-sign in ulit."
+  "accountErrorExpired": "Hindi na valid ang sign-in mo. Mag-sign in ulit.",
+  "mapEventNoArea": "Walang lugar na maimarka ang kaganapang ito",
+  "mapEventAreaFailed": "Hindi ma-load ang lugar ng kaganapan"
 }

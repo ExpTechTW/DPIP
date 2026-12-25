@@ -4760,4 +4760,10 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get accountErrorExpired => '登入已經失效，請重新登入。';
+
+  @override
+  String get mapEventNoArea => '呢則事件冇可標示嘅範圍';
+
+  @override
+  String get mapEventAreaFailed => '載入唔到事件範圍';
 }

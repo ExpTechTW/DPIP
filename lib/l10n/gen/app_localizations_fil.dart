@@ -4974,4 +4974,10 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get accountErrorExpired =>
       'Hindi na valid ang sign-in mo. Mag-sign in ulit.';
+
+  @override
+  String get mapEventNoArea => 'Walang lugar na maimarka ang kaganapang ito';
+
+  @override
+  String get mapEventAreaFailed => 'Hindi ma-load ang lugar ng kaganapan';
 }

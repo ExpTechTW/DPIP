@@ -2497,5 +2497,7 @@
   "accountErrorTooManyTokens": "이 계정의 API 토큰 수가 한도에 도달했습니다. 계정 관리 페이지에서 사용하지 않는 토큰을 삭제한 후 다시 로그인하세요.",
   "accountErrorNoBrowser": "브라우저를 열 수 없습니다.",
   "accountErrorStorage": "이 휴대전화에 로그인 정보를 안전하게 저장할 수 없어 로그인하지 않았습니다.",
-  "accountErrorExpired": "로그인이 더 이상 유효하지 않습니다. 다시 로그인하세요."
+  "accountErrorExpired": "로그인이 더 이상 유효하지 않습니다. 다시 로그인하세요.",
+  "mapEventNoArea": "이 이벤트에는 표시할 범위가 없습니다",
+  "mapEventAreaFailed": "이벤트 범위를 불러오지 못했습니다"
 }

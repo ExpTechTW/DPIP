@@ -2489,5 +2489,7 @@
   "accountErrorTooManyTokens": "這個帳號的 API Token 數量已達上限。請到帳號管理頁刪除不用的 Token，再登入一次。",
   "accountErrorNoBrowser": "無法開啟瀏覽器。",
   "accountErrorStorage": "這支手機無法安全儲存登入資訊，所以沒有登入。",
-  "accountErrorExpired": "登入已失效，請重新登入。"
+  "accountErrorExpired": "登入已失效，請重新登入。",
+  "mapEventNoArea": "這則事件沒有可標示的範圍",
+  "mapEventAreaFailed": "無法載入事件範圍"
 }

@@ -4803,4 +4803,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get accountErrorExpired => 'ログインが無効になりました。もう一度ログインしてください。';
+
+  @override
+  String get mapEventNoArea => 'このイベントには表示できる範囲がありません';
+
+  @override
+  String get mapEventAreaFailed => 'イベントの範囲を読み込めませんでした';
 }

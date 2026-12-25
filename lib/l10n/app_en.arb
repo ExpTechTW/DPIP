@@ -6127,5 +6127,13 @@
   "accountErrorExpired": "Your sign-in is no longer valid. Please sign in again.",
   "@accountErrorExpired": {
     "description": "The server no longer accepts this sign-in."
+  },
+  "mapEventNoArea": "This event has no area to mark",
+  "@mapEventNoArea": {
+    "description": "Map event banner subtitle when the event card covers no township or polygon"
+  },
+  "mapEventAreaFailed": "Couldn't load this event's area",
+  "@mapEventAreaFailed": {
+    "description": "Map event banner subtitle when the event card's area could not be fetched"
   }
 }

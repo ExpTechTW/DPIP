@@ -20,10 +20,13 @@ import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/map/map_camera_handoff.dart';
 import 'package:dpip/shared/map/map_immersive.dart';
 import 'package:dpip/shared/map/map_layer.dart';
+import 'package:dpip/shared/map/map_layer_switcher.dart';
 import 'package:dpip/shared/map/map_scaffold.dart';
 import 'package:dpip/shared/map/map_station_handoff.dart';
 import 'package:dpip/shared/map/map_tile_cache.dart';
+import 'package:dpip/shared/map/map_town_labels.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
+import 'package:dpip/shared/widgets/collapsible_map_legend.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -344,12 +347,14 @@ void main() {
     int? tabIndex,
     MapImmersiveController? immersive,
     bool navInset = false,
+    bool showLayerChrome = true,
   }) async {
     final child = MapScaffold(
       layers: layers,
       initialLayerId: initialLayerId,
       initialOsmEnabled: initialOsmEnabled,
       tabIndex: tabIndex,
+      showLayerChrome: showLayerChrome,
     );
     await tester.pumpWidget(
       MultiProvider(
@@ -430,6 +435,29 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(echo.scrubs, greaterThan(0));
     expect(echo.shown.length, greaterThan(1));
+  });
+
+  testWidgets('a plain map keeps the base-map menu and no layer controls', (
+    tester,
+  ) async {
+    for (final chrome in [true, false]) {
+      await show(
+        tester,
+        settings: SettingsStore.inMemory(),
+        camera: MapCameraHandoff(),
+        stations: MapStationHandoff(),
+        visibility: MapLayerVisibilityController(SettingsStore.inMemory()),
+        layers: [_Layer(id: 'event', name: 'Event', timeline: false)],
+        showLayerChrome: chrome,
+      );
+      await loadStyle(tester);
+      final controls = chrome ? findsOneWidget : findsNothing;
+      expect(find.byIcon(Icons.fullscreen), controls);
+      expect(find.byType(MapLayerSwitcher), controls);
+      expect(find.byType(CollapsibleMapLegend), controls);
+      expect(find.byType(MapBasemapMenu), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
   });
 
   testWidgets('immersive hides the chrome, and its chip brings it back', (
