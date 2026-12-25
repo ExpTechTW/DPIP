@@ -199,6 +199,12 @@ abstract final class SettingKeys {
     'experimental.seismometer',
   );
 
+  /// The station the spectrogram layer last showed, network first (`ET.TNN1`).
+  /// See `WaveformController`.
+  static const SettingKey<String> waveformStation = SettingKey<String>._(
+    'waveform.station',
+  );
+
   /// Whether the LoRa mesh (Meshtastic) surfaces exist (absent = false). An
   /// Experimental features option, off until the user accepts the warning:
   /// the More entry, its route and the map layer all appear only then. See

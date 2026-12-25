@@ -1529,6 +1529,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get meshtasticChannels => 'チャンネル';
 
   @override
+  String get monitorSpectrogramHint => '地震？スペクトログラムで確認';
+
+  @override
   String get monitorWaiting => 'データ待機中…';
 
   @override
@@ -3894,6 +3897,82 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get seismometerAlgorithm => 'ES-Net が用いる気象庁の計測震度の方法で計算しています';
+
+  @override
+  String get waveformLayerSubtitle => '観測点のリアルタイム波形とスペクトログラム（直近5分間）';
+
+  @override
+  String get waveformBand => '上下動の速度、1～10 Hz';
+
+  @override
+  String waveformBehind(int seconds) {
+    return '$seconds秒遅れ';
+  }
+
+  @override
+  String waveformSite(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'YOJ': '与那国島',
+      'ISG': '石垣島',
+      'JMJ2': '宮古島',
+      'JOW': '沖縄',
+      'HKPS': '香港',
+      'other': '$code',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String waveformOperator(String network) {
+    String _temp0 = intl.Intl.selectLogic(network, {
+      'ET': 'ExpTech Studio',
+      'TW': '中央研究院地球科學研究所 (IESAS)',
+      'IU': 'U.S. Geological Survey (USGS)',
+      'JP': '気象庁 (JMA)',
+      'PS': '東京大学地震研究所 (ERI)',
+      'HK': '香港天文台 (HKO)',
+      'other': '$network',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get waveformMore => 'QuakeNekoでもっと見る';
+
+  @override
+  String get waveformMoreSubtitle =>
+      'ExpTechの無料・オープンソースのデスクトップアプリ。全成分と全帯域の表示、位相の検測、震源決定に対応。macOS・Windows・Linux版があります。';
+
+  @override
+  String get waveformTrace => '波形';
+
+  @override
+  String get waveformSpectrogram => 'スペクトログラム';
+
+  @override
+  String get waveformQuiet => '弱';
+
+  @override
+  String get waveformStrong => '強';
+
+  @override
+  String waveformPlotSemanticsLabel(String plot, String station) {
+    return '$stationの$plot、直近5分間';
+  }
+
+  @override
+  String waveformNewest(String time) {
+    return '最新データ $time';
+  }
+
+  @override
+  String get waveformNoData => 'この観測点は現在データを送信していません';
+
+  @override
+  String get waveformNoStations => '現在データを送信している観測点はありません';
+
+  @override
+  String get waveformDisclaimer => '計器の観測データで、参考用です。公式の地震情報や警報ではありません。';
 
   @override
   String get trendRainPastHour => '過去1時間の雨量';

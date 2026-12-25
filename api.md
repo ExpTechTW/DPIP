@@ -486,6 +486,8 @@ ETag 重新驗證。
 | `OpenAiChatModel.complete` | 使用者自己設定的 AI 服務：`{baseUrl}/chat/completions`（**POST**，`stream: true`，OpenAI 相容格式；走 `ApiClient.streamAbsolute`） |
 | `AiSettingsRepositoryImpl.listModels` | 同一個 AI 服務的 `{baseUrl}/models`（**GET**，走 `streamAbsolute`） |
 | `MlIntensityService._download` | `https://exptechtw.github.io/TREM-Lite/models/intensity_ml_v2.onnx`，失敗再試 `https://cdn.jsdelivr.net/gh/ExpTechTW/TREM-Lite@main/packages/core/static/models/intensity_ml_v2.onnx`（ML v2 震度模型，4.8 MB、gzip 傳輸約 0.7 MB） |
+| `WaveformStationApi.getChannels` | `https://fdsn.exptech.dev/fdsnws/station/1/query?format=text&level=channel&network=ET,IU,TW,JP,PS,HK&channel=HHZ,EHZ,SHZ,BHZ`（頻譜圖圖層的測站清單，只要垂直向速度頻道，以 `\|` 分隔的純文字表；伺服器收下 `minlatitude` 等範圍參數但不會篩選，所以限定測站網、範圍由 App 篩；只列目前有資料的測站，一個都沒有時回 **204**、無 body；無 ETag、`no-store`） |
+| `SeedLinkClient.follow` | `seedlink.exptech.dev:18000`（**TCP，不是 HTTP**，不走 `ApiClient`；SeedLink v3，頻譜圖圖層的即時資料） |
 
 > **AI 服務是使用者自己的，不是 ExpTech 的。** 網址、模型與金鑰由使用者在 AI
 > 設定頁填入；金鑰只存在系統金鑰庫（`SecretStore`），以 `Authorization: Bearer`
@@ -498,6 +500,14 @@ ETag 重新驗證。
 > `main`，同名重訓的模型會被拒絕。第一次開強震監視器時下載，gzip 壓縮後存在
 > `dpip.db` 的 `ml_model`，之後不再連網。檔案一旦放上 `static.core-{region}`，
 > 改用 `coreStatic` 層級即可。
+
+> **SeedLink 的連線數有上限，而且不可送 `INFO STREAMS` / `INFO STATIONS`。**
+> 中繼站總共只收 300 條連線；每個 IP 同時最多 4 條、每分鐘最多新開 20 條，而同
+> 一個 IP 後面可能是整個家庭或電信商的 NAT。所以只在頁面顯示時連一條，換測站先
+> 關舊的再開新的，並限制重連頻率（見 ARCHITECTURE.md「Station spectrogram」）。
+> 這兩個 `INFO` 會回傳整份目錄，約 5 MB；測站清單一律用上面的 FDSN 查詢，保持連
+> 線只送 `INFO ID`。完全沒有資料的連線，伺服器每 10 分鐘會切斷一次，那是測站沒
+> 有傳送資料，不是故障。
 
 > **衛星 TLE 目前不打網路。** `TleSource` 有一條遠端更新路徑（`TleFetcher`），
 > 但正式碼沒有接線（`fetch` 為 null），實際只讀打包在 `assets/astro/` 的元素集。

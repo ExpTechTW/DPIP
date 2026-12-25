@@ -15,6 +15,7 @@ import 'package:dpip/core/realtime/realtime_notifier.dart';
 import 'package:dpip/core/realtime/realtime_state.dart';
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/settings/map_layer_visibility_controller.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/models/lat_lng.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
@@ -24,11 +25,14 @@ import 'package:dpip/features/earthquake/domain/eew_local_estimate.dart';
 import 'package:dpip/features/earthquake/domain/eew_priority.dart';
 import 'package:dpip/features/earthquake/domain/seismic_travel_time.dart';
 import 'package:dpip/features/earthquake/domain/rts.dart';
+import 'package:dpip/features/map/presentation/layers/waveform_layer.dart';
 import 'package:dpip/features/map/presentation/pages/map_page.dart';
 import 'package:dpip/core/settings/eew_spoken_announcement_settings.dart';
 import 'package:dpip/features/earthquake/domain/monitor_eew_announcement_controller.dart';
 import 'package:dpip/features/map/presentation/widgets/monitor_eew_card.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/shared/map/base_map.dart';
+import 'package:dpip/shared/map/map_camera_handoff.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
 import 'package:dpip/shared/widgets/alert_cycle_chip.dart';
 import 'package:dpip/shared/widgets/eew_feed_down_notice.dart';
@@ -297,6 +301,16 @@ class _RtsMonitorPanelState extends State<RtsMonitorPanel>
     );
   }
 
+  /// Whether the monitor is watching and sees nothing: a live frame with no
+  /// station alerting, and no EEW.
+  bool get _calm {
+    final RealtimeState(:status, data: frame) = widget.feed.state;
+    return status == RealtimeStatus.live &&
+        frame != null &&
+        !frame.stations.values.any((station) => station.alert) &&
+        (widget.eew.state.data?.isEmpty ?? true);
+  }
+
   @override
   void dispose() {
     widget.feed.removeListener(_onFeed);
@@ -334,12 +348,51 @@ class _RtsMonitorPanelState extends State<RtsMonitorPanel>
               const SizedBox(height: AppSpacing.sm),
               ValueListenableBuilder<int>(
                 valueListenable: _statusTick,
-                builder: (context, _, _) =>
+                builder: (context, _, _) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_calm) const _SpectrogramHint(),
                     _StatusBar(state: widget.feed.state, eew: widget.eew),
+                  ],
+                ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "Felt something?" — the way from a calm monitor to the spectrogram layer,
+/// where shaking that alerted no station may still show. Nothing when the user
+/// hid that layer.
+class _SpectrogramHint extends StatelessWidget {
+  const _SpectrogramHint();
+
+  @override
+  Widget build(BuildContext context) {
+    // Nullable, as this leaf's other reads are.
+    final hidden = context.select<MapLayerVisibilityController?, bool>(
+      (v) => v?.isHidden(WaveformMapLayer.layerId) ?? false,
+    );
+    if (hidden) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
+    return Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: TextButton.icon(
+        style: TextButton.styleFrom(
+          backgroundColor: colors.surface.withValues(alpha: 0.94),
+          visualDensity: VisualDensity.compact,
+        ),
+        onPressed: () => context.read<MapCameraHandoff>().request(
+          BaseMap.taiwanBounds,
+          layerId: WaveformMapLayer.layerId,
+        ),
+        iconAlignment: IconAlignment.end,
+        icon: const Icon(Icons.arrow_forward),
+        label: Text(AppLocalizations.of(context).monitorSpectrogramHint),
       ),
     );
   }

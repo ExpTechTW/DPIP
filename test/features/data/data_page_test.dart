@@ -14,7 +14,9 @@ import 'package:dpip/core/settings/experimental_settings.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/data/presentation/pages/data_page.dart';
+import 'package:dpip/features/map/presentation/layers/waveform_layer.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/shared/map/map_camera_handoff.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +53,14 @@ GoRouter _router(List<String> visited) => GoRouter(
             },
           ),
         GoRoute(
+          path: 'map',
+          name: AppRoutes.map,
+          builder: (_, _) {
+            visited.add(AppRoutes.map);
+            return const SizedBox.shrink();
+          },
+        ),
+        GoRoute(
           path: 'weather-ranking',
           name: AppRoutes.weatherRanking,
           builder: (_, _) => const SizedBox.shrink(),
@@ -78,6 +88,7 @@ Future<void> _pump(
   GoRouter router, {
   ExperimentalSettings? settings,
   DeviceSensors? sensors,
+  MapCameraHandoff? handoff,
 }) async {
   // Tall enough to lay out and *hit-test* the whole hub: the seismic cards, the
   // seven-tile weather grid and the seven-tile astronomy grid below it. On a
@@ -87,7 +98,7 @@ Future<void> _pump(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    _app(router, settings ?? _settings(), sensors: sensors),
+    _app(router, settings ?? _settings(), sensors: sensors, handoff: handoff),
   );
   await tester.pump();
 }
@@ -102,12 +113,14 @@ Widget _app(
   GoRouter router,
   ExperimentalSettings settings, {
   DeviceSensors? sensors,
+  MapCameraHandoff? handoff,
 }) => MultiProvider(
   providers: [
     ChangeNotifierProvider.value(value: settings),
     ChangeNotifierProvider.value(
       value: sensors ?? DeviceSensors.known(const {DeviceSensor.accelerometer}),
     ),
+    if (handoff != null) ChangeNotifierProvider.value(value: handoff),
   ],
   child: MaterialApp.router(
     localizationsDelegates: appLocalizationsDelegates,
@@ -268,6 +281,17 @@ void main() {
     await tester.tap(find.text('Seismometer'));
     await tester.pumpAndSettle();
     expect(visited, [AppRoutes.seismometer]);
+  });
+
+  testWidgets('the spectrogram card opens its map layer', (tester) async {
+    final visited = <String>[];
+    final handoff = MapCameraHandoff();
+    addTearDown(handoff.dispose);
+    await _pump(tester, _router(visited), handoff: handoff);
+    await tester.tap(find.text('Spectrogram'));
+    await tester.pumpAndSettle();
+    expect(visited, [AppRoutes.map]);
+    expect(handoff.takePending()?.layerId, WaveformMapLayer.layerId);
   });
 
   for (final (route, label) in _astronomyTiles) {

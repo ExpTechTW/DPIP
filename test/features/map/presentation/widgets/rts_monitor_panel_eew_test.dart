@@ -12,6 +12,7 @@ import 'package:dpip/core/realtime/realtime_notifier.dart';
 import 'package:dpip/core/realtime/realtime_source.dart';
 import 'package:dpip/core/realtime/ticker.dart';
 import 'package:dpip/core/settings/eew_spoken_announcement_settings.dart';
+import 'package:dpip/core/settings/map_layer_visibility_controller.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/core/speech/speech_service.dart';
@@ -19,8 +20,10 @@ import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/features/earthquake/domain/eew.dart';
 import 'package:dpip/features/earthquake/domain/rts.dart';
 import 'package:dpip/features/earthquake/domain/seismic_travel_time.dart';
+import 'package:dpip/features/map/presentation/layers/waveform_layer.dart';
 import 'package:dpip/features/map/presentation/pages/map_page.dart';
 import 'package:dpip/features/map/presentation/widgets/rts_monitor_panel.dart';
+import 'package:dpip/shared/map/map_camera_handoff.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/seismic/spoken_intensity.dart';
@@ -28,6 +31,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
 
 class _FakeClock implements Clock {
   _FakeClock(this.current);
@@ -98,10 +102,14 @@ Future<
     _FakeElapsed eewElapsed,
   })
 >
-_liveFeeds({List<Eew> alerts = const [], int rtsTime = 0}) async {
+_liveFeeds({
+  List<Eew> alerts = const [],
+  int rtsTime = 0,
+  Map<String, RtsStation> stations = const {},
+}) async {
   final rtsElapsed = _FakeElapsed();
   final rtsChannel = RealtimeChannel<Rts>(
-    source: _StaticSource<Rts>(Rts(time: rtsTime)),
+    source: _StaticSource<Rts>(Rts(time: rtsTime, stations: stations)),
     clock: _FakeClock(DateTime.utc(2026, 8, 12, 12)),
     elapsed: rtsElapsed,
     ticker: _FakeTicker(),
@@ -156,6 +164,7 @@ Widget _wrap(
   EewSpokenAnnouncementSettings? speechSettings,
   VisibleTab? visibleTab,
   Future<GpsFix?> Function()? lastKnown,
+  List<SingleChildWidget> more = const [],
 }) {
   final panel = RtsMonitorPanel(
     feed: rts,
@@ -202,6 +211,7 @@ Widget _wrap(
           ChangeNotifierProvider<EewSpokenAnnouncementSettings?>.value(
             value: speechSettings,
           ),
+        ...more,
       ],
       child: visibleTab == null
           ? body
@@ -248,9 +258,7 @@ void main() {
     },
   );
 
-  testWidgets('shows only the status strip while calm (no alerts)', (
-    tester,
-  ) async {
+  testWidgets('shows no alert card while calm', (tester) async {
     final feeds = await _liveFeeds();
     final store = await _store();
     await tester.pumpWidget(_wrap(feeds.rts, feeds.eew, store));
@@ -264,6 +272,84 @@ void main() {
     );
 
     await tester.pumpWidget(const SizedBox());
+  });
+
+  group('the way to the spectrogram', () {
+    const hint = 'Felt an earthquake? Check the spectrogram';
+
+    Future<
+      ({MapCameraHandoff handoff, MapLayerVisibilityController visibility})
+    >
+    pump(
+      WidgetTester tester, {
+      List<Eew> alerts = const [],
+      Map<String, RtsStation> stations = const {},
+      Duration age = Duration.zero,
+    }) async {
+      final feeds = await _liveFeeds(alerts: alerts, stations: stations);
+      feeds.rtsElapsed.advance(age);
+      feeds.rtsChannel.recomputeStatus();
+      final visibility = MapLayerVisibilityController(SettingsStore.inMemory());
+      final handoff = MapCameraHandoff();
+      await tester.pumpWidget(
+        _wrap(
+          feeds.rts,
+          feeds.eew,
+          await _store(),
+          more: [
+            ChangeNotifierProvider<MapLayerVisibilityController?>.value(
+              value: visibility,
+            ),
+            ChangeNotifierProvider<MapCameraHandoff>.value(value: handoff),
+          ],
+        ),
+      );
+      return (handoff: handoff, visibility: visibility);
+    }
+
+    testWidgets('shows while calm and opens its layer', (tester) async {
+      final world = await pump(
+        tester,
+        stations: const {'a': RtsStation(intensity: 1)},
+      );
+      await tester.tap(find.text(hint));
+      expect(world.handoff.takePending()?.layerId, WaveformMapLayer.layerId);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('gives way to a station alerting', (tester) async {
+      await pump(
+        tester,
+        stations: const {'a': RtsStation(), 'b': RtsStation(alert: true)},
+      );
+      expect(find.text(hint), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('gives way to an EEW', (tester) async {
+      await pump(tester, alerts: [_alert()]);
+      expect(find.text(hint), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('is not there on a feed that is not live', (tester) async {
+      await pump(tester, age: const Duration(minutes: 5));
+      expect(find.text(hint), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('is not there while its layer is hidden', (tester) async {
+      final world = await pump(tester);
+      expect(find.text(hint), findsOneWidget);
+
+      await world.visibility.setHidden(WaveformMapLayer.layerId, hidden: true);
+      await tester.pump();
+      expect(find.text(hint), findsNothing);
+      await world.visibility.setHidden(WaveformMapLayer.layerId, hidden: false);
+      await tester.pump();
+      expect(find.text(hint), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 
   testWidgets(

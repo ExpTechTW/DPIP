@@ -37,7 +37,9 @@ logging and localization — is covered at the end.
   outline `#6B6B6B` / town `#9A9A9A`.
 - Literal colours are also allowed where no theme role applies: shader
   fallback/mood colours (`weather_sky_background.dart`, `_fallbackColour`) and
-  the one sheet shadow.
+  the one sheet shadow. So is a palette readers already know from elsewhere: the
+  station waveform is in the USGS Swarm viewer's (`WaveformColors`), where blue
+  is calm and red is strong.
 - **Caution** — something is off but nothing is wrong (a report shown in its
   original language): `AppCaution` (`lib/app/theme/app_caution.dart`), a
   container / on-container pair derived from one amber seed per brightness the

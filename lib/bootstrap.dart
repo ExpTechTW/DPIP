@@ -103,6 +103,7 @@ import 'package:dpip/features/sponsor/sponsor_providers.dart';
 import 'package:dpip/features/bug_tracker/bug_tracker_providers.dart';
 import 'package:dpip/features/tsunami/tsunami_providers.dart';
 import 'package:dpip/features/typhoon/typhoon_providers.dart';
+import 'package:dpip/features/waveform/waveform_providers.dart';
 import 'package:dpip/features/weather/weather_providers.dart';
 import 'package:dpip/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -653,6 +654,7 @@ Future<void> bootstrap() async {
         ),
         ...bugTrackerProviders(deps),
         ...aiChatProviders(deps),
+        ...waveformProviders(deps),
       ],
     ),
   );

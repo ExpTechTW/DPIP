@@ -9,7 +9,8 @@ enum MapLayerCategory {
   /// Seismic-monitor events and the CWA tsunami bulletins — both come from the
   /// seismology side of CWA, and a tsunami bulletin is triggered by an
   /// earthquake, so the two share a group rather than giving one row its own
-  /// header.
+  /// header. The station spectrogram joins them as another look at the same
+  /// shaking.
   earthquake,
 
   /// Ground-radar imagery.
@@ -52,7 +53,7 @@ MapLayerCategory categoryOf(String layerId) {
     return MapLayerCategory.forecast;
   }
   return switch (layerId) {
-    'monitor' || 'tsunami' => MapLayerCategory.earthquake,
+    'monitor' || 'waveform' || 'tsunami' => MapLayerCategory.earthquake,
     'typhoon' => MapLayerCategory.typhoon,
     'temperature' ||
     'humidity' ||

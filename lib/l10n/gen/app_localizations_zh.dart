@@ -1513,6 +1513,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get meshtasticChannels => '頻道';
 
   @override
+  String get monitorSpectrogramHint => '有地震？使用頻譜圖查看';
+
+  @override
   String get monitorWaiting => '等待資料…';
 
   @override
@@ -3866,6 +3869,82 @@ class AppLocalizationsZh extends AppLocalizations {
   String get seismometerAlgorithm => '依 ES-Net 的 JMA 計測震度演算法計算';
 
   @override
+  String get waveformLayerSubtitle => '測站最近 5 分鐘的即時波形與頻譜';
+
+  @override
+  String get waveformBand => '垂直向速度，1–10 Hz 濾波';
+
+  @override
+  String waveformBehind(int seconds) {
+    return '延遲 $seconds 秒';
+  }
+
+  @override
+  String waveformSite(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'YOJ': '與那國島',
+      'ISG': '石垣島',
+      'JMJ2': '宮古島',
+      'JOW': '沖繩',
+      'HKPS': '香港',
+      'other': '$code',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String waveformOperator(String network) {
+    String _temp0 = intl.Intl.selectLogic(network, {
+      'ET': 'ExpTech Studio',
+      'TW': '中央研究院地球科學研究所 (IESAS)',
+      'IU': 'U.S. Geological Survey (USGS)',
+      'JP': '気象庁 (JMA)',
+      'PS': '東京大学地震研究所 (ERI)',
+      'HK': '香港天文台 (HKO)',
+      'other': '$network',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get waveformMore => '用 QuakeNeko 查看更多';
+
+  @override
+  String get waveformMoreSubtitle =>
+      'ExpTech 的免費開源電腦軟體：全部分量與頻段、震相挑選、地震定位。支援 macOS、Windows、Linux。';
+
+  @override
+  String get waveformTrace => '波形';
+
+  @override
+  String get waveformSpectrogram => '頻譜圖';
+
+  @override
+  String get waveformQuiet => '弱';
+
+  @override
+  String get waveformStrong => '強';
+
+  @override
+  String waveformPlotSemanticsLabel(String plot, String station) {
+    return '$station$plot，最近 5 分鐘';
+  }
+
+  @override
+  String waveformNewest(String time) {
+    return '最新資料 $time';
+  }
+
+  @override
+  String get waveformNoData => '這個測站目前沒有傳送資料';
+
+  @override
+  String get waveformNoStations => '目前沒有測站在傳送資料';
+
+  @override
+  String get waveformDisclaimer => '這是儀器資料，僅供參考，不是官方的地震報告或警報。';
+
+  @override
   String get trendRainPastHour => '過去 1 小時雨量';
 
   @override
@@ -6114,6 +6193,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get meshtasticChannels => '频道';
+
+  @override
+  String get monitorSpectrogramHint => '有地震？使用频谱图查看';
 
   @override
   String get monitorWaiting => '等待数据…';
@@ -8468,6 +8550,82 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get seismometerAlgorithm => '依 ES-Net 的 JMA 计测震度算法计算';
 
   @override
+  String get waveformLayerSubtitle => '测站最近 5 分钟的实时波形与频谱';
+
+  @override
+  String get waveformBand => '垂直向速度，1–10 Hz 滤波';
+
+  @override
+  String waveformBehind(int seconds) {
+    return '延迟 $seconds 秒';
+  }
+
+  @override
+  String waveformSite(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'YOJ': '与那国岛',
+      'ISG': '石垣岛',
+      'JMJ2': '宫古岛',
+      'JOW': '冲绳',
+      'HKPS': '香港',
+      'other': '$code',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String waveformOperator(String network) {
+    String _temp0 = intl.Intl.selectLogic(network, {
+      'ET': 'ExpTech Studio',
+      'TW': '中央研究院地球科學研究所 (IESAS)',
+      'IU': 'U.S. Geological Survey (USGS)',
+      'JP': '気象庁 (JMA)',
+      'PS': '東京大学地震研究所 (ERI)',
+      'HK': '香港天文台 (HKO)',
+      'other': '$network',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get waveformMore => '用 QuakeNeko 查看更多';
+
+  @override
+  String get waveformMoreSubtitle =>
+      'ExpTech 的免费开源电脑软件：全部分量与频段、震相拾取、地震定位。支持 macOS、Windows、Linux。';
+
+  @override
+  String get waveformTrace => '波形';
+
+  @override
+  String get waveformSpectrogram => '频谱图';
+
+  @override
+  String get waveformQuiet => '弱';
+
+  @override
+  String get waveformStrong => '强';
+
+  @override
+  String waveformPlotSemanticsLabel(String plot, String station) {
+    return '$station$plot，最近 5 分钟';
+  }
+
+  @override
+  String waveformNewest(String time) {
+    return '最新数据 $time';
+  }
+
+  @override
+  String get waveformNoData => '这个测站目前没有发送数据';
+
+  @override
+  String get waveformNoStations => '目前没有测站在发送数据';
+
+  @override
+  String get waveformDisclaimer => '这是仪器数据，仅供参考，不是官方的地震报告或警报。';
+
+  @override
   String get trendRainPastHour => '过去 1 小时雨量';
 
   @override
@@ -10716,6 +10874,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get meshtasticChannels => '頻道';
+
+  @override
+  String get monitorSpectrogramHint => '有地震？使用頻譜圖查看';
 
   @override
   String get monitorWaiting => '等待資料…';
@@ -13071,6 +13232,82 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get seismometerAlgorithm => '依 ES-Net 的 JMA 計測震度演算法計算';
 
   @override
+  String get waveformLayerSubtitle => '測站最近 5 分鐘的即時波形與頻譜';
+
+  @override
+  String get waveformBand => '垂直向速度，1–10 Hz 濾波';
+
+  @override
+  String waveformBehind(int seconds) {
+    return '延遲 $seconds 秒';
+  }
+
+  @override
+  String waveformSite(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'YOJ': '與那國島',
+      'ISG': '石垣島',
+      'JMJ2': '宮古島',
+      'JOW': '沖繩',
+      'HKPS': '香港',
+      'other': '$code',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String waveformOperator(String network) {
+    String _temp0 = intl.Intl.selectLogic(network, {
+      'ET': 'ExpTech Studio',
+      'TW': '中央研究院地球科學研究所 (IESAS)',
+      'IU': 'U.S. Geological Survey (USGS)',
+      'JP': '気象庁 (JMA)',
+      'PS': '東京大学地震研究所 (ERI)',
+      'HK': '香港天文台 (HKO)',
+      'other': '$network',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get waveformMore => '用 QuakeNeko 查看更多';
+
+  @override
+  String get waveformMoreSubtitle =>
+      'ExpTech 的免費開源電腦軟件：全部分量與頻段、震相挑選、地震定位。支援 macOS、Windows、Linux。';
+
+  @override
+  String get waveformTrace => '波形';
+
+  @override
+  String get waveformSpectrogram => '頻譜圖';
+
+  @override
+  String get waveformQuiet => '弱';
+
+  @override
+  String get waveformStrong => '強';
+
+  @override
+  String waveformPlotSemanticsLabel(String plot, String station) {
+    return '$station$plot，最近 5 分鐘';
+  }
+
+  @override
+  String waveformNewest(String time) {
+    return '最新資料 $time';
+  }
+
+  @override
+  String get waveformNoData => '這個測站目前沒有傳送資料';
+
+  @override
+  String get waveformNoStations => '目前沒有測站在傳送資料';
+
+  @override
+  String get waveformDisclaimer => '這是儀器資料，僅供參考，不是官方的地震報告或警報。';
+
+  @override
   String get trendRainPastHour => '過去 1 小時雨量';
 
   @override
@@ -15319,6 +15556,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get meshtasticChannels => '頻道';
+
+  @override
+  String get monitorSpectrogramHint => '有地震？使用頻譜圖查看';
 
   @override
   String get monitorWaiting => '等待資料…';
@@ -17672,6 +17912,82 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get seismometerAlgorithm => '依 ES-Net 的 JMA 計測震度演算法計算';
+
+  @override
+  String get waveformLayerSubtitle => '測站最近 5 分鐘的即時波形與頻譜';
+
+  @override
+  String get waveformBand => '垂直向速度，1–10 Hz 濾波';
+
+  @override
+  String waveformBehind(int seconds) {
+    return '延遲 $seconds 秒';
+  }
+
+  @override
+  String waveformSite(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'YOJ': '與那國島',
+      'ISG': '石垣島',
+      'JMJ2': '宮古島',
+      'JOW': '沖繩',
+      'HKPS': '香港',
+      'other': '$code',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String waveformOperator(String network) {
+    String _temp0 = intl.Intl.selectLogic(network, {
+      'ET': 'ExpTech Studio',
+      'TW': '中央研究院地球科學研究所 (IESAS)',
+      'IU': 'U.S. Geological Survey (USGS)',
+      'JP': '気象庁 (JMA)',
+      'PS': '東京大学地震研究所 (ERI)',
+      'HK': '香港天文台 (HKO)',
+      'other': '$network',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get waveformMore => '用 QuakeNeko 查看更多';
+
+  @override
+  String get waveformMoreSubtitle =>
+      'ExpTech 的免費開源電腦軟體：全部分量與頻段、震相挑選、地震定位。支援 macOS、Windows、Linux。';
+
+  @override
+  String get waveformTrace => '波形';
+
+  @override
+  String get waveformSpectrogram => '頻譜圖';
+
+  @override
+  String get waveformQuiet => '弱';
+
+  @override
+  String get waveformStrong => '強';
+
+  @override
+  String waveformPlotSemanticsLabel(String plot, String station) {
+    return '$station$plot，最近 5 分鐘';
+  }
+
+  @override
+  String waveformNewest(String time) {
+    return '最新資料 $time';
+  }
+
+  @override
+  String get waveformNoData => '這個測站目前沒有傳送資料';
+
+  @override
+  String get waveformNoStations => '目前沒有測站在傳送資料';
+
+  @override
+  String get waveformDisclaimer => '這是儀器資料，僅供參考，不是官方的地震報告或警報。';
 
   @override
   String get trendRainPastHour => '過去 1 小時雨量';

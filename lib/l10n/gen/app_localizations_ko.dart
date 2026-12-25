@@ -1530,6 +1530,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get meshtasticChannels => '채널';
 
   @override
+  String get monitorSpectrogramHint => '지진인가요? 스펙트로그램으로 확인';
+
+  @override
   String get monitorWaiting => '데이터 대기 중…';
 
   @override
@@ -3897,6 +3900,82 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get seismometerAlgorithm => 'ES-Net에서 쓰는 일본 기상청 계측진도 방법으로 계산합니다';
+
+  @override
+  String get waveformLayerSubtitle => '관측소의 실시간 파형과 스펙트로그램(최근 5분)';
+
+  @override
+  String get waveformBand => '수직 속도, 1–10 Hz';
+
+  @override
+  String waveformBehind(int seconds) {
+    return '$seconds초 지연';
+  }
+
+  @override
+  String waveformSite(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'YOJ': '요나구니섬',
+      'ISG': '이시가키섬',
+      'JMJ2': '미야코섬',
+      'JOW': '오키나와',
+      'HKPS': '홍콩',
+      'other': '$code',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String waveformOperator(String network) {
+    String _temp0 = intl.Intl.selectLogic(network, {
+      'ET': 'ExpTech Studio',
+      'TW': '中央研究院地球科學研究所 (IESAS)',
+      'IU': 'U.S. Geological Survey (USGS)',
+      'JP': '気象庁 (JMA)',
+      'PS': '東京大学地震研究所 (ERI)',
+      'HK': '香港天文台 (HKO)',
+      'other': '$network',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get waveformMore => 'QuakeNeko로 더 보기';
+
+  @override
+  String get waveformMoreSubtitle =>
+      'ExpTech의 무료 오픈소스 데스크톱 앱입니다. 모든 성분과 대역, 위상 판독, 진원 결정을 지원합니다. macOS, Windows, Linux용.';
+
+  @override
+  String get waveformTrace => '파형';
+
+  @override
+  String get waveformSpectrogram => '스펙트로그램';
+
+  @override
+  String get waveformQuiet => '약함';
+
+  @override
+  String get waveformStrong => '강함';
+
+  @override
+  String waveformPlotSemanticsLabel(String plot, String station) {
+    return '$station $plot, 최근 5분';
+  }
+
+  @override
+  String waveformNewest(String time) {
+    return '최신 데이터 $time';
+  }
+
+  @override
+  String get waveformNoData => '이 관측소는 현재 데이터를 보내지 않고 있습니다';
+
+  @override
+  String get waveformNoStations => '현재 데이터를 보내는 관측소가 없습니다';
+
+  @override
+  String get waveformDisclaimer => '계측기 데이터로 참고용이며, 공식 지진 통보나 경보가 아닙니다.';
 
   @override
   String get trendRainPastHour => '지난 1시간 강수량';

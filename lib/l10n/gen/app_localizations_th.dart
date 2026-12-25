@@ -1563,6 +1563,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get meshtasticChannels => 'ช่อง';
 
   @override
+  String get monitorSpectrogramHint => 'แผ่นดินไหวหรือเปล่า? ดูสเปกโตรแกรม';
+
+  @override
   String get monitorWaiting => 'กำลังรอข้อมูล…';
 
   @override
@@ -3981,6 +3984,84 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get seismometerAlgorithm =>
       'คำนวณด้วยวิธีความรุนแรงที่วัดด้วยเครื่องมือของ JMA ซึ่ง ES-Net ใช้';
+
+  @override
+  String get waveformLayerSubtitle =>
+      'รูปคลื่นและสเปกโตรแกรมสดของสถานี 5 นาทีล่าสุด';
+
+  @override
+  String get waveformBand => 'ความเร็วแนวดิ่ง 1–10 Hz';
+
+  @override
+  String waveformBehind(int seconds) {
+    return 'ล่าช้า $seconds วินาที';
+  }
+
+  @override
+  String waveformSite(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'YOJ': 'เกาะโยนากุนิ',
+      'ISG': 'เกาะอิชิงากิ',
+      'JMJ2': 'เกาะมิยาโกะ',
+      'JOW': 'โอกินาวะ',
+      'HKPS': 'ฮ่องกง',
+      'other': '$code',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String waveformOperator(String network) {
+    String _temp0 = intl.Intl.selectLogic(network, {
+      'ET': 'ExpTech Studio',
+      'TW': '中央研究院地球科學研究所 (IESAS)',
+      'IU': 'U.S. Geological Survey (USGS)',
+      'JP': '気象庁 (JMA)',
+      'PS': '東京大学地震研究所 (ERI)',
+      'HK': '香港天文台 (HKO)',
+      'other': '$network',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get waveformMore => 'ดูเพิ่มเติมด้วย QuakeNeko';
+
+  @override
+  String get waveformMoreSubtitle =>
+      'แอปเดสก์ท็อปโอเพนซอร์สฟรีของ ExpTech: ดูได้ทุกองค์ประกอบและทุกย่านความถี่ เลือกเฟสคลื่น และหาตำแหน่งแผ่นดินไหว สำหรับ macOS, Windows และ Linux';
+
+  @override
+  String get waveformTrace => 'รูปคลื่น';
+
+  @override
+  String get waveformSpectrogram => 'สเปกโตรแกรม';
+
+  @override
+  String get waveformQuiet => 'เบา';
+
+  @override
+  String get waveformStrong => 'แรง';
+
+  @override
+  String waveformPlotSemanticsLabel(String plot, String station) {
+    return '$plot $station 5 นาทีล่าสุด';
+  }
+
+  @override
+  String waveformNewest(String time) {
+    return 'ข้อมูลล่าสุด $time';
+  }
+
+  @override
+  String get waveformNoData => 'สถานีนี้ไม่ได้ส่งข้อมูลในขณะนี้';
+
+  @override
+  String get waveformNoStations => 'ขณะนี้ไม่มีสถานีใดส่งข้อมูล';
+
+  @override
+  String get waveformDisclaimer =>
+      'ข้อมูลจากเครื่องมือวัด ใช้เพื่ออ้างอิงเท่านั้น ไม่ใช่รายงานหรือคำเตือนแผ่นดินไหวอย่างเป็นทางการ';
 
   @override
   String get trendRainPastHour => 'ปริมาณฝนใน 1 ชั่วโมงที่ผ่านมา';

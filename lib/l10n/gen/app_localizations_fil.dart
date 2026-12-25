@@ -1583,6 +1583,10 @@ class AppLocalizationsFil extends AppLocalizations {
   String get meshtasticChannels => 'Mga channel';
 
   @override
+  String get monitorSpectrogramHint =>
+      'May naramdamang lindol? Tingnan ang spectrogram';
+
+  @override
   String get monitorWaiting => 'Naghihintay ng data…';
 
   @override
@@ -4019,6 +4023,85 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get seismometerAlgorithm =>
       'Kinukuwenta gamit ang paraan ng instrumental intensity ng JMA na ginagamit ng ES-Net';
+
+  @override
+  String get waveformLayerSubtitle =>
+      'Live na waveform at spectrogram ng istasyon, huling 5 minuto';
+
+  @override
+  String get waveformBand => 'Patayong bilis, 1–10 Hz';
+
+  @override
+  String waveformBehind(int seconds) {
+    return 'Huli nang $seconds segundo';
+  }
+
+  @override
+  String waveformSite(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'YOJ': 'Yonaguni',
+      'ISG': 'Ishigaki',
+      'JMJ2': 'Miyakojima',
+      'JOW': 'Okinawa',
+      'HKPS': 'Hong Kong',
+      'other': '$code',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String waveformOperator(String network) {
+    String _temp0 = intl.Intl.selectLogic(network, {
+      'ET': 'ExpTech Studio',
+      'TW': '中央研究院地球科學研究所 (IESAS)',
+      'IU': 'U.S. Geological Survey (USGS)',
+      'JP': '気象庁 (JMA)',
+      'PS': '東京大学地震研究所 (ERI)',
+      'HK': '香港天文台 (HKO)',
+      'other': '$network',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get waveformMore => 'Tumingin pa sa QuakeNeko';
+
+  @override
+  String get waveformMoreSubtitle =>
+      'Libre at open-source na desktop app ng ExpTech: lahat ng component at band, pagpili ng phase at paglokasyon ng lindol. Para sa macOS, Windows at Linux.';
+
+  @override
+  String get waveformTrace => 'Waveform';
+
+  @override
+  String get waveformSpectrogram => 'Spectrogram';
+
+  @override
+  String get waveformQuiet => 'Mahina';
+
+  @override
+  String get waveformStrong => 'Malakas';
+
+  @override
+  String waveformPlotSemanticsLabel(String plot, String station) {
+    return '$plot ng $station, huling 5 minuto';
+  }
+
+  @override
+  String waveformNewest(String time) {
+    return 'Pinakabagong data $time';
+  }
+
+  @override
+  String get waveformNoData => 'Hindi nagpapadala ng data ang istasyong ito';
+
+  @override
+  String get waveformNoStations =>
+      'Walang istasyong nagpapadala ng data ngayon';
+
+  @override
+  String get waveformDisclaimer =>
+      'Data ng instrumento, sanggunian lang. Hindi ito opisyal na ulat o babala sa lindol.';
 
   @override
   String get trendRainPastHour => 'Ulan sa nakaraang 1 oras';
