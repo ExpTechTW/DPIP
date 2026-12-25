@@ -686,7 +686,7 @@ platform decoders premultiply alpha. The `isEmpty` flag records
 that every alpha value in that complete grid is zero. It describes the
 rendered observation within the product's coverage and detection limits.
 
-The local radar core has no WidgetKit entry, writer or persistent cache.
+The local radar core has no production WidgetKit entry or GPS acquisition.
 `LocalRadarViewport` projects the exact GPS or township center to fractional
 XYZ coordinates at z9 (z8 for comparison). The shared 160 × 128 km source
 uses the Mercator scale at that latitude. Family width and pixel aspect
@@ -707,6 +707,53 @@ geometry through that same crop. Generate `LocalRadarGeography.json` with
 `tool/gen/satellite_masks.py LAND.zip COUNTY.zip OUTPUT.json --local-vectors`
 using the pinned archives credited in `SatelliteAssets/Attribution.txt`.
 Keep township administrative boundaries separate from physical coastlines.
+
+### Local radar acquisitions
+
+The configuration authority passes the complete active set to
+`LocalRadarStore.reconcile` on each change. A UUID identifies a configuration.
+Only a saved `WidgetLocationTarget` in the current `WidgetLocationCatalog`,
+resolved by `SavedWidgetLocationResolver` and matched by exact directory
+and boundary code, can obtain a lease. Use the directory center. Never
+fall back to another location. Bind each lease to its own generation,
+the app's per-target `WeatherPublicationFence` epoch and the shared slot
+epoch. Check the app fence at lookup and final rename, including when the
+app removed and re-added a location between extension invocations. Changes
+to a widget must be reconciled even if its final choice matches its initial
+choice. Refresh cannot grant access. Current location is denied until it
+has independent authorization, revocation and publication generations.
+
+For each continuously owned township, one z9 acquisition serves all
+families. Store the native pixel envelope of the fractional source window,
+rounded outward. DPL1 binds center, XYZ origin, dimensions, grid revision,
+zoom, township, slot epoch, node and exact observation second to straight
+RGBA8 PNG bytes with SHA-256. The header uses the DPRO length convention.
+Sample from that origin using the original world pixel centers. Calculate
+echo visibility on the output crop. Neither family dimensions nor decoded
+buffers are persisted. Retry eligibility, display age and expiry are
+independent. Reading or resizing never changes observation time.
+
+At most eight distinct saved towns and 64 configurations can hold leases.
+Existing valid owners have priority, then configuration UUID order. Ignore
+overflow until the next reconciliation. Evict retired slots under their
+nonblocking writer lock, skipping busy writers. Reassignment changes the
+epoch even if stale bytes remain. Lock both the validated town and the
+slot in Application Support so a move between slots cannot duplicate a
+transfer. Keep lock inodes across eviction. Under the short registry lock,
+recover a single shared pending file and atomically replace the older or
+invalid slot. Check live subscriber ownership at rename. Hold no registry
+or weather fence across network calls or PNG processing.
+
+The nationwide two slots and staging need at most 3 MiB. Inside the
+remaining 1 MiB of the radar observation budget, `LocalRadarWidget` uses
+16 records plus one pending record at 60 KiB each (1,020 KiB total).
+Reject larger records and keep the previous valid one. Six local z9 replay
+samples produced source PNGs of 1,168–38,236 bytes. This is an admission
+policy, not a bound on future compression. Coordination files are separate
+as for nationwide radar. Bound registry JSON to 32 KiB and each refresh
+or hold ledger to 4 KiB, each with one temporary replacement.
+
+### Nationwide observation storage
 
 Both stores expose `loadRecent()` with at most two validated observations
 in descending timestamp order. Satellite retains its DPSO v1 records,
@@ -731,14 +778,28 @@ The gallery reads eligible cached observations, and the placeholder renders
 the basemap. A complete transparent observation retains its exact time.
 Radar requests only the newest eligible time at the pinned node. If it cannot
 complete that grid, it keeps the last complete observation. Its persistent
-attempt reservation and Retry-After deadlines use the radar writer lock.
+attempt reservation and local backoff use the radar writer lock.
+
+Server-directed relative and absolute holds also apply to all tnn1 radar
+targets, including nationwide. List and tile endpoints are both required
+for a frame. Without a narrower upstream contract, a restriction on either
+pauses both, potentially delaying a healthy list. Satellite, weather and
+other nodes do not consult this ledger. Import an existing nationwide
+server restriction once, without its local backoff. Merge received headers
+even on cancellation or timeout, preserving trusted dates and same-boot
+elapsed time across out-of-order samples. Use a second bounded ledger if
+the primary writer is unavailable during handoff. Check both before
+reserving and again inside each transfer permit. Previously admitted
+requests may finish. A local timeline checkpoint may occur during a shared
+hold and cannot admit a transfer. Loss of both persistent writers cannot
+guarantee durable handoff.
 
 Both products share three FIFO transfer permits per process. Time waiting for
-a permit counts against the operation and network deadlines. Each product
+a permit counts against the operation and network deadlines. Each acquisition
 owns its request, byte and retry budgets, timing policy, and single-flight
 subscribers. Other processes have their own permits, so one radar writer and
 one satellite writer in different processes can overlap up to six transfers.
-The product locks still prevent duplicate cross-process writers.
+The product and source locks still prevent duplicate cross-process writers.
 
 Radar draws the shared basemap, nearest-neighbor radar echoes, and shared
 geographic outlines as separate images. Only the echoes retain full color in

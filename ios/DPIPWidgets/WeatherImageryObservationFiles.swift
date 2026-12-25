@@ -37,11 +37,33 @@ struct WeatherImageryObservationFiles: Sendable {
         )
     }
 
+    // Short, synchronous metadata transactions only. Never wait here for
+    // a download or for a per-observation writer to become available.
+    func transaction<T>(_ body: () throws -> T) throws -> T {
+        for _ in 0..<100 {
+            if let lock = try tryAcquireWriter() {
+                return try withExtendedLifetime(lock, body)
+            }
+            usleep(1_000)
+        }
+        throw POSIXError(.EWOULDBLOCK)
+    }
+
+    func replaceState(_ data: Data, named name: String, limit: Int = 4096) throws {
+        guard data.count <= limit else { throw WeatherImageryObservationStoreError.recordTooLarge }
+        let url = coordinationDirectory.appendingPathComponent(name)
+        let temporary = url.appendingPathExtension("pending")
+        try removePending(at: temporary)
+        defer { try? removePending(at: temporary) }
+        try data.write(to: temporary, options: .withoutOverwriting)
+        try Self.rename(temporary, to: url)
+    }
+
     private var pending: URL { directory.appendingPathComponent("observation.pending") }
 
-    func tryAcquireWriter() throws -> WeatherImageryWriterLock? {
+    func tryAcquireWriter(named name: String = "refresh.lock") throws -> WeatherImageryWriterLock? {
         try FileManager.default.createDirectory(at: coordinationDirectory, withIntermediateDirectories: true)
-        let lock = coordinationDirectory.appendingPathComponent("refresh.lock")
+        let lock = coordinationDirectory.appendingPathComponent(name)
         let descriptor = Darwin.open(lock.path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK, 0o600)
         guard descriptor >= 0 else { throw Self.posixError() }
         var acquired = false
@@ -65,7 +87,7 @@ struct WeatherImageryObservationFiles: Sendable {
         try removePending(at: pending)
     }
 
-    func prepareObservationWrite() throws {
+    func prepareDirectory() throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         for slot in slots {
             if let attributes = try attributes(at: slot),
@@ -73,6 +95,10 @@ struct WeatherImageryObservationFiles: Sendable {
                 throw WeatherImageryObservationStoreError.invalidStorageItem
             }
         }
+    }
+
+    func prepareObservationWrite() throws {
+        try prepareDirectory()
         try Data().write(to: pending, options: .withoutOverwriting)
         try removePending(at: pending)
     }

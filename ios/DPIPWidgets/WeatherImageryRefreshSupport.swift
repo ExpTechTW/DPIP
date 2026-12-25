@@ -67,6 +67,7 @@ final class WeatherImageryFlight<Result: Sendable>: @unchecked Sendable {
     private var closed = false
 
     var callerCount: Int { lock.withLock { subscribers.count } }
+    var callerIDs: Set<UUID> { lock.withLock { Set(subscribers.keys) } }
 
     static func start(with id: UUID) -> (WeatherImageryFlight, AsyncStream<Result>) {
         let flight = WeatherImageryFlight()
@@ -110,9 +111,13 @@ final class WeatherImageryFlight<Result: Sendable>: @unchecked Sendable {
     }
 
     func publish(_ body: () throws -> Void) throws {
+        try publishForSubscribers { _ in try body() }
+    }
+
+    func publishForSubscribers(_ body: (Set<UUID>) throws -> Void) throws {
         try lock.withLock {
             guard !subscribers.isEmpty else { throw CancellationError() }
-            try body()
+            try body(Set(subscribers.keys))
         }
     }
 }
@@ -412,8 +417,13 @@ struct WeatherImageryAttemptState: Codable {
     }
 }
 
+protocol WeatherImageryServerHold: Sendable {
+    func deadline(at time: WeatherImageryTime, receiving retry: WeatherImageryRetry?) throws -> Date?
+}
+
 /// A single ledger spans the list, both candidate grids, and the one retry.
 final class WeatherImageryNetwork: @unchecked Sendable {
+    private let serverHold: (any WeatherImageryServerHold)?
     private let permits: WeatherImageryNetworkPermits
     private let clock: SatelliteRefreshClock
     private let policy: any WeatherImageryNetworkPolicy
@@ -427,8 +437,10 @@ final class WeatherImageryNetwork: @unchecked Sendable {
 
     init(
         clock: SatelliteRefreshClock, policy: any WeatherImageryNetworkPolicy,
-        deadline: TimeInterval, permits: WeatherImageryNetworkPermits = .shared
+        deadline: TimeInterval, permits: WeatherImageryNetworkPermits = .shared,
+        serverHold: (any WeatherImageryServerHold)? = nil
     ) {
+        self.serverHold = serverHold
         self.permits = permits
         self.clock = clock
         self.policy = policy
@@ -532,6 +544,10 @@ final class WeatherImageryNetwork: @unchecked Sendable {
             group.addTask {
                 try await self.permits.withPermit {
                     try self.checkDeadline()
+                    if let hold = self.serverHold, try hold.deadline(at: await self.clock.timelineTime(), receiving: nil) != nil {
+                        throw RefreshError.retryDeferred
+                    }
+                    try self.checkDeadline()
                     guard try self.reserveRequest(retry: retry) else {
                         throw previousError ?? RefreshError.budget
                     }
@@ -553,6 +569,9 @@ final class WeatherImageryNetwork: @unchecked Sendable {
                             } catch {
                                 if case WeatherImageryTileError.httpRetryAfter(_, let value, let responseDate) = error {
                                     self.recordRetryAfter(value, responseDate: responseDate)
+                                    if let hold = self.serverHold {
+                                        _ = try hold.deadline(at: await self.clock.timelineTime(), receiving: self.retryAfter)
+                                    }
                                 }
                                 throw error
                             }

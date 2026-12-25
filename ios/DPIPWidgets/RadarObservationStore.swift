@@ -18,9 +18,11 @@ struct RadarObservationStore: Sendable {
     private static let schemaVersion = 1
     private static let digestBytes = SHA256.Digest.byteCount
     private static let product = "radar"
+    let serverHold: RadarServerHold
     private let files: WeatherImageryObservationFiles
 
     init(containerURL: URL) {
+        serverHold = RadarServerHold(containerURL: containerURL)
         files = WeatherImageryObservationFiles(containerURL: containerURL, namespace: "RadarWidget")
     }
 
