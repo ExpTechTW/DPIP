@@ -42,7 +42,7 @@ import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/shared/seismic/intensity.dart';
 import 'package:dpip/features/earthquake/domain/rts_alert_tracker.dart';
 import 'package:dpip/features/earthquake/domain/rts_box_grid.dart';
-import 'package:dpip/features/earthquake/domain/rts_station_mark.dart';
+import 'package:dpip/features/earthquake/domain/rts_station_geojson.dart';
 import 'package:dpip/features/earthquake/domain/seismic_station.dart';
 import 'package:dpip/features/earthquake/domain/seismic_travel_time.dart';
 import 'package:dpip/features/earthquake/domain/trem_station_repository.dart';
@@ -1058,7 +1058,12 @@ class _ReplayMapState extends State<_ReplayMap> {
     if (controller == null || !_ready) return;
     if (_stations.isEmpty) await _ensureStations();
     try {
-      await controller.setGeoJsonSource(_ids.stationSource, _rtsGeoJson());
+      // Encoded here rather than handed over as a map: past a hundred features
+      // the plugin copies the map into a new isolate to encode it, every poll.
+      await controller.setGeoJsonSourceEncoded(
+        _ids.stationSource,
+        _encodedStations(),
+      );
     } catch (_) {
       // Source not on the map yet (mid style-reload) — the next update retries.
     }
@@ -1282,44 +1287,22 @@ class _ReplayMapState extends State<_ReplayMap> {
     }
   }
 
-  Map<String, dynamic> _rtsGeoJson() {
-    final eventLit = widget.alerts.alerting;
+  /// The station layer for the frame in hand, already encoded — the live
+  /// monitor's own builder, so both draw a frame the same way.
+  String _encodedStations() {
     final eewActive = widget.eew.alerts.hasUncancelled;
     _dotsDrawnForEew = eewActive;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final features = <Map<String, dynamic>>[];
-    for (final entry in widget.rts.stations.entries) {
-      final station = _stations[entry.key];
-      if (station == null) continue;
-      final data = entry.value;
-      final mark = rtsStationMark(
-        data,
-        eventLit: eventLit,
-        eewActive: eewActive,
-      );
-      if (mark == null) continue;
-      features.add({
-        'type': 'Feature',
-        'geometry': {
-          'type': 'Point',
-          'coordinates': [station.longitude, station.latitude],
-        },
-        'properties': {
-          'i': mark.colorValue,
-          // Sort key for both the dot and the badge layer, so a stronger
-          // reading always draws over a weaker one.
-          'sort': data.intensity,
-          'label': '${entry.key}\n${data.intensity.toStringAsFixed(1)}',
-          // The badge is a fuller circle drawn over the same dot, never a
-          // shape swap (see [MonitorLayerIds.stationBadge]).
-          'icon': mark.kind == RtsStationMarkKind.badge
-              ? monitorBadgeIcon(mark.level, dark: dark)
-              : '',
-          'grey': mark.kind == RtsStationMarkKind.grey ? 1 : 0,
-        },
-      });
-    }
-    return {'type': 'FeatureCollection', 'features': features};
+    return encodeRtsStationGeoJson(
+      widget.rts.stations,
+      _stations,
+      eventLit: widget.alerts.alerting,
+      eewActive: eewActive,
+      badgeIcons: [
+        for (var level = 0; level < 10; level++)
+          monitorBadgeIcon(level, dark: dark),
+      ],
+    );
   }
 
   /// One polygon per box id present in the live feed's `rts.box`, joined
