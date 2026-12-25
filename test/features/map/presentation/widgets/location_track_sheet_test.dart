@@ -8,6 +8,7 @@ import 'package:dpip/core/settings/locale_config.dart';
 import 'dart:io';
 
 import 'package:dpip/core/geo/location_track.dart';
+import 'package:dpip/core/geo/track_timeline.dart';
 import 'package:dpip/core/platform/background_location.dart';
 import 'package:dpip/features/map/presentation/layers/location_track_layer.dart';
 import 'package:dpip/features/map/presentation/widgets/location_track_sheet.dart';
@@ -267,6 +268,61 @@ void main() {
       await closeLayer(tester, layer);
     },
   );
+
+  testWidgets('a long timeline builds only the rows near the viewport', (
+    tester,
+  ) async {
+    final layer = makeLayer();
+    layer.snapshot.value = LocationTrackSnapshot(
+      recorded: true,
+      range: TrackRange.week,
+      fixes: 200,
+      timeline: TrackTimeline(
+        entries: [
+          for (var i = 0; i < 200; i++)
+            TrackStayEntry(
+              TrackStay(
+                id: 'stay-$i',
+                startTime: _now.subtract(Duration(minutes: 30 * (200 - i))),
+                endTime: _now.subtract(Duration(minutes: 30 * (199 - i))),
+                latitude: 25.0330,
+                longitude: 121.5654,
+                fixes: 2,
+              ),
+            ),
+        ],
+        totalDistanceKm: 0,
+        totalMovingDuration: Duration.zero,
+        totalStayDuration: const Duration(hours: 100),
+        stayCount: 200,
+        tripCount: 0,
+        activeDays: 5,
+      ),
+    );
+    await pumpSheet(tester, layer);
+    await expandSheet(tester);
+
+    final rows = find.text(l10n.locationTrackStayLabel, skipOffstage: false);
+    expect(rows, findsAtLeastNWidgets(5));
+    expect(rows.evaluate().length, lessThan(40));
+
+    // The end of the list is still the end of the oldest day: 07:00 on the
+    // 12th to midnight is 34 half-hour stays, so its last one is the 34th.
+    final position = tester
+        .state<ScrollableState>(
+          find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          ),
+        )
+        .position;
+    for (var i = 0; i < 40; i++) {
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pump();
+    }
+    await tester.tap(find.textContaining('23:30 – 00:00').last);
+    await tester.pumpAndSettle();
+    expect(layer.selectedEntryId.value, 'stay-33');
+  });
 
   testWidgets(
     'overflow menu imports and merges a .csv.gz file with snackbar feedback',
