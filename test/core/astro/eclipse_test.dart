@@ -10,6 +10,7 @@
 library;
 
 import 'package:dpip/core/astro/eclipse.dart';
+import 'package:dpip/core/astro/moon_phase.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _taipei = (latitude: 25.0330, longitude: 121.5654);
@@ -17,6 +18,73 @@ const _reykjavik = (latitude: 64.1466, longitude: -21.9426);
 const _luxor = (latitude: 25.6872, longitude: 32.6396);
 
 void main() {
+  test('the searches skip no eclipse, over twenty years of syzygies', () {
+    // The searches pass over a syzygy whose Moon is too far from the ecliptic
+    // to measure. This measures every one and expects the same list.
+    final from = DateTime.utc(2025);
+    final until = DateTime.utc(2045);
+    List<DateTime> measured(
+      DateTime Function(DateTime) nextSyzygy,
+      Eclipse Function(DateTime) at,
+    ) {
+      final peaks = <DateTime>[];
+      for (
+        var syzygy = nextSyzygy(from);
+        syzygy.isBefore(until);
+        syzygy = nextSyzygy(syzygy.add(const Duration(days: 1)))
+      ) {
+        final eclipse = at(syzygy);
+        if (eclipse.isVisible) peaks.add(eclipse.peak);
+      }
+      return peaks;
+    }
+
+    List<DateTime> searched(Eclipse? Function(DateTime, int) next) {
+      final peaks = <DateTime>[];
+      var at = from;
+      while (true) {
+        final eclipse = next(at, until.difference(at).inDays);
+        if (eclipse == null) return peaks;
+        peaks.add(eclipse.peak);
+        at = eclipse.peak.add(const Duration(days: 1));
+      }
+    }
+
+    void near(List<DateTime> a, List<DateTime> b) {
+      expect(a, hasLength(b.length));
+      for (var i = 0; i < a.length; i++) {
+        expect(a[i].difference(b[i]).inSeconds.abs(), lessThan(5));
+      }
+    }
+
+    final lunar = measured(MoonPhase.nextFullMoon, Eclipses.lunarAt);
+    expect(lunar.length, greaterThan(30));
+    near(
+      searched((at, days) => Eclipses.nextLunar(at, withinDays: days)),
+      lunar,
+    );
+    final solar = measured(
+      MoonPhase.nextNewMoon,
+      (at) => Eclipses.solarAt(
+        at,
+        latitude: _taipei.latitude,
+        longitude: _taipei.longitude,
+      ),
+    );
+    expect(solar, isNotEmpty);
+    near(
+      searched(
+        (at, days) => Eclipses.nextSolar(
+          at,
+          latitude: _taipei.latitude,
+          longitude: _taipei.longitude,
+          withinDays: days,
+        ),
+      ),
+      solar,
+    );
+  });
+
   group('lunar eclipses', () {
     test('finds the right events, at the right times, 2025-2028', () {
       // NASA's greatest-eclipse instants and umbral magnitudes. Magnitudes

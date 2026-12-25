@@ -179,15 +179,14 @@ abstract final class LunisolarCalendar {
       );
       start = _newMoonDayAtOrBefore(solstice);
     }
+    late DateTime end; // the month 11 that opens the following 歲
     while (true) {
       final following = SolarTerms.next(solstice, SolarTerm.winterSolstice);
-      final followingStart = _newMoonDayAtOrBefore(following);
-      if (day.isBefore(followingStart)) break;
+      end = _newMoonDayAtOrBefore(following);
+      if (day.isBefore(end)) break;
       solstice = following;
-      start = followingStart;
+      start = end;
     }
-    final nextSolstice = SolarTerms.next(solstice, SolarTerm.winterSolstice);
-    final end = _newMoonDayAtOrBefore(nextSolstice);
 
     // Every new-moon day from this month 11 up to (and including) the next.
     final starts = <DateTime>[start];

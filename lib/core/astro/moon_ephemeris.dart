@@ -65,7 +65,19 @@ class MoonEphemeris {
   final double centuries;
 
   /// The Moon's position at [utc].
-  factory MoonEphemeris.at(DateTime utc) {
+  factory MoonEphemeris.at(DateTime utc) => MoonEphemeris._evaluate(utc);
+
+  /// `MoonEphemeris.at(utc).phaseAngle`, to the bit, without the latitude and
+  /// distance series.
+  ///
+  /// Finding one new or full moon measures this angle six to eleven times and
+  /// reads nothing else.
+  static double phaseAngleAt(DateTime utc) =>
+      MoonEphemeris._evaluate(utc, phaseOnly: true).phaseAngle;
+
+  /// [phaseOnly] leaves out the latitude and distance series, so those two
+  /// fields hold no position. Such an object never leaves this class.
+  factory MoonEphemeris._evaluate(DateTime utc, {bool phaseOnly = false}) {
     final t = julianCenturies(utc);
 
     // Mean arguments (Meeus 45.1–45.5), converted to radians once.
@@ -91,17 +103,7 @@ class MoonEphemeris {
       final scale = mMul == 0 ? 1.0 : (mMul == 1 || mMul == -1 ? e : e2);
       sumL += lr[i + 4] * scale * math.sin(arg);
       final sr = lr[i + 5];
-      if (sr != 0) sumR += sr * scale * math.cos(arg);
-    }
-
-    var sumB = 0.0; // 1e-6 degrees
-    const lat = _latitude;
-    for (var i = 0; i < lat.length; i += 5) {
-      final mMul = lat[i + 1];
-      final arg =
-          lat[i] * dRad + mMul * mRad + lat[i + 2] * mpRad + lat[i + 3] * fRad;
-      final scale = mMul == 0 ? 1.0 : (mMul == 1 || mMul == -1 ? e : e2);
-      sumB += lat[i + 4] * scale * math.sin(arg);
+      if (sr != 0 && !phaseOnly) sumR += sr * scale * math.cos(arg);
     }
 
     // Venus, Jupiter and the Earth's flattening, folded into three fictitious
@@ -114,13 +116,28 @@ class MoonEphemeris {
         3958 * math.sin(a1) +
         1962 * math.sin(lpRad - fRad) +
         318 * math.sin(a2);
-    sumB +=
-        -2235 * math.sin(lpRad) +
-        382 * math.sin(a3) +
-        175 * math.sin(a1 - fRad) +
-        175 * math.sin(a1 + fRad) +
-        127 * math.sin(lpRad - mpRad) -
-        115 * math.sin(lpRad + mpRad);
+
+    var sumB = 0.0; // 1e-6 degrees
+    if (!phaseOnly) {
+      const lat = _latitude;
+      for (var i = 0; i < lat.length; i += 5) {
+        final mMul = lat[i + 1];
+        final arg =
+            lat[i] * dRad +
+            mMul * mRad +
+            lat[i + 2] * mpRad +
+            lat[i + 3] * fRad;
+        final scale = mMul == 0 ? 1.0 : (mMul == 1 || mMul == -1 ? e : e2);
+        sumB += lat[i + 4] * scale * math.sin(arg);
+      }
+      sumB +=
+          -2235 * math.sin(lpRad) +
+          382 * math.sin(a3) +
+          175 * math.sin(a1 - fRad) +
+          175 * math.sin(a1 + fRad) +
+          127 * math.sin(lpRad - mpRad) -
+          115 * math.sin(lpRad + mpRad);
+    }
 
     return MoonEphemeris(
       longitude: turn((lpDeg + sumL * 1e-6) * degrees),

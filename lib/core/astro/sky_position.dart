@@ -209,21 +209,6 @@ class Observer {
       distanceKm: distance,
     );
   }
-
-  /// The **parallactic angle** at [position], radians — the tilt between "up"
-  /// on the sky (celestial north) and "up" for the observer (the zenith).
-  ///
-  /// Without it a crescent Moon is drawn with its horns pointing the way they
-  /// would from the north pole. At Taiwan's latitude the real crescent is
-  /// noticeably rolled, and near the horizon it lies almost on its back.
-  double parallacticAngle(Equatorial position, DateTime utc) {
-    final h = hourAngle(position, utc);
-    return math.atan2(
-      math.sin(h),
-      math.tan(_phi) * math.cos(position.declination) -
-          math.sin(position.declination) * math.cos(h),
-    );
-  }
 }
 
 /// A body's position as a function of time — the one thing each ephemeris has
@@ -254,12 +239,6 @@ class RiseSet {
   /// what disambiguates "never rose because it was up all day" from "never rose
   /// because it was down all day".
   final bool startsAbove;
-
-  /// Neither a rise nor a set fell in the window.
-  bool get isAlwaysUp => rise == null && set == null && startsAbove;
-
-  /// Below the horizon for the whole window.
-  bool get isAlwaysDown => rise == null && set == null && !startsAbove;
 
   /// Solves for the crossings of [track] over [window] starting at [from].
   ///

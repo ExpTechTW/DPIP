@@ -58,7 +58,7 @@ class MoonPhase {
       MoonPhaseName.values[((angle / (2 * math.pi)) * 8).round() % 8];
 
   /// Just the angle — the scalar form the shader wants.
-  static double angleAt(DateTime utc) => MoonEphemeris.at(utc).phaseAngle;
+  static double angleAt(DateTime utc) => MoonEphemeris.phaseAngleAt(utc);
 
   /// The next instant at which the phase angle reaches [target] (default: full
   /// moon, π), strictly after [utc].
