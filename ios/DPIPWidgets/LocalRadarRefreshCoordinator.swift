@@ -4,6 +4,7 @@ struct LocalRadarRefreshResult: Sendable {
     let outcome: RadarRefreshOutcome
     let frame: LocalRadarFrame?
     let stale: Bool
+    var expired = false
 }
 
 /// Coalesce acquisitions by source epoch. A caller's own lease and crop
@@ -21,11 +22,14 @@ actor LocalRadarRefreshCoordinator {
     private let clock: SatelliteRefreshClock
     private let policy = RadarRefreshPolicy()
     private let hold: RadarServerHold
+    private let validateInventory: @Sendable () async throws -> Void
     private var active: [UUID: Active] = [:]
     var callerCount: Int { active.values.reduce(0) { $0 + $1.flight.callerCount } }
 
     init(store: LocalRadarStore, transport: (any WeatherImageryHTTPTransport)? = nil,
-         clock: SatelliteRefreshClock = SatelliteRefreshClock(serverClock: .shared)) {
+         clock: SatelliteRefreshClock = SatelliteRefreshClock(serverClock: .shared),
+         validateInventory: @escaping @Sendable () async throws -> Void = {}) {
+        self.validateInventory = validateInventory
         self.store = store
         self.transport = transport ?? WeatherImageryURLSessionTransport(requestTimeout: RadarTileClient.timeout)
         self.clock = clock
@@ -33,17 +37,22 @@ actor LocalRadarRefreshCoordinator {
     }
 
     func refresh(_ lease: LocalRadarLease, family: LocalRadarViewport.Family,
-                 width: Int, height: Int) async -> LocalRadarRefreshResult {
-        let deadline = clock.instant() + policy.operationDuration
+                 width: Int, height: Int, position: RadarPosition? = nil,
+                 fix: RadarFix? = nil, operationDeadline: TimeInterval? = nil) async -> LocalRadarRefreshResult {
+        let deadline = min(operationDeadline ?? .infinity, clock.instant() + policy.operationDuration)
         func empty(_ outcome: RadarRefreshOutcome) -> LocalRadarRefreshResult {
             .init(outcome: outcome, frame: nil, stale: false)
         }
         guard !Task.isCancelled else { return empty(.cancelled) }
-        guard let town = store.town(lease),
-              let view = LocalRadarViewport(township: town, fallback: false, family: family, width: width, height: height),
-              view.supported else { return empty(.incompleteObservation) }
+        guard clock.instant() < deadline else { return empty(.deadlineExceeded) }
+        let viewport = position?.viewport(family, width: width, height: height) ?? store.town(lease).flatMap {
+            LocalRadarViewport(township: $0, fallback: false, family: family, width: width, height: height)
+        }
+        guard lease.isCurrent == (position != nil), let view = viewport, view.supported,
+              fix == nil || fix?.source == LocalRadarSource(view), store.authorized(lease, fix: fix)
+        else { return empty(.incompleteObservation) }
         let id = UUID()
-        let key = lease.epoch
+        let key = fix?.token ?? lease.epoch
         let flight: Flight
         let task: Task<Void, Never>
         let stream: AsyncStream<RadarRefreshOutcome>
@@ -56,7 +65,7 @@ actor LocalRadarRefreshCoordinator {
         } else {
             (flight, stream) = Flight.start(with: id)
             task = Task {
-                let outcome = await run(lease, view: view, deadline: deadline, flight: flight)
+                let outcome = await run(lease, view: view, deadline: deadline, flight: flight, key: key, fix: fix)
                 active[key] = nil
                 flight.finish(outcome)
             }
@@ -72,24 +81,28 @@ actor LocalRadarRefreshCoordinator {
         guard let result, !Task.isCancelled else { return empty(.cancelled) }
         let now = await clock.now()
         guard clock.instant() < deadline else { return empty(.deadlineExceeded) }
-        guard let cached = try? store.cached(lease, source: LocalRadarSource(view), at: now),
-              let frame = try? cached.render(view) else { return empty(Task.isCancelled ? .cancelled : result) }
+        guard let cached = try? store.cached(lease, source: LocalRadarSource(view), at: now, fix: fix),
+              let frame = try? cached.render(view) else {
+            var response = empty(Task.isCancelled ? .cancelled : result)
+            response.expired = store.expired(lease, source: LocalRadarSource(view), at: now, fix: fix)
+            return response
+        }
         let end = await clock.now()
-        guard !Task.isCancelled, store.town(lease) != nil else { return empty(.cancelled) }
+        guard !Task.isCancelled, store.authorized(lease, fix: fix) else { return empty(.cancelled) }
         guard clock.instant() < deadline else { return empty(.deadlineExceeded) }
         guard policy.accepts(frame.observation, at: end) else { return empty(.noUpdate) }
         return .init(outcome: result, frame: frame, stale: end.timeIntervalSince(frame.observation.observedAt) >= policy.freshThreshold)
     }
 
     private func run(_ lease: LocalRadarLease, view: LocalRadarViewport, deadline: TimeInterval,
-                     flight: Flight) async -> RadarRefreshOutcome {
+                     flight: Flight, key: UUID, fix: RadarFix?) async -> RadarRefreshOutcome {
         func check() throws {
             try Task.checkCancellation()
             guard clock.instant() < deadline else { throw RefreshError.deadline }
         }
         do {
             try check()
-            guard let writer = try store.acquire(lease) else { return .lockContention }
+            guard let writer = try store.acquire(lease, fix: fix) else { return .lockContention }
             defer { withExtendedLifetime(writer) {} }
             let time = await clock.timelineTime()
             var state = try writer.attempt()
@@ -101,7 +114,10 @@ actor LocalRadarRefreshCoordinator {
             try writer.write(state)
             let network = WeatherImageryNetwork(clock: clock, policy: policy,
                 deadline: min(deadline, clock.instant() + policy.networkDuration), serverHold: hold)
-            let client = RadarTileClient(transport: RadarBudgetedTransport(base: transport, network: network))
+            let guarded = RadarLocationTransport(base: transport, validate: { [store] in
+                if let fix, !store.hasCurrentOwner(lease, fix: fix) { throw RefreshError.obsolete }
+            })
+            let client = RadarTileClient(transport: RadarBudgetedTransport(base: guarded, network: network))
             var outcome = RadarRefreshOutcome.noUpdate
             var record: LocalRadarObservation?
             do {
@@ -110,10 +126,10 @@ actor LocalRadarRefreshCoordinator {
                 try network.checkDeadline()
                 // The initiating widget may have been removed while a
                 // second subscriber still owns this same acquisition.
-                let owners = active[lease.epoch]?.owners ?? [:]
-                guard let reader = flight.callerIDs.compactMap({ owners[$0] }).first(where: { store.town($0) != nil })
+                let owners = active[key]?.owners ?? [:]
+                guard let reader = flight.callerIDs.compactMap({ owners[$0] }).first(where: { store.authorized($0, fix: fix) })
                 else { throw RefreshError.obsolete }
-                let cached = try store.cached(reader, source: source, at: now)
+                let cached = try store.cached(reader, source: source, at: now, fix: fix)
                 if let latest = list.last(where: { policy.accepts($0, at: now) }),
                    latest.observedAtUnixSeconds > (cached?.observation.observedAtUnixSeconds ?? 0) {
                     let tiles = try await network.tiles(grid: view.grid.tiles) {
@@ -138,7 +154,9 @@ actor LocalRadarRefreshCoordinator {
             }
             try check()
             guard let record else { return outcome }
-            let owners = active[lease.epoch]?.owners ?? [:]
+            try await validateInventory()
+            try check()
+            let owners = active[key]?.owners ?? [:]
             let saved = try writer.save(record, at: completion.effective, authorizing: owners) { [clock, policy] valid, rename in
                 try flight.publishForSubscribers { ids in
                     guard !ids.isDisjoint(with: valid) else { throw RefreshError.obsolete }
@@ -158,5 +176,20 @@ actor LocalRadarRefreshCoordinator {
         } catch {
             return .storageFailure
         }
+    }
+}
+
+/// Executed inside the network permit, including for a queued retry.
+private struct RadarLocationTransport: WeatherImageryHTTPTransport {
+    let base: any WeatherImageryHTTPTransport
+    let validate: @Sendable () throws -> Void
+
+    func data(for request: URLRequest, maximumBytes: Int, acceptedMIMETypes: Set<String>,
+              accountBytes: (@Sendable (Int) throws -> Void)?) async throws -> WeatherImageryHTTPBody {
+        try validate()
+        let data = try await base.data(for: request, maximumBytes: maximumBytes,
+                                       acceptedMIMETypes: acceptedMIMETypes, accountBytes: accountBytes)
+        try validate()
+        return data
     }
 }

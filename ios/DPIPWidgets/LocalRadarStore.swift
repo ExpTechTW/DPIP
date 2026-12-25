@@ -10,6 +10,13 @@ struct LocalRadarLease: Equatable, Codable, Sendable {
     let slot: Int
     let epoch: UUID
     let catalogEpoch: UUID?
+    var inventoryEpoch: UUID?
+    var isCurrent: Bool { region == "current-location" }
+
+    func valid(in state: WeatherPublicationFence.State) -> Bool {
+        inventoryEpoch == state.radarInventoryEpoch
+            && catalogEpoch == (isCurrent ? state.radarAuthorization : state.invalidatedTargets["region:\(region)"])
+    }
 }
 
 struct LocalRadarStore: Sendable {
@@ -43,27 +50,37 @@ struct LocalRadarStore: Sendable {
         let owners = try JSONDecoder().decode([Lease].self, from: bytes)
         guard owners.count <= 64, Set(owners.map(\.configuration)).count == owners.count,
               owners.allSatisfy({ (0..<Self.capacity).contains($0.slot)
-                  && WidgetResolvedWeatherLocationValidation.isValidRegionCode($0.region) }) else {
+                  && ($0.isCurrent || WidgetResolvedWeatherLocationValidation.isValidRegionCode($0.region)) }) else {
             throw WeatherImageryObservationStoreError.invalidStorageItem
         }
         return owners
     }
 
-    private func resolve(_ target: WidgetLocationTarget, in catalog: WidgetLocationCatalog?) -> WidgetTownship? {
+    func resolve(_ target: WidgetLocationTarget, in catalog: WidgetLocationCatalog?) -> WidgetTownship? {
         guard let location = SavedWidgetLocationResolver(catalog: catalog).resolve(target: target),
               let town = resolver.directory.township(regionCode: location.regionCode),
               resolver.boundaries.shape(regionCode: location.regionCode) != nil else { return nil }
         return town
     }
 
+    func beginInventory() throws -> UUID {
+        try fence.withState { state in
+            let ticket = UUID()
+            state.radarInventoryQuery = ticket
+            try fence.persist(state)
+            return ticket
+        }
+    }
+
     /// Call on every configuration or catalog change, including removals.
     /// Keep surviving owners stable. A new configuration never inherits an
     /// old publication grant, even if the same township is selected again.
-    func reconcile(_ targets: [UUID: WidgetLocationTarget]) throws -> [UUID: Lease] {
+    func reconcile(_ targets: [UUID: WidgetLocationTarget], currentAuthorized: Bool = false, ticket: UUID? = nil) throws -> [UUID: Lease] {
         try registry.transaction {
             let previous = try owners()
             let active = try fence.withState { state in
-                try update(targets, previous: previous, state: state)
+                if let ticket, state.radarInventoryQuery != ticket { throw RefreshError.obsolete }
+                return try update(targets, previous: previous, state: &state, currentAuthorized: currentAuthorized)
             }
             // Reclaim inactive slots only while their own writer is idle.
             let retained = Set(active.filter { previous.contains($0) }.map(\.slot))
@@ -79,11 +96,18 @@ struct LocalRadarStore: Sendable {
     }
 
     private func update(_ targets: [UUID: WidgetLocationTarget], previous old: [Lease],
-                        state: WeatherPublicationFence.State) throws -> [Lease] {
+                        state: inout WeatherPublicationFence.State, currentAuthorized: Bool) throws -> [Lease] {
         let snapshot = catalog()
-        let valid = targets.compactMapValues { resolve($0, in: snapshot)?.regionCode }
+        let valid = targets.compactMapValues { target -> String? in
+            if target == .currentLocation && currentAuthorized { return "current-location" }
+            return resolve(target, in: snapshot)?.regionCode
+        }
         var active = old.filter {
-            valid[$0.configuration] == $0.region && $0.catalogEpoch == state.invalidatedTargets["region:\($0.region)"]
+            // A missing catalog is not proof that a saved location was
+            // removed. Preserve its slot, but town() still fails closed.
+            let preserved = snapshot == nil && !$0.isCurrent
+                && targets[$0.configuration] == .saved(regionCode: $0.region)
+            return (preserved || valid[$0.configuration] == $0.region) && $0.valid(in: state)
         }
         let occupied = Set(active.map(\.slot))
         // Never evict an active target to admit a ninth. Retire missing
@@ -96,7 +120,12 @@ struct LocalRadarStore: Sendable {
             if shared == nil { available.removeFirst() }
             active.append(Lease(configuration: id, generation: UUID(), region: region,
                                 slot: slot, epoch: shared?.epoch ?? UUID(),
-                                catalogEpoch: state.invalidatedTargets["region:\(region)"]))
+                                catalogEpoch: region == "current-location" ? state.radarAuthorization : state.invalidatedTargets["region:\(region)"],
+                                inventoryEpoch: state.radarInventoryEpoch))
+        }
+        if state.radarSlot != nil && !active.contains(where: { $0.isCurrent && old.contains($0) }) {
+            try fence.discardPrivateRadar(&state)
+            try fence.persist(state)
         }
         if old != active {
             try registry.replaceState(JSONEncoder().encode(active), named: Self.registryName, limit: Self.registryLimit)
@@ -104,22 +133,64 @@ struct LocalRadarStore: Sendable {
         return active
     }
 
+    func revokeCurrent() throws {
+        try fence.withState { state in
+            state.radarAuthorization = UUID()
+            state.radarRequest = nil
+            try fence.persist(state)
+            try fence.discardPrivateRadar(&state)
+            try fence.persist(state)
+        }
+    }
+
+    // Reserve before starting Core Location, not when a delayed fix arrives.
+    func beginLocation(_ owner: Lease) throws -> UUID {
+        try fence.withState { state in
+            guard owner.isCurrent, owner.valid(in: state), try owners().contains(owner) else {
+                throw RefreshError.obsolete
+            }
+            let token = UUID()
+            state.radarOwner = owner.epoch
+            state.radarRequest = token
+            state.radarSlot = owner.slot
+            try fence.persist(state)
+            return token
+        }
+    }
+
+    func hasCurrentOwner(_ owner: Lease, fix: RadarFix) -> Bool {
+        (try? fence.withState { state in
+            guard fix.matches(state, owner: owner) else { return false }
+            return try owners().contains { $0.isCurrent && $0.slot == owner.slot && $0.epoch == owner.epoch
+                && $0.valid(in: state) }
+        }) == true
+    }
+
+    func authorized(_ owner: Lease, fix: RadarFix?) -> Bool {
+        guard owner.isCurrent else { return fix == nil && town(owner) != nil }
+        guard let fix, fix.allowed() else { return false }
+        return (try? fence.withState { state in
+            guard fix.matches(state, owner: owner) else { return false }
+            return try owners().contains(owner)
+        }) == true
+    }
+
     func town(_ owner: Lease) -> WidgetTownship? {
         try? fence.withState { state in
-            guard try owners().contains(owner), owner.catalogEpoch == state.invalidatedTargets["region:\(owner.region)"]
+            guard !owner.isCurrent, try owners().contains(owner), owner.valid(in: state)
             else { return nil }
             return resolve(.saved(regionCode: owner.region), in: catalog())
         }
     }
 
-    func acquire(_ owner: Lease) throws -> Writer? {
-        guard town(owner) != nil else { throw RefreshError.obsolete }
+    func acquire(_ owner: Lease, fix: RadarFix? = nil) throws -> Writer? {
+        guard authorized(owner, fix: fix) else { throw RefreshError.obsolete }
         // An A → B → A transition can move A to a different slot before
         // its previous transfer drains. Both stable locks are nonblocking.
         guard let regionLock = try registry.tryAcquireWriter(named: "town-\(owner.region).lock"),
               let lock = try files(owner.slot).tryAcquireWriter() else { return nil }
-        let writer = Writer(store: self, lease: owner, locks: [regionLock, lock])
-        guard town(owner) != nil else { throw RefreshError.obsolete }
+        let writer = Writer(store: self, lease: owner, fix: fix, locks: [regionLock, lock])
+        guard authorized(owner, fix: fix) else { throw RefreshError.obsolete }
         try registry.transaction { try registry.recoverAbandonedObservation() }
         return writer
     }
@@ -141,7 +212,7 @@ struct LocalRadarStore: Sendable {
         let start = 8 + bytes[4..<8].reduce(0) { ($0 << 8) | Int($1) }
         guard start < end, start <= 8 + Files.maximumMetadataBytes,
               let header = try? JSONDecoder().decode(Header.self, from: bytes[8..<start]),
-              header.epoch == owner.epoch, header.region == owner.region, header.source == source,
+              header.epoch == owner.epoch, header.region == owner.region, header.source == source.storageIdentity(privateLocation: owner.isCurrent),
               header.node == RadarTileClient.sourceNode,
               let observation = RadarObservation(observedAtUnixSeconds: header.timestamp, sourceNode: header.node)
         else { return nil }
@@ -162,21 +233,33 @@ struct LocalRadarStore: Sendable {
         return best
     }
 
-    func cached(_ owner: Lease, source: LocalRadarSource, at now: Date) throws -> LocalRadarObservation? {
-        guard town(owner) != nil else { return nil }
+    func expired(_ owner: Lease, source: LocalRadarSource, at now: Date, fix: RadarFix?) -> Bool {
+        guard authorized(owner, fix: fix), fix == nil || fix?.source == source else { return false }
+        let bucket = files(owner.slot)
+        return bucket.slots.contains { url in
+            guard let data = try? bucket.readRecord(at: url, maximumBytes: Self.recordLimit),
+                  let record = decode(data, owner: owner, source: source) else { return false }
+            return now.timeIntervalSince(record.observation.observedAt) >= RadarRefreshPolicy().hardExpiry
+        }
+    }
+
+    func cached(_ owner: Lease, source: LocalRadarSource, at now: Date, fix: RadarFix? = nil) throws -> LocalRadarObservation? {
+        guard authorized(owner, fix: fix), fix == nil || fix?.source == source else { return nil }
         let record = try latest(owner, source: source, at: now)?.1
-        return town(owner) == nil ? nil : record
+        return authorized(owner, fix: fix) ? record : nil
     }
 
     final class Writer {
         private let store: LocalRadarStore
         private let lease: Lease
+        private let fix: RadarFix?
         private let locks: [WeatherImageryWriterLock]
         private var bucket: Files { store.files(lease.slot) }
 
-        fileprivate init(store: LocalRadarStore, lease: Lease, locks: [WeatherImageryWriterLock]) {
+        fileprivate init(store: LocalRadarStore, lease: Lease, fix: RadarFix?, locks: [WeatherImageryWriterLock]) {
             self.store = store
             self.lease = lease
+            self.fix = fix
             self.locks = locks
         }
 
@@ -204,7 +287,7 @@ struct LocalRadarStore: Sendable {
         func save(_ record: LocalRadarObservation, at now: Date, authorizing owners: [UUID: Lease],
                   publish: @escaping (Set<UUID>, () throws -> Void) throws -> Void) throws -> Bool {
             try Task.checkCancellation()
-            let header = Header(epoch: lease.epoch, region: lease.region, source: record.source,
+            let header = Header(epoch: lease.epoch, region: lease.region, source: record.source.storageIdentity(privateLocation: lease.isCurrent),
                                 timestamp: record.observation.observedAtUnixSeconds, node: record.observation.sourceNode)
             let json = try JSONEncoder().encode(header)
             guard json.count <= Files.maximumMetadataBytes,
@@ -220,29 +303,43 @@ struct LocalRadarStore: Sendable {
             guard record.observation.observedAtUnixSeconds > (best?.1.observation.observedAtUnixSeconds ?? 0) else {
                 return false
             }
-            let destination = bucket.slots[best?.0 == bucket.slots[0] ? 1 : 0]
+            // Never accumulate a trail of prior positions.
+            let destination = bucket.slots[!lease.isCurrent && best?.0 == bucket.slots[0] ? 1 : 0]
             // One local pending record across all eight buckets, even after
             // a crash. The registry lock never spans network or compression.
             try store.registry.transaction {
                 try store.registry.recoverAbandonedObservation()
                 try store.registry.prepareObservationWrite()
                 try bucket.prepareDirectory()
-                try store.registry.publish(data, to: destination) { rename in
-                    try store.fence.withState { state in
-                        let active = try store.owners()
-                        let current = state.invalidatedTargets["region:\(lease.region)"]
-                        guard lease.catalogEpoch == current,
-                              let town = store.resolve(.saved(regionCode: lease.region), in: store.catalog()),
-                              let center = RadarCenter(longitude: town.longitude, latitude: town.latitude),
-                              center.longitude == record.source.longitude, center.latitude == record.source.latitude,
-                              record.source.zoom == 9, RadarRefreshPolicy().accepts(record.observation, at: now)
+                try store.fence.withState { state in
+                    if lease.isCurrent {
+                        guard let fix, fix.matches(state, owner: lease), fix.source == record.source,
+                              try store.owners().contains(where: { $0.epoch == lease.epoch && $0.isCurrent })
                         else { throw RefreshError.obsolete }
+                    }
+                    try store.registry.publish(data, to: destination, privateLocation: lease.isCurrent) { rename in
+                        let active = try store.owners()
+                        guard lease.valid(in: state), record.source.zoom == 9,
+                              RadarRefreshPolicy().accepts(record.observation, at: now)
+                        else { throw RefreshError.obsolete }
+                        if lease.isCurrent {
+                            guard let fix, fix.matches(state, owner: lease), fix.source == record.source
+                            else { throw RefreshError.obsolete }
+                        } else {
+                            guard fix == nil,
+                                  let town = store.resolve(.saved(regionCode: lease.region), in: store.catalog()),
+                                  town.longitude == record.source.longitude, town.latitude == record.source.latitude
+                            else { throw RefreshError.obsolete }
+                        }
                         let valid = owners.filter { _, owner in
                             owner.epoch == lease.epoch && owner.slot == lease.slot && owner.region == lease.region
                                 && active.contains(owner)
                         }
                         guard !valid.isEmpty else { throw RefreshError.obsolete }
-                        try publish(Set(valid.keys)) { try rename() }
+                        try publish(Set(valid.keys)) {
+                            if let fix, !fix.allowed() { throw RefreshError.obsolete }
+                            try rename()
+                        }
                     }
                 }
             }

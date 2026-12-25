@@ -3,6 +3,12 @@ import SwiftUI
 import Intents
 import AppIntents
 
+// Both weather and radar put this compact symbol after the township.
+enum WidgetLocationStyle {
+    static let spacing: CGFloat = 4
+    static let currentSymbol = "location.fill"
+}
+
 struct DPIPWidgetProvider: IntentTimelineProvider {
     typealias Intent = WeatherWidgetConfigurationIntent
     private let staleAfter = CurrentWeatherWidgetTimeline.defaultStaleAfter
@@ -182,7 +188,7 @@ struct SmallCurrentWeatherView: View {
             VStack(alignment: .leading) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 4) {
+                        HStack(spacing: WidgetLocationStyle.spacing) {
                             Text(snapshot.regionName)
                                 .font(.headline)
                                 .lineLimit(1)
@@ -190,7 +196,7 @@ struct SmallCurrentWeatherView: View {
                                 .layoutPriority(1)
 
                             if snapshot.sourceIdentifier == "current-location" {
-                                Image(systemName: "location.fill")
+                                Image(systemName: WidgetLocationStyle.currentSymbol)
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                                     .fixedSize()
@@ -428,14 +434,14 @@ private struct WeatherWidgetLayout: View {
 
     private func header(adaptive: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: adaptive ? 4 : nil) {
-            HStack(spacing: 4) {
+            HStack(spacing: WidgetLocationStyle.spacing) {
                 Text(snapshot.regionName)
                     .font(.headline)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .layoutPriority(1)
                 if snapshot.sourceIdentifier == "current-location" {
-                    Image(systemName: "location.fill")
+                    Image(systemName: WidgetLocationStyle.currentSymbol)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .fixedSize()

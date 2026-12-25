@@ -1,29 +1,16 @@
 import CoreGraphics
 import Foundation
 
-/// Pinned NLSC and Natural Earth vectors from tool/gen/satellite_masks.py.
-/// Administrative polygons can include open sea. Only these land rings
-/// determine the coastline, including the mainland near offshore islands.
-struct LocalRadarGeography: Decodable {
-    let land: [[Int]]
-    let county: [[Int]]
-
-    static func load(bundle: Bundle) throws -> Self {
-        guard let url = bundle.url(forResource: "LocalRadarGeography", withExtension: "json") else {
-            throw WidgetTownshipResourceError.missingResource("LocalRadarGeography.json")
-        }
-        return try JSONDecoder().decode(Self.self, from: Data(contentsOf: url))
-    }
-}
-
 struct LocalRadarBasemap {
     let viewport: LocalRadarViewport
     private let land = CGMutablePath()
     private let county = CGMutablePath()
     private let township = CGMutablePath()
     private let selected = CGMutablePath()
+    let selectedCode: String?
 
-    init(viewport: LocalRadarViewport, resolver: WidgetTownshipResolver, geography: LocalRadarGeography) throws {
+    init(viewport: LocalRadarViewport, resolver: WidgetTownshipResolver, geography: LocalRadarGeography,
+         gpsTownCode: String? = nil) throws {
         self.viewport = viewport
         func append(_ lines: [[Int]], to path: CGMutablePath, closed: Bool) throws {
             guard !lines.isEmpty else { throw WidgetTownshipResourceError.invalidBoundaryData }
@@ -46,10 +33,15 @@ struct LocalRadarBasemap {
         }
         try append(geography.land, to: land, closed: true)
         try append(geography.county, to: county, closed: false)
-        let selectedCode: String?
         switch viewport.source {
         case .saved(let code), .currentTownship(let code): selectedCode = code
-        case .gps: selectedCode = nil
+        case .gps:
+            // A validated accuracy circle is required upstream. Never infer
+            // identity here from the center alone or a nearby representative.
+            selectedCode = gpsTownCode.flatMap { code in
+                resolver.boundaries.codeAt(latitude: viewport.center.latitude,
+                                           longitude: viewport.center.longitude) == code ? code : nil
+            }
         }
         for town in resolver.directory.townships {
             try Task.checkCancellation()
@@ -119,15 +111,14 @@ struct LocalRadarBasemap {
         stroke(land, palette.coast, 0.85)
         let ink = CGColor(srgbRed: 0.03, green: 0.15, blue: 0.23, alpha: 1)
         let white = CGColor(gray: 1, alpha: 1)
-        switch viewport.source {
-        case .gps:
+        if selected.isEmpty {
             let center = viewport.pixel(longitude: viewport.center.longitude, latitude: viewport.center.latitude)
             let dot = CGRect(x: center.x - 3 * scale, y: center.y - 3 * scale, width: 6 * scale, height: 6 * scale)
             context.setFillColor(white)
             context.fillEllipse(in: dot.insetBy(dx: -1.5 * scale, dy: -1.5 * scale))
             context.setFillColor(ink)
             context.fillEllipse(in: dot)
-        case .saved, .currentTownship:
+        } else {
             if case .currentTownship = viewport.source {
                 context.setLineDash(phase: 0, lengths: [4 * scale, 3 * scale])
             }

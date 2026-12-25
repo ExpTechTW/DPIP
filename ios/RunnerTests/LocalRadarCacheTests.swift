@@ -1,5 +1,7 @@
 import Foundation
+import SwiftUI
 import XCTest
+import WidgetKit
 
 final class LocalRadarCacheTests: XCTestCase {
     private typealias Lease = LocalRadarLease
@@ -508,5 +510,659 @@ extension LocalRadarCacheTests {
         XCTAssertEqual(net.count, 1)
         let next = await c.refresh(new, family: .medium, width: 676, height: 316)
         XCTAssertEqual(next.outcome, .refreshed)
+    }
+}
+
+extension LocalRadarCacheTests {
+    func testInstalledMultisetAndOutOfOrderConfigurationScans() throws {
+        let f = try Fixture(Array(codes.prefix(8)))
+        let current = RadarInstallation(identifier: "current-location", family: 1)
+        let saved = RadarInstallation(identifier: "region:100", family: 2)
+        let duplicate = RadarInstallation.targets([current, saved, saved])
+        XCTAssertEqual(duplicate, RadarInstallation.targets([saved, current, saved]))
+        XCTAssertEqual(duplicate.count, 3)
+        XCTAssertEqual(RadarInstallation.targets(Array(repeating: current, count: 65)).count, 64)
+        XCTAssertNil(RadarInstallation(identifier: "region:../", family: 2).identity())
+        let first = try f.store.beginInventory()
+        let next = try f.store.beginInventory()
+        var all = Dictionary(uniqueKeysWithValues: zip(f.ids, f.leases.map { WidgetLocationTarget.saved(regionCode: $0.region) }))
+        let key = try XCTUnwrap(current.identity())
+        all[key] = .currentLocation
+        XCTAssertThrowsError(try f.store.reconcile([:], ticket: first))
+        let full = try f.store.reconcile(all, currentAuthorized: true, ticket: next)
+        XCTAssertNil(full[key])
+        XCTAssertEqual(full.count, 8)
+        all.removeValue(forKey: f.ids[5])
+        let released = try f.store.reconcile(all, currentAuthorized: true)
+        XCTAssertTrue(try XCTUnwrap(released[key]).isCurrent)
+        XCTAssertEqual(released[f.ids[0]], f.leases[0])
+        XCTAssertThrowsError(try f.store.beginLocation(f.leases[0]))
+        XCTAssertNil(f.store.town(try XCTUnwrap(released[key])))
+    }
+
+    func testLastRemovalWithoutExtensionAndReinstallationCannotReuseGrants() throws {
+        let f = try Fixture(["100"])
+        let fence = WeatherPublicationFence(containerURL: f.root)
+        let targets: [UUID: WidgetLocationTarget] = [f.ids[0]: .saved(regionCode: "100"), UUID(): .currentLocation]
+        let stale = try f.store.beginInventory()
+        let latest = try f.store.beginInventory()
+        let owners = try f.store.reconcile(targets, currentAuthorized: true, ticket: latest)
+        let owner = try XCTUnwrap(owners.values.first { $0.isCurrent })
+        _ = try f.store.beginLocation(owner)
+        try fence.retireRadarInventory(ifUnchanged: stale)
+        XCTAssertNotNil(f.store.town(f.leases[0]))
+        try fence.retireRadarInventory(ifUnchanged: latest)
+        XCTAssertNil(f.store.town(f.leases[0]))
+        XCTAssertThrowsError(try f.store.beginLocation(owner))
+        XCTAssertThrowsError(try f.store.reconcile(targets, currentAuthorized: true, ticket: latest))
+        let new = try f.store.reconcile(targets, currentAuthorized: true, ticket: f.store.beginInventory())
+        XCTAssertNotEqual(new[f.ids[0]], f.leases[0])
+        XCTAssertNotEqual(new[owner.configuration], owner)
+    }
+
+    func testCatalogFailureDoesNotRetireCurrentOrReassignSavedSlot() throws {
+        let f = try Fixture(["100"])
+        let fence = WeatherPublicationFence(containerURL: f.root)
+        let id = UUID()
+        let targets: [UUID: WidgetLocationTarget] = [f.ids[0]: .saved(regionCode: "100"), id: .currentLocation]
+        let store = LocalRadarStore(containerURL: f.root, resolver: f.store.resolver, catalog: { nil })
+        let token = try store.beginInventory()
+        let active = try store.reconcile(targets, currentAuthorized: true, ticket: token)
+        XCTAssertEqual(active[f.ids[0]], f.leases.first)
+        XCTAssertNil(store.town(f.leases[0]))
+        let current = try XCTUnwrap(active[id])
+        let first = try store.beginLocation(current)
+        let grant = try XCTUnwrap(fence.withState { $0.navigationGrant })
+        XCTAssertNotEqual(try store.beginLocation(current), first)
+        XCTAssertEqual(try fence.withState { $0.navigationGrant }, grant)
+        try fence.retireRadarLocation(ifUnchanged: token)
+        XCTAssertNil(try fence.withState { $0.navigationGrant })
+        XCTAssertThrowsError(try store.beginLocation(current))
+        XCTAssertNotNil(f.store.town(f.leases[0]))
+    }
+
+    private func current(_ f: Fixture, ids: [UUID]) throws -> ([Lease], RadarPosition, RadarFix) {
+        let targets = Dictionary(uniqueKeysWithValues: ids.map { ($0, WidgetLocationTarget.currentLocation) })
+        let active = try f.store.reconcile(targets, currentAuthorized: true)
+        let owners = try ids.map { try XCTUnwrap(active[$0]) }
+        let token = try f.store.beginLocation(owners[0])
+        let point = try XCTUnwrap(RadarCenter(longitude: 121.51, latitude: 25.03))
+        let position = RadarPosition.gps(point)
+        let view = try XCTUnwrap(position.viewport(.medium, width: 676, height: 316))
+        return (owners, position, RadarFix(token: token, source: .init(view), allowed: { true }))
+    }
+
+    func testPrivateAcquisitionSurvivesJoiningFamilyAndRemovalOfInitiator() async throws {
+        let f = try Fixture(["100"])
+        let ids = [UUID(), UUID()]
+        let (leases, position, fix) = try current(f, ids: ids)
+        let barrier = Barrier()
+        let transport = Transport(f.time) { list in if list { await barrier.stop() } }
+        let c = LocalRadarRefreshCoordinator(store: f.store, transport: transport, clock: f.time.clock())
+        let a = Task { await c.refresh(leases[0], family: .medium, width: 676, height: 316, position: position, fix: fix) }
+        try await waitFor { await barrier.waiting }
+        let b = Task { await c.refresh(leases[1], family: .large, width: 700, height: 730, position: position, fix: fix) }
+        try await waitFor { await c.callerCount == 2 }
+        _ = try f.store.reconcile([ids[1]: .currentLocation], currentAuthorized: true)
+        await barrier.release()
+        let first = await a.value
+        let second = await b.value
+        XCTAssertNil(first.frame)
+        XCTAssertEqual(second.frame?.viewport.family, .large)
+        XCTAssertEqual(transport.count, 1 + (second.frame?.viewport.grid.tiles.count ?? 0))
+        let file = f.store.files(leases[1].slot).slots[0]
+        let bytes = try Data(contentsOf: file)
+        XCTAssertNil(bytes.range(of: Data("121.51".utf8)))
+        XCTAssertNil(bytes.range(of: Data("25.03".utf8)))
+        let reconstructed = LocalRadarStore(containerURL: f.root, resolver: f.store.resolver)
+        XCTAssertNotNil(try reconstructed.cached(leases[1], source: fix.source, at: f.time.date, fix: fix))
+        let fence = WeatherPublicationFence(containerURL: f.root)
+        try fence.updateRadarAuthorization(allowed: true, precise: true)
+        try fence.updateRadarAuthorization(allowed: true, precise: false)
+        try fence.updateRadarAuthorization(allowed: true, precise: true)
+        XCTAssertFalse(reconstructed.authorized(leases[1], fix: fix))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    func testRevocationBeforeFixDuringListTilesAndAtPublication() async throws {
+        for phase in 0...3 {
+            let f = try Fixture(["100"])
+            let (leases, position, fix) = try current(f, ids: [UUID()])
+            let owner = leases[0]
+            let transport = Transport(f.time) { list in
+                if (phase == 1 && list) || (phase == 2 && !list) { try f.store.revokeCurrent() }
+            }
+            if phase == 0 { try f.store.revokeCurrent() }
+            let c = LocalRadarRefreshCoordinator(store: f.store, transport: transport, clock: f.time.clock()) {
+                if phase == 3 { try f.store.revokeCurrent() }
+            }
+            let result = await c.refresh(owner, family: .medium, width: 676, height: 316, position: position, fix: fix)
+            XCTAssertNil(result.frame)
+            XCTAssertFalse(f.store.authorized(owner, fix: fix))
+            XCTAssertTrue(f.store.files(owner.slot).slots.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) })
+            if phase == 0 { XCTAssertEqual(transport.count, 0) }
+            if phase == 1 { XCTAssertEqual(transport.count, 1) }
+        }
+    }
+
+    func testLocationABAInterruptedStagingAndSharedDeadline() async throws {
+        let f = try Fixture(["100"])
+        let (leases, position, fix) = try current(f, ids: [UUID()])
+        let owner = leases[0]
+        _ = try f.store.beginLocation(owner)
+        let last = try f.store.beginLocation(owner)
+        XCTAssertFalse(f.store.authorized(owner, fix: fix))
+        let current = RadarFix(token: last, source: fix.source, allowed: { true })
+        let transport = Transport(f.time) { _ in f.time.advance(2) }
+        let c = LocalRadarRefreshCoordinator(store: f.store, transport: transport, clock: f.time.clock())
+        let result = await c.refresh(owner, family: .medium, width: 676, height: 316, position: position,
+                                     fix: current, operationDeadline: f.time.clock().instant() + 1)
+        XCTAssertNil(result.frame)
+        XCTAssertEqual(transport.count, 1)
+        let pending = f.root.appendingPathComponent("Library/Caches/LocalRadarWidget/v1/observation.pending")
+        try FileManager.default.createDirectory(at: pending.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("interrupted".utf8).write(to: pending)
+        try f.store.revokeCurrent()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: pending.path))
+    }
+
+    @available(iOS 17.0, *)
+    @MainActor func testSmallRadarCaptionFitsTheNarrowTextColumnWithoutVerticalCompression() throws {
+        let base = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
+        let bundle = try XCTUnwrap(Bundle(url: base.appendingPathComponent("DPIPWidgetsExtension.appex")))
+        // 141 pt minus two 16 pt margins. Leave height unconstrained to
+        // catch a layout that would only fit by truncating its last row.
+        let column: CGFloat = 109
+        for lang in ["zh-Hant", "en", "ja"] {
+            let copy = RadarWidgetCopy(locale: Locale(identifier: lang), resourceBundle: bundle)
+            let state = ["offline", "earlier", "none"].map { copy.localized($0) }.joined(separator: " · ")
+            for (name, source, symbol, status, stamp) in [
+                ("中正區", "", nil, state, "12/31 23:59"),
+                ("", copy.localized("current"), nil, copy.localized("revoked"), ""),
+                ("", copy.localized("current"), nil, copy.localized("needsAuthorization"), ""),
+                ("", copy.localized("current"), nil, copy.localized("location"), ""),
+                (copy.localized("current"), "", "location.fill", state, "12/31 23:59"),
+                ("太麻里鄉", copy.localized("area"), nil, state, "12/31 23:59"),
+                (copy.localized("title"), "", nil, copy.localized("missing"), "")
+            ] {
+                let caption = ImageryWidgetCaption(
+                    family: .systemSmall, title: name, source: source, symbol: symbol,
+                    state: status, stamp: stamp, lightInk: true
+                )
+                    .environment(\.locale, Locale(identifier: lang))
+                    .environment(\.dynamicTypeSize, .accessibility5)
+                let renderer = ImageRenderer(content: caption)
+                renderer.proposedSize = ProposedViewSize(width: column, height: nil)
+                let image = try XCTUnwrap(renderer.uiImage)
+                XCTAssertLessThanOrEqual(image.size.width, column, "\(lang) \(source)")
+                XCTAssertLessThanOrEqual(image.size.height, column, "\(lang) \(source) \(status)")
+                XCTAssertGreaterThan(image.size.height, 20)
+            }
+        }
+    }
+
+    @available(iOS 17.0, *)
+    @MainActor func testSmallRadarUsesOneRowWhenItFitsAndWrapsWithoutShrinking() throws {
+        func height(_ title: String, _ stamp: String, _ width: CGFloat) throws -> CGFloat {
+            let view = ImageryWidgetCaption(family: .systemSmall, title: title, state: "", stamp: stamp, lightInk: false)
+                .environment(\.dynamicTypeSize, .large)
+            let renderer = ImageRenderer(content: view)
+            renderer.proposedSize = ProposedViewSize(width: width, height: nil)
+            return try XCTUnwrap(renderer.uiImage).size.height
+        }
+        for title in ["雷達回波", "Radar", "雨雲レーダー"] {
+            let single = try height(title, "", 130)
+            XCTAssertEqual(try height(title, "23:50", 130), single, accuracy: 2)
+            XCTAssertGreaterThan(try height(title, "12/31 23:50", 109), single + 8)
+        }
+    }
+
+    @available(iOS 17.0, *)
+    @MainActor func testLocalRadarStatusAndTimeFitAtTheAccessibilityLimit() throws {
+        let base = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
+        let bundle = try XCTUnwrap(Bundle(url: base.appendingPathComponent("DPIPWidgetsExtension.appex")))
+        let directory = try WidgetTownshipResourceLoader().load(bundle: bundle).directory
+        let town = try XCTUnwrap(directory.township(regionCode: "407"))
+        let obs = try XCTUnwrap(RadarObservation(observedAtUnixSeconds: 1_797_724_800, sourceNode: .tnn1))
+        let view = try XCTUnwrap(LocalRadarViewport(township: town, fallback: true, family: .medium, width: 640, height: 320))
+        let frame = LocalRadarFrame(observation: obs, viewport: view, png: Data(), hasVisibleEchoes: false)
+        let entry = LocalRadarEntry(date: obs.observedAt.addingTimeInterval(2100), target: .currentLocation,
+                                    place: "臺中市西屯區", frame: frame, state: .stale, offline: true)
+        for language in ["zh-Hant", "en", "ja"] {
+            let copy = RadarWidgetCopy(locale: Locale(identifier: language), resourceBundle: bundle)
+            let text = copy.localInformation(entry, rendered: true, directory: directory)
+            let combined = ["offline", "earlier", "none"].map { copy.localized($0) }.joined(separator: " · ")
+            XCTAssertEqual(text.state, combined)
+            XCTAssertEqual(text.visibleSource, copy.localized("area"))
+            XCTAssertNil(text.symbol)
+            XCTAssertEqual(text.place, "西屯區")
+            XCTAssertEqual(text.stamp, "12/20 08:00")
+            XCTAssertTrue(text.spoken.contains("臺中市西屯區"))
+            XCTAssertTrue(text.spoken.contains(combined))
+            let revoked = LocalRadarEntry(date: .now, target: .currentLocation, state: .revoked)
+            let prompt = copy.localInformation(revoked, rendered: false, directory: directory)
+            XCTAssertFalse(prompt.spoken.contains(text.place))
+            XCTAssertTrue(prompt.stamp.isEmpty)
+            let center = try XCTUnwrap(RadarCenter(longitude: town.longitude, latitude: town.latitude))
+            let gps = try XCTUnwrap(LocalRadarViewport(gps: center, family: .medium, width: 640, height: 320))
+            let unnamed = LocalRadarFrame(observation: obs, viewport: gps, png: Data(), hasVisibleEchoes: false)
+            let current = LocalRadarEntry(date: entry.date, target: .currentLocation, frame: unnamed,
+                                          state: .stale, offline: true)
+            let location = copy.localInformation(current, rendered: true, directory: directory)
+            XCTAssertEqual(location.place, copy.localized("current"))
+            XCTAssertEqual(location.symbol, WidgetLocationStyle.currentSymbol)
+            XCTAssertEqual(location.state, combined)
+            for info in [text, prompt, location] {
+                let caption = ImageryWidgetCaption(
+                    family: .systemMedium, title: info.place, source: info.visibleSource,
+                    symbol: info.symbol, state: info.state, stamp: info.stamp, lightInk: true
+                )
+                XCTAssertEqual(caption.secondary, info.visibleSource.isEmpty || info.place.isEmpty
+                    ? info.state : copy.localized("area") + " · " + combined)
+                for type in [DynamicTypeSize.accessibility1, .accessibility5] {
+                    let scaled = caption.environment(\.locale, copy.locale).environment(\.dynamicTypeSize, type)
+                    let renderer = ImageRenderer(content: scaled)
+                    renderer.proposedSize = ProposedViewSize(width: 260, height: nil)
+                    let size = try XCTUnwrap(renderer.uiImage).size
+                    XCTAssertLessThanOrEqual(size.width, 260, language)
+                    XCTAssertLessThanOrEqual(size.height, 109, "\(language) \(info.place) \(info.state) \(type)")
+                }
+            }
+        }
+    }
+
+    func testSmallRadarShortensDuplicateTownshipsAndPreservesSpokenNames() throws {
+        let fixture = try Fixture(["100"])
+        let directory = fixture.store.resolver.directory
+        let groups = Dictionary(grouping: directory.townships, by: { $0.displayName })
+        XCTAssertEqual(directory.townships.count, 368)
+        XCTAssertEqual(groups.values.filter { $0.count > 1 }.count, 8)
+        for town in directory.townships {
+            let name = town.administrativeAreaName + town.displayName
+            XCTAssertEqual(directory.compactRadarName(name), town.displayName)
+        }
+        XCTAssertEqual(directory.compactRadarName(""), "")
+        XCTAssertEqual(directory.compactRadarName("Unknown"), "Unknown")
+        let base = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
+        let bundle = try XCTUnwrap(Bundle(url: base.appendingPathComponent("DPIPWidgetsExtension.appex")))
+        for lang in ["zh-Hant", "en", "ja"] {
+            let copy = RadarWidgetCopy(locale: Locale(identifier: lang), resourceBundle: bundle)
+            let entry = LocalRadarEntry(date: fixture.time.date, target: .saved(regionCode: "407"),
+                                        place: "臺中市西屯區", state: .capacity)
+            let text = copy.localInformation(entry, rendered: true, small: true, directory: directory)
+            XCTAssertEqual(text.place, "西屯區")
+            XCTAssertNil(text.symbol)
+            XCTAssertTrue(text.visibleSource.isEmpty)
+            XCTAssertTrue(text.spoken.hasPrefix(entry.place))
+            XCTAssertTrue(text.spoken.contains(copy.localized("saved")))
+            XCTAssertEqual(copy.localInformation(entry, rendered: true).place, entry.place)
+            XCTAssertEqual(copy.localInformation(entry, rendered: true, small: true).place, entry.place)
+            for state: RadarAvailability in [.expired, .revoked, .needsAuthorization, .location, .capacity, .invalid, .offline, .incomplete] {
+                let missing = LocalRadarEntry(date: fixture.time.date, target: .currentLocation, state: state)
+                let info = copy.localInformation(missing, rendered: false, small: true, directory: directory)
+                XCTAssertEqual(info.state, copy.localized(state.rawValue))
+                XCTAssertTrue(info.spoken.contains(info.state))
+                XCTAssertFalse(info.state.hasPrefix("radar."))
+                XCTAssertEqual(info.spoken.components(separatedBy: "DPIP").count, 2)
+                XCTAssertTrue(info.stamp.isEmpty && info.place.isEmpty)
+            }
+        }
+    }
+
+    func testSmallLocalMidnightRetainsIdentityAndStopsAtLocationExpiry() throws {
+        let f = try Fixture(["100"])
+        let directory = f.store.resolver.directory
+        let town = try XCTUnwrap(directory.township(regionCode: "100"))
+        let point = try XCTUnwrap(RadarCenter(longitude: town.longitude, latitude: town.latitude))
+        let base = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
+        let bundle = try XCTUnwrap(Bundle(url: base.appendingPathComponent("DPIPWidgetsExtension.appex")))
+        // 23:50 in Taipei, with the device clock one hour fast.
+        let obs = try XCTUnwrap(RadarObservation(observedAtUnixSeconds: 1_798_732_200, sourceNode: .tnn1))
+        let device = obs.observedAt.addingTimeInterval(3600)
+        let time = WeatherImageryTime(effective: obs.observedAt, device: device, instant: 1, boot: nil, trusted: true)
+        for source in ["saved", "gps", "area"] {
+            let view = try XCTUnwrap(source == "gps"
+                ? LocalRadarViewport(gps: point, family: .small, width: 316, height: 316)
+                : LocalRadarViewport(township: town, fallback: source == "area", family: .small, width: 316, height: 316))
+            let frame = LocalRadarFrame(observation: obs, viewport: view, png: Data(), hasVisibleEchoes: false)
+            let saved = source == "saved"
+            let target: WidgetLocationTarget = saved ? .saved(regionCode: "100") : .currentLocation
+            let plan = LocalRadarEntry.plan(target: target, place: "臺北市中正區", frame: frame, failure: .offline,
+                                             time: time, locationExpiry: saved ? nil : device.addingTimeInterval(600))
+            XCTAssertEqual(plan.entries.map(\.state), saved ? [.empty, .empty, .stale, .expired] : [.empty, .location])
+            XCTAssertEqual(plan.entries.map { $0.date.timeIntervalSince(device) },
+                           saved ? [0, 600, 1800, 3600] : [0, 600])
+            XCTAssertEqual(plan.policy, .after(device.addingTimeInterval(saved ? 1200 : 600)))
+            XCTAssertNil(plan.entries.last?.frame)
+            XCTAssertEqual(plan.entries.last?.place, saved ? "臺北市中正區" : "")
+            for lang in ["zh-Hant", "en", "ja"] {
+                let copy = RadarWidgetCopy(locale: Locale(identifier: lang), resourceBundle: bundle)
+                let first = try XCTUnwrap(plan.entries.first)
+                let info = copy.localInformation(first, rendered: true, small: true, directory: directory)
+                XCTAssertEqual(info.place, "中正區")
+                XCTAssertEqual(info.stamp, "23:50")
+                XCTAssertEqual(info.symbol, source == "gps" ? "location.fill" : nil)
+                XCTAssertEqual(info.source, copy.localized(source))
+                XCTAssertTrue(info.spoken.contains("臺北市中正區"))
+                let spokenSource = copy.localized(source == "area" ? "townshipSource" : source)
+                XCTAssertFalse(spokenSource.hasPrefix("radar."))
+                XCTAssertTrue(info.spoken.contains(spokenSource))
+                if source == "area" { XCTAssertFalse(info.spoken.contains("GPS")) }
+                XCTAssertTrue(info.spoken.contains(copy.time(obs.observedAt, spoken: true)))
+                if saved {
+                    for entry in plan.entries.dropFirst().dropLast() {
+                        let text = copy.localInformation(entry, rendered: true, small: true, directory: directory)
+                        XCTAssertEqual(text.stamp, "12/31 23:50")
+                        XCTAssertEqual(entry.url, first.url)
+                        XCTAssertTrue(text.state.contains(copy.localized("offline")))
+                        XCTAssertTrue(text.state.contains(copy.localized("none")))
+                        XCTAssertEqual(text.state.contains(copy.localized("earlier")), entry.state == .stale)
+                    }
+                } else if source == "gps" {
+                    var unnamed = first
+                    unnamed.place = ""
+                    let text = copy.localInformation(unnamed, rendered: true, small: true, directory: directory)
+                    XCTAssertEqual(text.place, copy.localized("current"))
+                    XCTAssertFalse(text.spoken.contains("中正區"))
+                }
+            }
+        }
+    }
+
+    @available(iOS 17.0, *)
+    @MainActor func testGalleryIsAnOfflineIllustrationWithoutObservationOrTarget() throws {
+        let base = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
+        let bundle = try XCTUnwrap(Bundle(url: base.appendingPathComponent("DPIPWidgetsExtension.appex")))
+        let directory = try WidgetTownshipResourceLoader().load(bundle: bundle).directory
+        for (family, width, height) in [(WidgetFamily.systemSmall, 162, 162), (.systemMedium, 342, 162),
+                                         (.systemLarge, 342, 358)] {
+            let entry = LocalRadarProvider.sample(family: family, size: CGSize(width: width, height: height))
+            XCTAssertEqual(entry.state, .preview)
+            XCTAssertNil(entry.frame)
+            XCTAssertNil(entry.gpsTownCode)
+            XCTAssertNil(entry.url)
+            XCTAssertNil(entry.target.sourceIdentifier)
+            XCTAssertTrue(RadarInstallation.targets([.init(identifier: "", family: family.rawValue)]).isEmpty)
+            let view = LocalRadarView(entry: entry, bundle: bundle, familyOverride: family)
+            XCTAssertFalse(view.usesTextOnly(at: .accessibility5))
+            let installed = LocalRadarEntry(date: .now, target: .currentLocation, state: .pending)
+            let live = LocalRadarView(entry: installed, bundle: bundle, familyOverride: family)
+            XCTAssertEqual(live.usesTextOnly(at: .accessibility5), family != .systemSmall)
+            XCTAssertFalse(live.usesTextOnly(at: .large))
+            let map = try XCTUnwrap(view.map(scheme: .light))
+            let dark = try XCTUnwrap(view.map(scheme: .dark))
+            let lightPixels = try XCTUnwrap(map.dataProvider?.data as Data?)
+            let darkPixels = try XCTUnwrap(dark.dataProvider?.data as Data?)
+            XCTAssertNotEqual(lightPixels, darkPixels)
+            XCTAssertEqual(map.width, width * 2)
+            XCTAssertEqual(map.height, height * 2)
+            for lang in ["zh-Hant", "en", "ja"] {
+                let copy = RadarWidgetCopy(locale: Locale(identifier: lang), resourceBundle: bundle)
+                let text = copy.localInformation(entry, rendered: true, small: family == .systemSmall, directory: directory)
+                XCTAssertEqual(text.place, "西屯區")
+                XCTAssertEqual(text.state, copy.localized("sample"))
+                XCTAssertFalse(text.state.hasPrefix("radar."))
+                XCTAssertTrue(text.spoken.contains(copy.localized("preview")))
+                XCTAssertFalse(text.spoken.contains(copy.localized("fresh")))
+                XCTAssertFalse(text.spoken.contains(copy.localized("choose")))
+            }
+        }
+    }
+
+    func testGalleryUsesOneDiscreteSourceAndRejectsInvalidRasters() throws {
+        let base = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
+        let bundle = try XCTUnwrap(Bundle(url: base.appendingPathComponent("DPIPWidgetsExtension.appex")))
+        let directory = try WidgetTownshipResourceLoader().load(bundle: bundle).directory
+        let town = try XCTUnwrap(directory.township(regionCode: LocalRadarGallery.regionCode))
+        let medium = try XCTUnwrap(LocalRadarViewport(township: town, fallback: false, family: .medium,
+                                                     width: 684, height: 324))
+        let source = LocalRadarSource(medium)
+        let png = try LocalRadarGallery.sourcePNG(source)
+        XCTAssertEqual(try LocalRadarGallery.sourcePNG(source), png)
+        for (family, width, height) in [(LocalRadarViewport.Family.small, 324, 324),
+                                         (.medium, 684, 324), (.large, 684, 716)] {
+            let view = try XCTUnwrap(LocalRadarViewport(township: town, fallback: false, family: family,
+                                                       width: width, height: height))
+            XCTAssertEqual(LocalRadarSource(view), source)
+            XCTAssertThrowsError(try LocalRadarObservation.crop(Data(), source: source, for: view))
+            XCTAssertThrowsError(try LocalRadarObservation.crop(png.dropLast(), source: source, for: view))
+            let crop = try LocalRadarObservation.crop(png, source: source, for: view)
+            XCTAssertTrue(crop.visible)
+            let bytes = try XCTUnwrap(RadarPNG.decode(crop.png, width: width, height: height))
+            var colors = Set<UInt32>()
+            bytes.withUnsafeBytes { (pixels: UnsafeRawBufferPointer) in
+                for offset in stride(from: 0, to: pixels.count, by: 4) {
+                    colors.insert(pixels.loadUnaligned(fromByteOffset: offset, as: UInt32.self).bigEndian)
+                }
+            }
+            XCTAssertTrue(colors.contains(0))
+            XCTAssertTrue(colors.contains(0x00A3FFFF))
+            XCTAssertTrue(colors.contains(0x00D300FF))
+            XCTAssertTrue(colors.allSatisfy { $0 == 0 || $0 & 255 == 255 })
+        }
+    }
+
+    func testRemovingSavedAreaDuringRefreshClearsTheRecoveryCaptionAndSpeech() throws {
+        let base = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
+        let bundle = try XCTUnwrap(Bundle(url: base.appendingPathComponent("DPIPWidgetsExtension.appex")))
+        let time = WeatherImageryTime(effective: .now, device: .now, instant: 1, boot: nil, trusted: true)
+        let plan = LocalRadarEntry.plan(target: .saved(regionCode: "407"), place: "臺中市西屯區",
+                                        frame: nil, failure: .invalid, time: time)
+        let entry = try XCTUnwrap(plan.entries.first)
+        XCTAssertEqual(entry.state, .invalid)
+        XCTAssertTrue(entry.place.isEmpty)
+        XCTAssertNil(entry.frame)
+        for language in ["zh-Hant", "en", "ja"] {
+            let copy = RadarWidgetCopy(locale: Locale(identifier: language), resourceBundle: bundle)
+            let text = copy.localInformation(entry, rendered: false)
+            XCTAssertEqual(text.state, copy.localized("invalid"))
+            XCTAssertTrue(text.place.isEmpty && text.stamp.isEmpty)
+            XCTAssertFalse(text.spoken.contains("西屯區"))
+        }
+    }
+
+    func testUnavailableTimelineCannotDisplayGallerySample() {
+        let time = WeatherImageryTime(effective: .now, device: .now, instant: 1, boot: nil, trusted: true)
+        for state in [RadarAvailability.pending, .needsAuthorization, .revoked, .offline, .invalid, .location,
+                      .incomplete, .capacity, .outside, .expired] {
+            let plan = LocalRadarEntry.plan(target: .currentLocation, place: "Private town", frame: nil,
+                                            failure: state, time: time)
+            XCTAssertEqual(plan.entries.count, 1)
+            XCTAssertEqual(plan.entries.first?.state, state)
+            XCTAssertNil(plan.entries.first?.frame)
+            XCTAssertNil(plan.entries.first?.previewSize)
+            XCTAssertNil(plan.entries.first?.gpsTownCode)
+            XCTAssertEqual(plan.entries.first?.place, "")
+        }
+    }
+
+    @available(iOS 17.0, *)
+    func testNewIntentDefaultsWithoutReinterpretingExplicitChoices() async throws {
+        let suggested = await RadarPlaceOptions().defaultResult()
+        XCTAssertEqual(suggested, "current-location")
+        let intent = LocalRadarIntent()
+        XCTAssertEqual(intent.place, suggested)
+        for choice in ["region:100", "region:202", "current-location", "region:bad", "", nil] {
+            intent.place = choice
+            XCTAssertEqual(intent.place, choice)
+            let id = RadarInstallation(identifier: intent.place ?? "", family: WidgetFamily.systemSmall.rawValue)
+            if choice == nil || choice == "" || choice == "region:bad" {
+                XCTAssertNil(id.identity())
+            } else {
+                XCTAssertNotNil(id.identity())
+                XCTAssertEqual(WidgetLocationTarget(identifier: id.identifier).sourceIdentifier, choice)
+            }
+        }
+        XCTAssertEqual(RadarPermission.recovery(for: .notDetermined), .needsAuthorization)
+        for status: WidgetLocationAuthorization in [.denied, .restricted, .authorizedWhenInUse, .authorizedAlways] {
+            XCTAssertEqual(RadarPermission.recovery(for: status), .revoked)
+        }
+    }
+
+    func testGPSOverlayMatchesExactSavedGeometryAndUnresolvedPointDiffers() throws {
+        let resolver = try WidgetTownshipResourceLoader().load(bundle: Bundle(for: Self.self))
+        let geo = try LocalRadarGeography.load(bundle: Bundle(for: Self.self))
+        let town = try XCTUnwrap(resolver.directory.township(regionCode: "407"))
+        let center = try XCTUnwrap(RadarCenter(longitude: town.longitude, latitude: town.latitude))
+        let verified = try XCTUnwrap(RadarPosition.containingTown(center, accuracy: 50, resolver: resolver, geography: geo))
+        let width = 676, height = 316
+        func pixels(_ view: LocalRadarViewport, code: String? = nil) throws -> Data {
+            let map = try LocalRadarBasemap(viewport: view, resolver: resolver, geography: geo, gpsTownCode: code)
+            let context = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            map.drawBoundaries(in: context, palette: .light, scale: 2)
+            return Data(bytes: try XCTUnwrap(context.data), count: height * context.bytesPerRow)
+        }
+        let saved = try XCTUnwrap(LocalRadarViewport(township: town, fallback: false, family: .medium,
+                                                    width: width, height: height))
+        let area = try XCTUnwrap(LocalRadarViewport(township: town, fallback: true, family: .medium,
+                                                   width: width, height: height))
+        let gps = try XCTUnwrap(LocalRadarViewport(gps: center, family: .medium, width: width, height: height))
+        let outline = try pixels(gps, code: verified.regionCode)
+        XCTAssertEqual(outline, try pixels(saved))
+        XCTAssertNotEqual(outline, try pixels(area))
+        let point = try pixels(gps)
+        XCTAssertNotEqual(outline, point)
+        XCTAssertEqual(point, try pixels(gps, code: "100"))
+        let edge = try XCTUnwrap(resolver.boundaries.shape(regionCode: "407")?.polygons.first?.rings.first?.first)
+        let border = try XCTUnwrap(RadarCenter(longitude: edge.longitude, latitude: edge.latitude))
+        XCTAssertNil(RadarPosition.containingTown(border, accuracy: 50, resolver: resolver, geography: geo))
+    }
+
+    func testAllFamiliesKeepGPSCenterAndHighlightOnlyVerifiedTownships() throws {
+        let f = try Fixture(["407"])
+        let resolver = f.store.resolver
+        let geo = try LocalRadarGeography.load(bundle: Bundle(for: Self.self))
+        let fix = try XCTUnwrap(RadarCenter(longitude: 120.6403, latitude: 24.176))
+        let town = try XCTUnwrap(RadarPosition.containingTown(fix, accuracy: 100, resolver: resolver, geography: geo))
+        XCTAssertEqual(town.regionCode, "407")
+        XCTAssertNotEqual(fix.longitude, town.longitude)
+        let obs = try XCTUnwrap(RadarObservation(observedAtUnixSeconds: 1_796_638_801, sourceNode: .tnn1))
+        let time = WeatherImageryTime(effective: obs.observedAt, device: obs.observedAt, instant: 1, boot: nil, trusted: true)
+        let base = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
+        let bundle = try XCTUnwrap(Bundle(url: base.appendingPathComponent("DPIPWidgetsExtension.appex")))
+        for family in LocalRadarViewport.Family.allCases {
+            let width = family == .small ? 316 : 676
+            let height = family == .large ? 708 : 316
+            let gps = try XCTUnwrap(LocalRadarViewport(gps: fix, family: family, width: width, height: height))
+            let map = try LocalRadarBasemap(viewport: gps, resolver: resolver, geography: geo, gpsTownCode: town.regionCode)
+            XCTAssertEqual(map.selectedCode, "407")
+            XCTAssertEqual(map.viewport.center, fix)
+            XCTAssertEqual(map.viewport.source, .gps)
+            for missing in [nil, "100"] {
+                let point = try LocalRadarBasemap(viewport: gps, resolver: resolver, geography: geo, gpsTownCode: missing)
+                XCTAssertNil(point.selectedCode)
+                XCTAssertEqual(point.viewport, gps)
+            }
+            for source in ["saved", "gps", "area", "unresolved"] {
+                let saved = source == "saved"
+                let view = try XCTUnwrap(saved || source == "area"
+                    ? LocalRadarViewport(township: town, fallback: !saved, family: family, width: width, height: height)
+                    : gps)
+                let frame = LocalRadarFrame(observation: obs, viewport: view, png: Data(), hasVisibleEchoes: true)
+                let name = source == "unresolved" ? "" : "臺中市西屯區"
+                let plan = LocalRadarEntry.plan(target: saved ? .saved(regionCode: "407") : .currentLocation,
+                    place: name, frame: frame, failure: .incomplete, time: time,
+                    locationExpiry: saved ? nil : time.device.addingTimeInterval(600),
+                    gpsTownCode: source == "gps" ? "407" : nil)
+                let entry = try XCTUnwrap(plan.entries.first)
+                XCTAssertNil(plan.entries.last?.gpsTownCode)
+                XCTAssertNil(entry.previewSize)
+                XCTAssertEqual(entry.gpsTownCode, source == "gps" ? "407" : nil)
+                XCTAssertEqual(entry.url?.absoluteString,
+                               "dpip:///map?layer=radar&widgetLocation=" + (saved ? "region%3A407" : "current-location"))
+                for lang in ["zh-Hant", "en", "ja"] {
+                    let copy = RadarWidgetCopy(locale: Locale(identifier: lang), resourceBundle: bundle)
+                    let info = copy.localInformation(entry, rendered: true, small: family == .small, directory: resolver.directory)
+                    XCTAssertEqual(info.place, name.isEmpty ? copy.localized("current") : "西屯區")
+                    XCTAssertEqual(info.symbol, view.source == .gps ? "location.fill" : nil)
+                    XCTAssertEqual(info.visibleSource, source == "area" ? copy.localized("area") : "")
+                    XCTAssertEqual(info.spoken.contains("臺中市西屯區"), !name.isEmpty)
+                    if source == "area" {
+                        let broken = copy.localInformation(entry, rendered: false, directory: resolver.directory)
+                        XCTAssertNil(broken.symbol)
+                        XCTAssertTrue(broken.stamp.isEmpty)
+                        XCTAssertEqual(broken.state, copy.localized("incomplete"))
+                        XCTAssertTrue(broken.spoken.contains(copy.localized("townshipSource")))
+                        XCTAssertEqual(broken.visibleSource, copy.localized("area"))
+                    }
+                }
+            }
+        }
+    }
+
+    func testRadarLocationAccuracyRequestAgeAndUnsupportedCoordinates() throws {
+        let f = try Fixture(["100"])
+        let geo = try LocalRadarGeography.load(bundle: Bundle(for: Self.self))
+        let now = f.time.date
+        func qualify(_ meters: Double, precise: Bool = true, age: Double = 0,
+                     lon: Double = 120.6403, lat: Double = 24.176) -> RadarPosition? {
+            RadarPosition.qualify(.init(latitude: lat, longitude: lon, timestamp: now.addingTimeInterval(-age),
+                                        horizontalAccuracy: meters, precise: precise),
+                                  now: now, started: now, resolver: f.store.resolver, geography: geo)
+        }
+        guard case .gps(let point) = qualify(625) else { return XCTFail("qualified point missing") }
+        let town = RadarPosition.containingTown(point, accuracy: 100, resolver: f.store.resolver, geography: geo)
+        XCTAssertEqual(town?.regionCode, "407")
+        let sea = try XCTUnwrap(RadarCenter(longitude: 120, latitude: 24))
+        XCTAssertNil(RadarPosition.containingTown(sea, accuracy: 100, resolver: f.store.resolver, geography: geo))
+        guard case .township = qualify(100, precise: false) else { return XCTFail("area fallback missing") }
+        for value in [-1.0, .nan, .infinity, 2501] { XCTAssertNil(qualify(value)) }
+        XCTAssertNil(qualify(10, age: -1))
+        XCTAssertNil(qualify(10, age: 2))
+        XCTAssertNil(qualify(100, precise: false, lon: 120, lat: 24))
+        XCTAssertNil(qualify(100, precise: false, lon: 139.7, lat: 35.7))
+        XCTAssertFalse(try XCTUnwrap(qualify(10, lon: 139.7, lat: 35.7)?
+            .viewport(.medium, width: 676, height: 316)).supported)
+    }
+
+    func testTransitionsLocationExpiryLinksAndLocalizedStates() async throws {
+        let f = try Fixture(["100"])
+        let result = await f.refresh()
+        let frame = try XCTUnwrap(result.frame)
+        let time = await f.time.clock().timelineTime()
+        let saved = LocalRadarEntry.plan(target: .saved(regionCode: "100"), place: "臺北市中正區",
+                                         frame: frame, failure: .offline, time: time)
+        XCTAssertEqual(saved.entries.map(\.state), [.fresh, .stale, .expired])
+        XCTAssertEqual(saved.entries.map { $0.date.timeIntervalSince(time.device) }, [0, 1800, 3600])
+        XCTAssertNil(saved.entries.last?.frame)
+        XCTAssertEqual(saved.entries[0].url?.absoluteString, "dpip:///map?layer=radar&widgetLocation=region%3A100")
+        let current = LocalRadarEntry.plan(target: .currentLocation, place: "Private town", frame: frame,
+                                           failure: .offline, time: time, locationExpiry: time.device.addingTimeInterval(600))
+        let offline = LocalRadarEntry.plan(target: .currentLocation, place: "Private town", frame: nil,
+                                            failure: .offline, time: time)
+        XCTAssertEqual(offline.entries.first?.place, "")
+        XCTAssertEqual(current.entries.map(\.state), [.fresh, .location])
+        XCTAssertNil(current.entries.last?.frame)
+        XCTAssertEqual(current.entries.last?.place, "")
+        XCTAssertEqual(current.entries[0].url?.absoluteString, "dpip:///map?layer=radar&widgetLocation=current-location")
+        let base = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
+        let bundle = try XCTUnwrap(Bundle(url: base.appendingPathComponent("DPIPWidgetsExtension.appex")))
+        for lang in ["en", "ja", "zh-Hant"] {
+            let copy = RadarWidgetCopy(locale: Locale(identifier: lang), resourceBundle: bundle)
+            let speech = copy.localInformation(saved.entries[0], rendered: true).spoken
+            XCTAssertTrue(speech.hasPrefix("臺北市中正區"))
+            let small = copy.localInformation(saved.entries[0], rendered: true, small: true)
+            XCTAssertEqual(small.spoken, speech + ". DPIP")
+            XCTAssertEqual(small.place, "臺北市中正區")
+            XCTAssertEqual(small.stamp, "18:20")
+            XCTAssertEqual(copy.localInformation(saved.entries[0], rendered: true).stamp,
+                           copy.compactTime(frame.observation.observedAt))
+            XCTAssertTrue(small.state.contains(copy.localized("offline")))
+            let incomplete = copy.localInformation(saved.entries[0], rendered: false, small: true)
+            XCTAssertEqual(incomplete.state, copy.localized("incomplete"))
+            XCTAssertTrue(incomplete.stamp.isEmpty)
+            XCTAssertTrue(small.spoken.contains(copy.localized("saved")))
+            XCTAssertTrue(small.spoken.contains(copy.localized("source")))
+            XCTAssertTrue(small.spoken.contains(copy.localized("basemap")))
+            let pending = LocalRadarEntry(date: time.device, target: .currentLocation, state: .pending)
+            let prompt = copy.localInformation(pending, rendered: true, small: true)
+            XCTAssertEqual(prompt.spoken.components(separatedBy: "DPIP").count, 2)
+            XCTAssertTrue(speech.contains(copy.localized("offline")))
+            for name in ["invalid", "capacity", "location", "revoked", "expired", "outside", "choose", "none"] {
+                XCTAssertNotEqual(copy.localized(name), "radar." + name)
+            }
+        }
     }
 }

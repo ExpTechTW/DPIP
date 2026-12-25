@@ -472,6 +472,12 @@
 		27CACB9C305BD2A60046F79C /* Exceptions for "DPIPWidgets" folder in "Runner" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Localizable.xcstrings,
+				LocalRadarIntent.swift,
+				LocalRadarPosition.swift,
+				WidgetCurrentLocationClient.swift,
+				WidgetResolvedWeatherLocation.swift,
+				WidgetTownshipResolver.swift,
 				WeatherWidgetConfiguration.intentdefinition,
 				WeatherWidgetConfiguration.xcstrings,
 			);
@@ -526,6 +532,12 @@
 				LocalRadarObservation.swift,
 				LocalRadarRefreshCoordinator.swift,
 				LocalRadarStore.swift,
+				LocalRadarLocation.swift,
+				LocalRadarConfiguration.swift,
+				LocalRadarIntent.swift,
+				LocalRadarPosition.swift,
+				LocalRadarTimeline.swift,
+				LocalRadarView.swift,
 				LocalRadarViewport.swift,
 				MapRaster.swift,
 				RadarEmptyTileGIF.swift,

@@ -1615,6 +1615,38 @@
         }
       }
     },
+    "local.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local Radar" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "地域レーダー" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "在地雷達" } }
+      }
+    },
+    "local.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Radar at a saved or current location." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "保存した地域や現在地の雨雲レーダー。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "查看收藏鄉鎮或目前位置的雷達回波。" } }
+      }
+    },
+    "local.current" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Current location" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "現在地" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "目前位置" } }
+      }
+    },
+    "local.place" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Location" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "場所" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "地點" } }
+      }
+    },
     "widget.radar" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Radar Reflectivity" } },

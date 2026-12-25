@@ -6,24 +6,6 @@ enum RadarViewportIdentity: Equatable, Sendable {
     case local(LocalRadarViewport)
 }
 
-struct RadarCenter: Equatable, Sendable {
-    let longitude: Double
-    let latitude: Double
-
-    init?(longitude: Double, latitude: Double) {
-        let limit = atan(sinh(Double.pi)) * 180 / .pi
-        guard (-180...180).contains(longitude), (-limit...limit).contains(latitude) else { return nil }
-        self.longitude = longitude
-        self.latitude = latitude
-    }
-
-    static func unproject(_ point: CGPoint, world: Double) -> Self? {
-        guard world.isFinite, world > 0, (0...world).contains(point.x), (0...world).contains(point.y) else { return nil }
-        return Self(longitude: point.x * 360 / world - 180,
-                    latitude: atan(sinh(.pi * (1 - 2 * point.y / world))) * 180 / .pi)
-    }
-}
-
 /// All rectangles use fractional XYZ tile units with north at the top.
 /// Kilometres describe the scale at the center, not a geodesic rectangle.
 struct LocalRadarViewport: Equatable, Sendable {
