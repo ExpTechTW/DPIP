@@ -5,4 +5,4 @@
 source "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"
 cd "$(repo_root)"
 
-pinned dart format lib test tool
+pinned dart format lib test tool packages
