@@ -43,7 +43,7 @@ class MainActivity : FlutterActivity() {
         // initialized first — and it runs during automatic plugin registration
         // (inside super.onCreate). Init before the engine attaches or startup
         // dies with ExceptionInInitializerError and stalls on the splash.
-        // getInstance is idempotent; MapSnapshotChannel re-inits later.
+        // getInstance is idempotent.
         MapLibre.getInstance(applicationContext)
         // Only a fresh launch. A recreation re-delivers the same launch intent,
         // and a restored activity is not a second tap — without the guard, every
@@ -69,9 +69,6 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(messenger, StoreUpdateChannel.NAME)
             .setMethodCallHandler(StoreUpdateChannel(applicationContext))
-
-        MethodChannel(messenger, MapSnapshotChannel.NAME)
-            .setMethodCallHandler(MapSnapshotChannel(applicationContext))
 
         MethodChannel(messenger, MapCacheChannel.NAME)
             .setMethodCallHandler(MapCacheChannel(applicationContext))
@@ -105,9 +102,6 @@ class MainActivity : FlutterActivity() {
         // Activity-scoped: the keep-awake window flag belongs to this window.
         MethodChannel(messenger, ScreenWakeChannel.NAME)
             .setMethodCallHandler(ScreenWakeChannel(this))
-
-        EventChannel(messenger, CompassChannel.NAME)
-            .setStreamHandler(CompassChannel(applicationContext))
 
         // One instance behind both channels: `isPresent` answers from the
         // sensor lookup the stream itself uses.
