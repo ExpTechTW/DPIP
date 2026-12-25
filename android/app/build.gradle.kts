@@ -344,7 +344,7 @@ dependencies {
     implementation("com.google.android.play:app-update:2.1.0")
     // Only the native widget picker uses MDC; Flutter and RemoteViews keep their themes.
     implementation("com.google.android.material:material:1.14.0")
-    // Lets MapSnapshotChannel / MapCacheChannel use MapLibre APIs directly:
+    // Lets MapCacheChannel use MapLibre APIs directly:
     // the maplibre_gl plugin's SDK isn't on the app's compile classpath.
     // maplibre_gl ≥0.26 switched to the OpenGL artifact and excludes the
     // unsuffixed `android-sdk` — keep this in sync or mergeReleaseNativeLibs
