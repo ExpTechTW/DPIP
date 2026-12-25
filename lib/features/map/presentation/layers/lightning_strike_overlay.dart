@@ -73,7 +73,10 @@ class LightningStrikeOverlay {
   bool _imagesReady = false;
   ColorVision? _imagesVision;
   String? _shownFrameId;
+
+  /// Whether the last write that landed held no strikes; true on a new mount.
   bool _emptyOnMap = true;
+  int _pendingWrites = 0;
 
   /// Available snapshot times (Unix seconds, ascending).
   Future<Result<List<int>>> history() => _repository.history();
@@ -142,21 +145,17 @@ class LightningStrikeOverlay {
       if (scrubbing) return;
       snapshot = await _fetchIntoCache(frameId);
       if (snapshot == null) {
-        if (!_emptyOnMap) {
-          try {
-            await controller.setGeoJsonSource(_sourceId, _empty);
-            _emptyOnMap = true;
-          } catch (_) {}
-        }
+        try {
+          await _write(controller, null);
+        } catch (_) {}
         _shownFrameId = frameId;
         return;
       }
     }
 
     try {
-      await controller.setGeoJsonSource(_sourceId, _geoJson(snapshot));
+      await _write(controller, snapshot);
       _shownFrameId = frameId;
-      _emptyOnMap = snapshot.strikes.isEmpty;
     } catch (error, stackTrace) {
       Log.handle(error, stackTrace, 'lightning show $frameId');
     }
@@ -181,12 +180,34 @@ class LightningStrikeOverlay {
     await _ensureImages(controller);
     await _ensureSource(controller);
     _shownFrameId = null;
-    if (_emptyOnMap) return;
     try {
-      await controller.setGeoJsonSource(_sourceId, _empty);
-      _emptyOnMap = true;
+      await _write(controller, null);
     } catch (error, stackTrace) {
       Log.handle(error, stackTrace, 'lightning clear features');
+    }
+  }
+
+  /// Puts [snapshot]'s strikes on the map — none when it is null.
+  ///
+  /// Nothing over nothing is not sent: most frames of a quiet day hold no
+  /// strikes, and every write makes the native side parse the source and draw
+  /// the map again. Not while a write is still on its way, though — it may be
+  /// about to put strikes there.
+  Future<void> _write(
+    MapLibreMapController controller,
+    LightningSnapshot? snapshot,
+  ) async {
+    final empty = snapshot == null || snapshot.strikes.isEmpty;
+    if (empty && _emptyOnMap && _pendingWrites == 0) return;
+    _pendingWrites++;
+    try {
+      await controller.setGeoJsonSource(
+        _sourceId,
+        empty ? _empty : _geoJson(snapshot),
+      );
+      _emptyOnMap = empty;
+    } finally {
+      _pendingWrites--;
     }
   }
 
