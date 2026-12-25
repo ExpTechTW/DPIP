@@ -170,7 +170,15 @@ class _LocationTrackSheetState extends State<LocationTrackSheet> {
                       final recorded => [
                         if (!recorded.digest.isEmpty)
                           _SummaryStrip(timeline: recorded.timeline),
-                        _TimelineSection(layer: layer, snapshot: recorded),
+                        if (recorded.timeline.entries.isEmpty)
+                          _EmptyTimeline(layer: layer)
+                        else ...[
+                          SectionHeader(
+                            AppLocalizations.of(context)
+                                .locationTrackTimelineSection,
+                          ),
+                          ..._timelineRows(layer, recorded.timeline.entries),
+                        ],
                       ],
                     },
                   ],
@@ -814,135 +822,134 @@ class _MetricTile extends StatelessWidget {
   }
 }
 
-/// Chronological Google-Maps-Timeline-style feed of stays and trips.
-class _TimelineSection extends StatelessWidget {
-  const _TimelineSection({required this.layer, required this.snapshot});
+/// The active window recorded nothing: say so, and offer the wider one.
+class _EmptyTimeline extends StatelessWidget {
+  const _EmptyTimeline({required this.layer});
 
   final LocationTrackMapLayer layer;
-  final LocationTrackSnapshot snapshot;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final entries = snapshot.timeline.entries;
-
-    if (entries.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.sm,
-          AppSpacing.lg,
-          AppSpacing.md,
-        ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.surfaceContainerLow,
-            borderRadius: AppRadius.medium,
-            border: Border.all(
-              color: colors.outlineVariant.withValues(alpha: 0.45),
-            ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerLow,
+          borderRadius: AppRadius.medium,
+          border: Border.all(
+            color: colors.outlineVariant.withValues(alpha: 0.45),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              children: [
-                Icon(
-                  Icons.event_busy_outlined,
-                  size: 32,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            children: [
+              Icon(
+                Icons.event_busy_outlined,
+                size: 32,
+                color: colors.onSurfaceVariant,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                l10n.locationTrackRangeEmpty,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  l10n.locationTrackRangeEmpty,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+              ),
+              if (layer.isSingleDay) ...[
+                const SizedBox(height: AppSpacing.md),
+                FilledButton.tonal(
+                  onPressed: () =>
+                      unawaited(layer.selectRange(TrackRange.week)),
+                  child: Text(l10n.locationTrackDayEmptyAction),
                 ),
-                if (layer.isSingleDay) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  FilledButton.tonal(
-                    onPressed: () =>
-                        unawaited(layer.selectRange(TrackRange.week)),
-                    child: Text(l10n.locationTrackDayEmptyAction),
-                  ),
-                ],
               ],
-            ),
+            ],
           ),
         ),
-      );
-    }
-
-    final grouped = _groupEntriesByDay(entries);
-    final showDayHeaders = !layer.isSingleDay || grouped.length > 1;
-
-    return ValueListenableBuilder<String?>(
-      valueListenable: layer.selectedEntryId,
-      builder: (context, selectedId, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SectionHeader(l10n.locationTrackTimelineSection),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var g = 0; g < grouped.length; g++) ...[
-                  if (showDayHeaders)
-                    Padding(
-                      padding: EdgeInsets.only(top: g == 0 ? 0 : AppSpacing.md),
-                      child: InkWell(
-                        borderRadius: AppRadius.small,
-                        onTap: () => unawaited(layer.selectDay(grouped[g].day)),
-                        child: DayHeader(
-                          day: grouped[g].day,
-                          count: grouped[g].entries.length,
-                        ),
-                      ),
-                    ),
-                  for (var i = 0; i < grouped[g].entries.length; i++)
-                    switch (grouped[g].entries[i]) {
-                      TrackStayEntry(:final stay) => _StayRow(
-                        layer: layer,
-                        stay: stay,
-                        selected: selectedId == stay.id,
-                        isFirst: i == 0,
-                        isLast: i == grouped[g].entries.length - 1,
-                        onTap: () => layer.selectEntry(TrackStayEntry(stay)),
-                      ),
-                      TrackTripEntry(:final trip) => _TripRow(
-                        trip: trip,
-                        selected: selectedId == trip.id,
-                        isFirst: i == 0,
-                        isLast: i == grouped[g].entries.length - 1,
-                        onTap: () => layer.selectEntry(TrackTripEntry(trip)),
-                      ),
-                    },
-                ],
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
+}
 
-  /// Groups chronological [entries] by Taipei day. Days are ordered newest
-  /// first so multi-day windows lead with recent outings, while entries inside
-  /// each day stay chronological top-to-bottom like Google Maps Timeline.
-  static List<({DateTime day, List<TrackTimelineEntry> entries})>
-  _groupEntriesByDay(List<TrackTimelineEntry> entries) {
-    final map = <DateTime, List<TrackTimelineEntry>>{};
-    for (final entry in entries) {
-      final day = taipeiCalendarDay(entry.startTime);
-      map.putIfAbsent(day, () => []).add(entry);
-    }
-    final days = map.keys.toList()..sort((a, b) => b.compareTo(a));
-    return [for (final day in days) (day: day, entries: map[day]!)];
+/// Chronological Google-Maps-Timeline-style feed of stays and trips, one list
+/// child per row.
+///
+/// Children of the sheet's own list, not one Column inside it: a window holds
+/// up to [TrackTimelineBuilder.defaultMaxEntries] rows, and this way only the
+/// ones near the viewport are built, and only those rebuild on a selection.
+List<Widget> _timelineRows(
+  LocationTrackMapLayer layer,
+  List<TrackTimelineEntry> entries,
+) {
+  final grouped = _groupEntriesByDay(entries);
+  final showDayHeaders = !layer.isSingleDay || grouped.length > 1;
+  return [
+    for (final (g, (:day, entries: dayEntries)) in grouped.indexed) ...[
+      if (showDayHeaders)
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            g == 0 ? 0 : AppSpacing.md,
+            AppSpacing.lg,
+            0,
+          ),
+          child: InkWell(
+            borderRadius: AppRadius.small,
+            onTap: () => unawaited(layer.selectDay(day)),
+            child: DayHeader(day: day, count: dayEntries.length),
+          ),
+        ),
+      for (final (i, entry) in dayEntries.indexed)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: ValueListenableBuilder<String?>(
+            valueListenable: layer.selectedEntryId,
+            builder: (context, selectedId, _) => switch (entry) {
+              TrackStayEntry(:final stay) => _StayRow(
+                layer: layer,
+                stay: stay,
+                selected: selectedId == stay.id,
+                isFirst: i == 0,
+                isLast: i == dayEntries.length - 1,
+                onTap: () => layer.selectEntry(entry),
+              ),
+              TrackTripEntry(:final trip) => _TripRow(
+                trip: trip,
+                selected: selectedId == trip.id,
+                isFirst: i == 0,
+                isLast: i == dayEntries.length - 1,
+                onTap: () => layer.selectEntry(entry),
+              ),
+            },
+          ),
+        ),
+    ],
+  ];
+}
+
+/// Groups chronological [entries] by Taipei day. Days are ordered newest
+/// first so multi-day windows lead with recent outings, while entries inside
+/// each day stay chronological top-to-bottom like Google Maps Timeline.
+List<({DateTime day, List<TrackTimelineEntry> entries})> _groupEntriesByDay(
+  List<TrackTimelineEntry> entries,
+) {
+  final map = <DateTime, List<TrackTimelineEntry>>{};
+  for (final entry in entries) {
+    final day = taipeiCalendarDay(entry.startTime);
+    map.putIfAbsent(day, () => []).add(entry);
   }
+  final days = map.keys.toList()..sort((a, b) => b.compareTo(a));
+  return [for (final day in days) (day: day, entries: map[day]!)];
 }
 
 /// One visited place card on the timeline rail.
