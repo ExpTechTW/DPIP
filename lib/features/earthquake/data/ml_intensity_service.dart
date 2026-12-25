@@ -112,8 +112,14 @@ class MlIntensityService implements MlIntensityEstimator {
   Future<bool>? _preparing;
   DateTime? _failedAt;
 
-  (double, double, double, double)? _lastQuake;
-  Future<Map<String, int>?>? _lastLevels;
+  /// The latest answers by quake (magnitude, depth, latitude, longitude), the
+  /// longest unasked first. More than one, because every alert in force is
+  /// asked about each second: with one, two alerts at once replaced each
+  /// other's answer and both were rescored every second.
+  final Map<(double, double, double, double), Future<Map<String, int>?>>
+  _answers = {};
+
+  static const int _keptAnswers = 8;
 
   @override
   bool get ready => _worker != null;
@@ -214,10 +220,15 @@ class MlIntensityService implements MlIntensityEstimator {
     // Successive serials of one alert often repeat the same solution; the
     // answer is the same, so is the future.
     final quake = (info.magnitude, info.depth, info.latitude, info.longitude);
-    final last = _lastLevels;
-    if (last != null && quake == _lastQuake) return last;
+    final levels = _answers.remove(quake) ?? _score(worker, info);
+    _answers[quake] = levels;
+    if (_answers.length > _keptAnswers) _answers.remove(_answers.keys.first);
+    return levels;
+  }
+
+  Future<Map<String, int>?> _score(MlIntensityWorker worker, EewInfo info) {
     final codes = _codes;
-    final levels = worker
+    return worker
         .levels(
           magnitude: info.magnitude,
           depth: info.depth,
@@ -233,9 +244,6 @@ class MlIntensityService implements MlIntensityEstimator {
           Log.warning('ml: scoring failed: $error');
           return null;
         });
-    _lastQuake = quake;
-    _lastLevels = levels;
-    return levels;
   }
 
   void dispose() {
