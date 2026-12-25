@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dpip/app/router/app_router.dart';
 import 'package:dpip/app/router/notification_routes.dart';
+import 'package:dpip/app/router/route_visits.dart';
 import 'package:dpip/app/theme/app_theme.dart';
 import 'package:dpip/core/di/shared_deps.dart';
 import 'package:dpip/core/diagnostics/startup_report.dart';
@@ -29,6 +30,7 @@ import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/color_vision_controller.dart';
 import 'package:dpip/core/settings/display_settings.dart';
 import 'package:dpip/core/settings/theme_controller.dart';
+import 'package:dpip/core/usage/usage_recorder.dart';
 import 'package:dpip/shared/map/base_map.dart';
 import 'package:dpip/shared/map/map_camera_handoff.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
@@ -71,6 +73,7 @@ class DpipApp extends StatelessWidget {
         permissionHealth: deps.permissionHealth,
         statusPage: deps.statusPage,
         onboarding: deps.onboarding,
+        usageRecorder: deps.usageRecorder,
         // Rebuild MaterialApp when the language override, theme mode or
         // colour-vision setting changes (a null locale / system mode follows
         // the OS).
@@ -174,6 +177,7 @@ class _AppServicesHost extends StatefulWidget {
     required this.permissionHealth,
     required this.statusPage,
     required this.onboarding,
+    required this.usageRecorder,
     required this.child,
   });
 
@@ -192,6 +196,9 @@ class _AppServicesHost extends StatefulWidget {
   final PermissionHealth permissionHealth;
   final StatusPageMonitor statusPage;
   final OnboardingStore onboarding;
+
+  /// Counts opens, foreground time and screen visits for the year-in-review.
+  final UsageRecorder usageRecorder;
   final Widget child;
 
   @override
@@ -201,6 +208,10 @@ class _AppServicesHost extends StatefulWidget {
 class _AppServicesHostState extends State<_AppServicesHost>
     with WidgetsBindingObserver {
   late final RealtimeLifecycleObserver _observer;
+
+  /// Remembers the last screen filed, so a delegate notification that is not a
+  /// navigation does not become a visit.
+  final ScreenVisitDeduper _visits = ScreenVisitDeduper();
   bool _ready = false;
   StreamSubscription<String>? _tokenChanges;
 
@@ -209,6 +220,29 @@ class _AppServicesHostState extends State<_AppServicesHost>
     super.initState();
     _observer = RealtimeLifecycleObserver(widget.realtimeService);
     WidgetsBinding.instance.addObserver(this);
+    // A cold start is one open — but only when this launch really is in the
+    // foreground. iOS also launches the process in the background (a
+    // background-location relaunch, a push), and counting that would file an
+    // open nobody made and run the foreground clock for however long the
+    // process lives. There, the `resumed` event counts it when the user
+    // actually arrives.
+    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      widget.usageRecorder.onForeground();
+    }
+    // The screen-visit history is read off the router rather than a
+    // [NavigatorObserver]. The observer only sees the ROOT navigator, so the
+    // five shell tabs — which move the shell's own branch navigators — were
+    // never counted, and go_router builds its pages without a route name
+    // anyway. The delegate notifies on every location change, tabs included;
+    // [ScreenVisitDeduper] keeps the notifications from becoming visits.
+    appRouter.routerDelegate.addListener(_onLocationChanged);
+    // The delegate has no configuration yet at this point (the router is
+    // attached below, by `MaterialApp.router`), and it only notifies when the
+    // location *changes* — so the screen a launch opens on would never be
+    // filed. One call after the first frame reads it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _onLocationChanged();
+    });
 
     widget.widgetLocationCatalogCoordinator.start();
     // The map tab keeps whichever overlay the session left it on, so an EEW
@@ -298,8 +332,35 @@ class _AppServicesHostState extends State<_AppServicesHost>
     widget.liveRegistration?.start();
   }
 
+  /// Files the screen on top of the router, once per arrival.
+  ///
+  /// The delegate notifies for rebuilds and redirects as well as navigation,
+  /// and keeps notifying while the user stays put, so the name is deduped
+  /// before it reaches the recorder.
+  void _onLocationChanged() {
+    final route = appRouter.routerDelegate.currentConfiguration;
+    final name = _visits.admit(deepestRouteName(route.matches));
+    if (name == null) return;
+    widget.usageRecorder.recordScreen(name);
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Usage is counted on `resumed` and banked on the states that really mean
+    // "not in the foreground". `inactive` is deliberately not one of them: on
+    // iOS it also fires for the app switcher, a system permission dialog and a
+    // pulled-down notification centre, each of which would otherwise count as
+    // one more open the moment the sheet is dismissed.
+    switch (state) {
+      case AppLifecycleState.resumed:
+        widget.usageRecorder.onForeground();
+      case AppLifecycleState.paused:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.detached:
+        widget.usageRecorder.onBackground();
+      case AppLifecycleState.inactive:
+        break;
+    }
     // Re-arm background reporting on resume: the Android geofence can be dropped
     // by a Play-services update / location toggle (neither fires boot), so a
     // warm foreground is the reliable re-arm point. (The monitor handles the
@@ -406,6 +467,7 @@ class _AppServicesHostState extends State<_AppServicesHost>
     unawaited(_tokenChanges?.cancel());
     widget.liveRegistration?.dispose();
     WidgetsBinding.instance.removeObserver(this);
+    appRouter.routerDelegate.removeListener(_onLocationChanged);
     widget.widgetLocationCatalogCoordinator.dispose();
     _observer.dispose();
     widget.locationMonitor.dispose();

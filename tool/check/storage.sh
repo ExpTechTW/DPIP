@@ -26,6 +26,8 @@ lib/core/logging/log_store.dart
 lib/core/storage/app_database.dart
 lib/core/storage/ml_model_store.dart
 lib/core/storage/trem_station_store.dart
+lib/core/storage/usage_store.dart
+lib/core/storage/weather_day_store.dart
 lib/core/astro/tle_store.dart
 lib/core/meshtastic/data/mesh_store.dart
 lib/core/network/etag_cache_store.dart

@@ -79,6 +79,10 @@ import 'package:dpip/core/settings/release_highlights_store.dart';
 import 'package:dpip/core/astro/tle_store.dart';
 import 'package:dpip/core/storage/ml_model_store.dart';
 import 'package:dpip/core/storage/trem_station_store.dart';
+import 'package:dpip/core/storage/usage_store.dart';
+import 'package:dpip/core/storage/weather_day_store.dart';
+import 'package:dpip/core/usage/usage_recorder.dart';
+import 'package:dpip/core/weather/weather_day_recorder.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/core/storage/app_database.dart';
@@ -100,6 +104,7 @@ import 'package:dpip/features/meshtastic/meshtastic_providers.dart';
 import 'package:dpip/features/notification/data/notify_api.dart';
 import 'package:dpip/features/notification/notification_providers.dart';
 import 'package:dpip/features/sponsor/sponsor_providers.dart';
+import 'package:dpip/features/year_review/year_review_providers.dart';
 import 'package:dpip/features/bug_tracker/bug_tracker_providers.dart';
 import 'package:dpip/features/tsunami/tsunami_providers.dart';
 import 'package:dpip/features/typhoon/typhoon_providers.dart';
@@ -535,6 +540,14 @@ Future<void> bootstrap() async {
   // purge, and a conversation is the one thing here that cannot be fetched
   // again.
   final meshStore = durable == null ? null : MeshStore(durable);
+  // Usage counts are durable on purpose: a year-in-review that lost January
+  // because the OS emptied a cache directory would be worse than no review.
+  final usageStore = UsageStore(durable);
+  final usageRecorder = UsageRecorder(usageStore);
+  // The weather history is durable for the same reason: a review that lost the
+  // year's hottest day to a cache eviction would be worse than no review.
+  final weatherDayStore = WeatherDayStore(durable);
+  final weatherDayRecorder = WeatherDayRecorder(weatherDayStore);
   final meshAlerts = MeshAlerts(
     meshtastic,
     settings,
@@ -592,6 +605,10 @@ Future<void> bootstrap() async {
     meshStore: meshStore,
     database: AppDatabase(durable: durable, cache: cache?.db),
     tleStore: TleStore(durable),
+    usageStore: usageStore,
+    usageRecorder: usageRecorder,
+    weatherDayStore: weatherDayStore,
+    weatherDayRecorder: weatherDayRecorder,
     meshGateway: DpipMeshGatewayImpl(meshtastic, () => meshLink.dpipChannel),
     endpointHealth: endpointHealth,
     statusPage: statusPage,
@@ -653,6 +670,7 @@ Future<void> bootstrap() async {
         ),
         ...bugTrackerProviders(deps),
         ...aiChatProviders(deps),
+        ...yearReviewProviders(deps),
       ],
     ),
   );
@@ -812,6 +830,8 @@ Future<void> _createDurableSchema(SqliteDatabase db) async {
   await LogStore.createSchema(db);
   await TleStore.createSchema(db);
   await TremStationStore.createSchema(db);
+  await UsageStore.createSchema(db);
+  await WeatherDayStore.createSchema(db);
   await MlModelStore.createSchema(db);
   await MeshStore.createSchema(db);
 }

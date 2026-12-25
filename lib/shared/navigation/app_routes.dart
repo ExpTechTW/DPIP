@@ -201,6 +201,12 @@ abstract final class AppRoutes {
   static const String bugTracker = 'bugTracker';
   static const String bugTrackerPath = '/bug-tracker';
 
+  /// The year-in-review story, pushed full-screen over the shell from the More
+  /// tab's banner. Takes the year as an optional `?year=` query parameter (the
+  /// current year when it is missing or not a year).
+  static const String yearReview = 'yearReview';
+  static const String yearReviewPath = '/year-review';
+
   /// One bug thread with its replies.
   static const String bugThread = 'bugThread';
   static const String bugThreadPath = 'thread/:id';

@@ -1,4 +1,6 @@
 import 'package:dpip/core/geo/location_service.dart';
+import 'package:dpip/core/geo/location_mode.dart';
+import 'package:dpip/core/weather/weather_day_recorder.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/network/region_selection.dart';
 import 'package:dpip/core/platform/widget_snapshot_writer.dart';
@@ -53,6 +55,39 @@ RealtimeWeatherLoadedCallback? createCurrentWeatherWidgetCallback({
       publish(regionCode: regionCode, weather: weather);
 }
 
+/// Composes Home's "realtime arrived" hook: publish the Widget snapshot (where
+/// the platform has one) and file the day's weather into the local history.
+///
+/// The history entry is written **only for the user's own location**. Home can
+/// resolve a region that is not where they are — a saved township, the 全國
+/// overview, a search result — and a year of "the weather here" assembled from
+/// somewhere else is worse than no record at all. `isOwnLocation` is that test,
+/// kept outside so the two authorities (the pinned township, the region the
+/// location resolved to) stay in the code that owns them.
+@visibleForTesting
+RealtimeWeatherLoadedCallback composeRealtimeLoadedCallback({
+  required RealtimeWeatherLoadedCallback? publish,
+  required WeatherDayRecorder recorder,
+  required bool Function(String regionCode) isOwnLocation,
+}) {
+  return (regionCode, weather) async {
+    try {
+      if (publish != null) await publish(regionCode, weather);
+    } finally {
+      // [publish] throws when the Widget defers delivery. The reading is real
+      // either way, so the day keeps it.
+      if (isOwnLocation(regionCode)) {
+        await recorder.record(
+          regionCode,
+          time: weather.time,
+          temperature: weather.data.temperature,
+          rain1h: weather.data.rain,
+        );
+      }
+    }
+  };
+}
+
 /// Home providers: sheet-extent chrome, tab-reset, map hand-offs, weather
 /// (header + forecast), and active-events (collapsed sheet) — the latter reads
 /// [EventRepository] from `eventsProviders`.
@@ -68,6 +103,8 @@ List<SingleChildWidget> homeProviders({
       final regions = context.read<RegionStore>();
       final directory = context.read<TownDirectory>();
       final widgetSync = context.read<CurrentWeatherWidgetSync>();
+      final recorder = context.read<WeatherDayRecorder>();
+      final locationMode = context.read<LocationMode>();
 
       late final HomeWeatherController controller;
       controller = HomeWeatherController(
@@ -88,16 +125,22 @@ List<SingleChildWidget> homeProviders({
           _ => null,
         },
         gpsFix: context.read<LocationService>().currentFix,
-        onRealtimeLoaded: createCurrentWeatherWidgetCallback(
-          platform: defaultTargetPlatform,
-          publish: ({required regionCode, required weather}) async {
-            final delivered = await widgetSync.publish(
-              regionCode: regionCode,
-              weather: weather,
-              isCurrent: controller.publicationGuard(),
-            );
-            if (!delivered) throw const WidgetPublicationDeferred();
-          },
+        onRealtimeLoaded: composeRealtimeLoadedCallback(
+          publish: createCurrentWeatherWidgetCallback(
+            platform: defaultTargetPlatform,
+            publish: ({required regionCode, required weather}) async {
+              final delivered = await widgetSync.publish(
+                regionCode: regionCode,
+                weather: weather,
+                isCurrent: controller.publicationGuard(),
+              );
+              if (!delivered) throw const WidgetPublicationDeferred();
+            },
+          ),
+          recorder: recorder,
+          isOwnLocation: (code) =>
+              code == regions.currentCode ||
+              code == locationMode.manualTown?.code,
         ),
       );
       return controller;

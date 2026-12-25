@@ -4781,4 +4781,300 @@ class AppLocalizationsVi extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return 'Cấp $level';
   }
+
+  @override
+  String yearReviewTitle(int year) {
+    return 'Nhìn lại năm $year của bạn';
+  }
+
+  @override
+  String get yearReviewBannerSubtitle => 'Xem một năm bạn đồng hành cùng DPIP';
+
+  @override
+  String get yearReviewClose => 'Đóng';
+
+  @override
+  String yearReviewIntroHeadline(int year) {
+    return 'Nhìn lại năm $year của bạn';
+  }
+
+  @override
+  String get yearReviewIntroBody =>
+      'Cả năm qua DPIP đã cùng bạn theo dõi động đất và thời tiết.';
+
+  @override
+  String get yearReviewTapHint => 'Chạm để tiếp tục';
+
+  @override
+  String get yearReviewPrivacyNote =>
+      'Dữ liệu cục bộ không bao giờ được tải lên máy chủ.';
+
+  @override
+  String get yearReviewUsageTitle => 'Cách bạn dùng ứng dụng';
+
+  @override
+  String get yearReviewUsageEmpty =>
+      'Chưa có dữ liệu sử dụng — hẹn gặp năm sau.';
+
+  @override
+  String yearReviewUsageEmptyDate(String date) {
+    return 'Bắt đầu ghi từ $date — hẹn gặp năm sau.';
+  }
+
+  @override
+  String get yearReviewUsageOpens => 'Số lần mở';
+
+  @override
+  String get yearReviewUsageActiveDays => 'Số ngày dùng';
+
+  @override
+  String get yearReviewUsageMinutes => 'Thời gian dùng';
+
+  @override
+  String get yearReviewUsageBusiestHour => 'Khung giờ mở nhiều nhất';
+
+  @override
+  String yearReviewUsageHour(int hour) {
+    return '$hour:00';
+  }
+
+  @override
+  String get yearReviewUsageTopScreen => 'Màn hình mở nhiều nhất';
+
+  @override
+  String yearReviewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ngày',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count phút',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackTitle => 'Những nơi đã đi';
+
+  @override
+  String get yearReviewTrackEmpty =>
+      'Bật vị trí nền để ứng dụng ghi lại lộ trình.';
+
+  @override
+  String get yearReviewTrackKmLabel => 'Quãng đường (km)';
+
+  @override
+  String yearReviewTrackLoop(String laps) {
+    return 'Tương đương $laps vòng quanh Đài Loan';
+  }
+
+  @override
+  String get yearReviewTrackPlaces => 'Số nơi đã đến';
+
+  @override
+  String yearReviewPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nơi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackFixes => 'Điểm định vị';
+
+  @override
+  String yearReviewFixes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count điểm',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackBusiestMonth => 'Tháng đi nhiều nhất';
+
+  @override
+  String yearReviewTrackMonth(int month) {
+    return 'Tháng $month';
+  }
+
+  @override
+  String get yearReviewTrackNorth => 'Cực bắc';
+
+  @override
+  String get yearReviewTrackSouth => 'Cực nam';
+
+  @override
+  String get yearReviewTrackEast => 'Cực đông';
+
+  @override
+  String get yearReviewTrackWest => 'Cực tây';
+
+  @override
+  String yearReviewCoordinate(String lat, String lng) {
+    return '$lat°N $lng°E';
+  }
+
+  @override
+  String get yearReviewQuakesTitle => 'Động đất cảm nhận được';
+
+  @override
+  String get yearReviewQuakesEmpty => 'Đặt vị trí của bạn để xem mục này.';
+
+  @override
+  String get yearReviewQuakesFelt => 'Số lần cường độ 1 trở lên';
+
+  @override
+  String get yearReviewQuakesNone => 'Năm nay không có trận nào cảm nhận được';
+
+  @override
+  String get yearReviewQuakesMaxIntensity => 'Cường độ lớn nhất';
+
+  @override
+  String get yearReviewQuakesStrongest => 'Trận mạnh nhất';
+
+  @override
+  String get yearReviewQuakesMagnitudeLabel => 'Độ lớn';
+
+  @override
+  String yearReviewQuakesCity(String city) {
+    return 'Tính cho $city';
+  }
+
+  @override
+  String yearReviewSummaryTitle(int year) {
+    return '$year của bạn cùng DPIP';
+  }
+
+  @override
+  String get yearReviewSummaryOpens => 'Số lần mở';
+
+  @override
+  String get yearReviewSummaryDistance => 'Quãng đường';
+
+  @override
+  String get yearReviewSummaryQuakes => 'Động đất cảm nhận';
+
+  @override
+  String get yearReviewSummaryNoData => 'Chưa có dữ liệu';
+
+  @override
+  String yearReviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lần',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewTrackKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String get yearReviewShare => 'Chia sẻ';
+
+  @override
+  String get yearReviewShareFailed => 'Không chia sẻ được. Vui lòng thử lại.';
+
+  @override
+  String yearReviewShareSubject(int year) {
+    return 'Bản nhìn lại năm $year của tôi';
+  }
+
+  @override
+  String get yearReviewPlacesTitle => 'Nơi bạn đã ở';
+
+  @override
+  String get yearReviewPlacesCounties => 'huyện thị';
+
+  @override
+  String get yearReviewPlacesTowns => 'Xã/phường đã đến';
+
+  @override
+  String get yearReviewPlacesTopTitle => 'Nơi ở lâu nhất';
+
+  @override
+  String yearReviewPlacesHours(String hours) {
+    return '$hours giờ';
+  }
+
+  @override
+  String yearReviewPlacesRow(String town, String city) {
+    return '$town ($city)';
+  }
+
+  @override
+  String get yearReviewPlacesOvernight => 'Nơi ngủ lại nhiều nhất';
+
+  @override
+  String get yearReviewPlacesEmpty =>
+      'Bật vị trí nền để ghi lại những nơi đã đến.';
+
+  @override
+  String get yearReviewWeatherTitle => 'Thời tiết tại nơi bạn ở';
+
+  @override
+  String get yearReviewWeatherHottest => 'Nóng nhất';
+
+  @override
+  String get yearReviewWeatherColdest => 'Lạnh nhất';
+
+  @override
+  String get yearReviewWeatherWettest => 'Mưa lớn nhất trong giờ (mm)';
+
+  @override
+  String get yearReviewWeatherDays => 'Số ngày đã ghi';
+
+  @override
+  String get yearReviewWeatherEmpty => 'Chưa có dữ liệu thời tiết';
+
+  @override
+  String yearReviewWeatherEmptyDate(String date) {
+    return 'Bắt đầu ghi từ $date — hẹn gặp năm sau.';
+  }
+
+  @override
+  String get yearReviewQuakeMonthsTitle => 'Động đất cảm nhận theo tháng';
+
+  @override
+  String get yearReviewQuakeMonthsByMonth => 'Số lần mỗi tháng';
+
+  @override
+  String get yearReviewQuakeDistribution => 'Phân bố theo cường độ';
+
+  @override
+  String get yearReviewQuakeLatest => 'Gần nhất';
+
+  @override
+  String yearReviewMonthNumber(int month) {
+    return '$month';
+  }
+
+  @override
+  String get yearReviewSummaryCounties => 'Huyện thị đã đến';
+
+  @override
+  String yearReviewCounties(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count huyện thị',
+    );
+    return '$_temp0';
+  }
 }

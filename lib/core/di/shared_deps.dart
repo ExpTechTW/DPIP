@@ -11,6 +11,10 @@ import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
 import 'package:dpip/core/astro/tle_store.dart';
 import 'package:dpip/core/meshtastic/data/mesh_store.dart';
 import 'package:dpip/core/storage/app_database.dart';
+import 'package:dpip/core/storage/usage_store.dart';
+import 'package:dpip/core/storage/weather_day_store.dart';
+import 'package:dpip/core/usage/usage_recorder.dart';
+import 'package:dpip/core/weather/weather_day_recorder.dart';
 import 'package:dpip/core/meshtastic/mesh_alerts.dart';
 import 'package:dpip/core/meshtastic/mesh_link.dart';
 import 'package:dpip/core/meshtastic/mesh_node_store.dart';
@@ -56,6 +60,10 @@ class SharedDeps {
     required this.settings,
     required this.database,
     required this.tleStore,
+    required this.usageStore,
+    required this.usageRecorder,
+    required this.weatherDayStore,
+    required this.weatherDayRecorder,
     required this.apiClient,
     required this.regions,
     required this.experimental,
@@ -232,6 +240,20 @@ class SharedDeps {
 
   /// Orbital elements — its own table, its own store.
   final TleStore tleStore;
+
+  /// The app-usage history the year-in-review screen reads. Local only:
+  /// nothing in it is uploaded.
+  final UsageStore usageStore;
+
+  /// The only writer of [usageStore] — driven by the app's lifecycle and the
+  /// router's observer, not by a page.
+  final UsageRecorder usageRecorder;
+
+  /// The day-by-day weather at the user's own location, local only.
+  final WeatherDayStore weatherDayStore;
+
+  /// The only writer of [weatherDayStore] — fed by Home's weather answers.
+  final WeatherDayRecorder weatherDayRecorder;
 
   /// DPIP disaster payloads in and out of the mesh — the seam feeds use.
   final DpipMeshGateway meshGateway;
