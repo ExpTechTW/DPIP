@@ -706,22 +706,25 @@ class EtagCacheStore {
       final encoded = await _encodeBinaryAll(writes);
       final now = _lruStamp();
       await _db.writeTransaction((tx) async {
-        for (final row in encoded) {
-          await tx.execute(
-            'INSERT OR REPLACE INTO $_table '
-            '(key, etag, content_type, kind, body, size, time) '
-            'VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [
-              row.url,
-              row.etag,
-              row.contentType,
-              row.kind,
-              row.body,
-              row.size,
-              now,
-            ],
-          );
-        }
+        // One round trip to the database isolate for the whole burst rather
+        // than one per tile.
+        await tx.executeBatch(
+          'INSERT OR REPLACE INTO $_table '
+          '(key, etag, content_type, kind, body, size, time) '
+          'VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [
+            for (final row in encoded)
+              [
+                row.url,
+                row.etag,
+                row.contentType,
+                row.kind,
+                row.body,
+                row.size,
+                now,
+              ],
+          ],
+        );
       });
       var added = 0;
       for (final row in encoded) {
