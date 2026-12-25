@@ -53,7 +53,7 @@ particles** (`PrecipitationField`), not shaders, and a meteor is a stroke:
 
 ```
 sky         CPU-baked gradient from the LUT column  → SkyLutCache (gradient)
-night       stars + Milky Way band + moon            → weather/night.frag
+night       stars                                    → weather/night.frag
 meteor      one streak now and then, clear nights    → sky_meteor.dart (no shader)
 clouds      lit sprites, drawn per instance          → cloud/clouds.frag
 fog / sand  drifting banks; a low ochre wall         → weather/fog.frag, sand.frag
@@ -95,7 +95,7 @@ page — assets resolved in `weather_sky_background.dart` /
 `weather_sky_painter.dart` / `rain_on_glass.dart` / `rain_on_card.dart`). The
 two leftovers are deliberate: `sky_view.frag` is the superseded screen pass kept as the
 preview reference, and `galaxy.frag` was removed from production (the dedicated
-galaxy layer never loaded; `night.frag` carries its own galaxy tint at 0.92).
+galaxy layer never loaded, and no other shader draws a galaxy).
 
 ## Clouds
 

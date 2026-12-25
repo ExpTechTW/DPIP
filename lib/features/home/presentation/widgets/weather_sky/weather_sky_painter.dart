@@ -52,9 +52,6 @@ class SkyFrame {
   /// Lightning state for this frame.
   final LightningFrame lightning;
 
-  /// Moon phase 0 new → 0.5 full → 1 new.
-  final double moonPhase;
-
   /// Where the scene sits on its keyframe ring — the sun's arc is a function
   /// of this, not of wall-clock time.
   final double keyframePosition;
@@ -70,7 +67,6 @@ class SkyFrame {
     required this.rainbow,
     required this.wind,
     required this.lightning,
-    required this.moonPhase,
     required this.keyframePosition,
     this.sand = 0.0,
     this.meteor = MeteorFrame.none,
@@ -165,9 +161,8 @@ class WeatherSkyPainter extends CustomPainter {
   final List<ui.Image?> cloudSprites;
 
   /// The LUT owner — its CPU-side [SkyLutCache.skyAt] readback supplies the
-  /// cloud shader's pixel-independent base/haze probe colours, [SkyLutCache
-  /// .skyGradient] is the backdrop's sky pass and [SkyLutCache.skyColumn]
-  /// feeds the cloud shader's probes.
+  /// cloud shader's pixel-independent probe colours, and
+  /// [SkyLutCache.skyGradient] is the backdrop's sky pass.
   final SkyLutCache lutCache;
 
   /// Sun disc ramp, static ray pattern and ring ramp, in that order.
@@ -337,16 +332,9 @@ class WeatherSkyPainter extends CustomPainter {
     void set(double v) => shader.setFloatAt(i++, v);
     set(size.width);
     set(size.height);
-    set(0.62);
-    set(0.68);
-    set(0.92); // galaxy tint
     set(frame.time);
     set(night);
-    set(0.0); // scroll
     set(frame.cloudCoverage);
-    // The dedicated galaxy layer was removed (it never loaded in production);
-    // the procedural band stays off.
-    set(0.0);
 
     // The star field is static apart from the per-star shimmer/twinkle the
     // display shader animates itself — bake it once (the field tiles, so one
@@ -390,8 +378,12 @@ class WeatherSkyPainter extends CustomPainter {
   // --- clouds -------------------------------------------------------------
   void _paintClouds(Canvas canvas, Size size) {
     final shader = shaders[cloudsAsset];
-    final skyColumn = lutCache.skyColumn;
-    if (shader == null || skyColumn == null || cloudSprites.isEmpty) return;
+    // The gradient lands with the LUT readback the probes below are read from.
+    if (shader == null ||
+        lutCache.skyGradient == null ||
+        cloudSprites.isEmpty) {
+      return;
+    }
     if (frame.cloudCoverage < 0.02) return;
     ui.Image? loaded;
     for (final sprite in cloudSprites) {
@@ -715,11 +707,20 @@ class WeatherSkyPainter extends CustomPainter {
   }
 
   // --- lightning ----------------------------------------------------------
+  /// How long a bolt takes to grow, holds, and takes to fade: the reference's
+  /// frame-count envelope, converted to seconds at 60 fps.
+  static const double _boltExpand = 10.0 / 60.0;
+  static const double _boltShow = 10.0 / 60.0;
+  static const double _boltFade = 30.0 / 60.0;
+
   void _paintLightning(Canvas canvas, Size size) {
     final shader = shaders[lightningAsset];
     if (shader == null || !frame.lightning.isActive) return;
 
     final l = frame.lightning;
+    // The strike's own window outlasts what the shader draws of it: the flash
+    // is the first to go, and once the bolt has faded every pixel is clear.
+    if (l.age >= _boltExpand + _boltShow + _boltFade) return;
     var i = 0;
     void set(double v) => shader.setFloatAt(i++, v);
     set(size.width);
@@ -737,10 +738,9 @@ class WeatherSkyPainter extends CustomPainter {
     set(l.flash);
     set(l.bolt);
     set(l.seed);
-    // The reference's frame-count envelope, converted to seconds at 60 fps.
-    set(10.0 / 60.0);
-    set(10.0 / 60.0);
-    set(30.0 / 60.0);
+    set(_boltExpand);
+    set(_boltShow);
+    set(_boltFade);
     set(25.0 / 60.0);
 
     _fill(canvas, size, shader);

@@ -125,12 +125,9 @@ void main() {
       asset: 'shaders/weather/night.frag',
       floats: [
         200, 300, // iResolution
-        0.62, 0.68, 0.92, // iGalaxyTint
         7.0, // iTime
         1.0, // iAlpha
-        0.0, // iScroll
         0.1, // iCloudCover
-        0.0, // iGalaxy
       ],
       samplers: 1,
     ),
@@ -261,6 +258,41 @@ void main() {
       expect(opaque, greaterThan(0), reason: '${c.asset} painted nothing');
     });
   }
+
+  test('lightning is clear once the bolt has faded', () async {
+    // The painter stops drawing the layer at that point, so anything the
+    // shader still showed there would be cut off.
+    final program = await ui.FragmentProgram.fromAsset(
+      'shaders/weather/lightning.frag',
+    );
+    final shader = program.fragmentShader();
+    Future<int> litAt(double age) async {
+      final floats = <double>[
+        200, 300, // iResolution
+        0.70, 0.80, 1.00, // iTopCol
+        0.25, 0.32, 0.55, // iBottomCol
+        1.0, 1.0, 1.0, // iBoltCol
+        age, // iTime
+        1.0, // iFlash
+        1.0, // iBoltAlpha
+        3.0, // iSeed
+        10 / 60, 10 / 60, 30 / 60, 25 / 60, // grow, hold, fade, sub-branch fade
+      ];
+      for (var i = 0; i < floats.length; i++) {
+        shader.setFloatAt(i, floats[i]);
+      }
+      final recorder = ui.PictureRecorder();
+      ui.Canvas(
+        recorder,
+      ).drawRect(const Rect.fromLTWH(0, 0, 200, 300), Paint()..shader = shader);
+      final image = recorder.endRecording().toImageSync(200, 300);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      return bytes!.buffer.asUint8List().where((v) => v > 0).length;
+    }
+
+    expect(await litAt(0.7), greaterThan(0));
+    expect(await litAt(50 / 60 + 1e-4), 0);
+  });
 
   test('night_field bakes a star in every layer', () async {
     // Each of the four RGBA channels carries its own star layer; a layer that
