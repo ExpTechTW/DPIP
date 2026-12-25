@@ -1153,12 +1153,26 @@ abstract class RasterTimelineLayer implements MapLayer {
     bool current() =>
         _surfaceVisible && !_warmSuspended && _isCurrent(frameId, generation);
 
+    var alreadyComplete = false;
     await _enqueueMutation(() async {
       if (!current()) return;
+      // Still resident, proven complete for this viewport and hidden: exactly
+      // what this pass would leave behind. A one-step settle finds most of its
+      // neighbours like this, and drawing each one again only to hide it cost
+      // three platform round trips and two map redraws apiece. The touch keeps
+      // the eviction order the full pass would have produced.
+      if (_resident.contains(candidate) &&
+          _readyFrames.contains(candidate) &&
+          !_ring.contains(candidate)) {
+        _touch(candidate);
+        alreadyComplete = true;
+        return;
+      }
       await _mount(controller, candidate, preloadOpacity);
       _ring.add(candidate);
       await _evictOverflow(controller, keep: preloadSet);
     });
+    if (alreadyComplete) return _IdlePreloadOutcome.ready;
     if (!current()) {
       await _discardIdleFrame(controller, candidate);
       return _IdlePreloadOutcome.cancelled;
