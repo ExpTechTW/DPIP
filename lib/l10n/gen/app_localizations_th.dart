@@ -4926,4 +4926,10 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get accountErrorExpired =>
       'การเข้าสู่ระบบใช้ไม่ได้แล้ว โปรดเข้าสู่ระบบอีกครั้ง';
+
+  @override
+  String get mapEventNoArea => 'เหตุการณ์นี้ไม่มีพื้นที่ให้แสดง';
+
+  @override
+  String get mapEventAreaFailed => 'โหลดพื้นที่ของเหตุการณ์ไม่ได้';
 }

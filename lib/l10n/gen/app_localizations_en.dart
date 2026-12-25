@@ -4936,4 +4936,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accountErrorExpired =>
       'Your sign-in is no longer valid. Please sign in again.';
+
+  @override
+  String get mapEventNoArea => 'This event has no area to mark';
+
+  @override
+  String get mapEventAreaFailed => 'Couldn\'t load this event\'s area';
 }

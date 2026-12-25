@@ -17,6 +17,7 @@ import 'package:dpip/shared/map/map_cache.dart';
 import 'package:dpip/shared/map/map_tile_cache.dart';
 import 'package:dpip/shared/map/map_tile_warmer.dart';
 import 'package:dpip/shared/map/map_camera_handoff.dart';
+import 'package:dpip/shared/map/map_event_handoff.dart';
 import 'package:dpip/shared/map/map_interaction_tracker.dart';
 import 'package:dpip/shared/map/map_station_handoff.dart';
 import 'package:dpip/shared/map/map_layer.dart';
@@ -58,6 +59,9 @@ class MapScaffold extends StatefulWidget {
     this.initialLayerId,
     this.initialOsmEnabled = false,
     this.tabIndex,
+    this.eventHandoff,
+    this.onBack,
+    this.showLayerChrome = true,
   }) : assert(layers.length > 0, 'MapScaffold needs at least one layer');
 
   /// The layers this surface offers; [initialLayerId] (or the first entry) is
@@ -76,6 +80,24 @@ class MapScaffold extends StatefulWidget {
   /// Shell tab owning this surface — forwarded to [BaseMap] so the map pauses
   /// its native render loop while the tab is hidden. `null` never pauses.
   final int? tabIndex;
+
+  /// The event this surface is about, on a surface of its own (the event
+  /// map): a move to its area once that is known. A change re-renders the
+  /// active layer, which draws the area and its sheet ([MapEventLayer]).
+  /// Such a surface takes no camera or station hand-off: those are requests
+  /// for the map tab.
+  final MapEventHandoff? eventHandoff;
+
+  /// Shows a back chip at the top left, for a surface pushed over the shell.
+  final VoidCallback? onBack;
+
+  /// Whether the legend, the immersive toggle, the layer's own menu and the
+  /// layer switcher are shown. Off for a plain map whose single layer has
+  /// nothing to choose or explain: only the base-map menu stays (OSM detail,
+  /// terrain, township names), as on the report replay. Immersive goes too —
+  /// it hides the shell's nav bar, which a surface pushed over it has none of
+  /// to give back.
+  final bool showLayerChrome;
 
   @override
   State<MapScaffold> createState() => _MapScaffoldState();
@@ -116,6 +138,9 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
 
   /// Ranking → map: switch layer, frame station, open sheet.
   MapStationHandoff? _stationHandoff;
+
+  /// [MapScaffold.eventHandoff]: its area, and a move to it.
+  MapEventHandoff? get _eventHandoff => widget.eventHandoff;
 
   /// Hidden-layer set. Watched directly (not via the parent remounting on a
   /// [ValueKey] change) so hiding the on-screen layer falls back through
@@ -229,6 +254,7 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
     super.initState();
     _trace(() => 'init active=${_active.id} timeline=${_active.usesTimeline}');
     _scrubBackpressure.addListener(_onScrubBackpressureChanged);
+    widget.eventHandoff?.addListener(_onEventHandoff);
     _settings = context.read<SettingsStore>();
     _showTerrain.value = _settings.getBool(SettingKeys.mapShowTerrain) ?? true;
     _showTownLabels.value =
@@ -248,8 +274,20 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
   }
 
   @override
+  void didUpdateWidget(MapScaffold oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.eventHandoff != widget.eventHandoff) {
+      oldWidget.eventHandoff?.removeListener(_onEventHandoff);
+      widget.eventHandoff?.addListener(_onEventHandoff);
+    }
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // An event surface is not the map tab: it must not consume the tab's
+    // one-shot requests, nor frame itself on one meant for the tab.
+    if (widget.eventHandoff != null) return _didChangeSurfaceDependencies();
     final handoff = context.read<MapCameraHandoff>();
     if (handoff != _handoff) {
       _handoff?.removeListener(_onHandoff);
@@ -260,6 +298,10 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
       _stationHandoff?.removeListener(_onStationHandoff);
       _stationHandoff = station..addListener(_onStationHandoff);
     }
+    _didChangeSurfaceDependencies();
+  }
+
+  void _didChangeSurfaceDependencies() {
     final visibility = context.read<MapLayerVisibilityController>();
     if (visibility != _visibility) {
       _visibility?.removeListener(_onVisibilityChanged);
@@ -362,6 +404,7 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
     _basemapWarmer?.cancel();
     _handoff?.removeListener(_onHandoff);
     _stationHandoff?.removeListener(_onStationHandoff);
+    widget.eventHandoff?.removeListener(_onEventHandoff);
     _visibility?.removeListener(_onVisibilityChanged);
     _immersive?.removeListener(_onImmersiveChanged);
     super.dispose();
@@ -492,6 +535,23 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
     });
   }
 
+  /// The event's area arrived (or failed): once the style is up (else
+  /// [_onStyleLoaded] does) move to the area and redraw it.
+  void _onEventHandoff() {
+    if (!mounted) return;
+    if (!_styleLoaded || _controller == null) return;
+    _frameEvent();
+    unawaited(_loadActive(trigger: 'event'));
+  }
+
+  /// Frames the event's area, once per [MapEventHandoff.show] that has one.
+  void _frameEvent() {
+    final handoff = _eventHandoff;
+    if (handoff == null || !handoff.takeFraming()) return;
+    final bounds = handoff.focus?.bounds;
+    if (bounds != null) _frameBounds(bounds, northUp: true);
+  }
+
   /// Applies a pending camera (+ optional layer) hand-off from Home / nav.
   Future<void> _applyCameraHandoff() async {
     // A nav request can schedule this callback one frame before BaseMap
@@ -592,7 +652,9 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
     final fit = boundsFitCamera(
       target,
       viewport: size,
-      topInset: MediaQuery.paddingOf(context).top,
+      topInset:
+          MediaQuery.paddingOf(context).top +
+          (widget.onBack != null ? layerChipBand : 0),
       bottomInset: _bottomInset(size),
     );
     if (fit == null) return;
@@ -1004,6 +1066,8 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
     unawaited(_applyStationHandoff());
     // Home/nav camera handoff that arrived before the style was ready.
     unawaited(_applyCameraHandoff());
+    // An event area that arrived before the style was ready.
+    _frameEvent();
     // A reload resets the base style's township-label layer to visible.
     _applyTownLabelVisibility();
     // A regular surface bakes terrain into the base style; OSM-first surfaces
@@ -1486,15 +1550,32 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
             child: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    CollapsibleMapLegend(
-                      key: ValueKey(_active.id),
-                      legend: _active.buildLegend(context),
-                    ),
-                    ?_active.buildLegendAccessory(context),
+                    if (widget.onBack case final onBack?) ...[
+                      MapChipButton(
+                        icon: Icons.arrow_back,
+                        tooltip: MaterialLocalizations.of(context)
+                            .backButtonTooltip,
+                        active: false,
+                        onTap: onBack,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                    ],
+                    if (widget.showLayerChrome)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CollapsibleMapLegend(
+                            key: ValueKey(_active.id),
+                            legend: _active.buildLegend(context),
+                          ),
+                          ?_active.buildLegendAccessory(context),
+                        ],
+                      ),
                   ],
                 ),
               ),
@@ -1514,6 +1595,17 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Builder(
                   builder: (context) {
+                    // A plain surface keeps only the base-map menu — the same
+                    // one the report replay carries — since it has no layer
+                    // to switch or tune.
+                    if (!widget.showLayerChrome) {
+                      return MapBasemapMenu(
+                        showTownLabels: _showTownLabels,
+                        onShowTownLabelsChanged: _setShowTownLabels,
+                        showTerrain: _showTerrain,
+                        onShowTerrainChanged: _setShowTerrain,
+                      );
+                    }
                     // Layers with a settings menu (radar / QPESUMS / DPM / typhoon
                     // / rain) receive the shared township-label toggle to carry;
                     // the rest return [SizedBox.shrink], so show the standalone

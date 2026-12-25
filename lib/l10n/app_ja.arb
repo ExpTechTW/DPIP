@@ -2497,5 +2497,7 @@
   "accountErrorTooManyTokens": "このアカウントの API トークン数が上限に達しています。アカウント管理ページで不要なトークンを削除してから、もう一度ログインしてください。",
   "accountErrorNoBrowser": "ブラウザを開けませんでした。",
   "accountErrorStorage": "このスマートフォンにログイン情報を安全に保存できないため、ログインしていません。",
-  "accountErrorExpired": "ログインが無効になりました。もう一度ログインしてください。"
+  "accountErrorExpired": "ログインが無効になりました。もう一度ログインしてください。",
+  "mapEventNoArea": "このイベントには表示できる範囲がありません",
+  "mapEventAreaFailed": "イベントの範囲を読み込めませんでした"
 }

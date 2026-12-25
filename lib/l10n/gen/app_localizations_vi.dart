@@ -4942,4 +4942,10 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get accountErrorExpired =>
       'Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.';
+
+  @override
+  String get mapEventNoArea => 'Sự kiện này không có khu vực để đánh dấu';
+
+  @override
+  String get mapEventAreaFailed => 'Không tải được khu vực của sự kiện';
 }

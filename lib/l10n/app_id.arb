@@ -2497,5 +2497,7 @@
   "accountErrorTooManyTokens": "Akun ini sudah mencapai batas jumlah token API. Hapus token yang tidak dipakai di halaman kelola akun, lalu masuk lagi.",
   "accountErrorNoBrowser": "Browser tidak dapat dibuka.",
   "accountErrorStorage": "Ponsel ini tidak dapat menyimpan info masuk dengan aman, jadi Anda belum masuk.",
-  "accountErrorExpired": "Info masuk tidak berlaku lagi. Silakan masuk lagi."
+  "accountErrorExpired": "Info masuk tidak berlaku lagi. Silakan masuk lagi.",
+  "mapEventNoArea": "Kejadian ini tidak memiliki area untuk ditandai",
+  "mapEventAreaFailed": "Tidak dapat memuat area kejadian"
 }

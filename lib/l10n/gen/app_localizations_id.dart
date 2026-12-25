@@ -4954,4 +4954,11 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get accountErrorExpired =>
       'Info masuk tidak berlaku lagi. Silakan masuk lagi.';
+
+  @override
+  String get mapEventNoArea =>
+      'Kejadian ini tidak memiliki area untuk ditandai';
+
+  @override
+  String get mapEventAreaFailed => 'Tidak dapat memuat area kejadian';
 }

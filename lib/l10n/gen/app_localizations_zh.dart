@@ -4759,6 +4759,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get accountErrorExpired => '登入已失效，請重新登入。';
+
+  @override
+  String get mapEventNoArea => '這則事件沒有可標示的範圍';
+
+  @override
+  String get mapEventAreaFailed => '無法載入事件範圍';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9512,6 +9518,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get accountErrorExpired => '登录已失效，请重新登录。';
+
+  @override
+  String get mapEventNoArea => '这则事件没有可标示的范围';
+
+  @override
+  String get mapEventAreaFailed => '无法加载事件范围';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -14266,6 +14278,12 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get accountErrorExpired => '登入已失效，請重新登入。';
+
+  @override
+  String get mapEventNoArea => '呢則事件冇可標示嘅範圍';
+
+  @override
+  String get mapEventAreaFailed => '無法載入事件範圍';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -19020,4 +19038,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get accountErrorExpired => '登入已失效，請重新登入。';
+
+  @override
+  String get mapEventNoArea => '這則事件沒有可標示的範圍';
+
+  @override
+  String get mapEventAreaFailed => '無法載入事件範圍';
 }

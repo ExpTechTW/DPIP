@@ -8996,6 +8996,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your sign-in is no longer valid. Please sign in again.'**
   String get accountErrorExpired;
+
+  /// Map event banner subtitle when the event card covers no township or polygon
+  ///
+  /// In en, this message translates to:
+  /// **'This event has no area to mark'**
+  String get mapEventNoArea;
+
+  /// Map event banner subtitle when the event card's area could not be fetched
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this event\'s area'**
+  String get mapEventAreaFailed;
 }
 
 class _AppLocalizationsDelegate
