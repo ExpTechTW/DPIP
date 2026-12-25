@@ -7,6 +7,7 @@ struct DPIPWidgetsBundle: WidgetBundle {
         DPIPWidgets()
         SatelliteWidget()
         RadarWidget()
+        if #available(iOS 17.0, *) { LocalRadarWidget() }
         if #available(iOS 16.1, *) {
             EEWLiveActivity()
         }

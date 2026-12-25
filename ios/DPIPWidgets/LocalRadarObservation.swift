@@ -151,7 +151,15 @@ extension RadarMosaicComposer {
 /// fractional edge pixels. No family raster is ever resampled.
 struct LocalRadarSource: Codable, Equatable, Sendable {
     let revision: Int
-    let longitude, latitude: Double
+    private(set) var longitude, latitude: Double
+
+    // The pixel envelope identifies the complete shared raster. The fresh
+    // fix supplies the fractional center when sampling. Never persist it.
+    func storageIdentity(privateLocation: Bool) -> Self {
+        var copy = self
+        if privateLocation { copy.longitude = 0; copy.latitude = 0 }
+        return copy
+    }
     let zoom, x, y, width, height: Int
 
     init(_ view: LocalRadarViewport) {
@@ -195,6 +203,14 @@ struct LocalRadarObservation: Sendable {
     }
 
     func render(_ view: LocalRadarViewport) throws -> LocalRadarFrame {
+        let crop = try Self.crop(png, source: source, for: view)
+        return LocalRadarFrame(observation: observation, viewport: view, png: crop.png, hasVisibleEchoes: crop.visible)
+    }
+
+    // A Gallery raster uses this same pixel grid without becoming a
+    // timestamped observation or a candidate for publication.
+    static func crop(_ png: Data, source: LocalRadarSource, for view: LocalRadarViewport) throws
+        -> (png: Data, visible: Bool) {
         try Task.checkCancellation()
         guard view.supported, LocalRadarSource(view) == source, view.sourceWindow.contains(view.crop),
               let rgba = RadarPNG.decode(png, width: source.width, height: source.height) else {
@@ -229,6 +245,6 @@ struct LocalRadarObservation: Sendable {
         try Task.checkCancellation()
         let png = try RadarPNG.encodeScanlines(rows, width: view.width, height: view.height)
         try Task.checkCancellation()
-        return LocalRadarFrame(observation: observation, viewport: view, png: png, hasVisibleEchoes: visible)
+        return (png, visible)
     }
 }

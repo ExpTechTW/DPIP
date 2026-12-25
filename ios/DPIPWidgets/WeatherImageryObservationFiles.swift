@@ -103,7 +103,7 @@ struct WeatherImageryObservationFiles: Sendable {
         try removePending(at: pending)
     }
 
-    func publish(_ record: Data, to destination: URL, publish: (() throws -> Void) throws -> Void) throws {
+    func publish(_ record: Data, to destination: URL, privateLocation: Bool = false, publish: (() throws -> Void) throws -> Void) throws {
         guard record.count <= Self.maximumRecordBytes else { throw WeatherImageryObservationStoreError.recordTooLarge }
         // The pending file and both slots share the product size cap.
         // An oversized slot can never be last-known-good.
@@ -121,7 +121,11 @@ struct WeatherImageryObservationFiles: Sendable {
         guard remaining >= 0 else { throw WeatherImageryObservationStoreError.storageBudgetExceeded }
 
         defer { try? removePending(at: pending) }
-        try record.write(to: pending, options: .withoutOverwriting)
+        var options: Data.WritingOptions = .withoutOverwriting
+        #if os(iOS)
+        if privateLocation { options.insert(.completeFileProtection) }
+        #endif
+        try record.write(to: pending, options: options)
         try Task.checkCancellation()
         try publish {
             try Self.rename(pending, to: destination)

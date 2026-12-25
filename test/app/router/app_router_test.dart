@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dio/dio.dart';
 import 'package:dpip/app/router/app_router.dart';
+import 'package:dpip/app/router/local_radar_link.dart';
 import 'package:dpip/app/router/notification_routes.dart';
 import 'package:dpip/app/router/route_gates.dart';
 import 'package:dpip/app/shell/main_shell.dart';
@@ -366,6 +367,103 @@ void main() {
 
   const satelliteLink = 'dpip:///map?layer=satellite';
   const radarLink = 'dpip:///map?layer=radar';
+  const local = 'dpip:///map?layer=radar&widgetLocation=region%3A407';
+  const current = 'dpip:///map?layer=radar&widgetLocation=current-location';
+
+  test('local radar accepts only the native route shape', () {
+    expect(localRadarLink(Uri.parse(local))?.identifier, 'region:407');
+    expect(localRadarLink(Uri.parse(current))?.identifier, 'current-location');
+    for (final url in [
+      '$local#map',
+      '$local&latitude=0',
+      '$current&layer=radar',
+      '$current&widgetLocation=current-location',
+      local.replaceFirst('407', '4070'),
+      local.replaceFirst('dpip:', 'https:'),
+      local.replaceFirst('///', '//example.org/'),
+      local.replaceFirst('radar', 'satellite'),
+    ]) {
+      expect(localRadarLink(Uri.parse(url)), isNull, reason: url);
+    }
+  });
+
+  testWidgets('current radar accepts only a qualified native result', (
+    tester,
+  ) async {
+    const channel = MethodChannel('com.exptech.dpip/satellite_widget_launch');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final towns = (await tester.runAsync(TownDirectory.load))!;
+    final service = LocationService(towns);
+    Future<GpsFix?> read(Map<String, Object>? value) async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'currentRadarCenter');
+        expect(call.arguments, isNull);
+        return value;
+      });
+      return LocalRadarNavigation.resolveCurrent(service, towns);
+    }
+
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    expect(await read(null), isNull);
+    expect(await read({'town': '999'}), isNull);
+    expect(await read({'lat': 35.7, 'lng': 139.7}), isNull);
+    expect(await read({'town': '407', 'lat': 24.1, 'lng': 120.6}), isNull);
+    final town = towns.byCode('407')!;
+    expect(await read({'town': '407'}), (lat: town.lat, lng: town.lng));
+    expect(await read({'lat': 24.1, 'lng': 120.6}), (lat: 24.1, lng: 120.6));
+  });
+
+  for (final cold in [true, false]) {
+    testWidgets('local radar camera wins once, cold=$cold', (tester) async {
+      final app = await _launchMapRouter(
+        tester,
+        AppRoutes.homePath,
+        localRadar: true,
+        earlyPlatformLink: cold ? local : null,
+        onboardingComplete: !cold,
+        defaultLayer: DefaultMapLayer.satellite,
+      );
+      if (cold) {
+        expect(find.byType(OnboardingPage), findsOneWidget);
+        await app.deps.onboarding.complete();
+        appRouter.goNamed(AppRoutes.home);
+        await _settle(tester);
+      } else {
+        await _openLink(tester, local);
+      }
+      expect(appRouter.state.uri.toString(), AppRoutes.mapPath);
+      expect(_activeMapLayer(tester).id, 'radar');
+      expect(
+        _MapPlatform.cameraTargets,
+        contains(equals([closeTo(24.17, 1e-9), closeTo(120.64, 1e-9)])),
+      );
+      expect(app.deps.defaultMapLayer.recentersOnTaiwan, isTrue);
+      expect(app.deps.defaultMapLayer.layer, DefaultMapLayer.satellite);
+      expect(app.deps.regionStore.selectedIndex, 0);
+      _MapPlatform.cameraTargets.clear();
+      await _openLink(tester, local.replaceFirst('407', '209'));
+      expect(_MapPlatform.cameraTargets, isEmpty);
+      await _closeApp(tester);
+    });
+  }
+  testWidgets('hidden radar rejects location and overlay together', (
+    tester,
+  ) async {
+    await _launchMapRouter(
+      tester,
+      AppRoutes.homePath,
+      localRadar: true,
+      hideRadar: true,
+      defaultLayer: DefaultMapLayer.satellite,
+    );
+    await _openLink(tester, local);
+    expect(
+      _MapPlatform.cameraTargets,
+      isNot(contains(equals([closeTo(24.17, 1e-9), closeTo(120.64, 1e-9)]))),
+    );
+    expect(_activeMapLayer(tester).id, 'satellite');
+    await _closeApp(tester);
+  });
 
   testWidgets('satellite widget link selects B13 on the first style load', (
     tester,
@@ -967,6 +1065,7 @@ _launchMapRouter(
   WidgetTester tester,
   String initialLocation, {
   String? earlyPlatformLink,
+  bool localRadar = false,
   bool hideB13 = false,
   bool hideRadar = false,
   DefaultMapLayer defaultLayer = DefaultMapLayer.radar,
@@ -982,7 +1081,24 @@ _launchMapRouter(
   final deps = _deps(
     complete: onboardingComplete,
     highlightsSeen: highlightsSeen,
+    directory: localRadar
+        ? TownDirectory.fromJson({
+            '407': {
+              'city': 'Taichung',
+              'town': 'Xitun',
+              'lat': 24.17,
+              'lng': 120.64,
+              'cityLevel': '市',
+              'townLevel': '區',
+            },
+          })
+        : null,
   );
+  _MapPlatform.cameraTargets.clear();
+  if (localRadar) {
+    deps.regionStore.addSaved('407');
+    await deps.defaultMapLayer.setRecentersOnTaiwan(true);
+  }
   addTearDown(deps.realtimeService.dispose);
   deps.defaultMapLayer.setLayer(defaultLayer);
   if (hideB13) {
@@ -1487,7 +1603,15 @@ class _MapPlatform extends MapLibrePlatform {
   ) async => null;
 
   @override
-  Future<bool?> moveCamera(CameraUpdate cameraUpdate) async => true;
+  Future<bool?> moveCamera(CameraUpdate cameraUpdate) async {
+    final json = cameraUpdate.toJson() as List;
+    if (json.first == 'newCameraPosition') {
+      cameraTargets.add((json[1] as Map)['target']);
+    }
+    return true;
+  }
+
+  static final cameraTargets = <Object?>[];
 
   @override
   Future<List<dynamic>> getLayerIds() async => layers.toList();

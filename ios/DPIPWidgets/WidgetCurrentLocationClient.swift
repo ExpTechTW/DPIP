@@ -1,11 +1,33 @@
 import CoreLocation
 import Foundation
 
+#if DEBUG
+enum WidgetWeatherRefreshDiagnostics {
+    /// The widget process exits before the in-app log is opened. This buffer
+    /// is what that launch imports.
+    static func log(_ message: String) {
+        // This file is also compiled into the test host. Skip the app-group
+        // write there; a real widget refresh does not carry that environment.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+            return
+        }
+        FileNativeLog.appGroup()?.record(
+            level: .debug,
+            tag: "WidgetWeatherRefresh",
+            message: message
+        )
+    }
+}
+#endif
+
 struct WidgetCurrentLocation: Equatable, Sendable {
     let latitude: Double
     let longitude: Double
 
-    init?(latitude: Double, longitude: Double) {
+    var sample: WidgetLocationSample?
+
+    init?(latitude: Double, longitude: Double, sample: WidgetLocationSample? = nil) {
+        self.sample = sample
         guard latitude.isFinite,
               longitude.isFinite,
               (-90...90).contains(latitude),
@@ -79,6 +101,8 @@ struct WidgetLocationSample: Equatable, Sendable {
     let latitude: Double
     let longitude: Double
     let timestamp: Date
+    var horizontalAccuracy: Double? = nil
+    var precise = false
 }
 
 @MainActor
@@ -318,7 +342,8 @@ private final class WidgetCurrentLocationRequest:
             }
             return WidgetCurrentLocation(
                 latitude: sample.latitude,
-                longitude: sample.longitude
+                longitude: sample.longitude,
+                sample: sample.horizontalAccuracy == nil ? nil : sample
             )
         }.first
 
@@ -411,7 +436,9 @@ private final class CoreLocationWidgetLocationManager: NSObject,
             WidgetLocationSample(
                 latitude: location.coordinate.latitude,
                 longitude: location.coordinate.longitude,
-                timestamp: location.timestamp
+                timestamp: location.timestamp,
+                horizontalAccuracy: location.horizontalAccuracy,
+                precise: manager.accuracyAuthorization == .fullAccuracy
             )
         }
         Task { @MainActor [weak self] in

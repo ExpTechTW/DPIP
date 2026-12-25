@@ -445,6 +445,9 @@ public final class WidgetSnapshotPlugin: NSObject, FlutterPlugin {
             WidgetCenter.shared.reloadTimelines(ofKind: widgetKind)
           }
         }
+        if kind == .locationCatalog && writeResult == .written {
+          WidgetCenter.shared.reloadTimelines(ofKind: "LocalRadar")
+        }
         if writeResult == .written, let widgetKind = kind.widgetKind {
           WidgetCenter.shared.reloadTimelines(ofKind: widgetKind)
         }
@@ -491,6 +494,7 @@ public final class WidgetSnapshotPlugin: NSObject, FlutterPlugin {
             WidgetCenter.shared.reloadTimelines(ofKind: widgetKind)
           }
         }
+        WidgetCenter.shared.reloadTimelines(ofKind: "LocalRadar")
         if let widgetKind = kind.widgetKind {
           WidgetCenter.shared.reloadTimelines(ofKind: widgetKind)
         }

@@ -35,6 +35,20 @@ struct WeatherPublicationFence: Sendable {
         // A tombstone also forbids the pre-per-target observation fallback.
         var invalidatedTargets: [String: UUID] = [:]
         var currentLocation: Location?
+        // No coordinates. The app can close the radar publication window
+        // and discard its one private record while the extension is asleep.
+        var radarRequest: UUID?
+        var radarOwner: UUID?
+        // A same-owner refresh supersedes a download, not a widget tap.
+        var navigationGrant: UUID? {
+            radarRequest != nil && radarSlot != nil ? radarOwner : nil
+        }
+        var radarSlot: Int?
+        var radarAuthorization: UUID?
+        var radarInventoryQuery: UUID?
+        var radarPrecision: Bool?
+        var radarAllowed: Bool?
+        var radarInventoryEpoch: UUID?
         var pending: Deletion?
     }
 
@@ -114,6 +128,8 @@ struct WeatherPublicationFence: Sendable {
         if deletion.forecasts { state.forecastEpoch = UUID() }
         if deletion.observations || deletion.targets.contains("current-location") {
             state.currentLocation = nil
+            state.radarAuthorization = UUID()
+            state.radarRequest = nil
         }
         for target in deletion.targets { state.invalidatedTargets[target] = UUID() }
         state.pending = deletion
@@ -123,6 +139,9 @@ struct WeatherPublicationFence: Sendable {
 
     private func finishDeletion(_ state: inout State) throws {
         guard let deletion = state.pending else { return }
+        if deletion.observations || deletion.targets.contains("current-location") {
+            try discardPrivateRadar(&state)
+        }
         if deletion.observations {
             try remove(directory.appendingPathComponent("current-weather.json"))
             try remove(observationDirectory)
@@ -174,6 +193,12 @@ struct WeatherPublicationFence: Sendable {
     ) throws -> Bool {
         if let current = state.currentLocation,
            generation < (current.latestFixGeneration ?? current.changedAtGeneration) { return false }
+        if regionCode == nil && state.radarSlot != nil {
+            state.radarAuthorization = UUID()
+            state.radarRequest = nil
+            try persist(state)
+            try discardPrivateRadar(&state)
+        }
         let changed = state.currentLocation.flatMap { $0.regionCode == regionCode ? $0.changedAtGeneration : nil }
         let initial = state.currentLocation == nil ? matchingSince : nil
         state.currentLocation = Location(regionCode: regionCode, changedAtGeneration: changed ?? generation,
@@ -183,7 +208,68 @@ struct WeatherPublicationFence: Sendable {
         return true
     }
 
-    private func persist(_ state: State) throws {
+    /// The last widget may be removed without another extension callback.
+    /// Never apply an empty app snapshot over a newer extension query.
+    func retireRadarInventory(ifUnchanged ticket: UUID) throws {
+        try withState { state in
+            guard state.radarInventoryQuery == ticket else { return }
+            state.radarInventoryQuery = nil
+            state.radarInventoryEpoch = UUID()
+            state.radarRequest = nil
+            try persist(state)
+            try discardPrivateRadar(&state)
+            try persist(state)
+        }
+    }
+
+    func retireRadarLocation(ifUnchanged ticket: UUID) throws {
+        try withState { state in
+            guard state.radarInventoryQuery == ticket, state.radarSlot != nil else { return }
+            state.radarInventoryQuery = nil
+            state.radarAuthorization = UUID()
+            state.radarRequest = nil
+            try persist(state)
+            try discardPrivateRadar(&state)
+            try persist(state)
+        }
+    }
+
+    func discardPrivateRadar(_ state: inout State) throws {
+        // All local staging, saved or current, now holds this same fence.
+        // A pending record under this lock can only be crash residue.
+        try remove(containerURL.appendingPathComponent("Library/Caches/LocalRadarWidget/v1/observation.pending"))
+        if let slot = state.radarSlot, (0..<8).contains(slot) {
+            let base = containerURL.appendingPathComponent("Library/Caches/LocalRadarWidget/slot-\(slot)/v1")
+            try remove(base.appendingPathComponent("observation-a.record"))
+            try remove(base.appendingPathComponent("observation-b.record"))
+        }
+        state.radarOwner = nil
+        state.radarSlot = nil
+        state.radarRequest = nil
+    }
+
+    @discardableResult
+    func updateRadarAuthorization(allowed: Bool, precise: Bool) throws -> Bool {
+        try withState { state in
+            let changed = (!allowed && state.radarSlot != nil)
+                || state.radarAllowed.map { $0 != allowed } == true
+                || state.radarPrecision.map { $0 != precise } == true
+            if changed {
+                state.radarAuthorization = UUID()
+                state.radarRequest = nil
+                try persist(state)
+                try discardPrivateRadar(&state)
+            }
+            if changed || state.radarPrecision == nil || state.radarAllowed == nil {
+                state.radarAllowed = allowed
+                state.radarPrecision = precise
+                try persist(state)
+            }
+            return changed
+        }
+    }
+
+    func persist(_ state: State) throws {
         try JSONEncoder().encode(state).write(to: stateURL, options: .atomic)
     }
 
