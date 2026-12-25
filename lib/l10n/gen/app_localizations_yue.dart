@@ -4609,4 +4609,10 @@ class AppLocalizationsYue extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return '$level 級';
   }
+
+  @override
+  String get mapEventNoArea => '呢則事件冇可標示嘅範圍';
+
+  @override
+  String get mapEventAreaFailed => '載入唔到事件範圍';
 }

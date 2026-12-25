@@ -29,8 +29,8 @@ import 'package:provider/provider.dart';
 /// the header and content inside each report. An unknown type gets the
 /// generic family, so it still renders.
 ///
-/// A report with `hasPolygon` has an area on the map; this page does not draw
-/// it yet and lists the reports only.
+/// The same content ([EventDetailSections]) is the event map's sheet, where
+/// the card's area is drawn.
 class EventDetailPage extends StatelessWidget {
   const EventDetailPage({super.key, required this.id, this.regionCode});
 
@@ -73,20 +73,36 @@ class _DetailBody extends StatelessWidget {
   final EventCardDetail detail;
 
   @override
+  Widget build(BuildContext context) => ListView(
+    // A card with one short report must still be pullable.
+    physics: const AlwaysScrollableScrollPhysics(),
+    padding: EdgeInsets.fromLTRB(
+      AppSpacing.lg,
+      AppSpacing.lg,
+      AppSpacing.lg,
+      AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+    ),
+    children: [EventDetailSections(detail: detail)],
+  );
+}
+
+/// A card's detail without the scroll view around it: the header, the type's
+/// summary, then every report, newest first. The detail page scrolls it on
+/// its own; the event map's sheet scrolls it under its grip, so the header is
+/// what the sheet shows at rest.
+class EventDetailSections extends StatelessWidget {
+  const EventDetailSections({super.key, required this.detail});
+
+  final EventCardDetail detail;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final reports = EventDetailPage.newestFirst(detail.reports);
     final summary = eventTypeDetailFor(detail.latest.type)
         .summary(context, detail);
-    return ListView(
-      // A card with one short report must still be pullable.
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Header(latest: detail.latest),
         if (summary != null) ...[

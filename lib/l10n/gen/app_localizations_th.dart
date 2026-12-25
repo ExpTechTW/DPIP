@@ -4766,4 +4766,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return 'ระดับ $level';
   }
+
+  @override
+  String get mapEventNoArea => 'เหตุการณ์นี้ไม่มีพื้นที่ให้แสดง';
+
+  @override
+  String get mapEventAreaFailed => 'โหลดพื้นที่ของเหตุการณ์ไม่ได้';
 }

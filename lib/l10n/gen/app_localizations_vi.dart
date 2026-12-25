@@ -4781,4 +4781,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return 'Cấp $level';
   }
+
+  @override
+  String get mapEventNoArea => 'Sự kiện này không có khu vực để đánh dấu';
+
+  @override
+  String get mapEventAreaFailed => 'Không tải được khu vực của sự kiện';
 }

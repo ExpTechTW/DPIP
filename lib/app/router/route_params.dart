@@ -11,6 +11,7 @@
 /// parser, so it stays total even when called directly.
 library;
 
+import 'package:dpip/features/events/presentation/event_map_focus.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
@@ -50,6 +51,21 @@ String? eventDetailRedirect(BuildContext context, GoRouterState state) =>
     eventDetailIdOf(state) == null
     ? state.namedLocation(AppRoutes.events)
     : null;
+
+/// The event map is only reachable with the request that carries its area;
+/// a link without one (a restored route, a typed URL) opens the card's detail,
+/// or the Events tab when the id is not a card number either.
+String? eventMapRedirect(BuildContext context, GoRouterState state) {
+  if (state.extra is EventMapRequest) return null;
+  final id = eventDetailIdOf(state);
+  return id == null
+      ? state.namedLocation(AppRoutes.events)
+      : state.namedLocation(
+          AppRoutes.eventDetail,
+          pathParameters: {'id': '$id'},
+          queryParameters: {'region': ?eventDetailRegionOf(state)},
+        );
+}
 
 /// A replay without a usable start instant opens the report it hangs off
 /// instead — the page that has the 重播 chip, so the user is one tap from a

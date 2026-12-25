@@ -56,6 +56,8 @@ EventReport eventReport({
   String? description,
   EventOriginal? original,
   String? requestedLang,
+  List<int> area = const [],
+  Map<String, dynamic>? polygon,
 }) => EventReport(
   id: id,
   serial: serial,
@@ -72,8 +74,10 @@ EventReport eventReport({
   send: send,
   expires: expires,
   expiresOpen: expiresOpen,
-  hasPolygon: false,
+  hasPolygon: polygon != null,
+  area: area,
   addition: addition,
   description: description,
+  polygon: polygon,
   original: original,
 );

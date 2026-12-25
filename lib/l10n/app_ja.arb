@@ -2457,5 +2457,7 @@
   "homeDetailPeakWind": "最大風 {wind}",
   "homeDetailFeelsLikeRange": "体感 {min}°–{max}°",
   "homeDetailElevation": "標高",
-  "homeDetailBeaufort": "風力 {level}"
+  "homeDetailBeaufort": "風力 {level}",
+  "mapEventNoArea": "このイベントには表示できる範囲がありません",
+  "mapEventAreaFailed": "イベントの範囲を読み込めませんでした"
 }

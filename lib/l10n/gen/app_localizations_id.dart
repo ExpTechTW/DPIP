@@ -4791,4 +4791,11 @@ class AppLocalizationsId extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return 'Skala $level';
   }
+
+  @override
+  String get mapEventNoArea =>
+      'Kejadian ini tidak memiliki area untuk ditandai';
+
+  @override
+  String get mapEventAreaFailed => 'Tidak dapat memuat area kejadian';
 }

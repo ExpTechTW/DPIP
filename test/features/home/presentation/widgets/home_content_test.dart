@@ -234,14 +234,21 @@ Widget _wrap(
         Provider<TownDirectory>.value(value: directory),
         Provider<EventRepository>.value(value: events),
         if (withWarning)
-          Provider<HomeEventRowBuilder>.value(
-            value: (
-              _,
-              card, {
-              required regionCode,
-              required foreground,
-              required secondary,
-            }) => Text('${card.title} / $regionCode'),
+          Provider<HomeEventListBuilder>.value(
+            value:
+                (
+                  _,
+                  cards, {
+                  required regionCode,
+                  required foreground,
+                  required secondary,
+                  required divider,
+                }) => Column(
+                  children: [
+                    for (final card in cards)
+                      Text('${card.title} / $regionCode'),
+                  ],
+                ),
           ),
         ChangeNotifierProvider<HomeWeatherController>(
           create: (_) => HomeWeatherController(

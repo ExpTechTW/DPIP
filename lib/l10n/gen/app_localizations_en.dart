@@ -4773,4 +4773,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return 'Force $level';
   }
+
+  @override
+  String get mapEventNoArea => 'This event has no area to mark';
+
+  @override
+  String get mapEventAreaFailed => 'Couldn\'t load this event\'s area';
 }

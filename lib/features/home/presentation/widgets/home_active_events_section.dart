@@ -13,18 +13,20 @@ import 'package:dpip/shared/widgets/loading_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-/// Builds the row of one active [card]: how an event card is drawn belongs to
-/// the events feature, which this feature may not import, so the app layer
-/// provides this (`app_router.dart` hands it the events list's own row, which
-/// opens the card's detail with [regionCode]'s text).
+/// Builds the active-event list: how events are drawn belongs to the events
+/// feature, which this feature may not import, so the app layer provides this
+/// (`app_router.dart` hands it the Events tab's own timeline, which shows each
+/// card on the map, with [regionCode]'s text behind its detail link).
 ///
-/// [foreground] and [secondary] are the inks of the sky the row is drawn over.
-typedef HomeEventRowBuilder = Widget Function(
+/// [foreground], [secondary] and [divider] are the inks of the sky the list is
+/// drawn over.
+typedef HomeEventListBuilder = Widget Function(
   BuildContext context,
-  EventCard card, {
+  List<EventCard> cards, {
   required String? regionCode,
   required Color foreground,
   required Color secondary,
+  required Color divider,
 });
 
 /// Active (realtime) disaster notices under the home header. While the sheet is
@@ -85,9 +87,9 @@ class HomeActiveEventsSection extends StatelessWidget {
     final secondary = palette.secondary;
     final accent = palette.accent;
     final events = controller.events;
-    final rowBuilder = events.isEmpty
+    final listBuilder = events.isEmpty
         ? null
-        : context.watch<HomeEventRowBuilder>();
+        : context.watch<HomeEventListBuilder>();
 
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -124,8 +126,8 @@ class HomeActiveEventsSection extends StatelessWidget {
               ),
           ],
         ),
-        // Each row pads itself by AppSpacing.xs above and below (see
-        // `_homeEventRow` in app_router.dart), which makes up the rest.
+        // The Events tab's timeline (see `_homeEventList` in app_router.dart):
+        // day headings, the rail and the rows' own AppSpacing.sm padding.
         SizedBox(height: events.isEmpty ? AppSpacing.md : AppSpacing.sm),
         if (controller.loading && events.isEmpty)
           Text(
@@ -188,20 +190,15 @@ class HomeActiveEventsSection extends StatelessWidget {
                   l10n.homeActiveEventsEmpty,
                   style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
                 ),
-        for (var i = 0; i < events.length; i++) ...[
-          if (expanded && i > 0)
-            Divider(height: 1, thickness: 0.7, color: palette.divider),
-          KeyedSubtree(
-            key: ValueKey((controller.regionCode, events[i].id)),
-            child: rowBuilder!(
-              context,
-              events[i],
-              regionCode: controller.regionCode,
-              foreground: foreground,
-              secondary: secondary,
-            ),
+        if (events.isNotEmpty)
+          listBuilder!(
+            context,
+            events,
+            regionCode: controller.regionCode,
+            foreground: foreground,
+            secondary: secondary,
+            divider: palette.divider,
           ),
-        ],
       ],
     );
 

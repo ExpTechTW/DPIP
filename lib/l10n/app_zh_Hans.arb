@@ -2457,5 +2457,7 @@
   "homeDetailPeakWind": "最强风 {wind}",
   "homeDetailFeelsLikeRange": "体感 {min}°–{max}°",
   "homeDetailElevation": "海拔",
-  "homeDetailBeaufort": "{level} 级"
+  "homeDetailBeaufort": "{level} 级",
+  "mapEventNoArea": "这则事件没有可标示的范围",
+  "mapEventAreaFailed": "无法加载事件范围"
 }

@@ -4651,4 +4651,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return '風力 $level';
   }
+
+  @override
+  String get mapEventNoArea => 'このイベントには表示できる範囲がありません';
+
+  @override
+  String get mapEventAreaFailed => 'イベントの範囲を読み込めませんでした';
 }

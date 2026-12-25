@@ -2457,5 +2457,7 @@
   "homeDetailPeakWind": "Pinakamalakas na hangin {wind}",
   "homeDetailFeelsLikeRange": "Pakiramdam {min}°–{max}°",
   "homeDetailElevation": "Taas",
-  "homeDetailBeaufort": "Antas {level}"
+  "homeDetailBeaufort": "Antas {level}",
+  "mapEventNoArea": "Walang lugar na maimarka ang kaganapang ito",
+  "mapEventAreaFailed": "Hindi ma-load ang lugar ng kaganapan"
 }

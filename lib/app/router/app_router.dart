@@ -5,7 +5,6 @@ import 'package:dpip/features/ai_chat/presentation/pages/ai_settings_page.dart';
 import 'package:dpip/app/router/route_params.dart';
 import 'package:dpip/app/router/widget_location_routes.dart';
 import 'package:dpip/core/geo/town.dart';
-import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/settings/onboarding_store.dart';
 import 'package:dpip/core/settings/release_highlights_store.dart';
 import 'package:dpip/features/data/presentation/pages/data_page.dart';
@@ -15,8 +14,10 @@ import 'package:dpip/features/earthquake/presentation/pages/report_list_page.dar
 import 'package:dpip/features/earthquake/presentation/pages/report_replay_page.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/presentation/pages/event_detail_page.dart';
+import 'package:dpip/features/events/presentation/event_map_focus.dart';
 import 'package:dpip/features/events/presentation/pages/events_page.dart';
-import 'package:dpip/features/events/presentation/widgets/event_card_tile.dart';
+import 'package:dpip/features/events/presentation/widgets/event_map_sheet_body.dart';
+import 'package:dpip/features/events/presentation/widgets/event_timeline.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
 import 'package:dpip/features/home/presentation/pages/home_page.dart';
 import 'package:dpip/features/location/presentation/pages/location_mode_page.dart';
@@ -29,6 +30,7 @@ import 'package:dpip/features/changelog/presentation/pages/changelog_page.dart';
 import 'package:dpip/features/changelog/presentation/pages/version_notes_page.dart';
 import 'package:dpip/features/release_highlights/presentation/pages/release_highlights_page.dart';
 import 'package:dpip/features/log/presentation/pages/log_page.dart';
+import 'package:dpip/features/map/presentation/pages/event_map_page.dart';
 import 'package:dpip/features/map/presentation/pages/map_page.dart';
 import 'package:dpip/features/data/presentation/pages/moon_page.dart';
 import 'package:dpip/features/seismometer/presentation/seismometer_page.dart';
@@ -129,8 +131,8 @@ final GoRouter appRouter = GoRouter(
         _branch(
           AppRoutes.homePath,
           AppRoutes.home,
-          (_, _) => Provider<HomeEventRowBuilder>.value(
-            value: _homeEventRow,
+          (_, _) => Provider<HomeEventListBuilder>.value(
+            value: _homeEventList,
             child: HomePage(
               widgetLocationRequests: _widgetLocationRoutes.requests,
             ),
@@ -310,6 +312,28 @@ final GoRouter appRouter = GoRouter(
           id: eventDetailIdOf(state) ?? 0,
           regionCode: eventDetailRegionOf(state),
         ),
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.eventMapPath,
+      name: AppRoutes.eventMap,
+      redirect: eventMapRedirect,
+      pageBuilder: (_, state) => MaterialPage<void>(
+        key: state.pageKey,
+        // The redirect sends a link without the hand-off to the detail; the
+        // builder falls back the same way so it stays total when called
+        // directly.
+        child: switch (state.extra) {
+          final EventMapRequest request => EventMapPage(
+            handoff: request.handoff,
+            sheetBody: (_, focus) =>
+                EventMapSheetBody(request: request, focus: focus),
+          ),
+          _ => EventDetailPage(
+            id: eventDetailIdOf(state) ?? 0,
+            regionCode: eventDetailRegionOf(state),
+          ),
+        },
       ),
     ),
     GoRoute(
@@ -501,22 +525,23 @@ final GoRouter appRouter = GoRouter(
   ],
 );
 
-/// The home sheet's active-event row: the Events tab's own row, compact and
-/// in the ink of the sky it is drawn over. The home feature may not import the
-/// events feature's widgets, so it is handed this through [HomeEventRowBuilder].
-Widget _homeEventRow(
+/// The home sheet's active-event list: the Events tab's own timeline rows
+/// (day heading, rail and card), in the inks of the sky they are drawn over.
+/// The home feature may not import the events feature's widgets, so it is
+/// handed this through [HomeEventListBuilder].
+Widget _homeEventList(
   BuildContext context,
-  EventCard card, {
+  List<EventCard> cards, {
   required String? regionCode,
   required Color foreground,
   required Color secondary,
-}) => EventCardTile(
-  card: card,
+  required Color divider,
+}) => EventTimelineList(
+  cards: cards,
   regionCode: regionCode,
-  compact: true,
   foreground: foreground,
   secondary: secondary,
-  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+  divider: divider,
 );
 
 /// Builds a single-route branch for the bottom-navigation shell.

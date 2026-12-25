@@ -4657,4 +4657,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return '$level급';
   }
+
+  @override
+  String get mapEventNoArea => '이 이벤트에는 표시할 범위가 없습니다';
+
+  @override
+  String get mapEventAreaFailed => '이벤트 범위를 불러오지 못했습니다';
 }
