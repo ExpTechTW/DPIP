@@ -255,8 +255,6 @@ class TyphoonMapLayer with MapLayerDefaults implements MapLayer {
   /// Bulletin clock for weather-tile alignment (always the live report).
   int? get bulletinSecond => track.value?.updated ?? summary.value?.time;
 
-  int? get _bulletinSecond => bulletinSecond;
-
   /// Warning only when CAP typhoon matches the focused storm (`tdNo` / name).
   TyphoonWarning? get matchedWarning {
     final payload = _rawWarning;
@@ -447,38 +445,16 @@ class TyphoonMapLayer with MapLayerDefaults implements MapLayer {
             direction: t.now?.direction,
           );
         }();
-    final payload = _rawWarning;
-    final s = summary.value;
-    TyphoonWarning? matched;
-    if (payload != null && s != null) {
-      for (final w in payload.cyclones) {
-        if (warningAppliesTo(
-          w,
-          name: s.name,
-          cwaName: s.cwaName,
-          tdNo: s.tdNo,
-        )) {
-          matched = w;
-          break;
-        }
-      }
-    }
-    if (matched != null) {
-      warning.value = matched;
-      _warningNames = [for (final a in matched.areas) a.name];
-    } else {
-      warning.value = null;
-      _warningNames = const [];
-    }
+    final matched = matchedWarning;
+    warning.value = matched;
+    _warningNames = [
+      for (final a in matched?.areas ?? const <WarningArea>[]) a.name,
+    ];
   }
 
-  TyphoonTrack? get _selectedTrack => selectedTrack;
-
-  List<TyphoonCyclone> get _cyclones =>
-      _index?.cyclones ?? const <TyphoonCyclone>[];
-
   /// Active cyclones from the index (picker fallback when track is empty).
-  List<TyphoonCyclone> get activeCyclones => _cyclones;
+  List<TyphoonCyclone> get activeCyclones =>
+      _index?.cyclones ?? const <TyphoonCyclone>[];
 
   Map<String, dynamic> _buildLiveGeo() {
     final tracks = track.value?.cyclones;
@@ -489,7 +465,7 @@ class TyphoonMapLayer with MapLayerDefaults implements MapLayer {
       tracks: tracks,
       potentials: _potential?.cyclones ?? const [],
       probability: probability.value,
-      cyclones: _cyclones,
+      cyclones: activeCyclones,
       selectedKey: selectedCycloneKey.value,
     );
   }
@@ -974,7 +950,7 @@ class TyphoonMapLayer with MapLayerDefaults implements MapLayer {
     await _removeWeatherRaster(controller);
     final kind = weatherOverlay.value;
     if (kind == TyphoonWeatherOverlay.none) return;
-    final bulletin = _bulletinSecond;
+    final bulletin = bulletinSecond;
     if (bulletin == null) {
       Log.warning('Typhoon weather overlay: no bulletin time yet');
       return;
@@ -1158,7 +1134,7 @@ class TyphoonMapLayer with MapLayerDefaults implements MapLayer {
         : trackForKey(track.value, point.cycloneKey!);
     final forecasts =
         byKey?.forecast ??
-        _selectedTrack?.forecast ??
+        selectedTrack?.forecast ??
         [
           for (final c in (track.value?.cyclones ?? const <TyphoonTrack>[]))
             ...c.forecast,
