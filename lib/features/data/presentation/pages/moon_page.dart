@@ -194,8 +194,11 @@ class _MoonPageState extends State<MoonPage> {
   /// can only page within the timeline's ±31 days, a few months at most.
   final Map<int, double> _dayPhase = {};
 
+  static int _dayKey(DateTime day) =>
+      day.year * 10000 + day.month * 100 + day.day;
+
   double _phaseOfDay(DateTime day) => _dayPhase.putIfAbsent(
-    day.year * 10000 + day.month * 100 + day.day,
+    _dayKey(day),
     () => MoonPhase.angleAt(
       DateTime.utc(day.year, day.month, day.day, 12).subtract(_taiwanOffset),
     ),
@@ -234,6 +237,37 @@ class _MoonPageState extends State<MoonPage> {
       _riseSet = MoonRiseSet.of(day, latitude: latitude, longitude: longitude);
     }
     return _riseSet!;
+  }
+
+  /// The calendar as last built, for the month and the two days it shows.
+  /// Handing the same widget back is what keeps its cells out of the rebuild:
+  /// a scrub crosses into another day only every twelfth tick, and the month
+  /// of cells was over half of what each tick rebuilt. The theme and the
+  /// language still reach it, through its own dependencies.
+  (int, int, int)? _calendarKey;
+  late MoonCalendar _calendar;
+
+  MoonCalendar _calendarOf(DateTime selected) {
+    final today = AppTime.utc8;
+    final key = (
+      _visibleMonth.year * 12 + _visibleMonth.month,
+      _dayKey(selected),
+      _dayKey(today),
+    );
+    if (key != _calendarKey) {
+      _calendarKey = key;
+      _calendar = MoonCalendar(
+        month: _visibleMonth,
+        selected: selected,
+        today: today,
+        firstDay: AppTime.taipei(_frames.first.time),
+        lastDay: AppTime.taipei(_frames.last.time),
+        onMonthChanged: (month) => setState(() => _visibleMonth = month),
+        onDaySelected: _selectDay,
+        phaseAt: _phaseOfDay,
+      );
+    }
+    return _calendar;
   }
 
   /// Jumps to [day] (Taipei wall time) keeping the time of day, so stepping
@@ -404,16 +438,7 @@ class _MoonPageState extends State<MoonPage> {
               AppSpacing.sm,
               AppSpacing.md,
             ),
-            child: MoonCalendar(
-              month: _visibleMonth,
-              selected: local,
-              today: AppTime.utc8,
-              firstDay: AppTime.taipei(_frames.first.time),
-              lastDay: AppTime.taipei(_frames.last.time),
-              onMonthChanged: (month) => setState(() => _visibleMonth = month),
-              onDaySelected: _selectDay,
-              phaseAt: _phaseOfDay,
-            ),
+            child: _calendarOf(local),
           ),
         ],
       ),
