@@ -38,6 +38,7 @@ import 'package:dpip/features/earthquake/domain/trem_station_repository.dart';
 import 'package:dpip/features/map/presentation/pages/map_page.dart';
 import 'package:dpip/features/tsunami/domain/tsunami_repository.dart';
 import 'package:dpip/features/typhoon/domain/meteor_typhoon_repository.dart';
+import 'package:dpip/features/waveform/domain/waveform_repository.dart';
 import 'package:dpip/features/weather/domain/meteor_lightning_repository.dart';
 import 'package:dpip/features/weather/domain/meteor_rain_repository.dart';
 import 'package:dpip/features/weather/domain/meteor_weather_repository.dart';
@@ -60,6 +61,7 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:provider/provider.dart';
 
 import '../../raster_timeline_harness.dart';
+import '../fake_waveforms.dart';
 
 class _Platform extends MapLibrePlatform {
   @override
@@ -288,6 +290,7 @@ void main() {
             value: MeshNodeStore(FakeMeshPageService(), settings),
           ),
           Provider<MeshtasticService>.value(value: FakeMeshPageService()),
+          Provider<WaveformRepository>.value(value: FakeWaveforms()),
           // No channel behind it: the track layer is never selected here, and
           // a missing plugin is what the service already treats as a no-op.
           Provider<BackgroundLocationService>.value(
@@ -342,6 +345,7 @@ void main() {
         'lightning',
         'typhoon',
         'monitor',
+        'waveform',
         'temperature',
         'humidity',
         'pressure',
@@ -405,6 +409,26 @@ void main() {
     await tester.tap(find.text(l10n.mapLayerRadar).first);
     await tester.pumpAndSettle();
     expect(find.text(l10n.mapLayerMeshtastic), findsNothing);
+  });
+
+  testWidgets('the picker lists the spectrogram beside the monitor', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 8000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    await pumpPage(tester);
+    await tester.tap(find.text(l10n.mapLayerRadar).first);
+    await tester.pumpAndSettle();
+
+    double top(String text) => tester.getTopLeft(find.text(text).last).dy;
+    expect(find.text(l10n.waveformLayerSubtitle), findsOneWidget);
+    expect(
+      top(l10n.waveformSpectrogram),
+      greaterThan(top(l10n.mapLayerMonitor)),
+    );
+    expect(top(l10n.waveformSpectrogram), lessThan(top(l10n.mapLayerTsunami)));
   });
 
   testWidgets('the disaster map is the layer that starts on streets', (

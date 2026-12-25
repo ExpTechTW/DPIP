@@ -35,7 +35,7 @@ lib/
 │   │                      # changelog · disaster_map · earthquake · events ·
 │   │                      # home · location · log · map · meshtastic · more ·
 │   │                      # notification · onboarding · settings · sponsor ·
-│   │                      # typhoon · weather
+│   │                      # typhoon · waveform · weather
 │   └── <feature>/
 │       ├── data/          # datasources, repository impls, JSON→model mapping
 │       ├── domain/        # @freezed entities, repository interfaces (pure Dart)
@@ -361,6 +361,45 @@ moment the stream answers. `RealtimeService` + `AppLifecycleListener`
 pause polling on background and resume (recompute status → resync clock →
 refetch) on foreground; background alerting is push's job. A safety-critical
 feed that is `stale`/`offline` must never be presented as current.
+
+### Station spectrogram
+
+`features/waveform` is the last five minutes of one station, shown by the map's
+`waveform` layer (頻譜圖): the stations around Taiwan as dots, the chosen one's
+waveform and spectrogram in the sheet. What is shown is fixed: vertical ground
+velocity, band-passed to 1–10 Hz (`WaveformController.band`), each station by
+its fastest such channel. Whoever wants more is sent to QuakeNeko, the desktop
+app. The Data tab and a calm monitor lead there. It is on neither `ApiClient`
+nor `RealtimeChannel`, because its source is neither HTTP nor a snapshot:
+SeedLink v3 is a line protocol on a plain TCP port that pushes 512-byte
+miniSEED records, and what the sheet draws is the whole run of them, not the
+newest. A poll would drop the ones in between. Only the station list, one GET,
+goes through `ApiClient` (`getAbsolute`).
+
+It keeps the spine's vocabulary and its promise: `WaveformController` reports a
+`RealtimeStatus` measured on `AppTime`, and `live` means a sample no older than
+that station's are as a rule (`WaveformStation.liveLimit`), never an open
+connection. The rule is ten seconds for ExpTech's own stations and two minutes
+for the rest, which come through their networks' public servers — the Broadband
+Array in Taiwan a steady minute late. A `live` trace that is ten seconds behind
+or more says by how many, and its plots end that far from the right edge. A
+station that has sent nothing at all is shown as exactly that — there is no old
+data to warn about.
+
+**Connections are the scarce thing.** The relay takes 300 in total, and 4 at
+once and 20 new ones a minute per address, which one mobile carrier's NAT may
+share. So the controller holds one, only while the layer's sheet is on screen
+(`RunWhileOnScreen`); closes it before it opens the next; waits 400 ms for a
+choice to stand; and spaces connects so that no minute has more than twelve,
+the client's own retries included. This must not become a background or an
+always-on feed.
+
+`packages/seedlink` is the protocol, the decoder, the signal processing and the
+two plots, and knows nothing of DPIP: no theme, no strings, no clock and no
+stations — each is passed in. Its tests are in `test/packages/seedlink`, where
+CI's test run finds them. In the app only the feature's `data/` layer and its
+provider wiring see `SeedLinkClient`; `domain/` borrows nothing but `StreamId`,
+and the map layer the trace, the spectrogram and the widgets.
 
 ## Calibrated time
 

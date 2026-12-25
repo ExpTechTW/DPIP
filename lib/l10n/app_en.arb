@@ -1947,6 +1947,10 @@
   "@notifySectionEew": {
     "description": "Notify page section header"
   },
+  "monitorSpectrogramHint": "Felt an earthquake? Check the spectrogram",
+  "@monitorSpectrogramHint": {
+    "description": "Small button on the seismic monitor (mapLayerMonitor) while no station is alerting. Opens the spectrogram layer (waveformSpectrogram); an arrow icon follows the text. Keep it short."
+  },
   "monitorWaiting": "Waiting for data…",
   "typhoonOverlayForecastCallouts": "Forecast tooltips",
   "@weatherRankingWind": {
@@ -4887,6 +4891,104 @@
   "seismometerAlgorithm": "Computed with the JMA instrumental intensity method used by ES-Net",
   "@seismometerAlgorithm": {
     "description": "Names the JMA instrumental-intensity method used to compute the reading"
+  },
+  "waveformLayerSubtitle": "Live waveform and spectrogram of a station, last 5 minutes",
+  "@waveformLayerSubtitle": {
+    "description": "Second line of the spectrogram layer's row (waveformSpectrogram) in the map's layer list"
+  },
+  "waveformBand": "Vertical velocity, 1–10 Hz",
+  "@waveformBand": {
+    "description": "Beside the heading of the waveform plot: what is measured, ground velocity up and down, and the band it is filtered to. Keep it short."
+  },
+  "waveformBehind": "{seconds} s behind",
+  "@waveformBehind": {
+    "description": "Beside the station's name: how many seconds the newest data shown lags behind now, which is normal for some networks. Keep it short.",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "example": "58"
+      }
+    }
+  },
+  "waveformSite": "{code, select, YOJ{Yonaguni} ISG{Ishigaki} JMJ2{Miyakojima} JOW{Okinawa} HKPS{Hong Kong} other{{code}}}",
+  "@waveformSite": {
+    "description": "Where a seismic station outside Taiwan is, by its station code; its label on the map and the sheet's heading. A code that is not listed shows as itself.",
+    "placeholders": {
+      "code": {
+        "type": "String",
+        "example": "YOJ"
+      }
+    }
+  },
+  "waveformOperator": "{network, select, ET{ExpTech Studio} TW{中央研究院地球科學研究所 (IESAS)} IU{U.S. Geological Survey (USGS)} JP{気象庁 (JMA)} PS{東京大学地震研究所 (ERI)} HK{香港天文台 (HKO)} other{{network}}}",
+  "@waveformOperator": {
+    "description": "Under the station's name: who runs it, by its FDSN network code. An organisation's own name, in its own language: the same in every locale, like the dataSource… entries.",
+    "placeholders": {
+      "network": {
+        "type": "String",
+        "example": "TW"
+      }
+    }
+  },
+  "waveformMore": "See more with QuakeNeko",
+  "@waveformMore": {
+    "description": "Title of a card that opens the web page of QuakeNeko, ExpTech's desktop seismic waveform analyser. The name is not translated."
+  },
+  "waveformMoreSubtitle": "ExpTech's free, open-source desktop app: every component and band, phase picking and earthquake location. For macOS, Windows and Linux.",
+  "@waveformMoreSubtitle": {
+    "description": "Under waveformMore: what QuakeNeko does beyond this sheet and where it runs"
+  },
+  "waveformTrace": "Waveform",
+  "@waveformTrace": {
+    "description": "Heading over the plot of ground motion against time"
+  },
+  "waveformSpectrogram": "Spectrogram",
+  "@waveformSpectrogram": {
+    "description": "A plot of the motion's strength per frequency against time. Its heading, and the name of the map layer it belongs to, in the layer list and on the Data tab"
+  },
+  "waveformQuiet": "Quiet",
+  "@waveformQuiet": {
+    "description": "Left end of the spectrogram's colour key: the weakest motion"
+  },
+  "waveformStrong": "Strong",
+  "@waveformStrong": {
+    "description": "Right end of the spectrogram's colour key: the strongest motion"
+  },
+  "waveformPlotSemanticsLabel": "{plot} of {station}, last 5 minutes",
+  "@waveformPlotSemanticsLabel": {
+    "description": "Screen reader label of a plot, read as one phrase. plot is waveformTrace or waveformSpectrogram, station a city or waveformSite.",
+    "placeholders": {
+      "plot": {
+        "type": "String",
+        "example": "Waveform"
+      },
+      "station": {
+        "type": "String",
+        "example": "臺南市"
+      }
+    }
+  },
+  "waveformNewest": "Newest data {time}",
+  "@waveformNewest": {
+    "description": "When the newest sample shown was taken. time is a Taipei wall-clock time.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "14:20"
+      }
+    }
+  },
+  "waveformNoData": "This station is not sending data",
+  "@waveformNoData": {
+    "description": "Shown when the connection is up but the chosen station has sent nothing"
+  },
+  "waveformNoStations": "No station is sending data right now",
+  "@waveformNoStations": {
+    "description": "Shown instead of the plots when no station around Taiwan is sending"
+  },
+  "waveformDisclaimer": "Instrument data, for reference only. This is not an official earthquake report or warning.",
+  "@waveformDisclaimer": {
+    "description": "Footnote: the plots are instrument data, not an official report or warning"
   },
   "trendRainPastHour": "Rain in the past hour",
   "@trendRainPastHour": {

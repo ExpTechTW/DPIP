@@ -2943,6 +2943,12 @@ abstract class AppLocalizations {
   /// **'Channels'**
   String get meshtasticChannels;
 
+  /// Small button on the seismic monitor (mapLayerMonitor) while no station is alerting. Opens the spectrogram layer (waveformSpectrogram); an arrow icon follows the text. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'Felt an earthquake? Check the spectrogram'**
+  String get monitorSpectrogramHint;
+
   /// Shown in the monitor panel before the first RTS snapshot arrives
   ///
   /// In en, this message translates to:
@@ -7370,6 +7376,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Computed with the JMA instrumental intensity method used by ES-Net'**
   String get seismometerAlgorithm;
+
+  /// Second line of the spectrogram layer's row (waveformSpectrogram) in the map's layer list
+  ///
+  /// In en, this message translates to:
+  /// **'Live waveform and spectrogram of a station, last 5 minutes'**
+  String get waveformLayerSubtitle;
+
+  /// Beside the heading of the waveform plot: what is measured, ground velocity up and down, and the band it is filtered to. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical velocity, 1–10 Hz'**
+  String get waveformBand;
+
+  /// Beside the station's name: how many seconds the newest data shown lags behind now, which is normal for some networks. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s behind'**
+  String waveformBehind(int seconds);
+
+  /// Where a seismic station outside Taiwan is, by its station code; its label on the map and the sheet's heading. A code that is not listed shows as itself.
+  ///
+  /// In en, this message translates to:
+  /// **'{code, select, YOJ{Yonaguni} ISG{Ishigaki} JMJ2{Miyakojima} JOW{Okinawa} HKPS{Hong Kong} other{{code}}}'**
+  String waveformSite(String code);
+
+  /// Under the station's name: who runs it, by its FDSN network code. An organisation's own name, in its own language: the same in every locale, like the dataSource… entries.
+  ///
+  /// In en, this message translates to:
+  /// **'{network, select, ET{ExpTech Studio} TW{中央研究院地球科學研究所 (IESAS)} IU{U.S. Geological Survey (USGS)} JP{気象庁 (JMA)} PS{東京大学地震研究所 (ERI)} HK{香港天文台 (HKO)} other{{network}}}'**
+  String waveformOperator(String network);
+
+  /// Title of a card that opens the web page of QuakeNeko, ExpTech's desktop seismic waveform analyser. The name is not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'See more with QuakeNeko'**
+  String get waveformMore;
+
+  /// Under waveformMore: what QuakeNeko does beyond this sheet and where it runs
+  ///
+  /// In en, this message translates to:
+  /// **'ExpTech\'s free, open-source desktop app: every component and band, phase picking and earthquake location. For macOS, Windows and Linux.'**
+  String get waveformMoreSubtitle;
+
+  /// Heading over the plot of ground motion against time
+  ///
+  /// In en, this message translates to:
+  /// **'Waveform'**
+  String get waveformTrace;
+
+  /// A plot of the motion's strength per frequency against time. Its heading, and the name of the map layer it belongs to, in the layer list and on the Data tab
+  ///
+  /// In en, this message translates to:
+  /// **'Spectrogram'**
+  String get waveformSpectrogram;
+
+  /// Left end of the spectrogram's colour key: the weakest motion
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet'**
+  String get waveformQuiet;
+
+  /// Right end of the spectrogram's colour key: the strongest motion
+  ///
+  /// In en, this message translates to:
+  /// **'Strong'**
+  String get waveformStrong;
+
+  /// Screen reader label of a plot, read as one phrase. plot is waveformTrace or waveformSpectrogram, station a city or waveformSite.
+  ///
+  /// In en, this message translates to:
+  /// **'{plot} of {station}, last 5 minutes'**
+  String waveformPlotSemanticsLabel(String plot, String station);
+
+  /// When the newest sample shown was taken. time is a Taipei wall-clock time.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest data {time}'**
+  String waveformNewest(String time);
+
+  /// Shown when the connection is up but the chosen station has sent nothing
+  ///
+  /// In en, this message translates to:
+  /// **'This station is not sending data'**
+  String get waveformNoData;
+
+  /// Shown instead of the plots when no station around Taiwan is sending
+  ///
+  /// In en, this message translates to:
+  /// **'No station is sending data right now'**
+  String get waveformNoStations;
+
+  /// Footnote: the plots are instrument data, not an official report or warning
+  ///
+  /// In en, this message translates to:
+  /// **'Instrument data, for reference only. This is not an official earthquake report or warning.'**
+  String get waveformDisclaimer;
 
   /// Line in a 24-hour rain-trend bar's tooltip, above the bar's time to the minute (e.g. 14:10): the bar's value is the rain of the hour up to that time (CWA's 1-hour rainfall), not of the bar's own 10 minutes. The 7-day chart uses trendRainHourLastReading instead.
   ///

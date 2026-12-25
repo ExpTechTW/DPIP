@@ -37,10 +37,12 @@ import 'package:dpip/features/map/presentation/layers/satellite_layer.dart';
 import 'package:dpip/features/map/presentation/layers/temperature_layer.dart';
 import 'package:dpip/features/map/presentation/layers/typhoon_layer.dart';
 import 'package:dpip/features/map/presentation/layers/tsunami_layer.dart';
+import 'package:dpip/features/map/presentation/layers/waveform_layer.dart';
 import 'package:dpip/features/map/presentation/layers/wind_forecast_layer.dart';
 import 'package:dpip/features/map/presentation/layers/wind_layer.dart';
 import 'package:dpip/features/tsunami/domain/tsunami_repository.dart';
 import 'package:dpip/features/typhoon/domain/meteor_typhoon_repository.dart';
+import 'package:dpip/features/waveform/domain/waveform_repository.dart';
 import 'package:dpip/features/weather/domain/meteor_lightning_repository.dart';
 import 'package:dpip/features/weather/domain/meteor_rain_repository.dart';
 import 'package:dpip/features/weather/domain/meteor_weather_repository.dart';
@@ -134,6 +136,10 @@ class _MapPageState extends State<MapPage> {
       mlIntensity: context.read<MlIntensityEstimator>(),
       stationEncoder: context.read<RtsStationEncoder>(),
       renderTier: deviceRenderTier(),
+    ),
+    WaveformMapLayer(
+      context.read<WaveformRepository>(),
+      context.read<SettingsStore>(),
     ),
     TemperatureMapLayer(context.read<MeteorWeatherRepository>()),
     HumidityMapLayer(context.read<MeteorWeatherRepository>()),

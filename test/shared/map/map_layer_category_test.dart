@@ -10,6 +10,10 @@ void main() {
       expect(categoryOf('monitor'), MapLayerCategory.earthquake);
     });
 
+    test('the station spectrogram sits with the monitor', () {
+      expect(categoryOf('waveform'), MapLayerCategory.earthquake);
+    });
+
     test('tsunami bulletins share the seismology group', () {
       // The group header reads 「地震與海嘯」 for exactly this reason: a tsunami
       // bulletin is issued off an earthquake, and the two are one product family

@@ -22,6 +22,8 @@ import 'package:dpip/features/data/presentation/pages/sun_page.dart'
     show solarTermName;
 import 'package:dpip/features/data/presentation/widgets/moon_glyph.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/shared/map/base_map.dart';
+import 'package:dpip/shared/map/map_camera_handoff.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
 import 'package:go_router/go_router.dart';
@@ -245,6 +247,26 @@ class _DataPageState extends State<DataPage> {
                   onTap: () => context.goNamed(AppRoutes.seismometer),
                 ),
               ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
+              child: _SeismicCard(
+                icon: Icons.ssid_chart,
+                title: l10n.waveformSpectrogram,
+                accent: colors.primary,
+                onTap: () {
+                  context.read<MapCameraHandoff>().request(
+                    BaseMap.taiwanBounds,
+                    layerId: 'waveform',
+                  );
+                  context.goNamed(AppRoutes.map);
+                },
+              ),
+            ),
 
             SectionHeader(l10n.dataSectionWeather),
             GridView(
