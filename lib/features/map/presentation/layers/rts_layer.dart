@@ -949,11 +949,18 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
     });
   }
 
+  /// The alert the ground is tinted for: the one the card is showing, unless
+  /// it is cancelled — then there is no shaking to tint.
+  Eew? _tintedAlert(List<Eew> alerts) {
+    if (alerts.isEmpty) return null;
+    final shown = alerts[eewIndex.value % alerts.length];
+    return shown.isCancelled ? null : shown;
+  }
+
+  /// What the wash depends on. The model arriving mid-alert is part of it, so
+  /// the same serial repaints from the model's levels.
   String? _areaFillKeyFor(List<Eew> alerts) {
-    final shown = alerts.isEmpty
-        ? null
-        : alerts[eewIndex.value % alerts.length];
-    final selected = shown == null || shown.isCancelled ? null : shown;
+    final selected = _tintedAlert(alerts);
     return selected == null
         ? null
         : '${selected.id}:${selected.serial}:${_mlIntensity?.ready ?? false}';
@@ -983,16 +990,9 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
     MapLibreMapController controller,
     List<Eew> alerts,
   ) async {
-    final shown = alerts.isEmpty
-        ? null
-        : alerts[eewIndex.value % alerts.length];
-    // The card is showing a cancelled alert: there is no shaking to tint.
-    final selected = shown == null || shown.isCancelled ? null : shown;
+    final selected = _tintedAlert(alerts);
     final model = _mlIntensity;
-    // The model arriving mid-alert repaints the same serial from its levels.
-    final key = selected == null
-        ? null
-        : '${selected.id}:${selected.serial}:${model?.ready ?? false}';
+    final key = _areaFillKeyFor(alerts);
     if (key == _fillEewKey) return;
     _fillEewKey = key;
     if (selected != null && !(model?.ready ?? true)) {
