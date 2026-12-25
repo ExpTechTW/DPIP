@@ -2457,5 +2457,7 @@
   "homeDetailPeakWind": "Gió mạnh nhất {wind}",
   "homeDetailFeelsLikeRange": "Cảm giác {min}°–{max}°",
   "homeDetailElevation": "Độ cao",
-  "homeDetailBeaufort": "Cấp {level}"
+  "homeDetailBeaufort": "Cấp {level}",
+  "mapEventNoArea": "Sự kiện này không có khu vực để đánh dấu",
+  "mapEventAreaFailed": "Không tải được khu vực của sự kiện"
 }

@@ -22,6 +22,13 @@ abstract final class AppRoutes {
   static const String eventDetail = 'eventDetail';
   static const String eventDetailPath = '/event/:id';
 
+  /// One event card on a plain map of its own: its area drawn, a back chip,
+  /// and its detail in the bottom sheet. Pushed with an `EventMapRequest` as
+  /// `extra` (the detail request that also gives the area); without one — a
+  /// restored or typed link — it opens [eventDetail] instead.
+  static const String eventMap = 'eventMap';
+  static const String eventMapPath = '/event/:id/map';
+
   static const String map = 'map';
   static const String mapPath = '/map';
 

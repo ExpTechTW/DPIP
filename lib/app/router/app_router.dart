@@ -14,7 +14,9 @@ import 'package:dpip/features/earthquake/presentation/pages/report_list_page.dar
 import 'package:dpip/features/earthquake/presentation/pages/report_replay_page.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/presentation/pages/event_detail_page.dart';
+import 'package:dpip/features/events/presentation/event_map_focus.dart';
 import 'package:dpip/features/events/presentation/pages/events_page.dart';
+import 'package:dpip/features/events/presentation/widgets/event_map_sheet_body.dart';
 import 'package:dpip/features/events/presentation/widgets/event_timeline.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
 import 'package:dpip/features/home/presentation/pages/home_page.dart';
@@ -28,6 +30,7 @@ import 'package:dpip/features/changelog/presentation/pages/changelog_page.dart';
 import 'package:dpip/features/changelog/presentation/pages/version_notes_page.dart';
 import 'package:dpip/features/release_highlights/presentation/pages/release_highlights_page.dart';
 import 'package:dpip/features/log/presentation/pages/log_page.dart';
+import 'package:dpip/features/map/presentation/pages/event_map_page.dart';
 import 'package:dpip/features/map/presentation/pages/map_page.dart';
 import 'package:dpip/features/data/presentation/pages/moon_page.dart';
 import 'package:dpip/features/seismometer/presentation/seismometer_page.dart';
@@ -309,6 +312,28 @@ final GoRouter appRouter = GoRouter(
           id: eventDetailIdOf(state) ?? 0,
           regionCode: eventDetailRegionOf(state),
         ),
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.eventMapPath,
+      name: AppRoutes.eventMap,
+      redirect: eventMapRedirect,
+      pageBuilder: (_, state) => MaterialPage<void>(
+        key: state.pageKey,
+        // The redirect sends a link without the hand-off to the detail; the
+        // builder falls back the same way so it stays total when called
+        // directly.
+        child: switch (state.extra) {
+          final EventMapRequest request => EventMapPage(
+            handoff: request.handoff,
+            sheetBody: (_, focus) =>
+                EventMapSheetBody(request: request, focus: focus),
+          ),
+          _ => EventDetailPage(
+            id: eventDetailIdOf(state) ?? 0,
+            regionCode: eventDetailRegionOf(state),
+          ),
+        },
       ),
     ),
     GoRoute(

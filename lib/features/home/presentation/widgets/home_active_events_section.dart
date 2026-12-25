@@ -15,8 +15,8 @@ import 'package:provider/provider.dart';
 
 /// Builds the active-event list: how events are drawn belongs to the events
 /// feature, which this feature may not import, so the app layer provides this
-/// (`app_router.dart` hands it the Events tab's own timeline, which opens each
-/// card's detail with [regionCode]'s text).
+/// (`app_router.dart` hands it the Events tab's own timeline, which shows each
+/// card on the map, with [regionCode]'s text behind its detail link).
 ///
 /// [foreground], [secondary] and [divider] are the inks of the sky the list is
 /// drawn over.

@@ -4810,4 +4810,10 @@ class AppLocalizationsFil extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return 'Antas $level';
   }
+
+  @override
+  String get mapEventNoArea => 'Walang lugar na maimarka ang kaganapang ito';
+
+  @override
+  String get mapEventAreaFailed => 'Hindi ma-load ang lugar ng kaganapan';
 }

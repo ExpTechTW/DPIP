@@ -2457,5 +2457,7 @@
   "homeDetailPeakWind": "Angin terkuat {wind}",
   "homeDetailFeelsLikeRange": "Terasa {min}°–{max}°",
   "homeDetailElevation": "Ketinggian",
-  "homeDetailBeaufort": "Skala {level}"
+  "homeDetailBeaufort": "Skala {level}",
+  "mapEventNoArea": "Kejadian ini tidak memiliki area untuk ditandai",
+  "mapEventAreaFailed": "Tidak dapat memuat area kejadian"
 }

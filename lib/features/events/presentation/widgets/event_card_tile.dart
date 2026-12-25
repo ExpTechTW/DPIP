@@ -5,26 +5,16 @@ import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/presentation/event_hazard_style.dart';
 import 'package:dpip/features/events/presentation/event_labels.dart';
+import 'package:dpip/features/events/presentation/event_map_focus.dart';
 import 'package:dpip/features/events/presentation/widgets/event_status_chip.dart';
 import 'package:dpip/features/events/presentation/widgets/event_untranslated.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/navigation/app_routes.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// Opens the detail page of card [id], with the per-township text for
-/// [regionCode] when one is given.
-void openEventDetail(BuildContext context, int id, {String? regionCode}) {
-  context.pushNamed(
-    AppRoutes.eventDetail,
-    pathParameters: {'id': '$id'},
-    queryParameters: {'region': ?regionCode},
-  );
-}
 
 /// One event card as a row — the hazard badge, the title and subtitle, when
 /// it was sent, and where it stands. Shared by the Events tab and the home
-/// sheet; a tap opens the card's detail page.
+/// sheet; a tap shows the card on the map ([openEventOnMap]), whose banner
+/// opens its detail page.
 ///
 /// The state is judged against [AppTime.utc] at build time, so a card whose
 /// end time passes while it is on screen reads "ended" from the next rebuild
@@ -46,8 +36,8 @@ class EventCardTile extends StatelessWidget {
   /// The card shown.
   final EventCard card;
 
-  /// The township the list is for, passed on to the detail page so its text
-  /// is that township's; null for the nationwide feed.
+  /// The township the list is for, passed on (by way of the map) to the
+  /// detail page so its text is that township's; null for the nationwide feed.
   final String? regionCode;
 
   /// Title ink; the theme's on-surface colour when null. The home sheet
@@ -91,7 +81,7 @@ class EventCardTile extends StatelessWidget {
       // of under it.
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () => openEventDetail(context, card.id, regionCode: regionCode),
+        onTap: () => openEventOnMap(context, card, regionCode: regionCode),
         borderRadius: AppRadius.small,
         child: Padding(
           padding: padding,

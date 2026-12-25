@@ -61,6 +61,24 @@ GoRouter _router(String initialLocation) => GoRouter(
       ],
     ),
     GoRoute(
+      path: AppRoutes.eventsPath,
+      name: AppRoutes.events,
+      builder: (_, _) => const Text('events'),
+    ),
+    GoRoute(
+      path: AppRoutes.eventDetailPath,
+      name: AppRoutes.eventDetail,
+      redirect: eventDetailRedirect,
+      builder: (_, state) =>
+          Text('event ${eventDetailIdOf(state)} ${eventDetailRegionOf(state)}'),
+    ),
+    GoRoute(
+      path: AppRoutes.eventMapPath,
+      name: AppRoutes.eventMap,
+      redirect: eventMapRedirect,
+      builder: (_, state) => Text('event map ${state.pathParameters['id']}'),
+    ),
+    GoRoute(
       path: AppRoutes.bugTrackerPath,
       name: AppRoutes.bugTracker,
       builder: (_, _) => const Text('threads'),
@@ -103,6 +121,22 @@ void main() {
     expect(nonBlankParam(null), isNull);
     expect(nonBlankParam(''), isNull);
     expect(nonBlankParam(' \t'), isNull);
+  });
+
+  group('the event map link', () {
+    // Its area only arrives with the hand-off it is pushed with, so a bare
+    // link is the card's detail instead.
+    testWidgets('without a hand-off opens the detail, township kept', (
+      tester,
+    ) async {
+      await _open(tester, '/event/1800000001/map?region=100');
+      expect(find.text('event 1800000001 100'), findsOneWidget);
+    });
+
+    testWidgets('with no card number opens the Events tab', (tester) async {
+      await _open(tester, '/event/abc/map');
+      expect(find.text('events'), findsOneWidget);
+    });
   });
 
   group('the replay link', () {

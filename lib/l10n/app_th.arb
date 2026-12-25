@@ -2457,5 +2457,7 @@
   "homeDetailPeakWind": "ลมแรงสุด {wind}",
   "homeDetailFeelsLikeRange": "รู้สึกเหมือน {min}°–{max}°",
   "homeDetailElevation": "ระดับความสูง",
-  "homeDetailBeaufort": "ระดับ {level}"
+  "homeDetailBeaufort": "ระดับ {level}",
+  "mapEventNoArea": "เหตุการณ์นี้ไม่มีพื้นที่ให้แสดง",
+  "mapEventAreaFailed": "โหลดพื้นที่ของเหตุการณ์ไม่ได้"
 }

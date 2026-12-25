@@ -2457,5 +2457,7 @@
   "homeDetailPeakWind": "최대 풍속 {wind}",
   "homeDetailFeelsLikeRange": "체감 {min}°–{max}°",
   "homeDetailElevation": "고도",
-  "homeDetailBeaufort": "{level}급"
+  "homeDetailBeaufort": "{level}급",
+  "mapEventNoArea": "이 이벤트에는 표시할 범위가 없습니다",
+  "mapEventAreaFailed": "이벤트 범위를 불러오지 못했습니다"
 }

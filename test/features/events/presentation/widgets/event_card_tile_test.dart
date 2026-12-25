@@ -3,31 +3,81 @@
 /// current, and a hazard this build does not know must still be listed.
 library;
 
+import 'dart:async';
+
+import 'package:dpip/core/error/failure.dart';
+import 'package:dpip/core/error/result.dart';
+import 'package:dpip/core/geo/town_boundaries.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/domain/event_hazard.dart';
+import 'package:dpip/features/events/domain/event_repository.dart';
 import 'package:dpip/features/events/presentation/event_hazard_style.dart';
 import 'package:dpip/features/events/presentation/event_labels.dart';
 import 'package:dpip/features/events/presentation/widgets/event_card_tile.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/features/events/presentation/event_map_focus.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../event_card_fixtures.dart';
 
 late AppLocalizations _l10n;
 
-/// Pumps [card] in a router whose detail route records what it was opened
+/// Hands out one detail, once [gate] (when set) completes.
+class _Events implements EventRepository {
+  Result<EventCardDetail> next = const Err(NotFoundFailure('none'));
+  Completer<void>? gate;
+  final asked = <(int, String?)>[];
+
+  @override
+  Future<Result<List<EventCard>>> events({String? regionCode}) async =>
+      const Ok([]);
+
+  @override
+  Future<Result<List<EventCard>>> activeEvents({String? regionCode}) async =>
+      const Ok([]);
+
+  @override
+  Future<Result<EventCardDetail>> detail({
+    required int id,
+    String? regionCode,
+  }) async {
+    asked.add((id, regionCode));
+    await gate?.future;
+    return next;
+  }
+}
+
+/// Two townships side by side: 100 over 121.5–121.6 E, 103 over 121.6–121.7 E.
+final _boundaries = TownBoundaries.fromDecoded({
+  '100': {
+    'b': [121.5, 25.0, 121.6, 25.1],
+    'p': <Object>[],
+  },
+  '103': {
+    'b': [121.6, 25.0, 121.7, 25.2],
+    'p': <Object>[],
+  },
+});
+
+/// What [_pump] wired up: the detail the tile reads, and every opening of the
+/// event map route.
+typedef _Harness = ({_Events events, List<GoRouterState> maps});
+
+/// Pumps [card] in a router whose event map route records what it was opened
 /// with.
-Future<List<GoRouterState>> _pump(
+Future<_Harness> _pump(
   WidgetTester tester,
   EventCard card, {
   String? regionCode,
 }) async {
-  final opened = <GoRouterState>[];
+  final maps = <GoRouterState>[];
+  final events = _Events();
   final router = GoRouter(
     routes: [
       GoRoute(
@@ -37,26 +87,34 @@ Future<List<GoRouterState>> _pump(
         ),
       ),
       GoRoute(
-        path: AppRoutes.eventDetailPath,
-        name: AppRoutes.eventDetail,
+        path: AppRoutes.eventMapPath,
+        name: AppRoutes.eventMap,
         builder: (_, state) {
-          opened.add(state);
-          return const Scaffold(body: Text('detail'));
+          maps.add(state);
+          return const Scaffold(body: Text('map'));
         },
       ),
     ],
   );
   addTearDown(router.dispose);
   await tester.pumpWidget(
-    MaterialApp.router(
-      locale: const Locale('en'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      routerConfig: router,
+    MultiProvider(
+      providers: [
+        Provider<EventRepository>.value(value: events),
+        Provider<Future<TownBoundaries>>.value(
+          value: Future.value(_boundaries),
+        ),
+      ],
+      child: MaterialApp.router(
+        locale: const Locale('en'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
     ),
   );
   await tester.pumpAndSettle();
-  return opened;
+  return (events: events, maps: maps);
 }
 
 void main() {
@@ -344,10 +402,10 @@ void main() {
     expect(find.byIcon(Icons.warning_amber_outlined), findsOneWidget);
   });
 
-  testWidgets('a tap opens the detail with the card id and township', (
+  testWidgets('a tap opens the event map, then draws its townships', (
     tester,
   ) async {
-    final opened = await _pump(
+    final harness = await _pump(
       tester,
       eventCard(
         id: 1800000001,
@@ -356,11 +414,68 @@ void main() {
       ),
       regionCode: '100',
     );
+    final events = harness.events
+      ..gate = Completer<void>()
+      ..next = Ok(
+        EventCardDetail(
+          lang: 'en',
+          reports: [
+            eventReport(
+              id: 1800000001,
+              serial: 1,
+              send: now.subtract(const Duration(hours: 1)),
+              area: const [100, 103],
+            ),
+          ],
+        ),
+      );
     await tester.tap(find.byType(EventCardTile));
     await tester.pumpAndSettle();
-    expect(find.text('detail'), findsOneWidget);
-    expect(opened.last.pathParameters['id'], '1800000001');
-    expect(opened.last.uri.queryParameters['region'], '100');
+
+    // On its map at once, with the area still on its way.
+    expect(find.text('map'), findsOneWidget);
+    expect(harness.maps, hasLength(1));
+    final route = harness.maps.single;
+    expect(route.pathParameters['id'], '1800000001');
+    expect(route.uri.queryParameters['region'], '100');
+    final handoff = (route.extra! as EventMapRequest).handoff;
+    final loading = handoff.focus!;
+    expect(loading.id, 1800000001);
+    expect(loading.regionCode, '100');
+    expect(loading.loading, isTrue);
+    expect(loading.hasArea, isFalse);
+    expect(events.asked, [(1800000001, '100')]);
+
+    events.gate!.complete();
+    await tester.pumpAndSettle();
+    final resolved = handoff.focus!;
+    expect(resolved.loading, isFalse);
+    expect(resolved.townCodes, [100, 103]);
+    // Both townships' boxes, 60% of the span wider on every side.
+    final bounds = resolved.bounds!;
+    expect(bounds.southwest.longitude, closeTo(121.38, 1e-9));
+    expect(bounds.northeast.longitude, closeTo(121.82, 1e-9));
+    expect(bounds.southwest.latitude, closeTo(24.88, 1e-9));
+    expect(bounds.northeast.latitude, closeTo(25.32, 1e-9));
+  });
+
+  testWidgets('a failed detail leaves the banner saying so, not loading', (
+    tester,
+  ) async {
+    final harness = await _pump(
+      tester,
+      eventCard(
+        send: now.subtract(const Duration(hours: 1)),
+        expires: now.add(const Duration(hours: 1)),
+      ),
+    );
+    await tester.tap(find.byType(EventCardTile));
+    await tester.pumpAndSettle();
+    final focus =
+        (harness.maps.single.extra! as EventMapRequest).handoff.focus!;
+    expect(focus.loading, isFalse);
+    expect(focus.failed, isTrue);
+    expect(focus.bounds, isNull);
   });
 
   test('every hazard has an icon, a tone and a label', () {
