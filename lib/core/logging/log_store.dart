@@ -189,19 +189,22 @@ class LogStore {
     await _enqueueDatabase(() async {
       try {
         await _db.writeTransaction((tx) async {
-          for (final entry in batch) {
-            await tx.execute(
-              'INSERT INTO $logTable (time, level, message, error, stack) '
-              'VALUES (?, ?, ?, ?, ?)',
-              [
-                entry.time.toUtc().millisecondsSinceEpoch,
-                entry.level,
-                entry.message,
-                entry.error,
-                entry.stackTrace,
-              ],
-            );
-          }
+          // One round trip to the database isolate for the whole batch rather
+          // than one per line.
+          await tx.executeBatch(
+            'INSERT INTO $logTable (time, level, message, error, stack) '
+            'VALUES (?, ?, ?, ?, ?)',
+            [
+              for (final entry in batch)
+                [
+                  entry.time.toUtc().millisecondsSinceEpoch,
+                  entry.level,
+                  entry.message,
+                  entry.error,
+                  entry.stackTrace,
+                ],
+            ],
+          );
           await tx.execute('DELETE FROM $logTable WHERE time < ?', [
             _now().toUtc().subtract(logRetention).millisecondsSinceEpoch,
           ]);

@@ -568,19 +568,20 @@ class MeshStore {
     if (samples.isEmpty) return;
     try {
       await _db.writeTransaction((tx) async {
-        for (final sample in samples) {
-          await tx.execute(
-            'INSERT OR REPLACE INTO $_nodeMetrics '
-            '(ts, node, battery, voltage, snr) VALUES (?, ?, ?, ?, ?)',
-            [
-              sample.at.millisecondsSinceEpoch,
-              sample.node,
-              sample.battery,
-              sample.voltage,
-              sample.snr,
-            ],
-          );
-        }
+        await tx.executeBatch(
+          'INSERT OR REPLACE INTO $_nodeMetrics '
+          '(ts, node, battery, voltage, snr) VALUES (?, ?, ?, ?, ?)',
+          [
+            for (final sample in samples)
+              [
+                sample.at.millisecondsSinceEpoch,
+                sample.node,
+                sample.battery,
+                sample.voltage,
+                sample.snr,
+              ],
+          ],
+        );
       });
     } catch (error, stackTrace) {
       Log.handle(error, stackTrace, 'mesh store addNodeMetrics');
@@ -744,24 +745,27 @@ class MeshStore {
     try {
       await _db.writeTransaction((tx) async {
         await tx.execute('DELETE FROM $_nodes');
-        for (final row in rows) {
-          await tx.execute(
-            'INSERT INTO $_nodes (num, name, battery, last_heard, latitude, '
-            'longitude, snr, via_mqtt, hops_away) '
-            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [
-              row['num'],
-              row['name'],
-              row['battery'],
-              row['last_heard'],
-              row['latitude'],
-              row['longitude'],
-              row['snr'],
-              row['via_mqtt'],
-              row['hops_away'],
-            ],
-          );
-        }
+        // One round trip to the database isolate for the whole table rather
+        // than one per node.
+        await tx.executeBatch(
+          'INSERT INTO $_nodes (num, name, battery, last_heard, latitude, '
+          'longitude, snr, via_mqtt, hops_away) '
+          'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            for (final row in rows)
+              [
+                row['num'],
+                row['name'],
+                row['battery'],
+                row['last_heard'],
+                row['latitude'],
+                row['longitude'],
+                row['snr'],
+                row['via_mqtt'],
+                row['hops_away'],
+              ],
+          ],
+        );
       });
     } catch (error, stackTrace) {
       Log.handle(error, stackTrace, 'writing mesh nodes');
