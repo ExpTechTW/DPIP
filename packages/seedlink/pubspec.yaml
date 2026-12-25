@@ -1,0 +1,19 @@
+# Live seismic waveforms: a SeedLink v3 client, a miniSEED 2 decoder, a rolling
+# trace with its spectrogram, and the two widgets that draw them.
+#
+# `seedlink.dart` is pure Dart and knows nothing about Flutter; `widgets.dart`
+# is the only library that imports it. Nothing in here knows about DPIP: colours,
+# text and clocks are passed in, so the package can move to a repository of its
+# own unchanged. Its tests are in the app's `test/packages/seedlink/`, because
+# that is the suite CI runs.
+name: seedlink
+description: SeedLink v3 client, miniSEED 2 decoder, and waveform and spectrogram widgets.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter

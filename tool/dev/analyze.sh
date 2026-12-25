@@ -10,7 +10,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"
 cd "$(repo_root)"
 
 step 'dart format --set-exit-if-changed'
-pinned dart format --set-exit-if-changed lib test tool
+pinned dart format --set-exit-if-changed lib test tool packages
 
 step 'flutter analyze'
 pinned flutter analyze

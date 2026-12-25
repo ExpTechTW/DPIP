@@ -1086,6 +1086,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.28.0"
+  seedlink:
+    dependency: "direct main"
+    description:
+      path: "packages/seedlink"
+      relative: true
+    source: path
+    version: "0.1.0"
   share_plus:
     dependency: "direct main"
     description:
