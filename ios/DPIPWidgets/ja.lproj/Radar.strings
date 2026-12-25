@@ -6,3 +6,7 @@
 "radar.source" = "レーダーデータ：台湾中央気象署、ExpTech Studio（exptech.dev）";
 "radar.basemap" = "地図：Natural Earth の陸地、国土測絵中心の県市境界";
 "radar.preview" = "レーダーの合成プレビュー";
+"radar.missing" = "データなし";
+"radar.expired" = "期限切れ";
+"radar.earlier" = "過去の観測";
+"radar.none" = "エコーなし";

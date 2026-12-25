@@ -12,7 +12,7 @@ struct RadarWidget: Widget {
         }
         .configurationDisplayName("widget.radar")
         .description("widget.radar_description")
-        .supportedFamilies([.systemMedium, .systemLarge, .systemExtraLarge])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge])
         .contentMarginsDisabled()
     }
 }

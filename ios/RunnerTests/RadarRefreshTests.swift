@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import SwiftUI
 import WidgetKit
 import XCTest
 
@@ -499,6 +500,69 @@ final class RadarRefreshTests: XCTestCase {
         }
     }
 
+    @available(iOS 16.0, *)
+    @MainActor func testRadarCaptionWrapsWithoutClippingLocalizedTimes() throws {
+        let bundle = try XCTUnwrap(Bundle(url: Bundle.main.builtInPlugInsURL!.appendingPathComponent("DPIPWidgetsExtension.appex")))
+        let entry = try renderEntry(color: nil)
+        for lang in ["zh-Hant", "en", "ja"] {
+            let copy = RadarWidgetCopy(locale: Locale(identifier: lang), resourceBundle: bundle)
+            let stale = RadarEntry(date: entry.date, frame: entry.frame, freshness: .stale)
+            let caption = ImageryWidgetCaption(
+                family: .systemMedium, title: copy.title(for: stale),
+                state: copy.observationState(for: stale, frame: stale.frame),
+                stamp: copy.time(try XCTUnwrap(stale.frame).observation.observedAt), lightInk: true
+            ).environment(\.locale, copy.locale).environment(\.dynamicTypeSize, .accessibility5)
+            let renderer = ImageRenderer(content: caption)
+            renderer.proposedSize = ProposedViewSize(width: 260, height: nil)
+            let wide = try XCTUnwrap(renderer.uiImage).size
+            XCTAssertLessThanOrEqual(wide.width, 260)
+            XCTAssertLessThanOrEqual(wide.height, 109)
+            renderer.proposedSize = ProposedViewSize(width: 140, height: nil)
+            let narrow = try XCTUnwrap(renderer.uiImage).size
+            XCTAssertLessThanOrEqual(narrow.width, 140)
+            XCTAssertGreaterThan(narrow.height, wide.height)
+        }
+    }
+
+    func testSmallRadarChangesDateAtTaipeiMidnightWithoutChangingReloadOrFreshness() throws {
+        let imagery = try XCTUnwrap(renderEntry(color: nil).frame?.imagery)
+        let copy = RadarWidgetCopy(locale: Locale(identifier: "en-US"))
+        let midnight: Int64 = 1_798_732_800 // 2027-01-01 00:00 Asia/Taipei
+        for seconds: Int64 in [600, 1800, 2400, 3600] {
+            let obs = try XCTUnwrap(RadarObservation(observedAtUnixSeconds: midnight - seconds, sourceNode: .tnn1))
+            let date = obs.observedAt
+            let record = RadarStoredObservation(observation: obs, downloadCompletedAt: date, committedAt: date,
+                                                png: Data(), imagery: imagery)
+            let device = date.addingTimeInterval(-7200)
+            func plan(_ small: Bool, age: TimeInterval = 0) -> Timeline<RadarEntry> {
+                RadarTimelinePlanner.timeline(observation: record, effectiveNow: date.addingTimeInterval(age),
+                                              deviceNow: device.addingTimeInterval(age),
+                                              nextEligibleRefresh: date.addingTimeInterval(3300), policy: .init(), small: small)
+            }
+            let full = plan(false)
+            let compact = plan(true)
+            XCTAssertEqual(full.entries.map { $0.date.timeIntervalSince(device) }, [0, 1800, 3600])
+            XCTAssertEqual(compact.policy, full.policy)
+            XCTAssertEqual(compact.entries.map { $0.date.timeIntervalSince(device) },
+                           Set<TimeInterval>([0, TimeInterval(seconds), 1800, 3600]).sorted())
+            for entry in compact.entries.dropLast() {
+                let age = entry.date.timeIntervalSince(device)
+                XCTAssertEqual(entry.freshness, age < 1800 ? .fresh : .stale)
+                XCTAssertEqual(entry.frame?.observation, obs)
+                let stamp = copy.compactTime(date, relativeTo: entry.effectiveDate)
+                XCTAssertEqual(stamp.count, age < TimeInterval(seconds) ? 5 : 11)
+            }
+            let last = try XCTUnwrap(compact.entries.last)
+            XCTAssertNil(last.frame)
+            XCTAssertTrue(last.expired)
+            if seconds == 600 {
+                let alreadyAcross = try XCTUnwrap(plan(true, age: 601).entries.first)
+                XCTAssertEqual(copy.compactTime(date, relativeTo: alreadyAcross.effectiveDate), "12/31 23:50")
+                XCTAssertEqual(copy.compactTime(date, relativeTo: date), "23:50")
+            }
+        }
+    }
+
     func testRenderKeepsSourceColorsAndTransparencyAcrossAppearancesAndCacheIdentity() throws {
         let renderer = MapRaster(bundle: Bundle(for: Self.self))
         let size = CGSize(width: 338, height: 158)
@@ -543,6 +607,18 @@ final class RadarRefreshTests: XCTestCase {
         ] {
             let copy = RadarWidgetCopy(locale: Locale(identifier: language), resourceBundle: bundle)
             XCTAssertEqual(copy.title(for: empty), title)
+            XCTAssertEqual(copy.accessibilityTitle(for: empty, family: .systemSmall), title + ". DPIP")
+            XCTAssertEqual(copy.accessibilityTitle(for: empty, family: .systemLarge), title)
+            XCTAssertEqual(copy.observationState(for: populated, frame: populated.frame), "")
+            XCTAssertEqual(copy.observationState(for: empty, frame: empty.frame), copy.localized("none"))
+            XCTAssertEqual(copy.observationState(for: stale, frame: stale.frame),
+                           copy.localized("earlier") + " · " + copy.localized("none"))
+            XCTAssertEqual(copy.observationState(for: unavailable, frame: nil), copy.localized("missing"))
+            XCTAssertNotEqual(copy.localized("missing"), "radar.missing")
+            let expired = RadarEntry(date: empty.date, expired: true)
+            XCTAssertEqual(copy.observationState(for: expired, frame: nil), copy.localized("expired"))
+            XCTAssertTrue(copy.accessibilityValue(for: expired, frame: nil).contains(copy.localized("expired")))
+            XCTAssertFalse(copy.accessibilityValue(for: expired, frame: nil).contains("18:20"))
             XCTAssertEqual(copy.noEchoes, noEcho)
             let fresh = copy.accessibilityValue(for: empty, frame: empty.frame)
             XCTAssertTrue(fresh.contains(noEcho))

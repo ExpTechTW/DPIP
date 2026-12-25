@@ -6,3 +6,7 @@
 "radar.source" = "Radar data: Central Weather Administration and ExpTech Studio (exptech.dev)";
 "radar.basemap" = "Basemap: Natural Earth land and National Land Surveying and Mapping Center county boundaries";
 "radar.preview" = "Synthetic radar preview";
+"radar.missing" = "Unavailable";
+"radar.expired" = "Expired";
+"radar.earlier" = "Older";
+"radar.none" = "No echoes";

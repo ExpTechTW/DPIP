@@ -11,13 +11,39 @@ struct RadarFrame: Sendable {
     }
 }
 
+/// WidgetKit schedules on the device clock. Compare observation days on
+/// the calibrated clock, including entries WidgetKit renders in advance.
+enum RadarObservationTime {
+    static let calendar: Calendar = {
+        var value = Calendar(identifier: .gregorian)
+        value.timeZone = TimeZone(identifier: "Asia/Taipei")!
+        return value
+    }()
+
+    /// Only Small drops the date. Midnight can precede, follow or coincide
+    /// with staleness. Never extend the lifetime of a location or a frame.
+    static func transitions(small: Bool, projection: WeatherImageryProjection,
+                            stale: Date, expires: Date) -> [Date] {
+        var changes = [stale]
+        if small, let day = calendar.dateInterval(of: .day, for: projection.effective), day.end != stale {
+            changes.append(day.end)
+        }
+        return changes.filter { $0 > projection.effective && projection.date($0) < expires }.sorted()
+    }
+}
+
 struct RadarEntry: TimelineEntry, Sendable {
     let date: Date
+    let effectiveDate: Date
+    let expired: Bool
     private(set) var frame: RadarFrame? = nil
     private(set) var freshness: Freshness = .unavailable
 
-    init(date: Date, frame: RadarFrame? = nil, freshness: Freshness = .unavailable) {
+    init(date: Date, frame: RadarFrame? = nil, freshness: Freshness = .unavailable,
+         effectiveDate: Date? = nil, expired: Bool = false) {
         self.date = date
+        self.effectiveDate = effectiveDate ?? date
+        self.expired = expired && frame == nil
         self.frame = freshness == .unavailable ? nil : frame
         self.freshness = self.frame == nil ? .unavailable : freshness
     }
@@ -37,28 +63,31 @@ enum RadarTimelinePlanner {
         observation: RadarStoredObservation?, effectiveNow: Date, deviceNow: Date, policy: RadarRefreshPolicy
     ) -> RadarEntry {
         guard let observation, policy.accepts(observation.observation, at: effectiveNow) else {
-            return RadarEntry(date: deviceNow)
+            let expired = observation.map { effectiveNow.timeIntervalSince($0.observation.observedAt) >= policy.hardExpiry }
+            return RadarEntry(date: deviceNow, expired: expired == true)
         }
         let age = effectiveNow.timeIntervalSince(observation.observation.observedAt)
         return RadarEntry(date: deviceNow, frame: RadarFrame(observation),
-                          freshness: age < policy.freshThreshold ? .fresh : .stale)
+                          freshness: age < policy.freshThreshold ? .fresh : .stale, effectiveDate: effectiveNow)
     }
 
     static func timeline(
         observation: RadarStoredObservation?, effectiveNow: Date, deviceNow: Date,
-        nextEligibleRefresh: Date?, policy: RadarRefreshPolicy
+        nextEligibleRefresh: Date?, policy: RadarRefreshPolicy, small: Bool = false
     ) -> Timeline<RadarEntry> {
         let projection = WeatherImageryProjection(effective: effectiveNow, device: deviceNow)
         let current = entry(observation: observation, effectiveNow: effectiveNow, deviceNow: deviceNow, policy: policy)
         var entries = [current]
         if let frame = current.frame {
             let observedAt = frame.observation.observedAt
-            let staleAt = projection.date(observedAt.addingTimeInterval(policy.freshThreshold))
-            let expiresAt = projection.date(observedAt.addingTimeInterval(policy.hardExpiry))
-            if current.freshness == .fresh, staleAt > deviceNow, staleAt < expiresAt {
-                entries.append(RadarEntry(date: staleAt, frame: frame, freshness: .stale))
+            let stale = observedAt.addingTimeInterval(policy.freshThreshold)
+            let expires = projection.date(observedAt.addingTimeInterval(policy.hardExpiry))
+            for change in RadarObservationTime.transitions(small: small, projection: projection,
+                                                           stale: stale, expires: expires) {
+                entries.append(RadarEntry(date: projection.date(change), frame: frame,
+                                          freshness: change < stale ? .fresh : .stale, effectiveDate: change))
             }
-            if expiresAt > deviceNow { entries.append(RadarEntry(date: expiresAt)) }
+            if expires > deviceNow { entries.append(RadarEntry(date: expires, expired: true)) }
         }
 
         let next = projection.reload(nextEligibleRefresh, interval: policy.attemptInterval)
@@ -100,11 +129,11 @@ struct RadarTimelineProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<RadarEntry>) -> Void) {
-        getTimeline(completion: completion)
+        getTimeline(small: context.family == .systemSmall, completion: completion)
     }
 
     @discardableResult
-    func getTimeline(completion: @escaping (Timeline<RadarEntry>) -> Void) -> Task<Void, Never> {
+    func getTimeline(small: Bool = false, completion: @escaping (Timeline<RadarEntry>) -> Void) -> Task<Void, Never> {
         Task {
             let result = await coordinator.refresh()
             let time = await coordinator.timelineSchedule()
@@ -114,7 +143,7 @@ struct RadarTimelineProvider: TimelineProvider {
             }
             completion(RadarTimelinePlanner.timeline(
                 observation: observation, effectiveNow: time.effective, deviceNow: time.device,
-                nextEligibleRefresh: time.next, policy: coordinator.policy
+                nextEligibleRefresh: time.next, policy: coordinator.policy, small: small
             ))
         }
     }
