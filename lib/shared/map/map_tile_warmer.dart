@@ -136,12 +136,7 @@ class MapTileWarmer {
   }) async {
     final cache = _cache;
     if (cache == null) return;
-    // Insertion-ordered, so priority survives the dedupe. Kept as both a set
-    // and a list: the working-set diff below needs the set, and rebuilding it
-    // from the list re-hashed every URL of a twelve-thousand-tile fill.
-    final wanted = <String>{...urls};
-    final list = wanted.toList(growable: false);
-    if (list.isEmpty) return;
+    if (urls.isEmpty) return;
     final epoch = _cancelEpoch;
     final gen = (_generations[workingSet] ?? 0) + 1;
     _generations[workingSet] = gen;
@@ -149,7 +144,8 @@ class MapTileWarmer {
     MapTileCache.trace(
       () =>
           'warmer schedule label=$label set=$workingSet gen=$gen '
-          'wanted=${list.length} fill=${fillUntil.toStringAsFixed(2)} '
+          'wanted=${<String>{...urls}.length} '
+          'fill=${fillUntil.toStringAsFixed(2)} '
           'refresh=$refreshResident '
           'delay=${immediate ? 0 : settleDelay.inMilliseconds}ms',
     );
@@ -172,6 +168,13 @@ class MapTileWarmer {
         );
         return;
       }
+      // Deduped only now that the warm is really going to run, so a superseded
+      // schedule hashes nothing. Insertion-ordered, so priority survives the
+      // dedupe. Kept as both a set and a list: the working-set diff below needs
+      // the set, and rebuilding it from the list re-hashed every URL of a
+      // twelve-thousand-tile fill.
+      final wanted = <String>{...urls};
+      final list = wanted.toList(growable: false);
       final previous = _workingSets[workingSet] ?? const <String>{};
       final stale = previous.difference(wanted);
       final evictionPatterns = _evictionPatterns(stale, wanted);
