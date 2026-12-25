@@ -1942,8 +1942,14 @@ class _NodeSheet extends StatelessWidget {
     // that genuinely follows every packet, and it alone pays for that.
     final store = context.watch<MeshNodeStore>();
     final nodes = store.nodes;
+    // Judged here and not as a row is built: rows are built lazily, and one
+    // scrolled into view later must agree with the order the list was put in.
+    //
+    // Derived from `lastHeard`, not the flag the node was stored with: a node
+    // saved as online yesterday is not online now.
+    final online = [for (final node in nodes) store.isOnline(node)];
 
-    return _SheetFrame(
+    return _SheetFrame.builder(
       title: l10n.meshtasticNodes,
       trailing: Padding(
         padding: const EdgeInsets.only(right: AppSpacing.md),
@@ -1953,23 +1959,25 @@ class _NodeSheet extends StatelessWidget {
               ?.copyWith(color: colors.onSurfaceVariant),
         ),
       ),
-      children: [
-        if (nodes.isEmpty)
-          EmptyView(icon: Icons.hub_outlined, message: l10n.meshtasticNoNodes)
-        else
-          for (final node in nodes)
-            ListTile(
-              leading: Icon(
-                // Derived from `lastHeard`, not the flag the node was stored
-                // with: a node saved as online yesterday is not online now.
-                store.isOnline(node) ? Icons.circle : Icons.circle_outlined,
-                size: 12,
-                color: store.isOnline(node) ? colors.primary : colors.outline,
-              ),
-              title: Text(node.displayName),
-              subtitle: Text(_nodeDetail(node)),
-            ),
-      ],
+      itemCount: nodes.isEmpty ? 1 : nodes.length,
+      itemBuilder: (context, index) {
+        if (nodes.isEmpty) {
+          return EmptyView(
+            icon: Icons.hub_outlined,
+            message: l10n.meshtasticNoNodes,
+          );
+        }
+        final node = nodes[index];
+        return ListTile(
+          leading: Icon(
+            online[index] ? Icons.circle : Icons.circle_outlined,
+            size: 12,
+            color: online[index] ? colors.primary : colors.outline,
+          ),
+          title: Text(node.displayName),
+          subtitle: Text(_nodeDetail(node)),
+        );
+      },
     );
   }
 
@@ -1984,14 +1992,27 @@ class _NodeSheet extends StatelessWidget {
 /// Shared chrome for the two sheets: a title row over a scrollable body that
 /// never grows past two thirds of the screen.
 class _SheetFrame extends StatelessWidget {
-  const _SheetFrame({
+  _SheetFrame({
+    required String title,
+    required List<Widget> children,
+    Widget? trailing,
+  }) : this.builder(
+         title: title,
+         trailing: trailing,
+         itemCount: children.length,
+         itemBuilder: (_, index) => children[index],
+       );
+
+  const _SheetFrame.builder({
     required this.title,
-    required this.children,
+    required this.itemCount,
+    required this.itemBuilder,
     this.trailing,
   });
 
   final String title;
-  final List<Widget> children;
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
   final Widget? trailing;
 
   @override
@@ -2023,7 +2044,13 @@ class _SheetFrame extends StatelessWidget {
                 ],
               ),
             ),
-            Flexible(child: ListView(shrinkWrap: true, children: children)),
+            Flexible(
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: itemCount,
+                itemBuilder: itemBuilder,
+              ),
+            ),
           ],
         ),
       ),
