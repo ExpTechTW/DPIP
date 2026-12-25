@@ -1,10 +1,7 @@
 /// Live phone seismometer.
 ///
-/// Sampling runs while this page is on the data tab, the shell is the top
-/// route, the page's own route is not on its way out, and the app is in the
-/// foreground. [SeismometerController.stop]
-/// runs when any of those stops being true, and [SeismometerController.start]
-/// runs again when they all hold. The state disposes the controller.
+/// Sampling runs while this page is on screen, as [RunWhileOnScreen] defines
+/// it. The state disposes the controller.
 library;
 
 import 'dart:math' as math;
@@ -13,7 +10,7 @@ import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/features/seismometer/presentation/seismometer_controller.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/navigation/refresh_on_appear.dart';
+import 'package:dpip/shared/navigation/run_while_on_screen.dart';
 import 'package:dpip/shared/seismic/intensity.dart';
 import 'package:dpip/shared/seismic/intensity_colors.dart';
 import 'package:dpip/shared/widgets/intensity_badge.dart';
@@ -67,76 +64,26 @@ class SeismometerPage extends StatefulWidget {
 }
 
 class _SeismometerPageState extends State<SeismometerPage>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, RunWhileOnScreen {
   late final SeismometerController _controller;
-  VisibleTab? _visibleTab;
-  ModalRoute<Object?>? _route;
-  var _foreground = true;
+
+  @override
+  int get tabIndex => widget.tabIndex;
 
   @override
   void initState() {
     super.initState();
     _controller = (widget.createController ?? SeismometerController.new)();
-    _foreground = _inForeground(WidgetsBinding.instance.lifecycleState);
-    WidgetsBinding.instance.addObserver(this);
-    _controller.start();
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _route = ModalRoute.of(context);
-    final visibleTab = VisibleTabScope.of(context);
-    if (!identical(visibleTab, _visibleTab)) {
-      _visibleTab?.removeListener(_syncRunning);
-      _visibleTab = visibleTab;
-      visibleTab?.addListener(_syncRunning);
-    }
-    _syncRunning();
-  }
-
-  /// `inactive` stays in the foreground: it is a transient overlay and the
-  /// page is still on screen. A null state has not reported a background
-  /// transition.
-  bool _inForeground(AppLifecycleState? state) => switch (state) {
-    AppLifecycleState.paused ||
-    AppLifecycleState.hidden ||
-    AppLifecycleState.detached => false,
-    AppLifecycleState.resumed || AppLifecycleState.inactive || null => true,
-  };
+  void startRunning() => _controller.start();
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    final foreground = _inForeground(state);
-    if (foreground == _foreground) return;
-    _foreground = foreground;
-    _syncRunning();
-  }
-
-  /// No [VisibleTabScope] means the page is outside the shell, so only the
-  /// app lifecycle can hide it.
-  ///
-  /// A route that is being popped is off screen whatever the tab says. Coming
-  /// back to the Data tab after the seismometer's switch went off closes this
-  /// page in the same frame the tab appears, and the tab is announced after
-  /// that frame — without this, the sensor would run again for the length of
-  /// the exit animation.
-  bool get _onScreen =>
-      (_route?.isActive ?? true) &&
-      (_visibleTab?.isOnScreen(widget.tabIndex) ?? true);
-
-  void _syncRunning() {
-    if (_foreground && _onScreen) {
-      _controller.start();
-    } else {
-      _controller.stop();
-    }
-  }
+  void stopRunning() => _controller.stop();
 
   @override
   void dispose() {
-    _visibleTab?.removeListener(_syncRunning);
-    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
   }
