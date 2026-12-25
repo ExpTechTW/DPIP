@@ -18,6 +18,8 @@ import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/experimental_settings.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/features/data/presentation/observer_place.dart';
+import 'package:dpip/features/data/presentation/pages/moon_page.dart'
+    show moonPhaseName;
 import 'package:dpip/features/data/presentation/pages/sun_page.dart'
     show solarTermName;
 import 'package:dpip/features/data/presentation/widgets/moon_glyph.dart';
@@ -452,7 +454,7 @@ class _SkyPulseBanner extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isDark = colors.brightness == Brightness.dark;
-    final phaseLabel = _moonPhaseLabel(l10n, pulse.moonPhase.name);
+    final phaseLabel = moonPhaseName(l10n, pulse.moonPhase.name);
     final illumPct = (pulse.moonPhase.brightness * 100).round();
     final termChip =
         '${solarTermName(l10n, pulse.nextTerm)} · ${monthDayFmt.format(AppTime.taipei(pulse.nextTermAt))}';
@@ -560,18 +562,6 @@ class _SkyPulseBanner extends StatelessWidget {
       ),
     );
   }
-
-  static String _moonPhaseLabel(AppLocalizations l10n, MoonPhaseName name) =>
-      switch (name) {
-        MoonPhaseName.newMoon => l10n.moonPhaseNew,
-        MoonPhaseName.waxingCrescent => l10n.moonPhaseWaxingCrescent,
-        MoonPhaseName.firstQuarter => l10n.moonPhaseFirstQuarter,
-        MoonPhaseName.waxingGibbous => l10n.moonPhaseWaxingGibbous,
-        MoonPhaseName.fullMoon => l10n.moonPhaseFull,
-        MoonPhaseName.waningGibbous => l10n.moonPhaseWaningGibbous,
-        MoonPhaseName.lastQuarter => l10n.moonPhaseLastQuarter,
-        MoonPhaseName.waningCrescent => l10n.moonPhaseWaningCrescent,
-      };
 }
 
 class _PulseChip extends StatelessWidget {
