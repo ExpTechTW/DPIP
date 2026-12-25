@@ -245,6 +245,27 @@ void main() {
       },
     );
 
+    test('a quiet frame is only sent to take strikes off the map', () async {
+      final layer = LightningMapLayer(repositoryWithFrames());
+      final controller = RecordingMapController();
+      final frames = (await layer.frames()).valueOrNull!;
+      await layer.prepare(controller, frames);
+      int uploads() => controller.calls
+          .where((call) => call == 'setGeoJsonSource:lightning-src')
+          .length;
+
+      // Mounted empty, so there is nothing to replace.
+      await layer.show(controller, frames.first);
+      expect(uploads(), 0);
+
+      await layer.show(controller, frames.last);
+      expect(uploads(), 1);
+
+      await layer.show(controller, frames.first);
+      expect(uploads(), 2);
+      expect(controller.sourceData['lightning-src']!['features'], isEmpty);
+    });
+
     test(
       'ignores a scrubbing request for a frame that was never warmed',
       () async {
