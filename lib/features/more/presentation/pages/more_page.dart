@@ -25,6 +25,7 @@ import 'package:dpip/shared/map/default_map_layer_ui.dart';
 import 'package:dpip/core/permissions/permission_health.dart';
 import 'package:dpip/shared/diagnostics/dump_action.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
+import 'package:dpip/shared/navigation/open_external_link.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -1292,24 +1293,6 @@ class _MoreLinkTile extends StatelessWidget {
   }
 
   Future<void> _open(BuildContext context) => openExternalLink(context, url);
-}
-
-/// Opens [url] in the browser, reporting a failure to the user rather than
-/// leaving a row that silently does nothing.
-Future<void> openExternalLink(BuildContext context, String url) async {
-  // Capture context-bound objects before the async gap.
-  final messenger = ScaffoldMessenger.of(context);
-  final failed = AppLocalizations.of(context).moreLinkOpenFailed;
-  try {
-    final ok = await launchUrl(
-      Uri.parse(url),
-      mode: LaunchMode.externalApplication,
-    );
-    if (!ok) throw Exception('launchUrl returned false for $url');
-  } catch (error, stackTrace) {
-    Log.handle(error, stackTrace, 'open external link $url');
-    messenger.showSnackBar(SnackBar(content: Text(failed)));
-  }
 }
 
 /// The four cards above the menu in one block — version fills the left half
