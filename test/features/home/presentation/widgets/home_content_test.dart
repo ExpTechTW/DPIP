@@ -39,6 +39,7 @@ import 'package:dpip/features/weather/domain/weather_realtime.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:dpip/core/weather/weather_icons.dart';
+import 'package:flutter/rendering.dart' show debugOnProfilePaint;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -463,6 +464,77 @@ void main() {
       },
     );
   }
+
+  testWidgets('a scroll tick rebuilds only the cards that follow it', (
+    tester,
+  ) async {
+    final clock = _FakeClock()..instant = DateTime.utc(2026, 8, 12, 6, 59, 50);
+    AppTime.install(ServerClock(clock, _FakeElapsed(), clock));
+    addTearDown(
+      () => AppTime.install(
+        ServerClock(const SystemClock(), SystemElapsed(), clock),
+      ),
+    );
+    tester.view.physicalSize = const Size(440, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = await _store()
+      ..select(2);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      _wrap(
+        store,
+        expanded: true,
+        controller: scroll,
+        hourTrend: _FakeHourTrendRepository(),
+        directory: const TownDirectory({
+          '100': Town(
+            code: '100',
+            city: 'Test',
+            town: 'North',
+            lat: 25,
+            lng: 121,
+            cityLevel: 'City',
+            townLevel: 'District',
+          ),
+        }),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<List<Widget>> cardsAt(double offset) async {
+      scroll.jumpTo(offset);
+      await tester.pump();
+      return [
+        tester.widget(find.byType(HomeForecastSection)),
+        tester.widget(find.byType(HomeWeatherDetailGrid)),
+        // Reads whether a warning is over each time it is built, so it has to
+        // stay one of the cards every tick builds.
+        tester.widget(find.byType(HomeActiveEventsSection)),
+      ];
+    }
+
+    final before = await cardsAt(20);
+    final painted = <RenderObject>{};
+    debugOnProfilePaint = painted.add;
+    final sameMinute = await cardsAt(60);
+    debugOnProfilePaint = null;
+    // The whole panel is repainted for a tick, except what sits still in it.
+    bool drawn(Type card) =>
+        painted.contains(tester.renderObject(find.byType(card)));
+    expect(drawn(HomeActiveEventsSection), isTrue);
+    expect(drawn(HomeForecastSection), isFalse);
+    expect(drawn(HomeWeatherDetailGrid), isFalse);
+    expect(sameMinute[0], same(before[0]));
+    expect(sameMinute[1], same(before[1]));
+    expect(sameMinute[2], isNot(same(before[2])));
+
+    // The sun, the moon and the current hour are read as the cards build.
+    clock.instant = clock.instant.add(const Duration(seconds: 10));
+    final nextMinute = await cardsAt(100);
+    expect(nextMinute[0], isNot(same(before[0])));
+    expect(nextMinute[1], isNot(same(before[1])));
+  });
 
   testWidgets('outgoing rain cannot label the warm dry destination as wet', (
     tester,
