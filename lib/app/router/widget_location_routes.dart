@@ -7,7 +7,7 @@ import 'package:dpip/shared/navigation/widget_location_link.dart';
 /// lets go_router deliver a subsequent identical URL.
 final class WidgetLocationRoutes {
   final requests = WidgetLocationRequests();
-  Uri? _pendingSatellite;
+  Uri? _pendingImagery;
 
   String? redirect({
     required bool onboardingComplete,
@@ -31,16 +31,16 @@ final class WidgetLocationRoutes {
     if (atHome &&
         uri.queryParametersAll.containsKey(WidgetLocationLink.queryKey)) {
       final location = WidgetLocationLink.parse(uri);
-      if (location != null) _pendingSatellite = null;
+      if (location != null) _pendingImagery = null;
       requests.request(location);
       return interstitial ?? AppRoutes.homePath;
     }
     if (interstitial != null &&
         uri.path == AppRoutes.mapPath &&
-        _opensSatellite(uri)) {
+        _opensImagery(uri)) {
       // Defer the route until the map can open. A location widget tap can
       // replace it while either interstitial is visible.
-      _pendingSatellite = uri;
+      _pendingImagery = uri;
       requests.takePending();
       return interstitial;
     }
@@ -54,17 +54,17 @@ final class WidgetLocationRoutes {
           ? AppRoutes.releaseHighlightsIntroPath
           : null;
     }
-    final satellite = _pendingSatellite;
-    _pendingSatellite = null;
-    if (satellite != null && (atHome || atOnboarding || atHighlightsIntro)) {
-      return satellite.toString();
+    final imagery = _pendingImagery;
+    _pendingImagery = null;
+    if (imagery != null && (atHome || atOnboarding || atHighlightsIntro)) {
+      return imagery.toString();
     }
     return atOnboarding || atHighlightsIntro ? AppRoutes.homePath : null;
   }
 
-  bool _opensSatellite(Uri uri) {
+  bool _opensImagery(Uri uri) {
     try {
-      return isSatelliteMapLayer(uri.queryParametersAll['layer']);
+      return widgetMapLayer(uri.queryParametersAll['layer']) != null;
     } on FormatException {
       return false;
     }
