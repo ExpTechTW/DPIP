@@ -78,13 +78,17 @@ void main() {
     float k = float(i);
     // 0 at the far sheet, 1 at the near one.
     float depth = k * 0.25;
-    float scale = mix(3.2, 1.3, depth);
-    vec2 q = vec2(p.x * scale + t * mix(0.6, 2.2, depth) + k * 13.7,
-                  p.y * scale * 1.9 - t * 0.15 + k * 5.3);
-    float sheet = smoothstep(0.34, 0.66, fbm(q));
     float reach = smoothstep(mix(0.05, 0.38, depth), mix(0.7, 1.0, depth),
                              uv.y);
-    banks += sheet * reach * mix(0.24, 0.42, depth);
+    // Each sheet starts lower than the one behind it. Above its top edge it
+    // adds nothing, so its noise is not worked out there.
+    if (reach > 0.0) {
+      float scale = mix(3.2, 1.3, depth);
+      vec2 q = vec2(p.x * scale + t * mix(0.6, 2.2, depth) + k * 13.7,
+                    p.y * scale * 1.9 - t * 0.15 + k * 5.3);
+      float sheet = smoothstep(0.34, 0.66, fbm(q));
+      banks += sheet * reach * mix(0.24, 0.42, depth);
+    }
   }
 
   float veil = 0.1 + 0.22 * smoothstep(0.25, 1.0, uv.y);

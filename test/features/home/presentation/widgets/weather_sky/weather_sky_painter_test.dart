@@ -44,6 +44,49 @@ void main() {
     expect(strike == Object(), isFalse);
   });
 
+  test(
+    'a strike paints while its bolt shows, and not once it has faded',
+    () async {
+      final program = await ui.FragmentProgram.fromAsset(
+        WeatherSkyPainter.lightningAsset,
+      );
+      final bolt = program.fragmentShader();
+      final transmittance = await ui.FragmentProgram.fromAsset(
+        'shaders/sky/transmittance.frag',
+      );
+      final skyLut = await ui.FragmentProgram.fromAsset(
+        'shaders/sky/sky_lut.frag',
+      );
+      final lut = SkyLutCache(
+        transmittance.fragmentShader(),
+        skyLut.fragmentShader(),
+      );
+      addTearDown(() {
+        lut.dispose();
+        bolt.dispose();
+      });
+
+      void Function(Canvas) strike(double age) {
+        final painter = _painter(
+          frame: _frame(
+            coverage: 0,
+            lightning: LightningFrame(age: age, flash: 1, bolt: 1, seed: 9),
+          ),
+          shaders: {WeatherSkyPainter.lightningAsset: bolt},
+          sprites: const [],
+          lut: lut,
+        );
+        return (canvas) => painter.paint(canvas, const Size(80, 40));
+      }
+
+      // The flat sky is always there; the strike is the second rectangle. It
+      // grows, holds and fades for 50 of the reference's frames.
+      expect(strike(0.1), paintsExactlyCountTimes(#drawRect, 2));
+      expect(strike(49 / 60), paintsExactlyCountTimes(#drawRect, 2));
+      expect(strike(51 / 60), paintsExactlyCountTimes(#drawRect, 1));
+    },
+  );
+
   testWidgets('paint draws each layer and takes every early exit', (
     tester,
   ) async {
@@ -160,7 +203,6 @@ void main() {
       );
     }
     expect(lut.skyGradient, isNotNull, reason: 'the LUT readback should land');
-    expect(lut.skyColumn, isNotNull);
 
     final cloudy = _frame(
       sky: baked,
@@ -363,6 +405,5 @@ SkyFrame _frame({
   rainbow: rainbow,
   wind: wind,
   lightning: lightning,
-  moonPhase: 0.5,
   keyframePosition: key,
 );

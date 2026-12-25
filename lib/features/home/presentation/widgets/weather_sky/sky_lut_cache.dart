@@ -35,12 +35,6 @@ class SkyLutCache {
   /// on the CPU instead of the GPU fetching them on every cloud pixel.
   Uint8List? _skyViewBytes;
 
-  /// The LUT column at the keyframe's sun angle, CPU-extracted (1×141). The
-  /// cloud shader samples this instead of the full 2D LUT — its u is the
-  /// constant sun angle, so horizontal filtering happens once at bake time and
-  /// every probe costs a 2-tap vertical fetch instead of a 4-tap bilinear.
-  ui.Image? _skyColumn;
-
   /// The screen sky gradient (4×1024), rebuilt whenever the keyframe re-bakes.
   /// The sky pass is a pure vertical gradient of a fixed LUT column, so it is
   /// precomputed here and drawn as one stretched image per frame instead of
@@ -53,10 +47,6 @@ class SkyLutCache {
 
   /// The current sky-view LUT, or `null` before the first bake.
   ui.Image? get skyView => _skyView;
-
-  /// The LUT column at the keyframe's sun angle, for the cloud shader's
-  /// probes — or `null` before the first bake's readback completes.
-  ui.Image? get skyColumn => _skyColumn;
 
   /// The screen sky gradient the backdrop draws each frame, or `null` before
   /// the first readback completes.
@@ -209,9 +199,7 @@ class SkyLutCache {
       _publishReadback(_skyView!, sky);
     } else if (_skyViewBytes != null) {
       // Only sunAngleY or cameraYaw changed; the 2D sky-view LUT and its CPU
-      // readback bytes are unchanged, so only the 1D column and gradient need
-      // rebuilding.
-      _bakeSkyColumn(sky);
+      // readback bytes are unchanged, so only the gradient needs rebuilding.
       _bakeSkyGradient(sky);
       // This runs inside the backdrop's build.
       scheduleMicrotask(_publishAmbients);
@@ -221,8 +209,8 @@ class SkyLutCache {
 
   /// Reads the LUT rows back — async and once per bake, never per frame. The
   /// buffer is kept so [skyAt] can serve the pixel-independent cloud probes;
-  /// the panel-water ambient row, the cloud shader's column, the screen
-  /// gradient and the two ambient bands are all derived from the same read.
+  /// the panel-water ambient row, the screen gradient and the two ambient
+  /// bands are all derived from the same read.
   void _publishReadback(ui.Image skyView, ResolvedSky sky) {
     _readbacksInFlight++;
     skyView
@@ -241,54 +229,11 @@ class SkyLutCache {
             bytes[o + 1],
             bytes[o + 2],
           );
-          _bakeSkyColumn(sky);
           _bakeSkyGradient(sky);
           _publishAmbients();
         })
         .catchError((Object _) {})
         .whenComplete(() => _readbacksInFlight--);
-  }
-
-  /// Extracts the LUT column at the keyframe's sun angle into a 1×141 image.
-  ///
-  /// The horizontal tap pair and blend factor are the shaders' own — the same
-  /// texel-centre convention as `sampleLut`, evaluated once on the CPU. A GPU
-  /// 2D bilinear at the constant u then reduces to the identical 2-tap
-  /// vertical fetch, so the cloud lighting is unchanged.
-  void _bakeSkyColumn(ResolvedSky sky) {
-    final bytes = _skyViewBytes;
-    if (bytes == null) return;
-    const width = SkyConstants.skyLutWidth;
-    const height = SkyConstants.skyLutHeight;
-    final sx = sky.sunAngleY.clamp(0.0, 1.0) * width - 0.5;
-    final x0 = sx.floor();
-    final fx = sx - x0;
-    final xa = x0.clamp(0, width - 1);
-    final xb = (x0 + 1).clamp(0, width - 1);
-
-    final paint = Paint();
-    final image = _rasterize(1, height, (canvas) {
-      for (var r = 0; r < height; r++) {
-        final o = r * width * 4;
-        final ca = o + xa * 4;
-        final cb = o + xb * 4;
-        paint.color = Color.fromARGB(
-          255,
-          (bytes[ca] + (bytes[cb] - bytes[ca]) * fx).round().clamp(0, 255),
-          (bytes[ca + 1] + (bytes[cb + 1] - bytes[ca + 1]) * fx).round().clamp(
-            0,
-            255,
-          ),
-          (bytes[ca + 2] + (bytes[cb + 2] - bytes[ca + 2]) * fx).round().clamp(
-            0,
-            255,
-          ),
-        );
-        canvas.drawRect(Rect.fromLTWH(0, r.toDouble(), 1, 1), paint);
-      }
-    });
-    _skyColumn?.dispose();
-    _skyColumn = image;
   }
 
   /// Bakes the screen sky gradient — a 4×1024 image whose rows are the exact
@@ -518,11 +463,9 @@ class SkyLutCache {
     _transmittance?.dispose();
     _skyView?.dispose();
     _skyGradient?.dispose();
-    _skyColumn?.dispose();
     _transmittance = null;
     _skyView = null;
     _skyGradient = null;
-    _skyColumn = null;
     _skyViewBytes = null;
     _gradientRows = null;
     _haze = null;

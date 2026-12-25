@@ -236,14 +236,14 @@ Future<_SceneDiff> _compare(
   lut.update(sky);
   for (
     var i = 0;
-    i < 40 && (lut.readbackGeneration == generation || lut.skyColumn == null);
+    i < 40 && (lut.readbackGeneration == generation || lut.skyGradient == null);
     i++
   ) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 25)),
     );
   }
-  expect(lut.skyColumn, isNotNull, reason: '$name LUT');
+  expect(lut.skyGradient, isNotNull, reason: '$name LUT');
   expect(lut.readbackGeneration, greaterThan(generation), reason: '$name LUT');
 
   const time = 4.0;
@@ -258,7 +258,6 @@ Future<_SceneDiff> _compare(
     rainbow: 0,
     wind: wind,
     lightning: LightningFrame.none,
-    moonPhase: 0.5,
     keyframePosition: 8,
   );
 
