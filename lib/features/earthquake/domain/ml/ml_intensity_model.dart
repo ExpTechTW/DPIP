@@ -20,7 +20,9 @@
 /// each tree partitions the whole batch at every split, and a split on a column
 /// every row shares — magnitude, depth and the epicentre, 44 % of all
 /// splits — sends the batch one way without testing a single row. Summation
-/// order per row is unchanged, so the result is bit-identical.
+/// order per row is unchanged, so the result is bit-identical. A township's
+/// level needs PGV only from 80 gal up, so the PGV half of the model runs for
+/// those townships alone (see [MlIntensityModel.levels]).
 ///
 /// Loading is strict: an op, attribute or tree shape this does not implement
 /// is rejected, never approximated. Pure Dart, so it runs in a worker isolate.
@@ -141,8 +143,11 @@ void _mlFeatures(
 /// v2 model gives small nearby quakes that PGA, and CWA grades them 4.
 int mlLevel(double pga, double pgv) {
   final a = mlPgaClass(pga);
-  return a < 5 ? a : math.max(mlPgvClass(pgv), 4);
+  return a < _pgvDecidesFrom ? a : math.max(mlPgvClass(pgv), 4);
 }
+
+/// The PGA class PGV takes over at — 80 gal, 5弱.
+const int _pgvDecidesFrom = 5;
 
 /// How many of CWA's PGA bounds [pga] (gal) reaches, 0–9; NaN reaches none.
 int mlPgaClass(double pga) => _classify(pga, _pgaBounds);
@@ -163,23 +168,58 @@ typedef MlPrediction = ({Float32List pga, Float32List pgv});
 
 /// A compiled model.
 class MlIntensityModel {
-  MlIntensityModel._(this._steps, this._columns, this._pga, this._pgv);
+  MlIntensityModel._(this._steps, this._columns, this._pga, this._pgv)
+    : _pgaSteps = _stepsFor(_pga, _steps),
+      _pgvSteps = _stepsFor(_pgv, _steps);
 
   /// Compiles the ONNX file's bytes. Throws [FormatException] on anything this
   /// does not implement exactly.
   factory MlIntensityModel.parse(Uint8List onnx) => _compile(readOnnx(onnx));
 
   final List<_Step> _steps;
+  final List<_Step> _pgaSteps;
+  final List<_Step> _pgvSteps;
   final int _columns;
   final int _pga;
   final int _pgv;
 
   /// PGA and PGV for [n] rows of [mlFeatureCount] features each.
   MlPrediction predict(Float32List rows, int n) {
+    final columns = _run(_steps, rows, n);
+    return (pga: columns[_pga]!, pgv: columns[_pgv]!);
+  }
+
+  /// [mlLevel] of what [predict] gives each row, without predicting the PGV
+  /// of a row whose PGA decides alone. A row scores the same whichever rows
+  /// it is scored with, so leaving some out changes none of the others.
+  Uint8List levels(Float32List rows, int n) {
+    final pga = _run(_pgaSteps, rows, n)[_pga]!;
+    final result = Uint8List(n);
+    final strong = <int>[];
+    for (var i = 0; i < n; i++) {
+      final level = mlPgaClass(pga[i]);
+      result[i] = level;
+      if (level >= _pgvDecidesFrom) strong.add(i);
+    }
+    if (strong.isEmpty) return result;
+    final strongRows = Float32List(strong.length * mlFeatureCount);
+    for (final (k, i) in strong.indexed) {
+      final at = k * mlFeatureCount;
+      strongRows.setRange(at, at + mlFeatureCount, rows, i * mlFeatureCount);
+    }
+    final pgv = _run(_pgvSteps, strongRows, strong.length)[_pgv]!;
+    for (final (k, i) in strong.indexed) {
+      result[i] = mlLevel(pga[i], pgv[k]);
+    }
+    return result;
+  }
+
+  /// Runs [steps] over the [n] rows and returns the columns they filled.
+  List<Float32List?> _run(List<_Step> steps, Float32List rows, int n) {
     final columns = List<Float32List?>.filled(_columns, null);
     final walk = _Walk(rows, n);
     double read(_Arg arg, int i) => arg.constant ?? columns[arg.column]![i];
-    for (final step in _steps) {
+    for (final step in steps) {
       final out = Float32List(n);
       final op = step.op;
       switch (op) {
@@ -232,7 +272,7 @@ class MlIntensityModel {
       }
       columns[step.out] = out;
     }
-    return (pga: columns[_pga]!, pgv: columns[_pgv]!);
+    return columns;
   }
 }
 
@@ -270,21 +310,32 @@ class MlPointPredictor {
     required double latitude,
     required double longitude,
   }) {
-    final prediction = predict(
+    _fillRows(
       magnitude: magnitude,
       depth: depth,
       latitude: latitude,
       longitude: longitude,
     );
-    final result = Uint8List(length);
-    for (var i = 0; i < length; i++) {
-      result[i] = mlLevel(prediction.pga[i], prediction.pgv[i]);
-    }
-    return result;
+    return model.levels(_rows, length);
   }
 
   /// Each point's PGA and PGV, in point order.
   MlPrediction predict({
+    required double magnitude,
+    required double depth,
+    required double latitude,
+    required double longitude,
+  }) {
+    _fillRows(
+      magnitude: magnitude,
+      depth: depth,
+      latitude: latitude,
+      longitude: longitude,
+    );
+    return model.predict(_rows, length);
+  }
+
+  void _fillRows({
     required double magnitude,
     required double depth,
     required double latitude,
@@ -320,7 +371,6 @@ class MlPointPredictor {
         targetCosP2: _cosP2[i],
       );
     }
-    return model.predict(_rows, n);
   }
 }
 
@@ -378,6 +428,27 @@ class _Step {
   const _Step(this.op, this.out);
   final _Op op;
   final int out;
+}
+
+/// The steps of [steps] that [column] is worked out from, in their order.
+List<_Step> _stepsFor(int column, List<_Step> steps) {
+  final needed = {column};
+  final kept = <_Step>[];
+  for (final step in steps.reversed) {
+    if (!needed.contains(step.out)) continue;
+    kept.add(step);
+    switch (step.op) {
+      case _Binary(:final a, :final b):
+        needed
+          ..add(a.column)
+          ..add(b.column);
+      case _Unary(:final a):
+        needed.add(a.column);
+      case _Gather() || _Trees():
+        break;
+    }
+  }
+  return kept.reversed.toList();
 }
 
 MlIntensityModel _compile(OnnxGraph graph) {
