@@ -100,19 +100,38 @@ abstract final class Eclipses {
     var full = MoonPhase.nextFullMoon(utc);
     final limit = utc.add(Duration(days: withinDays));
     while (full.isBefore(limit)) {
-      final eclipse = lunarAt(full);
-      if (eclipse.isVisible) return eclipse;
+      if (_nearNode(full)) {
+        final eclipse = lunarAt(full);
+        if (eclipse.isVisible) return eclipse;
+      }
       full = MoonPhase.nextFullMoon(full.add(const Duration(days: 1)));
     }
     return null;
   }
 
+  /// Whether the Moon is close enough to the ecliptic at the syzygy [at] for
+  /// an eclipse of either kind to be possible — one evaluation, against the
+  /// hundred-odd a search for the least separation takes, and it rules out two
+  /// syzygies in three.
+  ///
+  /// The Sun and the shadow's axis are on the ecliptic, so the Moon's latitude
+  /// is a floor under its distance from either. An eclipse needs that distance
+  /// inside 1.61° (lunar: the 1.33° penumbra and the Moon's 0.28° radius) or
+  /// 1.59° (solar: 1.03° of parallax, 0.29° and 0.27° of radii), and in the
+  /// twelve hours [_minimise] looks either side the latitude moves 0.72° at
+  /// most. Past 2.5° neither can be reached.
+  static bool _nearNode(DateTime at) =>
+      MoonEphemeris.at(at).latitude.abs() <= 2.5 * degrees;
+
   /// The lunar eclipse, if any, at the full moon near [near].
   static Eclipse lunarAt(DateTime near) {
-    final peak = _minimise(near, _shadowSeparation);
-    final separation = _shadowSeparation(peak);
+    final peak = _minimise(
+      near,
+      (at) => _shadowSeparation(MoonEphemeris.at(at), SunEphemeris.at(at)),
+    );
     final moon = MoonEphemeris.at(peak);
     final sun = SunEphemeris.at(peak);
+    final separation = _shadowSeparation(moon, sun);
 
     final moonSemidiameter = moon.angularDiameter / 2;
     final sunSemidiameter = sun.angularDiameter / 2;
@@ -145,7 +164,8 @@ abstract final class Eclipses {
     final threshold = kind == EclipseKind.penumbral ? penumbra : umbra;
     double clearance(DateTime at) {
       final m = MoonEphemeris.at(at);
-      return _shadowSeparation(at) - (threshold + m.angularDiameter / 2);
+      return _shadowSeparation(m, SunEphemeris.at(at)) -
+          (threshold + m.angularDiameter / 2);
     }
 
     return Eclipse(
@@ -175,12 +195,14 @@ abstract final class Eclipses {
     var newMoon = MoonPhase.nextNewMoon(utc);
     final limit = utc.add(Duration(days: withinDays));
     while (newMoon.isBefore(limit)) {
-      final eclipse = solarAt(
-        newMoon,
-        latitude: latitude,
-        longitude: longitude,
-      );
-      if (eclipse.isVisible) return eclipse;
+      if (_nearNode(newMoon)) {
+        final eclipse = solarAt(
+          newMoon,
+          latitude: latitude,
+          longitude: longitude,
+        );
+        if (eclipse.isVisible) return eclipse;
+      }
       newMoon = MoonPhase.nextNewMoon(newMoon.add(const Duration(days: 1)));
     }
     return null;
@@ -195,22 +217,25 @@ abstract final class Eclipses {
   }) {
     final observer = Observer(latitude: latitude, longitude: longitude);
 
-    double separation(DateTime at) {
-      final moon = observer.topocentric(MoonEphemeris.at(at).equatorial, at);
-      final sun = SunEphemeris.at(at).equatorial;
-      return moon.separationFrom(sun);
-    }
+    double separation(MoonEphemeris moon, SunEphemeris sun, DateTime at) =>
+        observer
+            .topocentric(moon.equatorial, at)
+            .separationFrom(sun.equatorial);
 
-    final peak = _minimise(near, separation);
-    final gap = separation(peak);
+    final peak = _minimise(
+      near,
+      (at) => separation(MoonEphemeris.at(at), SunEphemeris.at(at), at),
+    );
     final moon = MoonEphemeris.at(peak);
     final sun = SunEphemeris.at(peak);
+    final gap = separation(moon, sun, peak);
     // The Moon's apparent size grows with the parallax correction, since the
     // observer is up to an Earth radius nearer to it than the centre is.
     final moonRadius =
         moon.angularDiameter /
         2 *
-        (moon.distanceKm / (moon.distanceKm - _observerShift(observer, peak)));
+        (moon.distanceKm /
+            (moon.distanceKm - _observerShift(observer, moon, peak)));
     final sunRadius = sun.angularDiameter / 2;
 
     final magnitude = (sunRadius + moonRadius - gap) / (2 * sunRadius);
@@ -227,7 +252,7 @@ abstract final class Eclipses {
     double clearance(DateTime at) {
       final m = MoonEphemeris.at(at);
       final s = SunEphemeris.at(at);
-      return separation(at) - (m.angularDiameter + s.angularDiameter) / 2;
+      return separation(m, s, at) - (m.angularDiameter + s.angularDiameter) / 2;
     }
 
     final begins = _crossBefore(peak, clearance);
@@ -287,17 +312,18 @@ abstract final class Eclipses {
 
   /// How much nearer the observer is to the Moon than the Earth's centre is,
   /// in kilometres — the reason the Moon looks fractionally larger overhead.
-  static double _observerShift(Observer observer, DateTime at) {
-    final moon = MoonEphemeris.at(at);
+  static double _observerShift(
+    Observer observer,
+    MoonEphemeris moon,
+    DateTime at,
+  ) {
     final horizontal = observer.lookAt(moon.equatorial, at);
     return 6378.14 * math.sin(horizontal.altitude);
   }
 
   /// Angular distance from the Moon's centre to the axis of the Earth's
   /// shadow — the antisolar point.
-  static double _shadowSeparation(DateTime at) {
-    final moon = MoonEphemeris.at(at);
-    final sun = SunEphemeris.at(at);
+  static double _shadowSeparation(MoonEphemeris moon, SunEphemeris sun) {
     final shadow = Equatorial.fromEcliptic(
       longitude: sun.longitude + math.pi,
       latitude: 0,
