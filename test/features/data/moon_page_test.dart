@@ -168,6 +168,35 @@ void main() {
     expect(find.byTooltip('Now'), findsNothing);
   });
 
+  testWidgets('the timeline moves the calendar, day by day', (tester) async {
+    await _pumpPage(tester, await _regions(currentCode: '100'));
+    MapTimeline timeline() =>
+        tester.widget<MapTimeline>(find.byType(MapTimeline));
+    MoonCalendar calendar() =>
+        tester.widget<MoonCalendar>(find.byType(MoonCalendar));
+    final shown = AppTime.taipei(
+      timeline().frames[timeline().selectedIndex].time,
+    );
+
+    // Frames of one Taipei day are twelve, the first of them at midnight.
+    final midnight = timeline().selectedIndex - shown.hour ~/ 2;
+    timeline().onSelected(midnight);
+    await tester.pump();
+    final before = calendar();
+    timeline().onSelected(midnight + 11);
+    await tester.pump();
+    // The same widget, so none of its cells were rebuilt for it.
+    expect(calendar(), same(before));
+
+    for (final days in [1, 20, -20]) {
+      timeline().onSelected(midnight + days * 12);
+      await tester.pump();
+      final day = DateTime.utc(shown.year, shown.month, shown.day + days);
+      expect(DateUtils.dateOnly(calendar().selected), DateUtils.dateOnly(day));
+      expect(calendar().month.month, day.month);
+    }
+  });
+
   testWidgets('shows distance, rise and set', (tester) async {
     await _pumpPage(tester, await _regions(currentCode: '100'));
     for (final label in ['Distance', 'Apparent size', 'Moonrise', 'Moonset']) {
