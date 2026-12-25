@@ -150,7 +150,21 @@ class AnswerView extends StatelessWidget {
   /// one widget still on the old API. Every field the builder asserts on is
   /// set here, so an answer with a heading, a table or a task list cannot
   /// crash the page.
+  ///
+  /// Kept for the theme it was built from: every answer on screen asks for it
+  /// again each time a few more tokens arrive.
   static MarkdownStyleSheet _sheet(ThemeData theme) {
+    if (!identical(theme, _sheetTheme)) {
+      _sheetTheme = theme;
+      _sheetOfTheme = _buildSheet(theme);
+    }
+    return _sheetOfTheme;
+  }
+
+  static ThemeData? _sheetTheme;
+  static late MarkdownStyleSheet _sheetOfTheme;
+
+  static MarkdownStyleSheet _buildSheet(ThemeData theme) {
     final colors = theme.colorScheme;
     final text = theme.textTheme;
     final body = text.bodyMedium?.copyWith(

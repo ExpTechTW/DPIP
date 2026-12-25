@@ -193,7 +193,7 @@ class AiChatController extends ChangeNotifier {
         _coalesce ??= Timer(const Duration(milliseconds: 80), _flush);
         return;
       case AgentThinking():
-        if (answer.thinking || answer.text.isNotEmpty) return;
+        if (answer.thinking || answer._text.isNotEmpty) return;
         answer.thinking = true;
       case AgentToolStarted(:final callId, :final name):
         answer
