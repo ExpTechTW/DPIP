@@ -133,7 +133,12 @@ class _ContributorAvatar extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => _open(context),
-          child: _Avatar(contributor: contributor),
+          // Keyed by person: the picture is loaded once per state, and a list
+          // that shifts would otherwise leave it under somebody else's name.
+          child: _Avatar(
+            key: ValueKey(contributor.login),
+            contributor: contributor,
+          ),
         ),
       ),
     );
@@ -154,7 +159,7 @@ class _ContributorAvatar extends StatelessWidget {
 /// One avatar circle: loads its bytes via the repository (ETag-cached), then
 /// paints them; until then it shows the login's initial.
 class _Avatar extends StatefulWidget {
-  const _Avatar({required this.contributor});
+  const _Avatar({super.key, required this.contributor});
 
   /// Diameter of the circle, including the border.
   static const size = 28.0;
