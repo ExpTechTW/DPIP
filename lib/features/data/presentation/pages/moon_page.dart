@@ -315,7 +315,7 @@ class _MoonPageState extends State<MoonPage> {
             phase: phase,
             libration: Offset(libration.longitude, libration.latitude),
             orientation: orientation,
-            title: _phaseName(l10n, phase.name),
+            title: moonPhaseName(l10n, phase.name),
             // l10n-ignore: percentage readout
             subtitle: '${(phase.brightness * 100).round()}%',
           ),
@@ -437,19 +437,20 @@ class _MoonPageState extends State<MoonPage> {
     if (event != null) return _clock.format(AppTime.taipei(event));
     return aboveHorizon ? l10n.moonAlwaysUp : l10n.moonNoEvent;
   }
-
-  String _phaseName(AppLocalizations l10n, MoonPhaseName name) =>
-      switch (name) {
-        MoonPhaseName.newMoon => l10n.moonPhaseNew,
-        MoonPhaseName.waxingCrescent => l10n.moonPhaseWaxingCrescent,
-        MoonPhaseName.firstQuarter => l10n.moonPhaseFirstQuarter,
-        MoonPhaseName.waxingGibbous => l10n.moonPhaseWaxingGibbous,
-        MoonPhaseName.fullMoon => l10n.moonPhaseFull,
-        MoonPhaseName.waningGibbous => l10n.moonPhaseWaningGibbous,
-        MoonPhaseName.lastQuarter => l10n.moonPhaseLastQuarter,
-        MoonPhaseName.waningCrescent => l10n.moonPhaseWaningCrescent,
-      };
 }
+
+/// The localised name of a moon phase.
+String moonPhaseName(AppLocalizations l10n, MoonPhaseName name) =>
+    switch (name) {
+      MoonPhaseName.newMoon => l10n.moonPhaseNew,
+      MoonPhaseName.waxingCrescent => l10n.moonPhaseWaxingCrescent,
+      MoonPhaseName.firstQuarter => l10n.moonPhaseFirstQuarter,
+      MoonPhaseName.waxingGibbous => l10n.moonPhaseWaxingGibbous,
+      MoonPhaseName.fullMoon => l10n.moonPhaseFull,
+      MoonPhaseName.waningGibbous => l10n.moonPhaseWaningGibbous,
+      MoonPhaseName.lastQuarter => l10n.moonPhaseLastQuarter,
+      MoonPhaseName.waningCrescent => l10n.moonPhaseWaningCrescent,
+    };
 
 /// The hero: the lit globe over deep space, with the phase named beneath it.
 class _MoonStage extends StatelessWidget {
