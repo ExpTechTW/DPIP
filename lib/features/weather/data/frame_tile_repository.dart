@@ -85,17 +85,17 @@ abstract base class FrameTileRepository implements RasterFrameSource {
     // every frame — 36k scans and 36k intermediate strings on a 12k-URL fill.
     // The expansion is the same string (see [TileUrlTemplate.expand]); the
     // readiness probe below shares the template for the same reason.
-    final urls = <String>[];
-    for (final frame in frames) {
-      final template = TileUrlTemplate(tileUrl(frame));
-      for (final group in groups) {
-        for (final tile in group) {
-          urls.add(template.expand(tile));
-        }
-      }
-    }
+    //
+    // The templates are resolved here, the URLs only when the warmer reads
+    // them: a scrub schedules a warm per settle and supersedes most of them
+    // before they run.
+    final templates = [
+      for (final frame in frames) TileUrlTemplate(tileUrl(frame)),
+    ];
     return warmer.warmUrls(
-      urls,
+      templates.expand(
+        (template) => groups.expand((group) => group.map(template.expand)),
+      ),
       logLabel: '$tilePathPrefix×${frames.length}',
       fillUntil: fill ? _fillTarget : 0,
       immediate: immediate,
