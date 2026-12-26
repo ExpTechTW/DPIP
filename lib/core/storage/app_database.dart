@@ -38,7 +38,7 @@
 /// because nothing in Dart writes it: background location arrives when Dart is
 /// not running, so the native stores own both the writes and the eviction that
 /// keeps it under 50 MB. Dart reads it through
-/// `lib/core/geo/location_track.dart`, on a connection opened read-only. It is
+/// `lib/core/geo/track/location_track.dart`, on a connection opened read-only. It is
 /// listed here because this table is where someone looks to find out what the
 /// app keeps on disk, and a file that grows on its own belongs on that list.
 library;

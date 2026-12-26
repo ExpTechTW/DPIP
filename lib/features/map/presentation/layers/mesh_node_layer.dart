@@ -18,16 +18,16 @@ import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
 import 'package:dpip/core/meshtastic/mesh_node_store.dart';
 import 'package:dpip/features/map/presentation/widgets/mesh_node_sheet.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/map/map_town_labels.dart';
-import 'package:dpip/shared/widgets/map_chip_button.dart';
-import 'package:dpip/shared/widgets/map_color_legend.dart';
-import 'package:dpip/shared/widgets/map_menu_toggle_row.dart';
-import 'package:dpip/shared/map/map_layer.dart';
+import 'package:dpip/shared/map/base/map_station_labels.dart';
+import 'package:dpip/shared/map/base/map_town_labels.dart';
+import 'package:dpip/shared/map/layers/map_layer.dart';
+import 'package:dpip/shared/widgets/map/map_chip_button.dart';
+import 'package:dpip/shared/widgets/map/map_color_legend.dart';
+import 'package:dpip/shared/widgets/map/map_menu_toggle_row.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
-import 'package:dpip/shared/map/map_station_labels.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Traceroute state shared by the sheet's button and the dashed overlay.
 ///

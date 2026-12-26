@@ -1,7 +1,7 @@
-import 'package:dpip/app/router/widget_location_routes.dart';
 import 'package:dpip/app/router/notification_routes.dart';
-import 'package:dpip/core/notifications/notification_tap.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/app/router/widget_location_routes.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
+import 'package:dpip/core/notifications/push/notification_tap.dart';
 import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';

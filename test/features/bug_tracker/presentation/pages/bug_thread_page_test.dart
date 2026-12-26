@@ -3,19 +3,18 @@
 /// fails silently would hide who answered and where the conversation lives.
 library;
 
-import 'package:dpip/core/settings/locale_config.dart';
-
 import 'dart:typed_data';
 
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
+import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/features/bug_tracker/domain/bug_repository.dart';
 import 'package:dpip/features/bug_tracker/domain/bug_thread.dart';
 import 'package:dpip/features/bug_tracker/presentation/pages/bug_thread_page.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/widgets/error_view.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/shared/widgets/async/error_view.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class _Repo implements BugRepository {

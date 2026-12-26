@@ -5,11 +5,11 @@ library;
 
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/geo/location_mode.dart';
-import 'package:dpip/core/notifications/alert_volumes.dart';
+import 'package:dpip/core/notifications/channels/alert_volumes.dart';
+import 'package:dpip/core/notifications/channels/plain_channels.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
-import 'package:dpip/core/notifications/plain_channels.dart';
 import 'package:dpip/core/permissions/permission_health.dart';
-import 'package:dpip/core/platform/live_activity_authorization.dart';
+import 'package:dpip/core/platform/live_activity/live_activity_authorization.dart';
 import 'package:dpip/features/notification/domain/notify_preset.dart';
 import 'package:dpip/features/notification/domain/notify_repository.dart';
 import 'package:dpip/features/notification/domain/notify_settings.dart';
@@ -17,13 +17,13 @@ import 'package:dpip/features/notification/presentation/notify_controller.dart';
 import 'package:dpip/features/notification/presentation/notify_labels.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
-import 'package:dpip/shared/widgets/empty_view.dart';
-import 'package:dpip/shared/widgets/error_view.dart';
-import 'package:dpip/shared/widgets/loading_view.dart';
-import 'package:dpip/shared/widgets/permission_settings_sheet.dart';
+import 'package:dpip/shared/widgets/async/empty_view.dart';
+import 'package:dpip/shared/widgets/async/error_view.dart';
+import 'package:dpip/shared/widgets/async/loading_view.dart';
+import 'package:dpip/shared/widgets/permission/permission_settings_sheet.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Lets the user tune each push channel's filter. Settings live server-side

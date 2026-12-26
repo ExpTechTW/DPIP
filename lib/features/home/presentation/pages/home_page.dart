@@ -1,39 +1,39 @@
 import 'dart:async';
 
-import 'package:dpip/app/theme/app_gold.dart';
 import 'package:dpip/app/theme/app_glass.dart';
+import 'package:dpip/app/theme/app_gold.dart';
 import 'package:dpip/core/diagnostics/bench_sky.dart';
-import 'package:dpip/core/settings/experimental_settings.dart';
-import 'package:dpip/core/settings/sky_time_mode.dart';
 import 'package:dpip/core/logging/log.dart';
+import 'package:dpip/core/settings/experimental_settings.dart';
 import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/region_store.dart';
+import 'package:dpip/core/settings/sky_time_mode.dart';
 import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/core/weather/weather_condition.dart';
 import 'package:dpip/features/home/presentation/home_active_events_controller.dart';
 import 'package:dpip/features/home/presentation/home_chrome.dart';
+import 'package:dpip/features/home/presentation/home_reset_signal.dart';
 import 'package:dpip/features/home/presentation/home_sheet_extent.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
-import 'package:dpip/features/home/presentation/home_reset_signal.dart';
-import 'package:dpip/features/weather/domain/weather_realtime.dart';
 import 'package:dpip/features/home/presentation/widgets/home_map_backdrop.dart';
 import 'package:dpip/features/home/presentation/widgets/home_monitor_banner.dart';
 import 'package:dpip/features/home/presentation/widgets/home_sheet.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_lut_cache.dart';
+import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/map/base_map.dart';
-import 'package:dpip/shared/map/map_camera_handoff.dart';
+import 'package:dpip/shared/map/base/base_map.dart';
+import 'package:dpip/shared/map/camera/map_camera_handoff.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
-import 'package:dpip/shared/navigation/widget_location_link.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
+import 'package:dpip/shared/navigation/widget_location_link.dart';
 import 'package:dpip/shared/widgets/frosted_surface.dart'
     show cachedBlurFilter, mapChromeBlursBackdrop;
-import 'package:dpip/shared/widgets/region_bar.dart';
-import 'package:dpip/shared/widgets/region_swipe_area.dart';
+import 'package:dpip/shared/widgets/region/region_bar.dart';
+import 'package:dpip/shared/widgets/region/region_swipe_area.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Home tab — a single draggable weather sheet over a shared map backdrop, with

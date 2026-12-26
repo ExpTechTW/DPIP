@@ -5,20 +5,20 @@ library;
 
 import 'dart:async';
 
-import 'package:dpip/core/settings/locale_config.dart';
 import 'package:awesome_notifications/awesome_notifications_platform_interface.dart';
-import 'package:dpip/core/notifications/alert_volumes.dart';
+import 'package:dpip/core/notifications/channels/alert_volumes.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
+import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
-import 'package:dpip/features/earthquake/data/live_update_scenario_runner.dart';
-import 'package:dpip/features/earthquake/domain/live_activity_scenario_player.dart';
-import 'package:dpip/features/earthquake/domain/live_activity_scenarios.dart';
+import 'package:dpip/features/earthquake/data/live_update/live_update_scenario_runner.dart';
+import 'package:dpip/features/earthquake/domain/live_update/live_activity_scenario_player.dart';
+import 'package:dpip/features/earthquake/domain/live_update/live_activity_scenarios.dart';
 import 'package:dpip/features/notification/presentation/pages/notification_test_page.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 const Size _tall = Size(400, 4000);

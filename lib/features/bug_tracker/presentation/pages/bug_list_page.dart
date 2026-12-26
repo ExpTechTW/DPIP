@@ -18,11 +18,11 @@ import 'package:dpip/features/bug_tracker/presentation/widgets/bug_tag_badge.dar
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
-import 'package:dpip/shared/widgets/async_view.dart';
-import 'package:dpip/shared/widgets/empty_view.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/shared/widgets/async/async_view.dart';
+import 'package:dpip/shared/widgets/async/empty_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 

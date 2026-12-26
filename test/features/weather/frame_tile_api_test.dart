@@ -2,13 +2,13 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:dpip/core/network/api_client.dart';
-import 'package:dpip/core/network/api_region.dart';
-import 'package:dpip/core/network/region_selection.dart';
-import 'package:dpip/core/network/tile_hosts.dart';
+import 'package:dpip/core/network/region/api_region.dart';
+import 'package:dpip/core/network/region/region_selection.dart';
+import 'package:dpip/core/network/region/tile_hosts.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/weather/data/frame_tile_api.dart';
-import 'package:dpip/shared/map/map_layer.dart';
-import 'package:dpip/shared/map/raster_timeline_layer.dart';
+import 'package:dpip/shared/map/layers/map_layer.dart';
+import 'package:dpip/shared/map/layers/raster_timeline_layer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A Dio adapter that records requested URLs and answers a fixed JSON body.

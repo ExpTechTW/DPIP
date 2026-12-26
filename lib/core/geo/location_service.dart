@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dpip/core/geo/location_status.dart';
-import 'package:dpip/core/geo/town.dart';
-import 'package:dpip/core/geo/town_boundaries.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town.dart';
+import 'package:dpip/core/geo/town/town_boundaries.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/permissions/permission_outcome.dart';
 import 'package:dpip/core/permissions/system_settings.dart';
-import 'package:dpip/core/platform/background_location.dart';
+import 'package:dpip/core/platform/background/background_location.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;

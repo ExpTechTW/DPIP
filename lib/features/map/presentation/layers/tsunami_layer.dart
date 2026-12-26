@@ -12,13 +12,13 @@ import 'package:dpip/features/map/presentation/widgets/tsunami_panel.dart';
 import 'package:dpip/features/tsunami/domain/tsunami_report.dart';
 import 'package:dpip/features/tsunami/domain/tsunami_repository.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/map/map_layer.dart';
-import 'package:dpip/shared/map/map_station_labels.dart';
-import 'package:dpip/shared/map/map_style.dart';
+import 'package:dpip/shared/map/base/map_station_labels.dart';
+import 'package:dpip/shared/map/base/map_style.dart';
+import 'package:dpip/shared/map/layers/map_layer.dart';
 import 'package:dpip/shared/seismic/intensity_icon_renderer.dart';
-import 'package:dpip/shared/widgets/map_color_legend.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/shared/widgets/map/map_color_legend.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A sheet layer: one event, no frames and no timeline.
 ///

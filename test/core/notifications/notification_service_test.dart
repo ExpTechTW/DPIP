@@ -14,18 +14,18 @@ import 'dart:async';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:awesome_notifications/awesome_notifications_platform_interface.dart';
 import 'package:awesome_notifications_fcm/awesome_notifications_fcm.dart';
-import 'package:dpip/core/notifications/alert_volumes.dart';
-import 'package:dpip/core/notifications/notification_channels.dart';
+import 'package:dpip/core/notifications/channels/alert_volumes.dart';
+import 'package:dpip/core/notifications/channels/notification_channels.dart';
+import 'package:dpip/core/notifications/channels/plain_channels.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/core/notifications/notification_settings_link.dart';
-import 'package:dpip/core/notifications/plain_channels.dart';
 import 'package:dpip/core/permissions/permission_outcome.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'channel_histories.dart';
+import 'channels/channel_histories.dart';
 
 const _awesome = MethodChannel('awesome_notifications');
 const _fcm = MethodChannel('awesome_notifications_fcm');

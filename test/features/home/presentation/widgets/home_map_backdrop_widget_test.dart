@@ -10,21 +10,21 @@ import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/location_status.dart';
-import 'package:dpip/core/geo/town_boundaries.dart';
-import 'package:dpip/core/geo/town_directory.dart';
-import 'package:dpip/core/network/region_selection.dart';
+import 'package:dpip/core/geo/town/town_boundaries.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
+import 'package:dpip/core/network/region/region_selection.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/home/presentation/home_reset_signal.dart';
 import 'package:dpip/features/home/presentation/widgets/home_map_backdrop.dart';
-import 'package:dpip/features/weather/domain/radar_repository.dart';
-import 'package:dpip/shared/map/map_camera_handoff.dart';
-import 'package:dpip/shared/map/raster_frame_source.dart';
+import 'package:dpip/features/weather/domain/imagery/radar_repository.dart';
+import 'package:dpip/shared/map/camera/map_camera_handoff.dart';
+import 'package:dpip/shared/map/layers/raster_frame_source.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 void main() {

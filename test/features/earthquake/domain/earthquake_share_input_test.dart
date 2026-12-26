@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_report.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_report_snapshot.dart';
 import 'package:dpip/features/earthquake/domain/earthquake_share_input.dart';
+import 'package:dpip/features/earthquake/domain/report/earthquake_report.dart';
+import 'package:dpip/features/earthquake/domain/report/earthquake_report_snapshot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _fixtureDir = 'test/features/earthquake/domain/fixtures/share_input';

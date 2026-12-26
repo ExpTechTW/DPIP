@@ -10,11 +10,11 @@
 /// exactly the row a user is most likely to be looking at: the top one.
 library;
 
-import 'package:dpip/features/weather/domain/weather_ranking.dart';
-import 'package:dpip/features/weather/domain/weather_station.dart';
+import 'package:dpip/features/weather/domain/observation/weather_ranking.dart';
+import 'package:dpip/features/weather/domain/observation/weather_station.dart';
 import 'package:dpip/features/weather/presentation/widgets/weather_ranking_row.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _station = WeatherStation(
   name: 'Taipei',

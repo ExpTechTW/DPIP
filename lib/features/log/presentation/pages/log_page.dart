@@ -1,13 +1,11 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-
-import 'package:talker_flutter/talker_flutter.dart';
-
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/logging/log_store.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/widgets/loading_view.dart';
+import 'package:dpip/shared/widgets/async/loading_view.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:talker_flutter/talker_flutter.dart';
 
 /// In-app log viewer. Reachable from the More tab; pushed as a full-screen
 /// route.

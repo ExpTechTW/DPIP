@@ -3,11 +3,11 @@
 library;
 
 import 'package:dpip/app/theme/app_spacing.dart';
-import 'package:dpip/features/map/presentation/layers/disaster_map_layer.dart';
+import 'package:dpip/features/map/presentation/disaster_map/disaster_map_layer.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/color_hex.dart';
-import 'package:dpip/shared/map/map_town_labels.dart';
-import 'package:dpip/shared/widgets/map_chip_button.dart';
+import 'package:dpip/shared/map/base/map_town_labels.dart';
+import 'package:dpip/shared/widgets/map/map_chip_button.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';

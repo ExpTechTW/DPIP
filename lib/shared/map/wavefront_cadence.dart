@@ -8,7 +8,7 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:dpip/core/platform/render_tier.dart';
+import 'package:dpip/core/platform/device/render_tier.dart';
 
 /// The redraw interval for the P/S wave-front rings on a [tier] device.
 ///

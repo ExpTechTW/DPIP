@@ -1,10 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:dpip/core/network/api_client.dart';
-import 'package:dpip/core/network/api_region.dart';
-import 'package:dpip/core/network/region_selection.dart';
+import 'package:dpip/core/network/region/api_region.dart';
+import 'package:dpip/core/network/region/region_selection.dart';
 import 'package:dpip/core/realtime/realtime_state.dart';
 import 'package:dpip/core/settings/settings_store.dart';
-import 'package:dpip/features/earthquake/domain/eew.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew.dart';
 import 'package:dpip/features/earthquake/replay_eew_probe.dart';
 import 'package:flutter_test/flutter_test.dart';
 

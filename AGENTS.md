@@ -246,7 +246,7 @@ the widget extension — so a change under `ios/` is unverified until its `iOS`
 check goes green, whatever `ci.yml` says about the Dart side.
 
 Safety-critical seismic maths is pinned by golden tests
-(`test/features/earthquake/eew_estimator_test.dart`). If you change the EEW
+(`test/features/earthquake/domain/eew/eew_estimator_test.dart`). If you change the EEW
 estimator, update those goldens deliberately.
 
 ## Versions

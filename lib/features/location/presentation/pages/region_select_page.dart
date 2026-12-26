@@ -3,16 +3,16 @@
 library;
 
 import 'package:dpip/app/theme/app_spacing.dart';
-import 'package:dpip/core/geo/place_search.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/place_search.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/features/location/presentation/widgets/region_town_tile.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
-import 'package:dpip/shared/widgets/empty_view.dart';
+import 'package:dpip/shared/widgets/async/empty_view.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// The city level of the region picker, with a search on top.

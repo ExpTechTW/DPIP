@@ -19,14 +19,14 @@ import 'dart:ui' as ui;
 import 'package:dpip/core/a11y/color_vision.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/logging/log.dart';
-import 'package:dpip/features/weather/domain/lightning_snapshot.dart';
-import 'package:dpip/features/weather/domain/meteor_lightning_repository.dart';
+import 'package:dpip/features/weather/domain/lightning/lightning_snapshot.dart';
+import 'package:dpip/features/weather/domain/lightning/meteor_lightning_repository.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/color_hex.dart';
-import 'package:dpip/shared/widgets/map_color_legend.dart';
+import 'package:dpip/shared/widgets/map/map_color_legend.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Draws lightning strikes on one map surface.
 ///

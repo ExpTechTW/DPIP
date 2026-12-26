@@ -13,8 +13,8 @@ import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/notifications/live_update/live_update_notifier.dart';
 import 'package:dpip/core/notifications/live_update/live_update_push.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
-import 'package:dpip/core/notifications/ping_push.dart';
-import 'package:dpip/features/earthquake/data/live_update_estimator.dart';
+import 'package:dpip/core/notifications/push/ping_push.dart';
+import 'package:dpip/features/earthquake/data/live_update/live_update_estimator.dart';
 import 'package:flutter/foundation.dart';
 
 /// Drops the server's daily ping, then reads an Android Live Update push

@@ -4,34 +4,33 @@
 /// the new fetch runs — this is what must never appear as the new area's.
 library;
 
-import 'package:dpip/core/settings/locale_config.dart';
-
 import 'dart:async';
 
 import 'package:dpip/app/theme/app_glass.dart';
 import 'package:dpip/app/theme/app_motion.dart';
 import 'package:dpip/app/theme/app_theme.dart';
 import 'package:dpip/core/error/result.dart';
-import 'package:dpip/core/geo/town.dart';
 import 'package:dpip/core/geo/location_mode.dart';
-import 'package:dpip/shared/navigation/app_routes.dart';
-import 'package:dpip/core/geo/town_directory.dart';
-import 'package:dpip/core/settings/settings_store.dart';
+import 'package:dpip/core/geo/town/town.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
+import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/region_store.dart';
+import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
 import 'package:dpip/features/home/presentation/widgets/home_content.dart';
 import 'package:dpip/features/home/presentation/widgets/home_sheet_header.dart';
-import 'package:dpip/features/weather/domain/meteor_weather_repository.dart';
-import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
-import 'package:dpip/features/weather/domain/rain_hour_trend_repository.dart';
-import 'package:dpip/features/weather/domain/weather_forecast.dart';
-import 'package:dpip/features/weather/domain/weather_realtime.dart';
+import 'package:dpip/features/weather/domain/forecast/weather_forecast.dart';
+import 'package:dpip/features/weather/domain/observation/meteor_weather_repository.dart';
+import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';
+import 'package:dpip/features/weather/domain/rain/rain_hour_trend.dart';
+import 'package:dpip/features/weather/domain/rain/rain_hour_trend_repository.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/map/map_station_handoff.dart';
+import 'package:dpip/shared/map/camera/map_station_handoff.dart';
+import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 const _directory = TownDirectory(<String, Town>{

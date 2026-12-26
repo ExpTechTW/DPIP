@@ -3,12 +3,12 @@
 /// city, so a township chosen from either place behaves the same.
 library;
 
-import 'package:dpip/core/geo/town.dart';
+import 'package:dpip/core/geo/town/town.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A township row: name, code + centroid coordinates, and a star that
 /// reflects and toggles its saved state in [store].

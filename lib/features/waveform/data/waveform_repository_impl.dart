@@ -4,7 +4,7 @@ library;
 import 'dart:typed_data';
 
 import 'package:dpip/core/error/result.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/network/api_exception.dart';
 import 'package:dpip/features/waveform/data/waveform_station_api.dart';

@@ -11,9 +11,9 @@ import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
 import 'package:dpip/features/home/presentation/home_weather_palette.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/rain_on_card.dart';
-import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
+import 'package:dpip/features/weather/domain/rain/rain_hour_trend.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/widgets/loading_view.dart';
+import 'package:dpip/shared/widgets/async/loading_view.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 // intl 0.20 defines its own `TextDirection` class, which would shadow dart:ui's

@@ -5,10 +5,10 @@ import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/network/api_exception.dart';
 import 'package:dpip/features/weather/data/meteor_snapshot_repository_impl.dart';
 import 'package:dpip/features/weather/data/meteor_station_decode.dart';
-import 'package:dpip/features/weather/domain/meteor_rain_repository.dart';
-import 'package:dpip/features/weather/domain/rain_snapshot.dart';
-import 'package:dpip/features/weather/domain/rain_trend.dart';
-import 'package:dpip/features/weather/domain/weather_station.dart';
+import 'package:dpip/features/weather/domain/observation/weather_station.dart';
+import 'package:dpip/features/weather/domain/rain/meteor_rain_repository.dart';
+import 'package:dpip/features/weather/domain/rain/rain_snapshot.dart';
+import 'package:dpip/features/weather/domain/rain/rain_trend.dart';
 
 /// Maps the datasource's raw JSON to domain models, converting transport/decode
 /// errors to typed failures via [guardResult].

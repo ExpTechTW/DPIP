@@ -3,12 +3,12 @@
 library;
 
 import 'package:dpip/core/logging/log.dart';
-import 'package:dpip/core/realtime/app_time.dart';
-import 'package:dpip/core/version/app_build.dart';
-import 'package:dpip/core/platform/device_info.dart';
+import 'package:dpip/core/platform/device/device_info.dart';
 import 'package:dpip/core/platform/install_source.dart';
+import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
+import 'package:dpip/core/version/app_build.dart';
 import 'package:dpip/features/changelog/domain/changelog_repository.dart';
 import 'package:dpip/features/changelog/domain/store_update_check.dart';
 import 'package:dpip/features/changelog/domain/store_update_repository.dart';
@@ -16,8 +16,8 @@ import 'package:dpip/features/changelog/domain/update_check.dart';
 import 'package:dpip/features/changelog/domain/update_destination.dart';
 import 'package:dpip/features/changelog/presentation/widgets/update_sheet.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';

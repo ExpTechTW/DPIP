@@ -6,9 +6,9 @@ import 'dart:io';
 import 'package:dpip/core/diagnostics/crash_reporting.dart';
 import 'package:dpip/core/diagnostics/startup_report.dart';
 import 'package:dpip/core/logging/log.dart';
-import 'package:dpip/core/platform/device_info.dart';
+import 'package:dpip/core/platform/device/device_info.dart';
+import 'package:dpip/core/platform/device/render_tier.dart';
 import 'package:dpip/core/platform/install_source.dart';
-import 'package:dpip/core/platform/render_tier.dart';
 import 'package:dpip/core/version/app_build.dart';
 import 'package:flutter/foundation.dart';
 

@@ -15,9 +15,9 @@ import 'package:dpip/features/home/presentation/widgets/home_forecast_section.da
 import 'package:dpip/features/home/presentation/widgets/home_rain_trend_section.dart';
 import 'package:dpip/features/home/presentation/widgets/home_sheet_header.dart';
 import 'package:dpip/features/home/presentation/widgets/home_weather_detail_grid.dart';
-import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/rain_on_card.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_lut_cache.dart';
+import 'package:dpip/features/weather/domain/rain/rain_hour_trend.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:material_ui/material_ui.dart';

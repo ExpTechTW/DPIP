@@ -5,8 +5,8 @@
 /// Local felt reports have no numbered contour products.
 library;
 
-import 'package:dpip/core/platform/image_saver.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_report.dart';
+import 'package:dpip/core/platform/image/image_saver.dart';
+import 'package:dpip/features/earthquake/domain/report/earthquake_report.dart';
 import 'package:dpip/features/earthquake/presentation/widgets/cwa_report_image.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/widgets/section_header.dart';

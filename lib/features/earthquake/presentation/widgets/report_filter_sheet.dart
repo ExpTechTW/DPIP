@@ -9,14 +9,14 @@ import 'package:dpip/app/theme/app_motion.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/realtime/app_time.dart';
-import 'package:dpip/shared/seismic/intensity.dart';
-import 'package:dpip/features/earthquake/domain/report_list_query.dart';
+import 'package:dpip/features/earthquake/domain/report/report_list_query.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/widgets/sheet_extent.dart';
-import 'package:dpip/shared/widgets/sheet_surface.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/shared/seismic/intensity.dart';
+import 'package:dpip/shared/widgets/sheet/sheet_extent.dart';
+import 'package:dpip/shared/widgets/sheet/sheet_surface.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Result of closing the filter sheet. [query] is always the latest edits so
 /// draft survives a dismiss; [search] is true only when the user tapped 查詢.

@@ -8,8 +8,6 @@
 /// is decided here, not in the archive clients.
 library;
 
-import 'package:dpip/core/settings/locale_config.dart';
-
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -17,13 +15,13 @@ import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/location_status.dart';
-import 'package:dpip/core/geo/town.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/api_paths.dart';
-import 'package:dpip/core/network/api_region.dart';
-import 'package:dpip/core/network/region_selection.dart';
-import 'package:dpip/core/platform/render_tier.dart';
+import 'package:dpip/core/network/region/api_region.dart';
+import 'package:dpip/core/network/region/region_selection.dart';
+import 'package:dpip/core/platform/device/render_tier.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/realtime/clock.dart';
 import 'package:dpip/core/realtime/elapsed.dart';
@@ -31,28 +29,29 @@ import 'package:dpip/core/realtime/realtime_service.dart';
 import 'package:dpip/core/realtime/server_clock.dart';
 import 'package:dpip/core/realtime/server_time_source.dart';
 import 'package:dpip/core/settings/eew_cwa_only_settings.dart';
-import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/eew_spoken_announcement_settings.dart';
+import 'package:dpip/core/settings/locale_config.dart';
+import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/core/speech/speech_service.dart';
-import 'package:dpip/features/earthquake/domain/eew.dart';
-import 'package:dpip/features/earthquake/domain/eew_town_levels.dart';
-import 'package:dpip/features/earthquake/domain/rts_box_grid.dart';
-import 'package:dpip/features/earthquake/domain/seismic_station.dart';
-import 'package:dpip/features/earthquake/domain/seismic_travel_time.dart';
-import 'package:dpip/features/earthquake/domain/trem_station_repository.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew_town_levels.dart';
+import 'package:dpip/features/earthquake/domain/eew/seismic_travel_time.dart';
+import 'package:dpip/features/earthquake/domain/rts/rts_box_grid.dart';
+import 'package:dpip/features/earthquake/domain/rts/seismic_station.dart';
+import 'package:dpip/features/earthquake/domain/rts/trem_station_repository.dart';
 import 'package:dpip/features/earthquake/presentation/pages/report_replay_page.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/map/map_immersive.dart';
+import 'package:dpip/shared/map/scaffold/map_immersive.dart';
+import 'package:dpip/shared/navigation/refresh_on_appear.dart';
 import 'package:dpip/shared/seismic/intensity_circle_renderer.dart';
 import 'package:dpip/shared/seismic/intensity_icon_renderer.dart';
-import 'package:dpip/shared/navigation/refresh_on_appear.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// 2026-03-10 14:00 Taipei — the replayed origin.

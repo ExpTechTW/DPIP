@@ -7,12 +7,12 @@ import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/features/disaster_map/domain/aed_detail.dart';
 import 'package:dpip/features/disaster_map/domain/restroom_detail.dart';
 import 'package:dpip/features/disaster_map/domain/shelter_detail.dart';
-import 'package:dpip/features/map/presentation/layers/disaster_map_layer.dart';
+import 'package:dpip/features/map/presentation/disaster_map/disaster_map_layer.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/color_hex.dart';
 import 'package:dpip/shared/map/maps_launcher.dart';
-import 'package:dpip/shared/widgets/loading_view.dart';
-import 'package:dpip/shared/widgets/sheet_extent.dart';
+import 'package:dpip/shared/widgets/async/loading_view.dart';
+import 'package:dpip/shared/widgets/sheet/sheet_extent.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 

@@ -10,11 +10,11 @@ import 'package:dio/dio.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/api_paths.dart';
-import 'package:dpip/core/network/etag_cache_store.dart';
+import 'package:dpip/core/network/cache/etag_cache_store.dart';
 import 'package:dpip/core/network/etag_interceptor.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
-import 'package:dpip/core/network/tile_hosts.dart';
-import 'package:dpip/shared/map/tile_url.dart';
+import 'package:dpip/core/network/region/tile_hosts.dart';
+import 'package:dpip/shared/map/tiles/tile_url.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import 'package:maplibre_gl/maplibre_gl.dart';
 

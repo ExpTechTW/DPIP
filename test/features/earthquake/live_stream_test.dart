@@ -13,12 +13,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dpip/core/network/sse_event.dart';
-import 'package:dpip/core/network/sse_mux.dart';
+import 'package:dpip/core/network/sse/sse_event.dart';
+import 'package:dpip/core/network/sse/sse_mux.dart';
 import 'package:dpip/features/earthquake/data/earthquake_api.dart';
-import 'package:dpip/features/earthquake/data/eew_realtime_source.dart';
-import 'package:dpip/features/earthquake/data/rts_realtime_source.dart';
-import 'package:dpip/features/earthquake/domain/rts_live_demand.dart';
+import 'package:dpip/features/earthquake/data/eew/eew_realtime_source.dart';
+import 'package:dpip/features/earthquake/data/rts/rts_realtime_source.dart';
+import 'package:dpip/features/earthquake/domain/rts/rts_live_demand.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Origin of the fixture event; the reducer's clock is pinned just after it,

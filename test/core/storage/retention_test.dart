@@ -10,7 +10,7 @@ library;
 
 import 'package:dpip/core/logging/log_store.dart';
 import 'package:dpip/core/meshtastic/data/mesh_store.dart';
-import 'package:dpip/core/network/etag_cache_store.dart';
+import 'package:dpip/core/network/cache/etag_cache_store.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
 import 'package:dpip/core/storage/retention.dart';
 import 'package:flutter_test/flutter_test.dart';

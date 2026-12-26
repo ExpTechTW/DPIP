@@ -2,8 +2,8 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' show Locale;
 
-import 'package:dpip/features/earthquake/domain/earthquake_report_snapshot.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_share_input_v3.dart';
+import 'package:dpip/features/earthquake/domain/report/earthquake_report_snapshot.dart';
+import 'package:dpip/features/earthquake/domain/share/earthquake_share_input_v3.dart';
 import 'package:dpip/features/earthquake/presentation/widgets/earthquake_share_png_cache.dart';
 import 'package:dpip/shared/seismic/report_picture/report_picture.dart';
 import 'package:flutter_test/flutter_test.dart';
