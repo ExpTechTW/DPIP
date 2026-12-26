@@ -4,23 +4,19 @@
 library;
 
 import 'package:dpip/app/theme/app_spacing.dart';
-import 'package:dpip/core/geo/location_mode.dart';
 import 'package:dpip/core/notifications/channels/alert_volumes.dart';
-import 'package:dpip/core/notifications/channels/plain_channels.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
-import 'package:dpip/core/permissions/permission_health.dart';
-import 'package:dpip/core/platform/live_activity/live_activity_authorization.dart';
-import 'package:dpip/features/notification/domain/notify_preset.dart';
 import 'package:dpip/features/notification/domain/notify_repository.dart';
 import 'package:dpip/features/notification/domain/notify_settings.dart';
 import 'package:dpip/features/notification/presentation/notify_controller.dart';
-import 'package:dpip/features/notification/presentation/notify_labels.dart';
+import 'package:dpip/features/notification/presentation/pages/notify_page/notify_channel_tile.dart';
+import 'package:dpip/features/notification/presentation/pages/notify_page/notify_context_tiles.dart';
+import 'package:dpip/features/notification/presentation/pages/notify_page/notify_preset_section.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:dpip/shared/widgets/async/empty_view.dart';
 import 'package:dpip/shared/widgets/async/error_view.dart';
 import 'package:dpip/shared/widgets/async/loading_view.dart';
-import 'package:dpip/shared/widgets/permission/permission_settings_sheet.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,7 +80,7 @@ class _NotifyView extends StatelessWidget {
           ? _NotifyList(controller: controller)
           : Column(
               children: [
-                const _LocationModeTile(),
+                const NotifyLocationModeTile(),
                 const Divider(
                   height: 1,
                   indent: AppSpacing.lg,
@@ -105,88 +101,6 @@ class _NotifyView extends StatelessWidget {
                 ),
               ],
             ),
-    );
-  }
-}
-
-/// Where the alerts are for — the GPS or a township set by hand — linking to
-/// the page that changes it. A township set by hand reads in the error tone:
-/// every channel below then follows it, not where the user is.
-class _LocationModeTile extends StatelessWidget {
-  const _LocationModeTile();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
-    final manual = context.watch<LocationMode>().manualTown;
-    return ListTile(
-      leading: manual == null
-          ? const Icon(Icons.gps_fixed)
-          : Icon(Icons.edit_location_alt_outlined, color: colors.error),
-      title: Text(l10n.locationModeTitle),
-      subtitle: manual == null
-          ? Text(l10n.locationModeAuto)
-          : Text(
-              l10n.locationModeManualSummary(manual.fullName),
-              style: TextStyle(color: colors.error),
-            ),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => context.pushNamed(AppRoutes.locationMode),
-    );
-  }
-}
-
-/// The early warning's live presentation — Live Activities (iOS 18+), the
-/// Live Update (Android 16+) — and the way to its system switch, either way.
-///
-/// There is no switch here, by design: the system's is the one that decides,
-/// and the one the backend is told about, so this row says where it stands
-/// and takes the user there. [PermissionHealth] reads it again on every
-/// return, so the row has changed by the time they are back. Hidden where
-/// neither applies.
-class _LivePresentationTile extends StatelessWidget {
-  const _LivePresentationTile();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final enabled = context.select<PermissionHealth, bool?>(
-      (health) => health.liveActivitiesAllowed,
-    );
-    final presentation = context.select<PermissionHealth, LivePresentation?>(
-      (health) => health.livePresentation,
-    );
-    if (enabled == null) return const SizedBox.shrink();
-    return ListTile(
-      leading: Icon(
-        presentation == LivePresentation.liveUpdate
-            ? Icons.timer_outlined
-            : Icons.screen_lock_portrait_outlined,
-      ),
-      title: Text(livePresentationName(l10n, presentation)),
-      subtitle: Text(
-        enabled
-            ? l10n.notifyLivePresentationOn
-            : l10n.notifyLivePresentationOff,
-      ),
-      trailing: const Icon(Icons.open_in_new),
-      onTap: () {
-        final health = context.read<PermissionHealth>();
-        final prompt = livePresentationPrompt(
-          l10n,
-          presentation,
-          turnOff: enabled,
-        );
-        promptForSystemSettings(
-          context,
-          what: prompt.what,
-          title: prompt.title,
-          message: prompt.message,
-          guide: prompt.guide,
-          openSettings: health.openLiveActivitySettings,
-        );
-      },
     );
   }
 }
@@ -234,14 +148,14 @@ class _NotifyList extends StatelessWidget {
       children: [
         // Where the alerts are for, ahead of which alerts: a township set by
         // hand changes what every channel below means.
-        const _LocationModeTile(),
+        const NotifyLocationModeTile(),
         const Divider(
           height: 1,
           indent: AppSpacing.lg,
           endIndent: AppSpacing.lg,
         ),
         SectionHeader(l10n.notifyPresetSection),
-        _PresetSection(controller: controller),
+        NotifyPresetSection(controller: controller),
         for (final section in sections) ...[
           // Between categories — the preset picker above counts as one.
           const Divider(
@@ -251,374 +165,12 @@ class _NotifyList extends StatelessWidget {
           ),
           SectionHeader(section.title),
           for (final channel in section.channels)
-            _ChannelTile(controller: controller, channel: channel),
+            NotifyChannelTile(controller: controller, channel: channel),
           // How an early warning is shown, beside which ones are sent.
           if (section.channels.contains(NotifyChannel.eew))
-            const _LivePresentationTile(),
+            const NotifyLivePresentationTile(),
         ],
       ],
-    );
-  }
-}
-
-/// The presets as one radio group: the preset the settings currently are is
-/// checked — 自訂 when they are none of them — and choosing another applies it
-/// through [NotifyController.applyPreset].
-///
-/// While one is being applied it is the checked one, with a spinner in place
-/// of its icon, and the rows below fill in as the server accepts each channel;
-/// if it fails part-way, the check falls back to whatever the server ended up
-/// holding (usually 自訂) and the same snackbar as a failed channel save says
-/// so. Choosing it again resumes.
-///
-/// 自訂 is a state, not an action — there is nothing to apply — so it is only
-/// enabled while it is the checked one; otherwise a screen reader would offer
-/// a radio button that does nothing. It is reached by changing a channel.
-class _PresetSection extends StatelessWidget {
-  const _PresetSection({required this.controller});
-
-  final NotifyController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final checked = controller.applying ?? controller.preset;
-
-    return RadioGroup<NotifyPreset>(
-      groupValue: checked,
-      onChanged: (preset) {
-        if (preset != null && preset != checked) _choose(context, preset);
-      },
-      child: Column(
-        children: [
-          for (final preset in NotifyPreset.values)
-            RadioListTile<NotifyPreset>(
-              value: preset,
-              enabled:
-                  !controller.busy &&
-                  (preset != NotifyPreset.custom || checked == preset),
-              controlAffinity: ListTileControlAffinity.trailing,
-              secondary: controller.applying == preset
-                  ? Semantics(
-                      label: l10n.notifyPresetApplying,
-                      child: const InlineLoading(),
-                    )
-                  : Icon(notifyPresetIcon(preset)),
-              title: Text(notifyPresetLabel(preset, l10n)),
-              subtitle: Text(notifyPresetDescription(preset, l10n)),
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// Applies [preset] — after a confirmation when it would replace a
-  /// hand-tuned combination, since that one cannot be brought back by tapping
-  /// another preset.
-  Future<void> _choose(BuildContext context, NotifyPreset preset) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-
-    if (controller.preset == NotifyPreset.custom) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(
-            l10n.notifyPresetConfirmTitle(notifyPresetLabel(preset, l10n)),
-          ),
-          content: Text(l10n.notifyPresetConfirmBody),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.commonCancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.notifyPresetApply),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true) return;
-    }
-
-    final ok = await controller.applyPreset(preset);
-    if (!ok && context.mounted) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(l10n.notifySetFailed)));
-    }
-  }
-}
-
-/// One channel row — its title, current selection, the volume its alerts
-/// play on (Android), and (while a save is in flight) a spinner. Tapping opens
-/// the option sheet.
-class _ChannelTile extends StatelessWidget {
-  const _ChannelTile({required this.controller, required this.channel});
-
-  final NotifyController controller;
-  final NotifyChannel channel;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final settings = controller.settings!;
-    final saving = controller.saving == channel;
-    // Locked during a preset too: its writes share this token's rate limit,
-    // and a row changed mid-preset would be overwritten a moment later.
-    final busy = controller.busy;
-    final volumes = context.watch<AlertVolumes>();
-    final option = notifyOptionLabel(settings.kindOf(channel), l10n);
-
-    return ListTile(
-      leading: Icon(notifyChannelIcon(channel)),
-      title: Text(notifyChannelTitle(channel, l10n)),
-      subtitle: Text(
-        volumes.applies
-            ? l10n.notifyOptionWithVolume(
-                option,
-                notifyVolumeLabel(
-                  _VolumeChoice.of(volumes, channel).current,
-                  l10n,
-                ),
-              )
-            : option,
-      ),
-      trailing: saving
-          ? const InlineLoading(size: 20)
-          : const Icon(Icons.chevron_right),
-      enabled: !busy,
-      onTap: () => _edit(context),
-    );
-  }
-
-  Future<void> _edit(BuildContext context) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final current = controller.settings!.optionOf(channel);
-    final volumes = context.read<AlertVolumes>();
-
-    final picked = await showModalBottomSheet<_Pick>(
-      context: context,
-      showDragHandle: true,
-      builder: (_) => _OptionSheet(
-        channel: channel,
-        current: current,
-        volume: volumes.applies ? _VolumeChoice.of(volumes, channel) : null,
-      ),
-    );
-    final int chosen;
-    switch (picked) {
-      case null:
-        return;
-      case _VolumePick(:final usage):
-        // On this phone only: nothing to send, nothing that can fail visibly.
-        await volumes.choose(notifyVolumeCategory(channel), usage);
-        return;
-      case _OptionPick(:final index):
-        chosen = index;
-    }
-
-    final ok = await controller.setChannel(channel, chosen);
-    if (!ok && context.mounted) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(l10n.notifySetFailed)));
-    }
-  }
-}
-
-/// What the option sheet pops: a filter option for the server, or a volume
-/// for this phone.
-sealed class _Pick {
-  const _Pick();
-}
-
-final class _OptionPick extends _Pick {
-  const _OptionPick(this.index);
-
-  /// The option's wire index.
-  final int index;
-}
-
-final class _VolumePick extends _Pick {
-  const _VolumePick(this.usage);
-
-  /// Null: the category's default, where its alerts differ.
-  final ChannelAudioUsage? usage;
-}
-
-/// A row's volume choice as the sheet shows it.
-///
-/// A category whose alerts all play on one volume offers the two volumes,
-/// that one marked as the default. A category whose major alert is on the
-/// alarm volume and the rest are not offers that split as a third choice,
-/// and it is the default: choosing either volume moves all of its alerts.
-class _VolumeChoice {
-  const _VolumeChoice({
-    required this.options,
-    required this.fallback,
-    required this.current,
-  });
-
-  factory _VolumeChoice.of(AlertVolumes volumes, NotifyChannel channel) {
-    final category = notifyVolumeCategory(channel);
-    final fallback = AlertVolumes.defaultOf(category);
-    return _VolumeChoice(
-      options: [
-        if (fallback == null) null,
-        ChannelAudioUsage.alarm,
-        ChannelAudioUsage.notification,
-      ],
-      fallback: fallback,
-      current: volumes.choiceOf(category) ?? fallback,
-    );
-  }
-
-  final List<ChannelAudioUsage?> options;
-
-  /// The choice the category starts on.
-  final ChannelAudioUsage? fallback;
-
-  final ChannelAudioUsage? current;
-}
-
-/// The bottom sheet listing a channel's options; tapping one pops its wire
-/// index (mirroring the selection style used elsewhere: a leading icon +
-/// title with a trailing check on the active row — see
-/// `DefaultMapLayerPage`). The **only** colour in the list is that trailing
-/// check — every icon stays neutral, so the selection stays the one thing
-/// your eye is drawn to.
-///
-/// [optionsFor] is wire order (its index *is* the value sent to the server,
-/// so that order can't change), broadest-first from the user's point of view
-/// — "off" sits at index 0 for every channel that has it. Every hand-built
-/// list in this app reads top-to-bottom as "receive the most → receive
-/// nothing", so display order is wire order **reversed**; each row keeps its
-/// own original index for the check mark and the popped value.
-///
-/// Hierarchy comes from structure, not colour: a channel that has an "off"
-/// option gets a divider right above it and its row dimmed, so the list reads
-/// as two tiers — degrees of "on", then a clearly separate "off" — instead of
-/// options flattened together with no sense of which is more.
-///
-/// The title is a plain left-aligned, bold, large heading — no icon, no
-/// [ListTile] shape — so it can't be mistaken for another tappable row
-/// (mirrors `ReportFilterSheet`'s own sheet title). It's tinted
-/// [ColorScheme.primary], the same role [SectionHeader] uses for this page's
-/// own category labels, so the sheet's title reads as the same kind of
-/// heading rather than a differently-styled one-off.
-///
-/// On Android a second group follows: the volume the channel's alerts play
-/// on, with one line on what the difference is. Tapping a volume pops it
-/// instead of an option; it is this phone's, so it applies at once.
-class _OptionSheet extends StatelessWidget {
-  const _OptionSheet({
-    required this.channel,
-    required this.current,
-    this.volume,
-  });
-
-  final NotifyChannel channel;
-  final int current;
-
-  /// The volume choice; null where there is none to make (off Android).
-  final _VolumeChoice? volume;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final options = notifyOptionsForDisplay(channel);
-    final volume = this.volume;
-    final check = Icon(Icons.check, color: theme.colorScheme.primary);
-
-    return SafeArea(
-      // The volume group makes this taller than a sheet's default height on a
-      // small phone.
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.sm,
-                AppSpacing.lg,
-                AppSpacing.sm,
-              ),
-              child: Text(
-                notifyChannelTitle(channel, l10n),
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-            ),
-            for (final (wireIndex, kind) in options) ...[
-              if (kind == NotifyOptionKind.off)
-                const Divider(
-                  height: 1,
-                  indent: AppSpacing.lg,
-                  endIndent: AppSpacing.lg,
-                ),
-              ListTile(
-                iconColor: kind == NotifyOptionKind.off
-                    ? theme.colorScheme.onSurfaceVariant
-                    : null,
-                textColor: kind == NotifyOptionKind.off
-                    ? theme.colorScheme.onSurfaceVariant
-                    : null,
-                leading: Icon(notifyOptionIcon(kind)),
-                title: Text(notifyOptionLabel(kind, l10n)),
-                trailing: wireIndex == current ? check : null,
-                onTap: () => Navigator.pop(context, _OptionPick(wireIndex)),
-              ),
-            ],
-            if (volume != null) ...[
-              const Divider(
-                height: 1,
-                indent: AppSpacing.lg,
-                endIndent: AppSpacing.lg,
-              ),
-              SectionHeader(l10n.notifyVolumeSection),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                ),
-                child: Text(
-                  l10n.notifyVolumeExplain,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              for (final usage in volume.options)
-                ListTile(
-                  leading: Icon(notifyVolumeIcon(usage)),
-                  title: Text(
-                    usage == volume.fallback
-                        ? l10n.notifyVolumeChoiceDefault(
-                            notifyVolumeLabel(usage, l10n),
-                          )
-                        : notifyVolumeLabel(usage, l10n),
-                  ),
-                  subtitle: usage == null
-                      ? Text(l10n.notifyVolumeChoiceByLevelDetail)
-                      : null,
-                  trailing: usage == volume.current ? check : null,
-                  onTap: () => Navigator.pop(context, _VolumePick(usage)),
-                ),
-            ],
-            const SizedBox(height: AppSpacing.sm),
-          ],
-        ),
-      ),
     );
   }
 }
