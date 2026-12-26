@@ -28,7 +28,7 @@ import 'package:dpip/features/earthquake/domain/eew/eew.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../core/storage/memory_db.dart';
-import '../../domain/ml/onnx_fixture.dart';
+import '../../../../packages/ml_intensity/onnx_fixture.dart';
 
 class _Adapter implements HttpClientAdapter {
   _Adapter(this.responder);

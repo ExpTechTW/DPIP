@@ -11,8 +11,8 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:dpip/features/earthquake/domain/ml/ml_f32.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ml_intensity/ml_intensity.dart';
 
 void main() {
   test('fma32 rounds once, where rounding in f64 first would not', () {

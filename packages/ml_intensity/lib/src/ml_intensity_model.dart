@@ -29,8 +29,8 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:dpip/features/earthquake/domain/ml/ml_f32.dart';
-import 'package:dpip/features/earthquake/domain/ml/ml_onnx.dart';
+import 'package:ml_intensity/src/ml_f32.dart';
+import 'package:ml_intensity/src/ml_onnx.dart';
 
 /// Features per row: M, depth, dist, lnR, evLat, evLon, tLat, tLon, sinAz,
 /// cosAz.

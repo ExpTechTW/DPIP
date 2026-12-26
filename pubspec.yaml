@@ -127,6 +127,10 @@ dependencies:
   # pure calculation — see packages/astro/pubspec.yaml.
   astro:
     path: packages/astro
+  # Reads and runs the TREM ground-shaking model — see
+  # packages/ml_intensity/pubspec.yaml.
+  ml_intensity:
+    path: packages/ml_intensity
   # Direct dep: MeshtasticClientImpl's device map holds flutter_blue_plus's
   # BluetoothDevice (meshtastic_flutter doesn't re-export it).
   flutter_blue_plus: ^1.36.8
