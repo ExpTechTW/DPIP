@@ -14,6 +14,8 @@ import 'dart:ui';
 import 'package:dpip/core/a11y/color_vision.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/logging/log.dart';
+import 'package:dpip/core/meshtastic/domain/mesh_node.dart';
+import 'package:dpip/core/meshtastic/domain/mesh_radio.dart';
 import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
 import 'package:dpip/core/meshtastic/mesh_node_store.dart';
 import 'package:dpip/features/map/presentation/widgets/mesh_node_sheet.dart';
