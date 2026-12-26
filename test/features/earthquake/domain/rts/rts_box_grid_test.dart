@@ -2,8 +2,8 @@
 /// the live RTS feed also uses (`Rts.box`'s keys) — two independently sourced
 /// ids that must agree for a box's shaking colour to land on the right
 /// polygon. [RtsBoxGrid] itself has no decode step to get wrong; the risk is
-/// entirely in the lookup. Both call sites (`rts_layer.dart`,
-/// `report_replay_page.dart`) do `grid.rings[id]` and treat a miss as "draw
+/// entirely in the lookup. The call site
+/// (`rts_box_coverage.dart`) does `grid.rings[id]` and treats a miss as "draw
 /// nothing" — so a `Map` lookup miss degrading to `null` rather than throwing
 /// is exactly the behaviour the rest of the app is built on.
 library;

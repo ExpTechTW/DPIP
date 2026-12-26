@@ -9,6 +9,7 @@ import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/api_exception.dart';
 import 'package:dpip/core/realtime/realtime_state.dart';
 import 'package:dpip/features/earthquake/data/earthquake_api.dart';
+import 'package:dpip/features/earthquake/data/eew/eew_decoder.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew.dart';
 
 /// How far before a report's origin time a replay starts.
@@ -92,17 +93,12 @@ class ReplayEewProbe {
   /// as "there was nothing".
   Future<List<Eew>?> _sample(DateTime instant) async {
     final seconds = instant.millisecondsSinceEpoch ~/ 1000;
-    final result = await guardResult(() async {
-      final json = await _api.getEewAt(seconds);
-      final all = [
-        for (final item in json) Eew.fromJson(item as Map<String, dynamic>),
-      ];
-      final onlyCwa = _cwaOnlyFilter();
-      return [
-        for (final eew in all)
-          if (!eew.isJma && (!onlyCwa || eew.isCwa)) eew,
-      ];
-    });
+    final result = await guardResult(
+      () async => decodeEewAlerts(
+        await _api.getEewAt(seconds),
+        cwaOnly: _cwaOnlyFilter,
+      ),
+    );
     return result.valueOrNull;
   }
 }

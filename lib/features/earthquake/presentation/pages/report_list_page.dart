@@ -3,6 +3,7 @@ library;
 
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
+import 'package:dpip/core/format.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/earthquake/domain/report/partial_earthquake_report.dart';
 import 'package:dpip/features/earthquake/domain/report/report_repository.dart';
@@ -20,7 +21,6 @@ import 'package:dpip/shared/widgets/async/loading_view.dart';
 import 'package:dpip/shared/widgets/day_header.dart';
 import 'package:dpip/shared/widgets/intensity/intensity_badge.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -275,15 +275,13 @@ class _ReportTile extends StatelessWidget {
 
   final PartialEarthquakeReport report;
 
-  static final DateFormat _stampFormat = DateFormat('HH:mm:ss');
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
     final taipei = AppTime.taipei(report.originTimeUtc);
-    final stamp = _stampFormat.format(taipei);
+    final stamp = clockSecondsFormat.format(taipei);
     final intensity = Intensity.displayForReport(
       report.intensity,
       report.originTimeUtc,

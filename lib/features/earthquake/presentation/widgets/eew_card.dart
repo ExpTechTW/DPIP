@@ -6,7 +6,7 @@
 /// live [EarthquakePage] monitor. The report replay page's map overlay needs
 /// a different frame (tappable, bordered, with a cycle-count chip), so it
 /// wraps [EewCardContent] directly instead of duplicating the header/tiles —
-/// see `_EewAlertCard` in `report_replay_page.dart`. The map monitor overlay
+/// see `ReplayEewAlertCard`. The map monitor overlay
 /// and the home sheet's realtime section can't reuse this widget at all (the
 /// layering gate forbids `features/map`/`features/home` importing another
 /// feature's presentation) — they carry their own condensed copies
@@ -272,28 +272,10 @@ class _EewCardContentState extends State<EewCardContent> with SecondTicker {
           const EewCancelledNotice(),
         ] else if (estimate != null) ...[
           const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              Expanded(
-                child: EewEstimateTile(
-                  label: l10n.eewLocalIntensity,
-                  value: Intensity.label(estimate.scale),
-                  background: IntensityColors.discrete(estimate.scale),
-                  foreground: IntensityColors.onDiscrete(estimate.scale),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: EewEstimateTile(
-                  label: l10n.eewSWave,
-                  value: arrived
-                      ? l10n.eewArrived
-                      : l10n.eewCountdown(countdown?.secondsLeftAt(now) ?? 0),
-                  background: EewEstimateTile.alertRed(),
-                  foreground: Colors.white,
-                ),
-              ),
-            ],
+          EewEstimateTiles(
+            scale: estimate.scale,
+            arrived: arrived,
+            secondsLeft: countdown?.secondsLeftAt(now) ?? 0,
           ),
         ],
       ],
