@@ -19,6 +19,7 @@ import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/events/data/event_repository_impl.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
+import 'package:dpip/features/events/domain/event_card_json.dart';
 import 'package:dpip/features/events/domain/event_hazard.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
 import 'package:dpip/features/events/presentation/event_labels.dart';
