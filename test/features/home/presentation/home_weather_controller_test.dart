@@ -14,6 +14,7 @@ import 'package:dpip/core/network/region/region_selection.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
+import 'package:dpip/features/home/presentation/home_widget_publication.dart';
 import 'package:dpip/features/weather/domain/forecast/weather_forecast.dart';
 import 'package:dpip/features/weather/domain/observation/meteor_weather_repository.dart';
 import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';

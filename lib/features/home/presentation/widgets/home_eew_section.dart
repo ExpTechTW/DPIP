@@ -324,30 +324,10 @@ class _EewAlertCardState extends State<_EewAlertCard> with SecondTicker {
               const EewCancelledNotice(),
             ] else if (estimate != null) ...[
               const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  Expanded(
-                    child: EewEstimateTile(
-                      label: l10n.eewLocalIntensity,
-                      value: Intensity.label(estimate.scale),
-                      background: IntensityColors.discrete(estimate.scale),
-                      foreground: IntensityColors.onDiscrete(estimate.scale),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: EewEstimateTile(
-                      label: l10n.eewSWave,
-                      value: arrived
-                          ? l10n.eewArrived
-                          : l10n.eewCountdown(
-                              countdown?.secondsLeftAt(now) ?? 0,
-                            ),
-                      background: EewEstimateTile.alertRed(),
-                      foreground: Colors.white,
-                    ),
-                  ),
-                ],
+              EewEstimateTiles(
+                scale: estimate.scale,
+                arrived: arrived,
+                secondsLeft: countdown?.secondsLeftAt(now) ?? 0,
               ),
             ],
           ],
