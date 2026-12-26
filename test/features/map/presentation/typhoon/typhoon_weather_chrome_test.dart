@@ -3,7 +3,7 @@
 library;
 
 import 'package:dpip/core/error/result.dart';
-import 'package:dpip/features/map/presentation/layers/typhoon_layer.dart';
+import 'package:dpip/features/map/presentation/typhoon/typhoon_layer.dart';
 import 'package:dpip/features/map/presentation/typhoon/typhoon_weather_overlay.dart';
 import 'package:dpip/features/typhoon/domain/meteor_typhoon_repository.dart';
 import 'package:dpip/features/typhoon/domain/typhoon_cyclone.dart';

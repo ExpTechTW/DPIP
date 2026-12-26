@@ -5,7 +5,8 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:dpip/features/map/presentation/widgets/typhoon_forecast_callouts.dart';
+import 'package:dpip/features/map/presentation/typhoon/callouts/forecast_callout_data.dart';
+import 'package:dpip/features/map/presentation/typhoon/callouts/forecast_callout_placement.dart';
 import 'package:dpip/features/typhoon/domain/typhoon_track.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

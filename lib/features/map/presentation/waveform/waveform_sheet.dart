@@ -9,6 +9,7 @@ import 'package:dpip/app/theme/app_motion.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/error/result.dart';
+import 'package:dpip/core/format.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/realtime/realtime_state.dart';
 import 'package:dpip/features/map/presentation/pages/map_page.dart';
@@ -36,9 +37,7 @@ const _textHeight = 70.0;
 const _loweredFixedHeight = 34.0;
 const _loweredTextHeight = 20.0;
 
-final DateFormat _clock = DateFormat('HH:mm');
-
-String _formatTime(DateTime time) => _clock.format(AppTime.taipei(time));
+String _formatTime(DateTime time) => clockFormat.format(AppTime.taipei(time));
 
 /// The plots only label round numbers, so this is all of their digits: a quiet
 /// site reads in hundredths of a µm/s and a strong shake in ten thousands.

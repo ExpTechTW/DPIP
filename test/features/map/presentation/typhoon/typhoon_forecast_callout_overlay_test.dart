@@ -6,8 +6,9 @@ library;
 import 'dart:math' as math;
 
 import 'package:dpip/core/error/result.dart';
-import 'package:dpip/features/map/presentation/layers/typhoon_layer.dart';
-import 'package:dpip/features/map/presentation/widgets/typhoon_forecast_callouts.dart';
+import 'package:dpip/features/map/presentation/typhoon/callouts/forecast_callout_placement.dart';
+import 'package:dpip/features/map/presentation/typhoon/typhoon_forecast_callouts.dart';
+import 'package:dpip/features/map/presentation/typhoon/typhoon_layer.dart';
 import 'package:dpip/features/typhoon/domain/meteor_typhoon_repository.dart';
 import 'package:dpip/features/typhoon/domain/typhoon_cyclone.dart';
 import 'package:dpip/features/typhoon/domain/typhoon_kind.dart';
