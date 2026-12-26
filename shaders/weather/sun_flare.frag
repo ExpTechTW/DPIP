@@ -20,8 +20,11 @@
 //     makes the rays roughly fifteen times too strong and they swamp the sky.
 //   • the glow — `vec4(0.851, 0.604, 0.349, 0.5 / exp(x²))`
 //
-// Everything is then attenuated by `exp(1 - dist) / kDecay` and gated below
-// the horizon, as in the original.
+// Everything is then attenuated by `exp(1 - dist) / kDecay`. The flare is
+// gated below the sun's horizontal line — the sun rides a top-of-screen arc,
+// so a below-horizon gate that only suppresses the bottom sliver let the
+// rays, ghosts and ring paint screen-wide colour bars over the lower sky at
+// dawn, dusk and night. The disc keeps its below-horizon gate.
 //
 // The three lookups are radial: `circleTex(tex, st)` samples at
 // `vec2(length(st * 2 - 1), 0.5)`, so `sun_profile` and `annulus` are 1-D
@@ -156,7 +159,10 @@ void main() {
 
   vec2 diff = uv - sunPos;
   float dist = length(diff);
-  vec3 color = vec3(0.0);
+  // The flare (rays, ghosts, ring, glow) and the disc are accumulated apart:
+  // the flare is gated below the sun's horizontal line, the disc is not.
+  vec3 flare = vec3(0.0);
+  vec3 discColor = vec3(0.0);
 
   // --- static rays --------------------------------------------------------
   // Sampled in a frame centred on the sun, a third of the way out, so the
@@ -170,7 +176,7 @@ void main() {
   float fan = min(max(0.3, facing * facing * facing), 0.8);
   float distFall = max(1.0 - dist, 0.0);
   fan = max(distFall * distFall * distFall, fan);
-  color += staticRays * fan;
+  flare += staticRays * fan;
 
   // --- animated rays ------------------------------------------------------
   float rayAlpha = clamp(iRayAlpha, 0.0, 1.0);
@@ -184,7 +190,7 @@ void main() {
     float rays = rayAt(theta) * a0 + rayAt(theta + PI * 0.2) * a1 +
                  rayAt(theta + PI * 0.5) * a2;
     // `uLineAlpha / 320` with uLineAlpha = 20.5.
-    color += iRayColor * (kLineGain * 1.2 * rays * (1.0 - st2.x) * rayAlpha);
+    flare += iRayColor * (kLineGain * 1.2 * rays * (1.0 - st2.x) * rayAlpha);
   }
 
   // --- lens ghosts and ring (the reference's `u22Open` block) -----------------------
@@ -202,38 +208,45 @@ void main() {
       float size = (rnd.x * 0.33 + kCircleSize) + breath;
       float d = (iGhostOffset + rnd.y * 0.35 +
                  fi * (1.0 / 30.0) + fi * fi * 0.01) + breath;
-      color += ghost(i, uv, sunPos, size, d, rnd.z, ghostAlpha);
+      flare += ghost(i, uv, sunPos, size, d, rnd.z, ghostAlpha);
     }
     // The reference's `lensflare`: two chromatic rings either side of the sun.
     vec2 uvs = uv * 4.0;
     vec2 uvd = uvs * length(uvs);
     vec2 ps = sunPos * 1.5;
-    color += (ring(uvd, ps, -1.0) + ring(uvd, ps, 1.0)) *
+    flare += (ring(uvd, ps, -1.0) + ring(uvd, ps, 1.0)) *
              vec3(1.68, 1.44, 1.20);
   }
 
   float annulusAlpha = clamp(iAnnulusAlpha, 0.0, 1.0);
   if (annulusAlpha > 0.01) {
     vec2 st = uv * 3.0 - sunPos * 2.5;
-    color += texture(iAnnulus, circleUv(st * 0.5 + 0.5)).rgb * (annulusAlpha * 4.0);
+    flare += texture(iAnnulus, circleUv(st * 0.5 + 0.5)).rgb * (annulusAlpha * 4.0);
   }
 
   // --- the disc ------------------------------------------------------------
   // The piece that was missing. A radial colour ramp, not a flat circle.
   vec2 st3 = clamp(diff + 0.5, 0.0, 1.0);
   float discR = length(st3 * 2.0 - 1.0);
-  color += texture(iSunTex, vec2(discR, 0.5)).rgb *
+  discColor += texture(iSunTex, vec2(discR, 0.5)).rgb *
            (kDiscGain * 1.02 * clamp(iDiscAlpha, 0.0, 1.0));
 
   // --- glow ----------------------------------------------------------------
   float x = discR * 2.8;
-  color += vec3(0.8509803922, 0.6039215686, 0.3490196078) *
+  flare += vec3(0.8509803922, 0.6039215686, 0.3490196078) *
            (0.5 * exp(-x * x) * clamp(iGlowAlpha, 0.0, 1.0));
 
   // --- falloff -------------------------------------------------------------
-  color *= exp(1.0 - dist) * (1.0 / kDecay);
-  // Gate below the horizon, as the reference does.
-  color = clamp(color, 0.0, 1.0) * (smoothstep(-1.0, -0.4, uv.y) * opacity);
+  // The flare is gated below the sun's horizontal line: the sun rides a
+  // top-of-screen arc, so a horizon gate that only suppresses the bottom
+  // sliver let the rays, ghosts and ring paint screen-wide colour bars over
+  // the lower sky at dawn, dusk and night. The disc keeps its own
+  // below-horizon gate.
+  float falloff = exp(1.0 - dist) * (1.0 / kDecay);
+  vec3 color = flare * falloff *
+      smoothstep(sunPos.y - 0.25, sunPos.y + 0.05, uv.y) +
+      discColor * falloff * smoothstep(-1.0, -0.4, uv.y);
+  color = clamp(color, 0.0, 1.0) * opacity;
 
   float a = clamp(max(color.r, max(color.g, color.b)), 0.0, 1.0);
   if (a < 0.003) {
