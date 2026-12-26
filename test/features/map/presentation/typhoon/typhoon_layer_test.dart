@@ -1,4 +1,4 @@
-import 'package:dpip/features/map/presentation/layers/typhoon_layer.dart';
+import 'package:dpip/features/map/presentation/typhoon/layer/typhoon_focus.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

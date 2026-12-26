@@ -1,7 +1,7 @@
 import 'package:dpip/core/settings/locale_config.dart';
-import 'package:dpip/features/map/presentation/layers/typhoon_layer.dart';
+import 'package:dpip/features/map/presentation/typhoon/typhoon_layer.dart';
+import 'package:dpip/features/map/presentation/typhoon/typhoon_overlay_menu.dart';
 import 'package:dpip/features/map/presentation/typhoon/typhoon_weather_overlay.dart';
-import 'package:dpip/features/map/presentation/widgets/typhoon_overlay_menu.dart';
 import 'package:dpip/features/typhoon/domain/meteor_typhoon_repository.dart';
 import 'package:dpip/features/weather/domain/imagery/radar_repository.dart';
 import 'package:dpip/features/weather/domain/imagery/satellite_repository.dart';
