@@ -11,7 +11,8 @@
 library;
 
 import 'package:dpip/core/a11y/color_vision.dart';
-import 'package:dpip/features/map/presentation/layers/tsunami_layer.dart';
+import 'package:dpip/features/map/presentation/tsunami/tsunami_band_palette.dart';
+import 'package:dpip/features/map/presentation/tsunami/tsunami_geojson.dart';
 import 'package:dpip/features/tsunami/domain/tsunami_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -227,20 +228,11 @@ void main() {
     test('the four band colours are the legacy palette', () {
       // Pinned because the map, the legend and the chips all read them: a
       // changed hex here silently repaints a safety scale.
+      expect(TsunamiBandPalette.of(TsunamiWaveBand.over3m), '#E543FF'.vision);
+      expect(TsunamiBandPalette.of(TsunamiWaveBand.from1m), '#C90000'.vision);
+      expect(TsunamiBandPalette.of(TsunamiWaveBand.from30cm), '#FFC900'.vision);
       expect(
-        TsunamiMapLayer.bandColor(TsunamiWaveBand.over3m),
-        '#E543FF'.vision,
-      );
-      expect(
-        TsunamiMapLayer.bandColor(TsunamiWaveBand.from1m),
-        '#C90000'.vision,
-      );
-      expect(
-        TsunamiMapLayer.bandColor(TsunamiWaveBand.from30cm),
-        '#FFC900'.vision,
-      );
-      expect(
-        TsunamiMapLayer.bandColor(TsunamiWaveBand.under30cm),
+        TsunamiBandPalette.of(TsunamiWaveBand.under30cm),
         '#00AAFF'.vision,
       );
     });
