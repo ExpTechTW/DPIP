@@ -17,7 +17,7 @@
 /// that is what keeps the map's station dots and the legend in agreement, since
 /// both draw from these stops and a colour that crosses the hex boundary is
 /// still transformed exactly once. Because the transform is not a compile-time
-/// constant, the tables are getters rather than `static const`.
+/// constant, the tables are [VisionCache]s rather than `static const`.
 library;
 
 import 'package:dpip/core/a11y/color_vision.dart';
@@ -37,7 +37,7 @@ import 'package:material_ui/material_ui.dart';
 abstract final class InstrumentalIntensityColors {
   /// The colour for reading [i], corrected for the current colour-vision
   /// setting — the same one [mapLibreExpression] paints a dot with.
-  static Color of(double i) => _corrected[_index(i)];
+  static Color of(double i) => _corrected.value[_index(i)];
 
   /// Where [i] lands on the table's −3 → 7 scale (step 1 above).
   static double tableScale(double i) {
@@ -60,7 +60,7 @@ abstract final class InstrumentalIntensityColors {
   /// pure converter, so the expression carries exactly one transform.
   static List<Object> get mapLibreExpression {
     const i = ['get', 'i'];
-    final colors = _corrected;
+    final colors = _corrected.value;
     return [
       'step',
       [
@@ -206,19 +206,9 @@ abstract final class InstrumentalIntensityColors {
 
   /// [_table] under the current setting, rebuilt only when that setting
   /// moves — [of] runs per station, per frame.
-  static List<Color>? _cache;
-  static ColorVision? _cachedFor;
-
-  static List<Color> get _corrected {
-    final vision = AppColorVision.current;
-    if (_cachedFor != vision || _cache == null) {
-      _cachedFor = vision;
-      _cache = [
-        for (final color in _table) ColorVisionFilter.transform(color, vision),
-      ];
-    }
-    return _cache!;
-  }
+  static final VisionCache<List<Color>> _corrected = VisionCache(
+    () => [for (final color in _table) color.vision],
+  );
 }
 
 /// Discrete felt-intensity colours, keyed by the scale index 0 → 9 (0 grey, then
@@ -230,7 +220,7 @@ abstract final class InstrumentalIntensityColors {
 abstract final class IntensityColors {
   /// The colour for scale index [level] (0 → 9), corrected for the current
   /// colour-vision setting; out-of-range clamps to the ends.
-  static Color discrete(int level) => _corrected[level.clamp(0, 9)];
+  static Color discrete(int level) => _corrected.value[level.clamp(0, 9)];
 
   /// The readable ink colour for text/icons drawn directly on [discrete]'s
   /// [level] fill — white on the scale's darker/more saturated stops, near-
@@ -275,17 +265,7 @@ abstract final class IntensityColors {
   /// thousands of times while an RTS frame lands. Transforming the whole table
   /// on every call, which a plain getter did, put ten sRGB→linear→matrix→sRGB
   /// conversions and a fresh list behind every one of those reads.
-  static List<Color>? _cache;
-  static ColorVision? _cachedFor;
-
-  static List<Color> get _corrected {
-    final vision = AppColorVision.current;
-    if (_cachedFor != vision || _cache == null) {
-      _cachedFor = vision;
-      _cache = [
-        for (final color in _base) ColorVisionFilter.transform(color, vision),
-      ];
-    }
-    return _cache!;
-  }
+  static final VisionCache<List<Color>> _corrected = VisionCache(
+    () => [for (final color in _base) color.vision],
+  );
 }

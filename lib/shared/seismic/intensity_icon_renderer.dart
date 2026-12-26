@@ -15,8 +15,9 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:dpip/core/a11y/color_vision.dart';
+import 'package:dpip/shared/map/base/map_icon_png.dart';
 import 'package:dpip/shared/seismic/intensity.dart';
+import 'package:dpip/shared/seismic/intensity_badge_artwork.dart';
 import 'package:dpip/shared/seismic/intensity_colors.dart';
 import 'package:flutter/painting.dart';
 
@@ -51,39 +52,16 @@ abstract final class IntensityIconRenderer {
     return 'intensity-${presentation.colorLevel}$old$suffix';
   }
 
+  static final BakedIconSet _icons = BakedIconSet(names, _paintAndEncode);
+
   /// Renders every icon in [names] to PNG bytes, cached after the first call.
-  static Future<Map<String, Uint8List>> renderAll() async {
-    if (_cachedFor != AppColorVision.current) _cache = null;
-    _cachedFor = AppColorVision.current;
-    return _cache ??= await _renderAll();
-  }
+  static Future<Map<String, Uint8List>> renderAll() => _icons.renderAll();
 
-  static Future<Map<String, Uint8List>> _renderAll() async {
-    final icons = <String, Uint8List>{};
-    for (final name in names) {
-      icons[name] = await _paintAndEncode(name);
-    }
-    return icons;
-  }
-
-  // Baked bitmaps carry the corrected colours painted into them, so they
-  // must be re-baked when the setting moves — see [VisionCache].
-  static Map<String, Uint8List>? _cache;
-  static ColorVision? _cachedFor;
-
-  static Future<Uint8List> _paintAndEncode(String name) async {
+  static Future<Uint8List> _paintAndEncode(String name) {
     final size = name == 'cross' ? 96 : 64;
     final recorder = ui.PictureRecorder();
     _paint(Canvas(recorder), size.toDouble(), name);
-    // Both native handles released once the PNG copy exists — bounded by the
-    // byte cache to one bake per icon per run, but 19 leaked rasters is still
-    // 19 too many.
-    final picture = recorder.endRecording();
-    final image = await picture.toImage(size, size);
-    picture.dispose();
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
-    return bytes!.buffer.asUint8List();
+    return encodeIconPng(recorder, size);
   }
 
   /// Renders one icon by name (see [names]) to PNG bytes, cached after the
@@ -120,43 +98,12 @@ abstract final class IntensityIconRenderer {
     // same report/map markers' labels correctly. The `-old` variants (see
     // [names]) print the pre-2020 舊制 label instead — same colour, plain
     // digit — matching [Intensity.displayForReport]'s remap.
-    final text = old ? _oldScaleLabels[level]! : Intensity.label(level);
-    final color = level == 4 || level == 5 ? _black : _white;
-    // Shrink-to-fit: this Canvas text has no BuildContext/widget-tree font
-    // resolution to fall back on, and a font lacking the superscript ± glyph
-    // in 5⁻/5⁺/6⁻/6⁺ can substitute a full-width fallback box for it — so
-    // measure at the natural size and back off proportionally rather than
-    // assume any fixed size safely fits every label/font combination.
-    final maxLabelWidth = size * 0.55;
-    var fontSize = size * 0.55;
-    var label = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TextStyle(
-          color: color,
-          fontSize: fontSize,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    if (label.width > maxLabelWidth) {
-      fontSize *= maxLabelWidth / label.width;
-      label = TextPainter(
-        text: TextSpan(
-          text: text,
-          style: TextStyle(
-            color: color,
-            fontSize: fontSize,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-    }
-    label.paint(
+    paintBadgeLabel(
       canvas,
-      bounds.center - Offset(label.width / 2, label.height / 2),
+      old ? _oldScaleLabels[level]! : Intensity.label(level),
+      size: size,
+      fraction: 0.55,
+      color: level == 4 || level == 5 ? _black : _white,
     );
   }
 
