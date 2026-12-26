@@ -137,8 +137,8 @@ tool/dev/coverage.sh
 
 It runs the test suite with coverage and writes `coverage/lcov.info`, plus
 `coverage/html/` where `genhtml` is installed (`brew install lcov`). Every
-library in `lib/` is counted, including the ones no test imports; leaving those
-out used to make the total read higher than the truth.
+library in `lib/` and `packages/` is counted, including the ones no test
+imports; leaving those out used to make the total read higher than the truth.
 
 Generated code is left out by the standard `// coverage:ignore-file` comment,
 which `flutter test` itself honours, so every way of measuring leaves out the
