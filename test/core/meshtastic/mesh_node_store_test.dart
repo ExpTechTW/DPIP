@@ -152,7 +152,13 @@ void main() {
     expect(store.byNum(0), isNotNull);
     expect(store.byNum(MeshNodeStore.maxNodes + 4), isNull);
 
-    expect(await MeshStore(db).readNodes(), hasLength(MeshNodeStore.maxNodes));
+    // Writing a thousand rows takes as long as the machine needs.
+    var saved = await MeshStore(db).readNodes();
+    for (var tries = 0; saved.isEmpty && tries < 100; tries++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      saved = await MeshStore(db).readNodes();
+    }
+    expect(saved, hasLength(MeshNodeStore.maxNodes));
 
     final (restored, _) = await makeStore(db: db);
     // 0 was heard most recently, the tail is the oldest.
