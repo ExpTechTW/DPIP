@@ -1,7 +1,8 @@
 # DPIP API 對照表
 
 區域綁定的端點 —— 經 DNS 負載平衡的裸主機（`api.lb`、`api.core`）一律不使用。
-區域由 `RegionSelection` 狀態決定；多活（multi-active）層級會在其各區域之間容錯切換。
+區域由 `RegionSelection` 狀態決定（預設 LB = `tpe1`、Core = `tnn1`）；多活
+（multi-active）層級會在其各區域之間容錯切換。
 
 - **區域：** LB = `tpe1`（台北）、`khh1`（高雄）；Core = `tyo1`（東京）、
   `tnn1`（台南）。
@@ -13,49 +14,18 @@
 
 > 沒有 `lib/api/` 巨石檔：每個端點在其所屬 feature 的 `data/`（基礎設施則在
 > `core/`）裡，各自建成一個輕薄的 datasource，並帶著自己的 `ApiTier`
-> （`core/network/api_region.dart`）；路徑字串集中於
-> `core/network/api_paths.dart`（與 `EtagInterceptor` 共用，不會漂移）。
+> （`core/network/api_region.dart`）。跟 `EtagInterceptor` 共用的路徑字串在
+> `core/network/api_paths.dart`，快取規則才不會跟呼叫端漂移；其他的（地震報告、
+> 氣象 v5、事件）寫在各自的 API 類別裡。
 >
-> **第一欄一律寫成 `類別.方法`。** 只寫方法名的版本曾經整段對不上程式碼 ——
-> `getWeatherStations`、`getRainLatest`、`getTyphoonTrack` 這些名字從來不存在，
-> 真正的呼叫是一個參數化的 `MeteorSnapshotApi` 加上兩個專用類別。帶著類別名，
-> 一次 grep 就能證實或推翻這張表的任何一列。
+> **第一欄一律寫成 `類別.方法`。** 帶著類別名，一次 grep 就能證實或推翻這張表的
+> 任何一列；只寫方法名的版本曾經整段對不上程式碼。
 >
-> **對時優先走 SNTP，HTTP `/ntp` 只是退路。** App 的時鐘使用真正的 **SNTP**
-> （`flutter_ntp`，UDP/123），對 `time.exptech.com.tw`（主）/
-> `time.apple.com`（備）—— 見 `core/realtime/ntp_time_source.dart` 與
-> `app_time.dart`（`AppTime.utc` / `AppTime.utc8`）。
->
-> 兩台都失敗才改打 **`https://api.lb-{tpe1,khh1}.exptech.dev/ntp`**
-> （`core/realtime/http_time_source.dart`；桌面小工具的對應實作是 iOS 的
-> `WidgetHTTPTimeSource.swift` 與 Android 的 `WidgetClock.kt`），因為企業
-> Wi-Fi、飯店與校園網路常擋掉 UDP/123，而那時唯一的替代品是完全不校時。順序是精度而非偏好：SNTP 的
-> RFC 5905 交換約到毫秒，單趟 HTTPS 只到 ±RTT/2（實測 ±150 ms）。
->
-> **它是逐台的應用層容錯，跟 `ApiTier` 無關。** 主機清單來自區域選擇
-> （`hostsFor(regions.lbOrder)`，選定區域先打），所以這條退路跟著 App 的區域
-> 走；沒有 `ApiClient` 的 tier 換台，也沒有一份會過 `EtagInterceptor` 的絕對
-> URL。以前那個 bare `api.lb.exptech.dev` 已經不用了 —— 它把選擇權交給
-> Cloudflare，而那個池子裡有慢的後端；2026-11-28 實測它已經逾時不回。
->
-> **`/ntp` 的 body 不可盲信，要用它自己的 `Date` header 驗證。** body 是後端的
-> 時鐘，而後端的時鐘不一定對：`lb-*` 這一池有四台，撰寫時 `lb-2` 與 `lb-4` 都
-> 慢 15.7 秒，而且兩台數值一致 —— 跨主機取多數也抓不到。
->
-> 能抓到的是同一個回應的 `Date` header：這台在 Cloudflare 後面，`Date` 由
-> **edge** 蓋，跟哪一台後端回應無關,所以每個回應都能自我檢查 —— body 與自己的
-> `Date` 差超過 2 秒就是壞後端（或凍結的快取），直接丟棄,不需要知道它來自哪
-> 個節點。（來回超過 1.5 秒也丟棄，因為 offset 估計的誤差隨 RTT 成長。）
->
-> 連續 30 次取樣都落在自己 header 的 910 ms 內，所以這個名字目前確實會導到正
-> 常的後端 —— 而上面那條檢查的作用，就是讓這件事不必靠 App 去假設。全部被拒
-> 就維持舊 anchor：裝上 15 秒誤差比不校時更糟。
->
-> （`time.exptech.com.tw`，也就是 SNTP 的主機，同樣回應 `/ntp`，但它提供的憑證
-> 是 `CN=tpe-1.lb.exptech.dev` 且已於 2026-03-13 過期，HTTPS 連不上；而且它的
-> `Date` 由同一台機器上的 openresty 蓋，無法自我驗證。所以不用它。）
+> **對時優先走 SNTP，HTTP `/ntp` 只是退路**，見[對時一節](#對時-ntpsntp-的退路不走-apiclient)。
 
 ## 多活備援 (multi-active)
+
+雷達、QPESUMS、DPM、底圖、海嘯與氣象也是多活，列在下面各自的小節。
 
 | 類別.方法 | 路徑 | 層級 | 主機（容錯順序 = 選定區域優先） |
 |---|---|---|---|
@@ -66,14 +36,6 @@
 | `TremStationRepositoryImpl.refresh` | `/resource/station` | `coreStatic` | `static.core-{tyo1,tnn1}.exptech.dev` |
 | `EarthquakeApi.getReportList` | `/api/v2/eq/report` | `coreApi` | `api.core-{tyo1,tnn1}.exptech.dev` |
 | `EarthquakeApi.getReport` | `/api/v2/eq/report/{id}` | `coreApi` | `api.core-{tyo1,tnn1}.exptech.dev` |
-| `FrameTileApi.getFrames` | `/api/v2/tiles/radar/list` | `coreApi` | `api.core-{tyo1,tnn1}.exptech.dev` |
-| `FrameTileApi.tileUrl` | `/api/v2/tiles/radar/{sec}/{z}/{x}/{y}.webp` | `coreStatic` | `static.core-{tyo1,tnn1}.exptech.dev` |
-| `FrameTileApi.getFrames` | `/api/v2/tiles/qpesums/list` | `coreApi` | `api.core-{tyo1,tnn1}.exptech.dev` |
-| `FrameTileApi.tileUrl` | `/api/v2/tiles/qpesums/{sec}/{z}/{x}/{y}.webp` | `coreStatic` | `static.core-{tyo1,tnn1}.exptech.dev` |
-| `DisasterMapApi.tileUrl` | `/api/v2/tiles/dpm/{layer}/{z}/{x}/{y}.mvt` | `coreStatic` | `static.core-{tyo1,tnn1}.exptech.dev` |
-| `DisasterMapApi.getAedDetail` | `/api/v2/tiles/dpm/aed/{id}` | `coreStatic` | `static.core-{tyo1,tnn1}.exptech.dev` |
-| `DisasterMapApi.getRestroomDetail` | `/api/v2/tiles/dpm/restroom/{id}` | `coreStatic` | `static.core-{tyo1,tnn1}.exptech.dev` |
-| `DisasterMapApi.getShelterDetail` | `/api/v2/tiles/dpm/shelter/{id}` | `coreStatic` | `static.core-{tyo1,tnn1}.exptech.dev` |
 | `DpipMcpToolHost`（AI 對話的工具） | `/mcp`（**POST**，JSON-RPC） | `coreApi` | `api.core-{tyo1,tnn1}.exptech.dev` |
 | `EventApi.history` | `/api/v2/dpip/{lang}/history[/{region}]` | `coreApi` | `api.core-{tyo1,tnn1}.exptech.dev` |
 | `EventApi.realtime` | `/api/v2/dpip/{lang}/realtime[/{region}]` | `coreApi` | `api.core-{tyo1,tnn1}.exptech.dev` |
@@ -101,8 +63,8 @@
 > **地震報告 list（v2）query：** `limit`/`page`、`sort`/`order`
 > （`time`\|`intensity`\|`magnitude`\|`depth` × `asc`\|`desc`）、震度／規模／深度
 > 區間、`startTime`/`endTime` 為 **`YYYY-MM-DD`（Asia/Taipei 當日）**、可選
-> `city`/`cityMinInt`/`cityMaxInt`。`loc` 與經緯度篩選已移除。伺服器會把非正規
-> query **302** 到 canonical（參數字母序、去掉預設值）以利 ETag／快取。
+> `city`/`cityMinInt`/`cityMaxInt`。伺服器會把非正規 query **302** 到 canonical
+> （參數字母序、去掉預設值）以利 ETag／快取。
 > `getEewAt` / `getRtsAt` 是**歷史回放**（時間軸），tier 為 `coreApi`。
 > `getRtsAt` 的 `{sec}` 必須是 10 位數的 Unix 秒；剛過去的一兩分鐘可能只有一個
 > 區域歸檔好（實測 now−30 s：tnn1 200、tyo1 404），所以 404 是常態而非故障。
@@ -159,7 +121,6 @@ no-store` 加弱 ETag，重新驗證回 304，2026-11-16 實測）。`{sec}` 就
 | `FrameTileApi.getFrames` | `/api/v2/tiles/radar/list` | `coreApi` | `api.core-{tyo1,tnn1}.exptech.dev` |
 | `FrameTileApi.tileUrl` | `/api/v2/tiles/radar/{sec}/{z}/{x}/{y}.webp` | `coreStatic` | `static.core-{tyo1,tnn1}.exptech.dev` |
 
-
 > **tile 由 MapLibre 直接抓，URL 只寫選定區域的那一台；那一台失敗時由
 > `MapTileCache` 接手。** MapLibre 下載失敗不會告訴 App，所以接手的時機有兩個：
 > MapLibre 又來要一塊它自己沒抓到、也不是 App 自己取消（`cancelFetches`）的
@@ -177,8 +138,8 @@ no-store` 加弱 ETag，重新驗證回 304，2026-11-16 實測）。`{sec}` 就
 > 再被要一次時會被接手一次，從選定區域先抓。
 >
 > **快取鍵不看區域。** tile 以 `tileCacheKey` 存：兩區的同一塊都存在
-> `static.core-tnn1` 的 URL 下（更新前雷達、QPESUMS、DPM 只在 tnn1，裝置上既有的
-> 快取就是這個名字），所以換區或換台都直接命中，不會重抓。
+> `static.core-tnn1` 的 URL 下（裝置上既有的快取就是這個名字），所以換區或換台都
+> 直接命中，不會重抓。
 
 ### 未來1小時降水預報 QPESUMS（v2）—— Core 雙區多活
 
@@ -200,6 +161,11 @@ QPESUMS 定量降水預報 XYZ WebP。時間清單是差量編碼的 Unix **秒*
 | `FrameTileApi.getFrames` | `/api/v2/tiles/qpesums/list` | `coreApi` | `api.core-{tyo1,tnn1}.exptech.dev` |
 | `FrameTileApi.tileUrl` | `/api/v2/tiles/qpesums/{sec}/{z}/{x}/{y}.webp` | `coreStatic` | `static.core-{tyo1,tnn1}.exptech.dev` |
 
+> **QPESUMS 的 tile 目前不經過 `MapTileCache`，雷達那節的換台與快取都不適用。**
+> `EtagInterceptor.immutableAssetMarkers` 沒有 `/tiles/qpesums/`，MapLibre 不會拿
+> 這些 URL 來問 App。所以 tile 不進 App 的快取，選定的 static 主機失敗時也不換台；
+> 只有時間清單會換。
+
 ### 防災地圖 DPM（v2）—— Core 雙區多活
 
 MapLibre **vector tiles**（gzip MVT）+ 點位詳情 JSON。目前有 **AED / 無障礙廁所 /
@@ -215,7 +181,6 @@ cluster 帶 `point_count`。
 | `DisasterMapApi.getAedDetail` | `/api/v2/tiles/dpm/aed/{id}` | `coreStatic` | `static.core-{tyo1,tnn1}.exptech.dev` |
 | `DisasterMapApi.getRestroomDetail` | `/api/v2/tiles/dpm/restroom/{id}` | `coreStatic` | `static.core-{tyo1,tnn1}.exptech.dev` |
 | `DisasterMapApi.getShelterDetail` | `/api/v2/tiles/dpm/shelter/{id}` | `coreStatic` | `static.core-{tyo1,tnn1}.exptech.dev` |
-
 
 > **tile 的換台與快取鍵同雷達**（見上）；詳情經 `ApiClient`，照 `coreStatic`
 > 的順序換。
@@ -254,6 +219,7 @@ Basemap、OSM 詳細街道建築與 terrain 都由 MapLibre 直接抓。style �
 > 底圖以 `encoding: 'mapbox'`、`tileSize: 512`、`bounds: [110, 10, 132, 35]`
 > 註冊 `raster-dem` source，疊半透明 `hillshade` layer 呈現立體感；`bounds`
 > 刻意大於真實 DEM bbox，讓 hillshade 邊緣永遠不會在畫面上碰到純背景。
+
 ### 海嘯 CWA tsunami —— Core 雙區多活
 
 兩支端點都是**索引 + 詳情**：索引只有事件摘要與 `id`，詳情才是內文與
@@ -287,10 +253,9 @@ Repository 保留全部事件的報次，依 `sent` 由新到舊排序；圖層�
 
 ### 氣象家族（**v5**）—— Core 雙區多活
 
-**已自 `api-1` 的 v2/v3 遷移完成。** 四個家族（weather / rain / lightning /
-typhoon）共用同一組形狀：`/api/v5/meteor/{family}` 是最新快照、`/list` 是可用時間
-清單、`/{sec}` 是該時刻的歷史快照且放在 **static** 主機。舊的
-`/api/v2/meteor/*`、`/api/v3/weather/*` 在 `api-1` 上仍然活著，但 App 已不再呼叫。
+四個家族（weather / rain / lightning / typhoon）共用同一組形狀：
+`/api/v5/meteor/{family}` 是最新快照、`/list` 是可用時間清單、`/{sec}` 是該時刻的
+歷史快照且放在 **static** 主機。
 
 **兩個 core 區都有完整的 v5 meteor**（`api.core-{tyo1,tnn1}` 與
 `static.core-{tyo1,tnn1}`，2026-11-28 逐支實測皆 200），所以 mutable 走
@@ -336,9 +301,8 @@ lightning 沒有測站，也沒有 `trend`）。`{kind}` = `track` \| `potential
 > TD 也有）。地圖 overlay 由 client 從 typed payloads 組出（不抓 `/geojson`）。
 > `/warning` 的 CAP 通常一報（`cyclones` 長度 0–1）。
 
-> **`?range` 已生效。** `trend/{id}?range=7d` 回 `"range":"7d"` 與 168 筆逐時資料
-> （2026-11-16 實測）；不帶參數是 24 小時。2026-08-02 時後端還沒實作，那時 `7d`
-> 等同 24 小時。
+> **`trend` 的範圍。** `trend/{id}?range=7d` 回 `"range":"7d"` 與 168 筆逐時資料
+> （2026-11-16 實測）；不帶參數是 24 小時。
 >
 > **雨量的 24 小時不是 24 筆**：約 143 筆、每 10 分鐘一筆（偶有缺漏），每筆是
 > 該時刻**之前 60 分鐘**的雨量 —— 每 10 分鐘的雨都落在六筆裡，直接加總會把同一場雨
@@ -346,15 +310,18 @@ lightning 沒有測站，也沒有 `trend`）。`{kind}` = `track` \| `potential
 > `7d` 的 168 筆落在整點，每筆與該整點小時最後一筆 10 分鐘資料相同（2026-11-28
 > 實測）。累計怎麼算見 `rainRunningTotals`。
 
-> **`FrameTileApi` 的層級看 `path`：** `radar`／`qpesums` 走多活層，`satellite`／
-> `wind` 仍釘 tnn1（後端只有 Core 兩區複製了前兩者）。`DisasterMapApi` 一律
-> `coreStatic`。這是後端能力的差異，不是偏好 —— 衛星與風場在 tyo1 仍是 404。
+> **桌面小工具只用 `getRealtime` 與 `getForecast` 這兩條，而且主機寫死
+> `api.core-tnn1`**：沒有區域選擇，也不換台。實作在 iOS 的
+> `CurrentWeatherClient.swift`、`ForecastClient.swift` 與 Android 的
+> `WidgetWeatherClient.kt`；要換主機或加節點，先改這份文件，再兩個平台一起改。
 
 ## 沒多活備援 (single host, no failover)
 
-留下來的是衛星、風場（後端還沒複製到 tyo1）、notify／location（熱備援，備援節點
-平常把寫入導回主節點）、事件家族（只在 `api-1`，而那台本身就是 `core-tnn1`），
-以及不走 `ApiTier` 的 `/ntp`（它自己逐台嘗試，見最後一節）。
+- **衛星與風場**：後端沒有複製到 `core-tyo1`（那邊是 404）。`FrameTileApi` 依
+  `path` 選層級：`radar`／`qpesums` 走多活，`satellite`／`wind` 釘在 tnn1。這是後端
+  能力的差異，不是偏好。
+- **notify／location**：熱備援，備援節點平常把寫入導回主節點。
+- **`/ntp`**：不走 `ApiTier`，自己逐台嘗試，見「對時」一節。
 
 ### 衛星雲圖（v2）—— `core-tnn1`
 
@@ -415,8 +382,13 @@ App 的圖層選擇器為每個 channel 註冊一個獨立圖層（`satellite` �
 > `maxRedirects: 5`），所以 tier 維持 `coreExclusiveApi`：沒有第二個 origin 可以
 > 換，只有一個指向 primary 的導向。
 
-這五條共用後端的**每 IP 限流**（同一個 IP 兩次至少隔 1 秒、每分鐘 20 次，被拒的不算），所以 App 的請求全部走同一條
+`{platform}` 是 `1`（iOS）或 `0`（Android）。
+
+這五條共用後端的**每 IP 限流**（同一個 IP 兩次至少隔 1 秒、每分鐘 20 次，被拒的不算），所以 Dart 的請求全部走同一條
 `NotifyRequestLane`：一次只有一個在路上，下一個在前一個結束後至少隔 1.1 秒才出發；閒著的時候不等。
+
+背景的位置回報與 `ReportHeartbeat` 不經過這條 lane：由原生端直接呼叫 `/api/v2/location/…`（iOS 的 `LocationReportSender.swift`、
+Android 的 `BgLocationStore.kt`），主機寫死 `api.core-tnn1`。
 
 `reportLiveActivity` 只在 iOS 18 以上送（`LiveActivityRegistration`）：Live Activity 的 push-to-start token 與系統的「即時動態」開關。
 後端回 `204`，照這台裝置的鄉鎮保存起來，目前還不會用它啟動任何 Live Activity。
@@ -437,8 +409,7 @@ App 的圖層選擇器為每個 channel 註冊一個獨立圖層（`satellite` �
 `1`＝系統允許 App 的 promoted 通知（`canPostPromotedNotifications()`）、通知權限開著，而且 `eew_live_update` 頻道沒被封鎖，否則 `0`。
 在通知上長按「關閉這類通知」封鎖的就是這個頻道，所以要算進去，不然 server 會繼續送一則顯示不出來的推播。
 後端照它把裝置現有的 GCM endpoint 訂上 `la-*` topic，`lu` 推播就是發到那裡；沒有這個回報，Android 一則都收不到。
-`lu` 是 `<t|c>|<eventId>|<u|e>|<ts>|<§2 報文>`：`ts` 是送出時間（unix 秒，同一事件嚴格遞增，跟 iOS 的 `aps.timestamp` 同一個值），
-App 對每個事件只套用 `ts` 比上次套用過的大的那一則，其餘丟掉（見 ARCHITECTURE.md 的 Live Update 段）。
+`lu` 的格式與 `ts` 去重規則見 ARCHITECTURE.md 的 Live Update 段。
 
 - **跟 `reportLiveActivity` 共用同一套**（`NotifyReportRegistration`）：（推播 token、`0`／`1`）跟上次 2xx 的不同或滿 6 小時才送；
   lane 裡是 `deferred`，遵守 `holdDeferred`；還沒註冊不送，`401` 不記，等下一次位置回報成功；其他 4xx 記下來，6 小時內不再送。
@@ -450,36 +421,65 @@ App 對每個事件只套用 `ts` 比上次套用過的大的那一則，其餘�
 
 ### 舊 server `api-1`（逐步淘汰中）
 
-後端會把端點陸續搬到 `core-tnn1`，這裡會隨之縮減。事件（`/api/v1/dpip/*`）
-已改用 App API v2（見上方「多活備援」的 `EventApi`），目前 App 沒有端點在
-`legacyApi` 上。
+App 沒有端點在 `legacyApi` 上。`api-1` 的每一條回應 `x-served-by` 都是
+`core-tnn1`（2026-11-20 實測），它是同一個 origin 的另一個名字，不構成備援。
 
 ### 對時 `/ntp`（SNTP 的退路，**不走 `ApiClient`**）
+
+App 的時鐘優先用 **SNTP**（`flutter_ntp`，UDP/123），對 `time.exptech.com.tw`
+（主）/ `time.apple.com`（備）—— 見 `core/realtime/ntp_time_source.dart` 與
+`app_time.dart`（`AppTime.utc` / `AppTime.utc8`）。兩台都失敗才改打 `/ntp`
+（`core/realtime/http_time_source.dart`），因為企業 Wi-Fi、飯店與校園網路常擋掉
+UDP/123，而那時唯一的替代品是完全不校時。順序是精度而非偏好：SNTP 的 RFC 5905
+交換約到毫秒，單趟 HTTPS 只到 ±RTT/2（實測 ±150 ms）。
 
 | 路徑 | 主機 | 回應 |
 |---|---|---|
 | `/ntp` | `api.lb-{tpe1,khh1}.exptech.dev`（**HTTPS only**） | Unix **毫秒**純文字，帶小數（`1791607233513.399`） |
 
-主機清單是 `HttpTimeSource.hostsFor(regions.lbOrder)`：選定區域先打，答不出來
-（連不上、body 與自己的 `Date` 差超過 2 秒）才換另一區。不是 `ApiTier`，所以不
-經 `ApiClient` 的 tier 容錯 —— 它的 absolute-URL 路徑都會過 `EtagInterceptor`，
-而快取一個對時回應比不對時更糟。Dart 用裸 `HttpClient`、Swift 用 `URLSession` +
-`reloadIgnoringLocalAndRemoteCacheData`，兩邊都送 `Cache-Control: no-store`。
+**逐台容錯，跟 `ApiTier` 無關。** 主機清單是
+`HttpTimeSource.hostsFor(regions.lbOrder)`：選定區域先打，答不出來（連不上、或沒
+通過下面的檢查）才換另一區。不經 `ApiClient`，因為它的 absolute-URL 路徑都會過
+`EtagInterceptor`，而快取一個對時回應比不對時更糟。Dart 用裸 `HttpClient`、Swift
+用 `URLSession` + `reloadIgnoringLocalAndRemoteCacheData`，兩邊都送
+`Cache-Control: no-store`。
 
 桌面小工具沒有區域設定，所以固定 `tpe1 → khh1`（iOS 的
 `WidgetHTTPTimeSource.swift`、Android 的 `WidgetClock.kt`），每台的逾時與 `Date`
 驗證規則都跟 App 相同。
-為何每個回應都要拿 `Date` header 驗證，見上方「對時」段落。
+
+**不要改用裸的 `api.lb.exptech.dev`。** 它把選擇權交給 Cloudflare，而那個池子裡
+有慢的後端；2026-11-28 實測它已經逾時不回。
+
+**`/ntp` 的 body 不可盲信，要用它自己的 `Date` header 驗證。** body 是後端的
+時鐘，而後端的時鐘不一定對：`lb-*` 這一池有四台，撰寫時 `lb-2` 與 `lb-4` 都慢
+15.7 秒，而且兩台數值一致 —— 跨主機取多數也抓不到。能抓到的是同一個回應的 `Date`
+header：這台在 Cloudflare 後面，`Date` 由 **edge** 蓋，跟哪一台後端回應無關。規則：
+
+- body 與自己的 `Date` 差超過 2 秒就是壞後端（或凍結的快取），直接丟棄。
+- 來回超過 1.5 秒也丟棄，因為 offset 估計的誤差隨 RTT 成長。
+- 全部被拒就維持舊 anchor：裝上 15 秒誤差比不校時更糟。
+
+實測連續 30 次取樣都落在自己 header 的 910 ms 內。
+
+`time.exptech.com.tw`（SNTP 的主機）同樣回應 `/ntp`，但不能用：它的憑證是
+`CN=tpe-1.lb.exptech.dev` 且已於 2026-03-13 過期，HTTPS 連不上；而且它的 `Date`
+由同一台機器上的 openresty 蓋，無法自我驗證。
 
 ## 外部（第三方，無區域）
 
-走 `ApiClient.getAbsolute` / `postAbsolute`：沒有 tier、沒有區域容錯，也不參與
-ETag 重新驗證。
+走 `ApiClient` 的 absolute-URL 方法：沒有 tier，也沒有區域容錯。GET
+（`getAbsolute`、`getBytesAbsolute`）照樣經過 `EtagInterceptor`，回應帶 ETag 就會
+存下來重新驗證；`postAbsolute`、`streamAbsolute` 與 `.onnx` 不進快取。
 
 | 類別.方法 | URL |
 |---|---|
-| `ChangelogApi.getReleases` | `https://api.github.com/repos/ExpTechTW/DPIP/releases`（ETag；`per_page=30`） |
+| `ChangelogApi.getReleases` | `https://api.github.com/repos/ExpTechTW/DPIP/releases`（ETag；`per_page=30`；第一頁另外抓 `/releases/latest`，免得最新的正式版被 snapshot 擠出第一頁） |
 | `ChangelogApi.getAvatarBytes` | `https://avatars.githubusercontent.com/…`（貢獻者頭像，內容定址故長快取） |
+| `StoreUpdateRepositoryImpl.appStore` | `https://itunes.apple.com/lookup`（iOS 檢查 App Store 上的版本；Android 由原生端問 Play） |
+| `BugApi.list`、`BugApi.thread` | `https://bamboo.exptech.dev/api/v1/dc/bug?limit=50&tag=dpip`、`…/bug/{id}`（問題回報頁；討論串的頭像由 `BugApi.avatar` 抓回應裡給的網址） |
+| `CwaReportImage` | `https://scweb.cwa.gov.tw/webdata/OLDEQ/…`、`…/webdata/drawTrace/plotContour/…`（氣象署的報告圖與等值圖，網址在 `earthquake_report.dart` 組出；當不變檔長快取） |
+| `glyphsOriginUrl` | `https://cdn.jsdelivr.net/gh/exptechtw/map-assets/{fontstack}/{range}.pbf`（地圖字型，由 MapLibre 直接抓，存進 tile 快取） |
 | `RainHourTrendApi.getForecast` | `https://exptech.dingbot.tw/api/weather/rainforecast/{code}`（`{code}` = 鄉鎮 3 碼；回應為單 series 信封 `{"<系列名>": [{"start": 秒, "rain": [60 × mm]}]}`；空 series `[]` = 該小時無雨，卡片隱藏） |
 | `StatusPageMonitor.over` | `https://status.exptech.dev/data/summary.json`（狀態頁的摘要；它回報異常時點亮「更多」分頁的狀態點） |
 | `HasteApi.upload` | `https://haste.exptech.dev/api/pastes`（**POST**，上傳 App 日誌；回應的 `key` 組成 `https://haste.exptech.dev/<key>`） |
@@ -495,11 +495,11 @@ ETag 重新驗證。
 > ETag 快取，而這些回應取決於使用者的金鑰。只允許 `https://`（`localhost` 除
 > 外）。日誌只記狀態碼與錯誤種類，不記網址、金鑰或對話內容。
 
-> **ML v1 模型目前沒有 ExpTech 主機提供**（`static.core-{tnn1,tyo1}` 都是 404），
-> 所以從 TREM-Lite 發布的位置下載，並以 SHA-256 釘住檔案：jsDelivr 跟著
-> `main`，同名重訓的模型會被拒絕。第一次開強震監視器時下載，gzip 壓縮後存在
-> `dpip.db` 的 `ml_model`，之後不再連網。檔案一旦放上 `static.core-{region}`，
-> 改用 `coreStatic` 層級即可。
+> **ML 模型目前沒有 ExpTech 主機提供**，所以從 TREM-Lite 發布的位置下載，並以
+> SHA-256 釘住檔案：jsDelivr 跟著 `main`，同名重訓的模型會被拒絕。第一次用到時
+> （強震監視器、報告重播、即時 EEW 的推估）才下載，gzip 壓縮後存在 `dpip.db` 的
+> `ml_model`，之後不再連網。檔案一旦放上 `static.core-{region}`，改用 `coreStatic`
+> 層級即可。
 
 > **SeedLink 的連線數有上限，而且不可送 `INFO STREAMS` / `INFO STATIONS`。**
 > 中繼站總共只收 300 條連線；每個 IP 同時最多 4 條、每分鐘最多新開 20 條，而同
@@ -527,8 +527,8 @@ ETag 重新驗證。
 | `/api/v2/tiles/satellite/13/list` | 404 | 404 | 404 | 200 | 404 |
 | `/api/v2/tiles/wind/gfs/list` | 404 | 404 | 404 | 200 | 404 |
 | `/api/v5/meteor/weather/list` | 404 | 404 | **200**（11-28） | 200 | 404 |
-| `/api/v2/notify/{token}` | 404 | 404 | **307** → tnn1 | 401 | 429 |
-| `/api/v1/dpip/history/list` | 404 | 404 | 404 | 404 | 200 |
+| `/api/v2/notify/{token}`（主節點換過，見「裝置與通知」） | 404 | 404 | **307** → tnn1 | 401 | 429 |
+| `/api/v1/dpip/history/list`（App 已不用） | 404 | 404 | 404 | 404 | 200 |
 | `/api/v1/sse?topics=…` | 200 | 200 | 200（JSON） | 401 | 404 |
 
 ### static 主機
@@ -544,22 +544,7 @@ ETag 重新驗證。
 | `wind/…webp`、`…bin` | — | — | 404 | 200 |
 | `v5/meteor/{family}/{sec}` | — | — | **200**（11-28） | 200 |
 
-### 與 2026-08-02 的差異
-
-- **雷達 list 與 QPESUMS list 在 `core-tyo1` 從 404 變成 200**，tile 與 DPM 也是；
-  App 的 tier 因此從 `coreExclusiveApi`／`coreStaticExclusive` 換成
-  `coreApi`／`coreStatic`（`FrameTileApi` 依 `path` 決定）。
-- **`/api/v2/trem/rts` 換成 `/api/v3/trem/rts/{sec}`**（v2 是即時 SSE、v3 才是
-  歷史），SSE 改由 `SseMux` 的 `/api/v1/sse` 承擔。
-- **`/api/v1/trem/station` 不存在了**，測站清單是 `/resource/station`（CSV，在
-  `static.core-*` 上）。
-- **notify／location 在 `core-tyo1` 回 307 導回 tnn1**，而不是 404；那是熱備援
-  的導向，不是備援自己在服務。2026-11-28 再測方向反過來：tnn1 回 307 導到
-  tyo1、tyo1 回 200 —— primary 換到了 tyo1。
-- **v5 meteor 在 `core-tyo1` 從 404 變成 200**（2026-11-28 實測；11-20 時還是
-  404），API 與 static 兩邊都是，所以氣象家族換成 `coreApi`／`coreStatic`。
-- **`api-1` 的每一條回應 `x-served-by` 都是 `core-tnn1`** —— 它已經是同一個
-  origin 的另一個名字，不構成備援。
+### 怎麼讀這兩張表
 
 `/api/v2/tiles/radar/list` 在 tyo1 與 tnn1 都 200，但 **tile 仍在各自區域的
 static 主機**上，所以「list 有」與「tile 有」要分開看。
@@ -570,5 +555,5 @@ static 主機**上，所以「list 有」與「tile 有」要分開看。
 
 ---
 
-How the client reaches these — `ApiClient`, tiers, failover — is in
-[ARCHITECTURE.md § Networking](ARCHITECTURE.md#networking).
+App 怎麼連到這些端點（`ApiClient`、層級、容錯）見
+[ARCHITECTURE.md § Networking](ARCHITECTURE.md#networking)。
