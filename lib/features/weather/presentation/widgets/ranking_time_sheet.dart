@@ -2,10 +2,11 @@
 library;
 
 import 'package:dpip/app/theme/app_spacing.dart';
+import 'package:dpip/core/format.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One choice from [showRankingTimeSheet].
 ///
@@ -17,7 +18,6 @@ typedef RankingTimeChoice = ({int? second});
 
 final DateFormat _timeFormat = DateFormat('MM/dd HH:mm');
 final DateFormat _dateFormat = DateFormat('MM/dd');
-final DateFormat _hourFormat = DateFormat('HH:mm');
 
 DateTime _taipeiTime(int second) => AppTime.taipei(
   DateTime.fromMillisecondsSinceEpoch(second * 1000, isUtc: true),
@@ -142,7 +142,7 @@ class _RankingTimeSheet extends StatelessWidget {
                   }
                   final second = entry.second!;
                   return _TimeRow(
-                    title: _hourFormat.format(_taipeiTime(second)),
+                    title: clockFormat.format(_taipeiTime(second)),
                     selected: selected == second,
                     onTap: () {
                       Navigator.of(context)

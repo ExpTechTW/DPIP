@@ -73,16 +73,14 @@ final class SeismicWaveform {
     final start = _origin;
     final firstEnd = start + len <= capacity ? start + len : capacity;
     final wrapEnd = len - (firstEnd - start);
-    var peak = 0.0;
-    for (var i = start; i < firstEnd; i++) {
-      final a = _h1[i].abs();
-      final b = _h2[i].abs();
-      final c = _v[i].abs();
-      if (a > peak) peak = a;
-      if (b > peak) peak = b;
-      if (c > peak) peak = c;
-    }
-    for (var i = 0; i < wrapEnd; i++) {
+    return _peakAbsIn(0, wrapEnd, _peakAbsIn(start, firstEnd, 0.0));
+  }
+
+  /// The larger of [floor] and the largest absolute sample in the backing
+  /// slice from [start] up to [end].
+  double _peakAbsIn(int start, int end, double floor) {
+    var peak = floor;
+    for (var i = start; i < end; i++) {
       final a = _h1[i].abs();
       final b = _h2[i].abs();
       final c = _v[i].abs();

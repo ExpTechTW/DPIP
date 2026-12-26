@@ -80,7 +80,7 @@ import 'package:dpip/features/onboarding/presentation/pages/onboarding_page.dart
 import 'package:dpip/features/release_highlights/data/release_highlight_repository.dart';
 import 'package:dpip/features/release_highlights/domain/release_highlight.dart';
 import 'package:dpip/features/release_highlights/presentation/pages/release_highlights_page.dart';
-import 'package:dpip/features/seismometer/presentation/seismometer_page.dart';
+import 'package:dpip/features/seismometer/presentation/pages/seismometer_page.dart';
 import 'package:dpip/features/weather/domain/forecast/weather_forecast.dart';
 import 'package:dpip/features/weather/domain/imagery/radar_repository.dart';
 import 'package:dpip/features/weather/domain/observation/meteor_weather_repository.dart';
