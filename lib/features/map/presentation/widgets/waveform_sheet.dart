@@ -1,9 +1,11 @@
 /// The spectrogram layer's sheet: the last five minutes of one station, as a
-/// waveform above its spectrogram, and where to go for more.
+/// spectrogram or a waveform. It is no higher than the one plot needs, so the
+/// stations stay in view.
 library;
 
 import 'dart:async';
 
+import 'package:dpip/app/theme/app_motion.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/error/result.dart';
@@ -25,10 +27,14 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:seedlink/widgets.dart';
 
-/// Low enough that a usual phone shows both plots with the sheet at rest, above
-/// the navigation bar that covers its lower end.
-const _traceHeight = 96.0;
-const _spectrogramHeight = 140.0;
+const _plotHeight = 110.0;
+
+/// What the rest of the sheet takes above the navigation bar, and how much of
+/// that grows with the text.
+const _fixedHeight = 84.0;
+const _textHeight = 70.0;
+const _loweredFixedHeight = 34.0;
+const _loweredTextHeight = 20.0;
 
 final DateFormat _clock = DateFormat('HH:mm');
 
@@ -45,8 +51,10 @@ String _formatVelocity(double velocity) => '±${_number.format(velocity)} µm/s'
 /// ExpTech's desktop waveform analyser: what it is, and its downloads.
 const _quakeNekoUrl = 'https://exptech.dev/quakeneko/';
 
+enum _Plot { spectrogram, waveform }
+
 /// Loads the stations when it appears, and has [waveforms] connected only while
-/// it is on screen.
+/// it is on screen, lowered or not: the dots live off it too.
 class WaveformSheet extends StatefulWidget {
   const WaveformSheet({super.key, required this.waveforms, required this.taps});
 
@@ -55,11 +63,9 @@ class WaveformSheet extends StatefulWidget {
   /// Counts the taps on a station; each brings a lowered sheet back up.
   final ValueListenable<int> taps;
 
-  /// How much of the map's height the sheet covers as it opens.
-  static const double restExtent = 0.58;
-
-  /// The least it can be lowered to: as low as the other station sheets.
-  static const double _peekExtent = 0.14;
+  /// About what the sheet covers at rest on a usual phone, for framing the map.
+  /// The sheet itself goes by the height of what is on it.
+  static const double usualExtent = 0.42;
 
   @override
   State<WaveformSheet> createState() => _WaveformSheetState();
@@ -67,7 +73,15 @@ class WaveformSheet extends StatefulWidget {
 
 class _WaveformSheetState extends State<WaveformSheet>
     with WidgetsBindingObserver, RunWhileOnScreen {
-  final ValueNotifier<double> _extent = ValueNotifier(WaveformSheet.restExtent);
+  final _sheet = DraggableScrollableController();
+  final _extent = ValueNotifier(WaveformSheet.usualExtent);
+
+  /// The two heights of the sheet, as shares of the map's: all of one plot, or
+  /// only the line with the station's name.
+  var _rest = WaveformSheet.usualExtent;
+  var _lowered = WaveformSheet.usualExtent;
+
+  var _plot = _Plot.spectrogram;
 
   @override
   int get tabIndex => MapPage.tabIndex;
@@ -75,7 +89,15 @@ class _WaveformSheetState extends State<WaveformSheet>
   @override
   void initState() {
     super.initState();
+    widget.taps.addListener(_raise);
     unawaited(widget.waveforms.loadStations());
+  }
+
+  @override
+  void didUpdateWidget(WaveformSheet old) {
+    super.didUpdateWidget(old);
+    old.taps.removeListener(_raise);
+    widget.taps.addListener(_raise);
   }
 
   @override
@@ -86,38 +108,70 @@ class _WaveformSheetState extends State<WaveformSheet>
 
   @override
   void dispose() {
+    widget.taps.removeListener(_raise);
     widget.waveforms.stop();
+    _sheet.dispose();
     _extent.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<int>(
-    valueListenable: widget.taps,
-    builder: (_, taps, _) => ExtentSheetChrome(
-      extent: _extent,
-      keyValue: taps,
-      initial: WaveformSheet.restExtent,
-      min: WaveformSheet._peekExtent,
-      max: 1,
-      snapSizes: const [WaveformSheet.restExtent],
-      content: (context, scrollController) => ListenableBuilder(
-        listenable: widget.waveforms,
-        builder: (context, _) => ListView(
-          controller: scrollController,
-          padding: EdgeInsets.only(
-            bottom: AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
-          ),
-          children: [
-            SheetGrip(extent: _extent),
-            if (widget.waveforms.station == null)
-              _NoStation(widget.waveforms)
-            else
-              _Station(widget.waveforms),
-          ],
-        ),
+  void _raise() {
+    if (!_sheet.isAttached || _sheet.size >= _rest) return;
+    unawaited(
+      _sheet.animateTo(
+        _rest,
+        duration: AppMotion.medium,
+        curve: Curves.easeOutCubic,
       ),
-    ),
+    );
+  }
+
+  void _measure(BuildContext context, double height) {
+    final inset = MediaQuery.paddingOf(context).bottom;
+    final text = MediaQuery.textScalerOf(context).scale(1);
+    double share(double fixed, double scaled) =>
+        clampDouble((fixed + scaled * text + inset) / height, 0, 0.6);
+    _rest = share(_plotHeight + _fixedHeight, _textHeight);
+    _lowered = share(_loweredFixedHeight, _loweredTextHeight);
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      _measure(context, constraints.maxHeight);
+      return ExtentSheetChrome(
+        extent: _extent,
+        controller: _sheet,
+        keyValue: null,
+        initial: _rest,
+        min: _lowered,
+        max: _rest,
+        snapSizes: [_rest],
+        content: (context, scrollController) => ListenableBuilder(
+          listenable: widget.waveforms,
+          builder: (context, _) => ListView(
+            controller: scrollController,
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.sm + MediaQuery.paddingOf(context).bottom,
+            ),
+            children: [
+              SheetGrip(extent: _extent),
+              if (widget.waveforms.station == null)
+                _NoStation(widget.waveforms)
+              else
+                _Station(
+                  widget.waveforms,
+                  plot: _plot,
+                  onPlot: (plot) => setState(() => _plot = plot),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
   );
 }
 
@@ -131,15 +185,13 @@ class _NoStation extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return switch (waveforms.stations) {
-      null => const Padding(
-        padding: EdgeInsets.all(AppSpacing.xl),
-        child: LoadingView(),
-      ),
+      null => const LoadingView(),
       Err() => ErrorView(
         headline: l10n.commonFetchFailed,
         onRetry: waveforms.loadStations,
       ),
       Ok() => Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           EmptyView(
             icon: Icons.sensors_off_outlined,
@@ -156,22 +208,128 @@ class _NoStation extends StatelessWidget {
   }
 }
 
-/// The station shown and its plots.
+/// The station shown and one of its plots.
 class _Station extends StatelessWidget {
-  const _Station(this.waveforms);
+  const _Station(this.waveforms, {required this.plot, required this.onPlot});
 
   final WaveformController waveforms;
+  final _Plot plot;
+  final ValueChanged<_Plot> onPlot;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final station = waveforms.station!;
     final name = waveforms.nameOf(l10n, station);
     final status = waveforms.status;
     // Nothing on screen is out of date then: there is nothing on it.
     final silent = status == RealtimeStatus.stale && waveforms.trace.isEmpty;
+    final small = theme.textTheme.labelSmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.xs,
+      children: [
+        _Ends(
+          Text(name, style: theme.textTheme.titleMedium),
+          SegmentedButton<_Plot>(
+            segments: [
+              ButtonSegment(
+                value: _Plot.spectrogram,
+                label: Text(l10n.waveformSpectrogram),
+              ),
+              ButtonSegment(
+                value: _Plot.waveform,
+                label: Text(l10n.waveformTrace),
+              ),
+            ],
+            selected: {plot},
+            onSelectionChanged: (selection) => onPlot(selection.first),
+            showSelectedIcon: false,
+            style: const ButtonStyle(
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
+        ),
+        _Ends(
+          Text(l10n.waveformOperator(station.id.network), style: small),
+          _Freshness(waveforms, style: small),
+        ),
+        if (!silent &&
+            (status == RealtimeStatus.stale ||
+                status == RealtimeStatus.offline))
+          ClipRRect(
+            borderRadius: AppRadius.small,
+            child: FreshnessBanner.feed(status: status),
+          ),
+        if (silent)
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _plotHeight),
+            child: EmptyView(
+              icon: Icons.sensors_off_outlined,
+              message: l10n.waveformNoData,
+            ),
+          )
+        else
+          Material(
+            color: theme.colorScheme.surfaceContainer,
+            borderRadius: AppRadius.small,
+            clipBehavior: Clip.antiAlias,
+            child: SizedBox(
+              height: _plotHeight,
+              child: Semantics(
+                label: l10n.waveformPlotSemanticsLabel(switch (plot) {
+                  _Plot.spectrogram => l10n.waveformSpectrogram,
+                  _Plot.waveform => l10n.waveformTrace,
+                }, name),
+                container: true,
+                image: true,
+                child: _plotView(theme),
+              ),
+            ),
+          ),
+        _Ends(
+          // As large for either plot, so nothing moves between them.
+          IndexedStack(
+            index: plot.index,
+            alignment: AlignmentDirectional.centerStart,
+            children: [
+              for (final plot in _Plot.values)
+                switch (plot) {
+                  _Plot.spectrogram => _RampKey(
+                    WaveformColors.ramp,
+                    style: small,
+                  ),
+                  _Plot.waveform => Text(l10n.waveformBand, style: small),
+                },
+            ],
+          ),
+          TextButton.icon(
+            onPressed: () => openExternalLink(context, _quakeNekoUrl),
+            icon: const Icon(Icons.open_in_new, size: 14),
+            iconAlignment: IconAlignment.end,
+            label: Text(l10n.waveformMore),
+            style: TextButton.styleFrom(
+              textStyle: theme.textTheme.labelSmall,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+              minimumSize: const Size(0, 40),
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
+        ),
+        Text(l10n.waveformDisclaimer, style: small),
+      ],
+    );
+  }
+
+  Widget _plotView(ThemeData theme) {
+    final colors = theme.colorScheme;
     final style = SeismicPlotStyle(
       surface: colors.surfaceContainer,
       trace: WaveformColors.trace(colors.brightness),
@@ -182,156 +340,55 @@ class _Station extends StatelessWidget {
       ramp: WaveformColors.ramp,
     );
     const levels = WaveformColors.levels;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.sm,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: AppSpacing.sm,
-                children: [
-                  Text(name, style: theme.textTheme.titleMedium),
-                  _Freshness(waveforms),
-                ],
-              ),
-              Text(
-                l10n.waveformOperator(station.id.network),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (!silent &&
-            (status == RealtimeStatus.stale ||
-                status == RealtimeStatus.offline))
-          FreshnessBanner.feed(status: status),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.sm,
-            children: [
-              if (silent)
-                EmptyView(
-                  icon: Icons.sensors_off_outlined,
-                  message: l10n.waveformNoData,
-                )
-              else
-                Material(
-                  color: colors.surfaceContainer,
-                  borderRadius: AppRadius.large,
-                  clipBehavior: Clip.antiAlias,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.sm),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: AppSpacing.xs,
-                      children: [
-                        _Plot(
-                          title: l10n.waveformTrace,
-                          detail: Text(
-                            l10n.waveformBand,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                          height: _traceHeight,
-                          semanticsLabel: l10n.waveformPlotSemanticsLabel(
-                            l10n.waveformTrace,
-                            name,
-                          ),
-                          plot: WaveformView(
-                            trace: waveforms.trace,
-                            span: WaveformController.span,
-                            now: waveforms.tickedAt,
-                            repaint: waveforms.ticks,
-                            style: style,
-                            formatTime: _formatTime,
-                            formatAmplitude: _formatVelocity,
-                          ),
-                        ),
-                        _Plot(
-                          title: l10n.waveformSpectrogram,
-                          detail: _RampKey(style.ramp),
-                          height: _spectrogramHeight,
-                          semanticsLabel: l10n.waveformPlotSemanticsLabel(
-                            l10n.waveformSpectrogram,
-                            name,
-                          ),
-                          plot: SpectrogramView(
-                            spectrogram: waveforms.spectrogram,
-                            span: WaveformController.span,
-                            now: waveforms.tickedAt,
-                            repaint: waveforms.ticks,
-                            style: style,
-                            low: levels.low,
-                            high: levels.high,
-                            band: WaveformController.band,
-                            formatTime: _formatTime,
-                            formatFrequency: _formatFrequency,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              const _QuakeNekoCard(),
-              Text(
-                l10n.waveformDisclaimer,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+    return switch (plot) {
+      _Plot.spectrogram => SpectrogramView(
+        spectrogram: waveforms.spectrogram,
+        span: WaveformController.span,
+        now: waveforms.tickedAt,
+        repaint: waveforms.ticks,
+        style: style,
+        low: levels.low,
+        high: levels.high,
+        band: WaveformController.band,
+        formatTime: _formatTime,
+        formatFrequency: _formatFrequency,
+      ),
+      _Plot.waveform => WaveformView(
+        trace: waveforms.trace,
+        span: WaveformController.span,
+        now: waveforms.tickedAt,
+        repaint: waveforms.ticks,
+        style: style,
+        formatTime: _formatTime,
+        formatAmplitude: _formatVelocity,
+      ),
+    };
   }
 }
 
-/// Leads whoever wants more than one filtered channel to the desktop app.
-class _QuakeNekoCard extends StatelessWidget {
-  const _QuakeNekoCard();
+/// Two things at the ends of a line, or under each other where it is too short.
+class _Ends extends StatelessWidget {
+  const _Ends(this.start, this.end);
+
+  final Widget start;
+  final Widget end;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
-    return Material(
-      color: colors.surfaceContainer,
-      borderRadius: AppRadius.large,
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        leading: const Icon(Icons.desktop_windows_outlined),
-        title: Text(l10n.waveformMore),
-        subtitle: Text(l10n.waveformMoreSubtitle),
-        trailing: const Icon(Icons.open_in_new),
-        onTap: () => openExternalLink(context, _quakeNekoUrl),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: AppSpacing.sm,
+    children: [start, end],
+  );
 }
 
 /// How current the trace is, in words. It follows [WaveformController.ticks]
 /// by itself, so a new sample's time does not rebuild the sheet.
 class _Freshness extends StatelessWidget {
-  const _Freshness(this.controller);
+  const _Freshness(this.controller, {required this.style});
 
   final WaveformController controller;
+  final TextStyle? style;
 
   /// From here on a reader comparing the plots with what they feel is misled
   /// unless told.
@@ -340,7 +397,6 @@ class _Freshness extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     return ListenableBuilder(
       listenable: controller.ticks,
       builder: (_, _) {
@@ -355,82 +411,22 @@ class _Freshness extends StatelessWidget {
           _ when newest != null => l10n.waveformNewest(_formatTime(newest)),
           _ => '',
         };
-        return Text(
-          text,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        );
+        return Text(text, style: style);
       },
-    );
-  }
-}
-
-class _Plot extends StatelessWidget {
-  const _Plot({
-    required this.title,
-    required this.detail,
-    required this.height,
-    required this.semanticsLabel,
-    required this.plot,
-  });
-
-  final String title;
-
-  /// Beside the title, or under it where that is too narrow: how to read the
-  /// plot.
-  final Widget detail;
-  final double height;
-
-  /// What the plot shows, for whoever cannot see it.
-  final String semanticsLabel;
-  final Widget plot;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpacing.sm,
-            children: [
-              Text(title, style: theme.textTheme.labelMedium),
-              detail,
-            ],
-          ),
-        ),
-        SizedBox(
-          height: height,
-          child: Semantics(
-            label: semanticsLabel,
-            container: true,
-            image: true,
-            child: plot,
-          ),
-        ),
-      ],
     );
   }
 }
 
 /// Which end of the spectrogram's colours is the strong one.
 class _RampKey extends StatelessWidget {
-  const _RampKey(this.ramp);
+  const _RampKey(this.ramp, {required this.style});
 
   final List<Color> ramp;
+  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final style = theme.textTheme.labelSmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.sm,
@@ -438,7 +434,7 @@ class _RampKey extends StatelessWidget {
         Flexible(child: Text(l10n.waveformQuiet, style: style)),
         Flexible(
           child: Container(
-            width: 96,
+            width: 72,
             height: AppSpacing.sm,
             decoration: BoxDecoration(
               borderRadius: AppRadius.small,

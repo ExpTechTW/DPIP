@@ -4932,15 +4932,11 @@
   },
   "waveformMore": "See more with QuakeNeko",
   "@waveformMore": {
-    "description": "Title of a card that opens the web page of QuakeNeko, ExpTech's desktop seismic waveform analyser. The name is not translated."
-  },
-  "waveformMoreSubtitle": "ExpTech's free, open-source desktop app: every component and band, phase picking and earthquake location. For macOS, Windows and Linux.",
-  "@waveformMoreSubtitle": {
-    "description": "Under waveformMore: what QuakeNeko does beyond this sheet and where it runs"
+    "description": "Label of a small link that opens the web page of QuakeNeko, ExpTech's desktop seismic waveform analyser. The name is not translated."
   },
   "waveformTrace": "Waveform",
   "@waveformTrace": {
-    "description": "Heading over the plot of ground motion against time"
+    "description": "Button that shows the plot of ground motion against time, beside waveformSpectrogram"
   },
   "waveformSpectrogram": "Spectrogram",
   "@waveformSpectrogram": {

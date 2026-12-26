@@ -7407,19 +7407,13 @@ abstract class AppLocalizations {
   /// **'{network, select, ET{ExpTech Studio} TW{中央研究院地球科學研究所 (IESAS)} IU{U.S. Geological Survey (USGS)} JP{気象庁 (JMA)} PS{東京大学地震研究所 (ERI)} HK{香港天文台 (HKO)} other{{network}}}'**
   String waveformOperator(String network);
 
-  /// Title of a card that opens the web page of QuakeNeko, ExpTech's desktop seismic waveform analyser. The name is not translated.
+  /// Label of a small link that opens the web page of QuakeNeko, ExpTech's desktop seismic waveform analyser. The name is not translated.
   ///
   /// In en, this message translates to:
   /// **'See more with QuakeNeko'**
   String get waveformMore;
 
-  /// Under waveformMore: what QuakeNeko does beyond this sheet and where it runs
-  ///
-  /// In en, this message translates to:
-  /// **'ExpTech\'s free, open-source desktop app: every component and band, phase picking and earthquake location. For macOS, Windows and Linux.'**
-  String get waveformMoreSubtitle;
-
-  /// Heading over the plot of ground motion against time
+  /// Button that shows the plot of ground motion against time, beside waveformSpectrogram
   ///
   /// In en, this message translates to:
   /// **'Waveform'**

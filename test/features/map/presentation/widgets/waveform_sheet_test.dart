@@ -1,5 +1,5 @@
-/// The spectrogram layer's sheet: what it shows for each state, and that it
-/// holds a connection only while somebody can see it.
+/// The spectrogram layer's sheet: what it shows for each state, how much of the
+/// map it takes, and that it holds a connection only while somebody can see it.
 library;
 
 import 'package:dpip/app/theme/app_theme.dart';
@@ -18,6 +18,7 @@ import 'package:dpip/shared/navigation/refresh_on_appear.dart';
 import 'package:dpip/shared/widgets/empty_view.dart';
 import 'package:dpip/shared/widgets/error_view.dart';
 import 'package:dpip/shared/widgets/freshness_banner.dart';
+import 'package:dpip/shared/widgets/sheet_surface.dart';
 import 'package:dpip/shared/widgets/loading_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,47 +79,49 @@ void main() {
   });
 
   group('with a station', () {
-    testWidgets('shows both plots over the same time and band, the colour key '
-        'and the footnotes', (tester) async {
+    testWidgets('shows the spectrogram, and the waveform when asked, over the '
+        'same time and band', (tester) async {
       final waveforms = FakeWaveforms();
       await _pump(tester, waveforms);
       await _load(tester);
 
       expect(find.text('高雄市'), findsOneWidget);
-      expect(find.text('Vertical velocity, 1–10 Hz'), findsOneWidget);
-      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.text('ExpTech Studio'), findsOneWidget);
       expect(find.text('Connecting…'), findsOneWidget);
       expect(find.byType(FreshnessBanner), findsNothing);
+      expect(find.textContaining('not an official'), findsOneWidget);
       expect(find.text('Quiet'), findsOneWidget);
       expect(find.text('Strong'), findsOneWidget);
-      expect(find.text('ExpTech Studio'), findsOneWidget);
-      expect(find.textContaining('not an official'), findsOneWidget);
-
-      final trace = tester.widget<WaveformView>(find.byType(WaveformView));
+      expect(find.byType(WaveformView), findsNothing);
       final spectrogram = tester.widget<SpectrogramView>(
         find.byType(SpectrogramView),
       );
+      expect((spectrogram.low, spectrogram.high), (-40, 60));
+      expect(spectrogram.band, (low: 1.0, high: 10.0));
+
+      await tester.tap(find.text('Waveform'));
+      await tester.pump();
+      expect(find.byType(SpectrogramView), findsNothing);
+      expect(find.text('Quiet'), findsNothing);
+      expect(find.text('Vertical velocity, 1–10 Hz'), findsOneWidget);
+      final trace = tester.widget<WaveformView>(find.byType(WaveformView));
       expect(spectrogram.spectrogram.trace, same(trace.trace));
+      expect(spectrogram.band, trace.trace.band);
       expect(spectrogram.span, trace.span);
-      expect(spectrogram.repaint, same(trace.repaint));
       expect(trace.now(), AppTime.utc);
-      expect(spectrogram.now, trace.now, reason: 'one end for both axes');
-      final (above, below) = (
-        tester.getRect(find.byType(WaveformView)),
-        tester.getRect(find.byType(SpectrogramView)),
-      );
-      expect((below.left, below.right), (above.left, above.right));
-      expect(below.top, greaterThan(above.bottom));
 
       final colors = AppTheme.light.colorScheme;
-      expect(trace.style.surface, colors.surfaceContainer);
-      expect(trace.style.trace, WaveformColors.trace(Brightness.light));
-      expect(trace.style.grid, colors.outlineVariant);
-      expect(trace.style.label.color, colors.onSurfaceVariant);
-      expect(trace.style.ramp, WaveformColors.ramp);
-      expect((spectrogram.low, spectrogram.high), (-40, 60));
-      expect(spectrogram.band, trace.trace.band);
-      expect(spectrogram.band, (low: 1.0, high: 10.0));
+      for (final style in [trace.style, spectrogram.style]) {
+        expect(style.surface, colors.surfaceContainer);
+        expect(style.trace, WaveformColors.trace(Brightness.light));
+        expect(style.grid, colors.outlineVariant);
+        expect(style.label.color, colors.onSurfaceVariant);
+        expect(style.ramp, WaveformColors.ramp);
+      }
+
+      await tester.tap(find.text('Spectrogram'));
+      await tester.pump();
+      expect(find.byType(SpectrogramView), findsOneWidget);
     });
 
     testWidgets('labels the axes in Taipei time, hertz and µm/s', (
@@ -126,10 +129,12 @@ void main() {
     ) async {
       await _pump(tester, FakeWaveforms());
       await _load(tester);
-      final trace = tester.widget<WaveformView>(find.byType(WaveformView));
       final spectrogram = tester.widget<SpectrogramView>(
         find.byType(SpectrogramView),
       );
+      await tester.tap(find.text('Waveform'));
+      await tester.pump();
+      final trace = tester.widget<WaveformView>(find.byType(WaveformView));
 
       expect(trace.formatTime(DateTime.utc(2026, 12, 25, 18, 5)), '02:05');
       expect(spectrogram.formatTime(DateTime.utc(2026, 12, 25, 1)), '09:00');
@@ -139,21 +144,49 @@ void main() {
       expect(trace.formatAmplitude(20000), '±20000 µm/s');
     });
 
-    testWidgets('another station can take over', (tester) async {
+    testWidgets('nothing around the plot moves with it, in every language', (
+      tester,
+    ) async {
+      for (final locale in AppLocalizations.supportedLocales) {
+        await _pump(tester, FakeWaveforms(), locale: locale);
+        await _load(tester);
+        final l10n = lookupAppLocalizations(locale);
+        Offset end() =>
+            tester.getBottomLeft(find.text(l10n.waveformDisclaimer));
+        final before = end();
+        await tester.tap(find.text(l10n.waveformTrace));
+        await tester.pump();
+        expect(end(), before, reason: '$locale');
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('another station takes over the plot in view', (tester) async {
       final waveforms = FakeWaveforms();
       final controller = await _pump(tester, waveforms);
       await _load(tester);
+      await tester.tap(find.text('Waveform'));
+      await tester.pump();
+      final plot = tester.state(find.byType(WaveformView));
+
       controller.showStation(waveforms.list.last);
+      await tester.pump();
+      expect(find.text('臺南市'), findsOneWidget);
+      expect(
+        tester.widget<WaveformView>(find.byType(WaveformView)).trace,
+        same(controller.trace),
+      );
+      expect(tester.state(find.byType(WaveformView)), same(plot));
       await tester.pump(_settle);
       expect(waveforms.opened, 1);
-      expect(find.text('臺南市'), findsOneWidget);
-      expect(waveforms.open, 1);
     });
 
     testWidgets('a screen reader is told what each plot is of', (tester) async {
       await _pump(tester, FakeWaveforms());
       await _load(tester);
       for (final plot in ['Waveform', 'Spectrogram']) {
+        await tester.tap(find.text(plot));
+        await tester.pump();
         expect(
           find.bySemanticsLabel('$plot of 高雄市, last 5 minutes'),
           findsOneWidget,
@@ -203,7 +236,49 @@ void main() {
       expect(find.text('61 s behind'), findsOneWidget);
     });
 
-    testWidgets('a tap on the map brings a lowered sheet back up', (
+    for (final (size, bar) in [
+      (const Size(430, 932), 114.0),
+      (const Size(430, 640), 80.0),
+    ]) {
+      testWidgets('is as high as one plot needs on a ${size.height} px screen, '
+          'and no higher', (tester) async {
+        await _pump(
+          tester,
+          FakeWaveforms(),
+          locale: const Locale('zh', 'TW'),
+          size: size,
+          navigationBar: bar,
+        );
+        await _load(tester);
+        final l10n = lookupAppLocalizations(const Locale('zh', 'TW'));
+        double top() => tester.getTopLeft(find.byType(SheetSurface)).dy;
+        final end = size.height - bar;
+        final rest = top();
+        expect(rest, greaterThanOrEqualTo(size.height * 0.4 - 0.5));
+        expect(
+          tester.getBottomLeft(find.text(l10n.waveformDisclaimer)).dy,
+          inInclusiveRange(end - 24, end),
+        );
+
+        await tester.drag(find.text('高雄市'), const Offset(0, -400));
+        await tester.pumpAndSettle();
+        expect(top(), rest);
+
+        // Lowered, it still says whose it is, and which plot.
+        await tester.drag(find.text('高雄市'), const Offset(0, 600));
+        await tester.pumpAndSettle();
+        expect(end - top(), inInclusiveRange(40, 70));
+        for (final text in ['高雄市', l10n.waveformTrace]) {
+          expect(tester.getBottomLeft(find.text(text)).dy, lessThan(end));
+        }
+        expect(
+          tester.getTopLeft(find.byType(SpectrogramView)).dy,
+          greaterThan(end),
+        );
+      });
+    }
+
+    testWidgets('a tap on the map brings a lowered sheet back up, as it was', (
       tester,
     ) async {
       final taps = ValueNotifier(0);
@@ -212,14 +287,20 @@ void main() {
       await _load(tester);
       double top() => tester.getTopLeft(find.text('高雄市')).dy;
       final rest = top();
+      final plot = tester.state(find.byType(SpectrogramView));
+
+      taps.value++;
+      await tester.pumpAndSettle();
+      expect(top(), rest);
 
       await tester.drag(find.text('高雄市'), const Offset(0, 600));
       await tester.pumpAndSettle();
       expect(top(), greaterThan(rest));
 
       taps.value++;
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(top(), rest);
+      expect(tester.state(find.byType(SpectrogramView)), same(plot));
     });
 
     testWidgets('says how current the trace is', (tester) async {
@@ -232,14 +313,14 @@ void main() {
       await tester.pump(const Duration(seconds: 11));
       expect(find.text('This station is not sending data'), findsOneWidget);
       expect(find.byType(FreshnessBanner), findsNothing);
-      expect(find.byType(WaveformView), findsNothing);
+      expect(find.byType(SpectrogramView), findsNothing);
 
       // Something does, but it is old.
       waveforms.samples(AppTime.utc.subtract(const Duration(minutes: 1)), 2);
       await tester.pump();
       expect(find.text('This station is not sending data'), findsNothing);
       expect(find.text('Data may be out of date'), findsOneWidget);
-      expect(find.byType(WaveformView), findsOneWidget);
+      expect(find.byType(SpectrogramView), findsOneWidget);
 
       waveforms.samples(AppTime.utc.subtract(const Duration(seconds: 2)), 2);
       await tester.pump(const Duration(seconds: 1));
@@ -295,7 +376,7 @@ void main() {
           tester,
           waveforms,
           locale: locale,
-          size: const Size(320, 2400),
+          size: const Size(320, 568),
           textScale: 2,
         );
         await _load(tester);
@@ -327,7 +408,7 @@ final class _Launcher extends UrlLauncherPlatform {
   }
 }
 
-/// As long as a choice has to stand before it is connected to.
+/// As long as the layer has to be back before it is connected again.
 const _settle = Duration(milliseconds: 400);
 
 /// The station list, then the first connection.
@@ -336,7 +417,7 @@ Future<void> _load(WidgetTester tester) async {
   await tester.pump(Duration.zero);
 }
 
-/// Shows the sheet at 20:00 in Taipei, over a map as tall as [size].
+/// Shows the sheet at 20:00 in Taipei, over a map of [size].
 Future<WaveformController> _pump(
   WidgetTester tester,
   FakeWaveforms waveforms, {
@@ -345,9 +426,11 @@ Future<WaveformController> _pump(
   Locale locale = const Locale('en'),
   Size size = const Size(400, 1600),
   double textScale = 1,
+  double navigationBar = 0,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
+  tester.view.padding = FakeViewPadding(bottom: navigationBar);
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

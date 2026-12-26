@@ -4028,10 +4028,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get waveformMore => 'ดูเพิ่มเติมด้วย QuakeNeko';
 
   @override
-  String get waveformMoreSubtitle =>
-      'แอปเดสก์ท็อปโอเพนซอร์สฟรีของ ExpTech: ดูได้ทุกองค์ประกอบและทุกย่านความถี่ เลือกเฟสคลื่น และหาตำแหน่งแผ่นดินไหว สำหรับ macOS, Windows และ Linux';
-
-  @override
   String get waveformTrace => 'รูปคลื่น';
 
   @override

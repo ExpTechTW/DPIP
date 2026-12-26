@@ -4067,10 +4067,6 @@ class AppLocalizationsFil extends AppLocalizations {
   String get waveformMore => 'Tumingin pa sa QuakeNeko';
 
   @override
-  String get waveformMoreSubtitle =>
-      'Libre at open-source na desktop app ng ExpTech: lahat ng component at band, pagpili ng phase at paglokasyon ng lindol. Para sa macOS, Windows at Linux.';
-
-  @override
   String get waveformTrace => 'Waveform';
 
   @override

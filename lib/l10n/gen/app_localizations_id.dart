@@ -4051,10 +4051,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get waveformMore => 'Lihat lebih banyak dengan QuakeNeko';
 
   @override
-  String get waveformMoreSubtitle =>
-      'Aplikasi desktop gratis dan sumber terbuka dari ExpTech: semua komponen dan pita frekuensi, penentuan fase, dan lokasi gempa. Untuk macOS, Windows, dan Linux.';
-
-  @override
   String get waveformTrace => 'Bentuk gelombang';
 
   @override

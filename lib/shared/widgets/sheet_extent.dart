@@ -94,6 +94,7 @@ class ExtentSheetChrome extends StatelessWidget {
     required this.max,
     required this.snapSizes,
     required this.content,
+    this.controller,
   });
 
   /// Live sheet fraction — drives the chrome restyles only.
@@ -110,6 +111,9 @@ class ExtentSheetChrome extends StatelessWidget {
   /// Snap detents; enables snapping when non-empty.
   final List<double> snapSizes;
 
+  /// Moves the sheet without a remount, for a body worth keeping.
+  final DraggableScrollableController? controller;
+
   /// Builds the sheet body from the scroll controller — once per sheet mount.
   final Widget Function(BuildContext context, ScrollController controller)
   content;
@@ -124,6 +128,7 @@ class ExtentSheetChrome extends StatelessWidget {
         alignment: Alignment.bottomCenter,
         child: DraggableScrollableSheet(
           key: ValueKey(keyValue),
+          controller: controller,
           expand: false,
           initialChildSize: initial,
           minChildSize: min,

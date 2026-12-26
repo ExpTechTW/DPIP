@@ -3940,10 +3940,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get waveformMore => 'QuakeNekoでもっと見る';
 
   @override
-  String get waveformMoreSubtitle =>
-      'ExpTechの無料・オープンソースのデスクトップアプリ。全成分と全帯域の表示、位相の検測、震源決定に対応。macOS・Windows・Linux版があります。';
-
-  @override
   String get waveformTrace => '波形';
 
   @override

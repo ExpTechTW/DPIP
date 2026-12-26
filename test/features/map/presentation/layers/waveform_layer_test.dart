@@ -81,7 +81,7 @@ void main() {
 
     await open(tester);
     expect(dots(), {'高雄市': true, '臺南市': false});
-    expect(layer.bottomChromeFraction, WaveformSheet.restExtent);
+    expect(layer.bottomChromeFraction, WaveformSheet.usualExtent);
   });
 
   testWidgets('a station outside Taiwan has its place\'s name', (tester) async {
