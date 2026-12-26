@@ -44,7 +44,7 @@ import 'package:dpip/features/notification/presentation/pages/notification_test_
 import 'package:dpip/features/notification/presentation/pages/notify_page.dart';
 import 'package:dpip/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:dpip/features/release_highlights/presentation/pages/release_highlights_page.dart';
-import 'package:dpip/features/seismometer/presentation/seismometer_page.dart';
+import 'package:dpip/features/seismometer/presentation/pages/seismometer_page.dart';
 import 'package:dpip/features/settings/presentation/pages/default_map_layer_page.dart';
 import 'package:dpip/features/settings/presentation/pages/developer_page.dart';
 import 'package:dpip/features/settings/presentation/pages/display_page.dart';
@@ -56,6 +56,7 @@ import 'package:dpip/features/settings/presentation/pages/spoken_intensity_page.
 import 'package:dpip/features/sponsor/presentation/pages/sponsor_page.dart';
 import 'package:dpip/features/weather/domain/observation/weather_ranking.dart';
 import 'package:dpip/features/weather/presentation/pages/weather_ranking_page.dart';
+import 'package:dpip/features/weather/presentation/widgets/weather_ranking/weather_ranking_tab.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
 import 'package:go_router/go_router.dart';

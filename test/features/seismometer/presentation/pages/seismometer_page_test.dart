@@ -6,8 +6,9 @@ import 'dart:math' as math;
 
 import 'package:dpip/core/platform/device/accelerometer.dart';
 import 'package:dpip/features/seismometer/domain/jma_intensity.dart';
+import 'package:dpip/features/seismometer/presentation/pages/seismometer_page.dart';
+import 'package:dpip/features/seismometer/presentation/pages/seismometer_page/seismometer_waveform_painter.dart';
 import 'package:dpip/features/seismometer/presentation/seismometer_controller.dart';
-import 'package:dpip/features/seismometer/presentation/seismometer_page.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
 import 'package:dpip/shared/seismic/intensity.dart';

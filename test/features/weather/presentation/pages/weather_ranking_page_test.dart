@@ -20,6 +20,7 @@ import 'package:dpip/features/weather/domain/rain/rain_snapshot.dart';
 import 'package:dpip/features/weather/domain/rain/rain_trend.dart';
 import 'package:dpip/features/weather/presentation/pages/weather_ranking_page.dart';
 import 'package:dpip/features/weather/presentation/widgets/ranking_time_sheet.dart';
+import 'package:dpip/features/weather/presentation/widgets/weather_ranking/weather_ranking_tab.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/map/camera/map_station_handoff.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
