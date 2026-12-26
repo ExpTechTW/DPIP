@@ -9,8 +9,8 @@
 library;
 
 import 'package:dpip/core/geo/geo_math.dart';
+import 'package:dpip/features/map/presentation/stations/station_sheet.dart';
 import 'package:dpip/features/map/presentation/stations/weather_station_layer.dart';
-import 'package:dpip/features/map/presentation/widgets/station_sheet.dart';
 import 'package:dpip/features/map/presentation/wind/wind_arrow_overlay.dart';
 import 'package:dpip/features/map/presentation/wind/wind_speed.dart';
 import 'package:dpip/features/weather/domain/observation/weather_snapshot.dart';

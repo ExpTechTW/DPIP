@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:dpip/features/map/presentation/widgets/station_sheet.dart';
+import 'package:dpip/features/map/presentation/stations/sheet/rain_running_totals.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 

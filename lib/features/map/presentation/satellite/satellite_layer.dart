@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/settings/map_reference_outline_controller.dart';
 import 'package:dpip/features/map/presentation/satellite/satellite_legend.dart';
-import 'package:dpip/features/map/presentation/widgets/satellite_style_menu.dart';
+import 'package:dpip/features/map/presentation/satellite/satellite_style_menu.dart';
 import 'package:dpip/features/weather/domain/imagery/satellite_channel.dart';
 import 'package:dpip/features/weather/domain/imagery/satellite_repository.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';

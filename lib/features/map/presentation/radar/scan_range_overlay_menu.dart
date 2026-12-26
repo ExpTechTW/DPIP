@@ -3,11 +3,11 @@
 /// township-name setting.
 library;
 
+import 'package:dpip/features/map/presentation/common/reference_outline_row.dart';
 import 'package:dpip/features/map/presentation/radar/scan_range_overlay_chrome.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/map/base/map_town_labels.dart';
 import 'package:dpip/shared/widgets/map/map_chip_button.dart';
-import 'package:dpip/shared/widgets/map/map_menu_toggle_row.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,72 +70,50 @@ class ScanRangeOverlayMenu extends StatelessWidget {
         final showTown = layer.showTownOutline;
         final showLabels = showTownLabels.value;
         final showRelief = showTerrain.value;
-        return MenuAnchor(
-          alignmentOffset: const Offset(0, 4),
-          animated: true,
-          style: MapChipButton.menuStyle(context),
-          builder: (context, controller, _) => MapChipButton(
-            icon: Icons.tune,
-            tooltip: tooltip,
-            // The dot marks "not the defaults". The reference toggles (scan
-            // range, county, town, 國界) ship on and labels/relief follow the
-            // scaffold, so it lights up when one has moved from its default.
-            active:
-                !showRange ||
-                !showGlobal ||
-                !showCounty ||
-                !showTown ||
-                !showLabels ||
-                !showRelief ||
-                extraActive,
-            onTap: () =>
-                controller.isOpen ? controller.close() : controller.open(),
-          ),
-          menuChildren: [
-            MapMenuScrollView(
-              children: [
-                MapBasemapControlRows(
-                  showTownLabels: showTownLabels,
-                  onShowTownLabelsChanged: onShowTownLabelsChanged,
-                  showTerrain: showTerrain,
-                  onShowTerrainChanged: onShowTerrainChanged,
-                ),
-                ...extraSections,
-                const MapMenuDivider(),
-                SectionHeader(l10n.mapOverlaySectionReference),
-                MapMenuToggleRow(
-                  selected: showGlobal,
-                  icon: Icons.public_outlined,
-                  title: l10n.radarGlobalOutline,
-                  subtitle: l10n.radarGlobalOutlineHint,
-                  tooltip: l10n.radarGlobalOutlineHint,
-                  onTap: () => layer.setShowGlobalOutline(!showGlobal),
-                ),
-                MapMenuToggleRow(
-                  selected: showRange,
-                  icon: Icons.crop_free_outlined,
-                  title: l10n.radarScanRange,
-                  subtitle: l10n.radarScanRangeHint,
-                  tooltip: l10n.radarScanRangeSubtitle,
-                  onTap: () => layer.setShowScanRange(!showRange),
-                ),
-                MapMenuToggleRow(
-                  selected: showCounty,
-                  icon: Icons.map_outlined,
-                  title: l10n.radarCountyOutline,
-                  subtitle: l10n.radarCountyOutlineHint,
-                  tooltip: l10n.radarCountyOutlineSubtitle,
-                  onTap: () => layer.setShowCountyOutline(!showCounty),
-                ),
-                MapMenuToggleRow(
-                  selected: showTown,
-                  icon: Icons.grid_on_outlined,
-                  title: l10n.radarTownOutline,
-                  subtitle: l10n.radarTownOutlineHint,
-                  tooltip: l10n.radarTownOutlineSubtitle,
-                  onTap: () => layer.setShowTownOutline(!showTown),
-                ),
-              ],
+        return MapOverlayMenu(
+          tooltip: tooltip,
+          // The dot marks "not the defaults". The reference toggles (scan
+          // range, county, town, 國界) ship on and labels/relief follow the
+          // scaffold, so it lights up when one has moved from its default.
+          active:
+              !showRange ||
+              !showGlobal ||
+              !showCounty ||
+              !showTown ||
+              !showLabels ||
+              !showRelief ||
+              extraActive,
+          showTownLabels: showTownLabels,
+          onShowTownLabelsChanged: onShowTownLabelsChanged,
+          showTerrain: showTerrain,
+          onShowTerrainChanged: onShowTerrainChanged,
+          children: [
+            ...extraSections,
+            const MapMenuDivider(),
+            SectionHeader(l10n.mapOverlaySectionReference),
+            referenceOutlineRow(
+              l10n,
+              ReferenceOutline.global,
+              shown: showGlobal,
+              onChanged: layer.setShowGlobalOutline,
+            ),
+            referenceOutlineRow(
+              l10n,
+              ReferenceOutline.scanRange,
+              shown: showRange,
+              onChanged: layer.setShowScanRange,
+            ),
+            referenceOutlineRow(
+              l10n,
+              ReferenceOutline.county,
+              shown: showCounty,
+              onChanged: layer.setShowCountyOutline,
+            ),
+            referenceOutlineRow(
+              l10n,
+              ReferenceOutline.town,
+              shown: showTown,
+              onChanged: layer.setShowTownOutline,
             ),
           ],
         );

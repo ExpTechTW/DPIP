@@ -157,50 +157,39 @@ mixin AdminOutlineChrome on RasterTimelineLayer {
   /// this file, is corrected here.
   List<SymbolLegendItem> adminLegendItems(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    SymbolLegendItem item(AdminBoundary boundary, String label) =>
+        SymbolLegendItem(
+          swatch: LineSwatch(
+            color: colorFromHexRgb(AdminOutline.lineColor)!,
+            width: boundary.lineWidth,
+            opacity: boundary.lineOpacity,
+            casingColor: const Color(0xFF000000).vision,
+            casingWidth: boundary.casingWidth,
+            casingOpacity: boundary.casingOpacity,
+          ),
+          label: label,
+        );
     return [
       if (showGlobalOutline)
-        SymbolLegendItem(
-          swatch: LineSwatch(
-            color: colorFromHexRgb(AdminOutline.lineColor)!,
-            width: AdminBoundary.global.lineWidth,
-            opacity: AdminBoundary.global.lineOpacity,
-            casingColor: const Color(0xFF000000).vision,
-            casingWidth: AdminBoundary.global.casingWidth,
-            casingOpacity: AdminBoundary.global.casingOpacity,
-          ),
-          label: l10n.radarGlobalOutline,
-        ),
+        item(AdminBoundary.global, l10n.radarGlobalOutline),
       if (showCountyOutline)
-        SymbolLegendItem(
-          swatch: LineSwatch(
-            color: colorFromHexRgb(AdminOutline.lineColor)!,
-            width: AdminBoundary.county.lineWidth,
-            opacity: AdminBoundary.county.lineOpacity,
-            casingColor: const Color(0xFF000000).vision,
-            casingWidth: AdminBoundary.county.casingWidth,
-            casingOpacity: AdminBoundary.county.casingOpacity,
-          ),
-          label: l10n.radarCountyOutline,
-        ),
-      if (showTownOutline)
-        SymbolLegendItem(
-          swatch: LineSwatch(
-            color: colorFromHexRgb(AdminOutline.lineColor)!,
-            width: AdminBoundary.town.lineWidth,
-            opacity: AdminBoundary.town.lineOpacity,
-            casingColor: const Color(0xFF000000).vision,
-            casingWidth: AdminBoundary.town.casingWidth,
-            casingOpacity: AdminBoundary.town.casingOpacity,
-          ),
-          label: l10n.radarTownOutline,
-        ),
+        item(AdminBoundary.county, l10n.radarCountyOutline),
+      if (showTownOutline) item(AdminBoundary.town, l10n.radarTownOutline),
     ];
   }
 
   /// A legend card that follows the admin toggles: the swatches are inserted
   /// under the caller's scale block, joined by a divider.
-  Widget adminLegendSection(BuildContext context) {
-    final overlays = adminLegendItems(context);
+  Widget adminLegendSection(BuildContext context) =>
+      overlayLegendSection(context, adminLegendItems(context));
+
+  /// [overlays] set under a scale block with a divider between, or nothing when
+  /// there are none.
+  @protected
+  Widget overlayLegendSection(
+    BuildContext context,
+    List<SymbolLegendItem> overlays,
+  ) {
     if (overlays.isEmpty) return const SizedBox.shrink();
     return Column(
       mainAxisSize: MainAxisSize.min,

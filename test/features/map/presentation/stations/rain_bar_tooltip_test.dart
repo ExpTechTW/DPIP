@@ -1,4 +1,4 @@
-import 'package:dpip/features/map/presentation/widgets/station_sheet.dart';
+import 'package:dpip/features/map/presentation/stations/sheet/rain_trend_chart.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';

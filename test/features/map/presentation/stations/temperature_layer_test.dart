@@ -10,8 +10,8 @@
 library;
 
 import 'package:dpip/core/settings/locale_config.dart';
+import 'package:dpip/features/map/presentation/stations/station_sheet.dart';
 import 'package:dpip/features/map/presentation/stations/temperature_layer.dart';
-import 'package:dpip/features/map/presentation/widgets/station_sheet.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/color_hex.dart';
 import 'package:dpip/shared/widgets/map/map_color_legend.dart';

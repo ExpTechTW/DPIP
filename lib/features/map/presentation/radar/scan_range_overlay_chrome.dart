@@ -4,7 +4,6 @@ library;
 
 import 'dart:async';
 
-import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/a11y/color_vision.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/features/map/presentation/common/admin_outline_chrome.dart';
@@ -157,22 +156,6 @@ mixin ScanRangeOverlayChrome on AdminOutlineChrome {
 
   /// A legend card that follows the chrome toggles: the swatches are inserted
   /// under the caller's scale block, joined by a divider.
-  Widget chromeLegendSection(BuildContext context) {
-    final overlays = chromeLegendItems(context);
-    if (overlays.isEmpty) return const SizedBox.shrink();
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: AppSpacing.sm),
-        Divider(
-          height: 1,
-          color: Theme.of(context).colorScheme.outlineVariant
-              .withValues(alpha: 0.5),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        SymbolLegend(items: overlays),
-      ],
-    );
-  }
+  Widget chromeLegendSection(BuildContext context) =>
+      overlayLegendSection(context, chromeLegendItems(context));
 }

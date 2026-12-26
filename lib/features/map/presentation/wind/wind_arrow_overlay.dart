@@ -12,37 +12,34 @@
 /// colour is the discrete speed bucket ([windBuckets]).
 library;
 
-import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:dpip/core/a11y/color_vision.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/logging/log.dart';
+import 'package:dpip/features/map/presentation/common/snapshot_mark_overlay.dart';
 import 'package:dpip/features/map/presentation/wind/wind_speed.dart';
 import 'package:dpip/features/weather/domain/observation/meteor_weather_repository.dart';
 import 'package:dpip/features/weather/domain/observation/weather_snapshot.dart';
 import 'package:dpip/features/weather/domain/observation/weather_station.dart';
 import 'package:dpip/shared/color_hex.dart';
+import 'package:dpip/shared/map/base/map_icon_png.dart';
 import 'package:dpip/shared/widgets/map/map_color_legend.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Draws station wind arrows on one map surface.
 ///
-/// [namespace] scopes the MapLibre source/layer ids, so the 風向 layer and the
-/// radar overlay can each own a mount without colliding over one id. The baked
-/// arrow images deliberately stay on shared ids: they are style-global,
-/// identical, and registering one set twice would only cost memory.
-class WindArrowOverlay {
-  WindArrowOverlay(this._repository, {String namespace = 'wind-arrow'})
-    : _sourceId = '$namespace-src',
-      _layerId = '$namespace-lyr';
+/// See [SnapshotMarkOverlay] for how a frame is fetched, cached and shown.
+class WindArrowOverlay extends SnapshotMarkOverlay<WeatherSnapshot> {
+  WindArrowOverlay(this._repository, {super.namespace = 'wind-arrow'})
+    : super(logName: 'wind arrows');
 
   final MeteorWeatherRepository _repository;
 
-  final String _sourceId;
-  final String _layerId;
+  @override
+  String get iconLogName => 'wind arrow';
 
   /// The reading unit the arrows encode — the legend's footer when a host asks
   /// for it, and the same string the 風向 layer's sheet prints.
@@ -50,25 +47,13 @@ class WindArrowOverlay {
 
   static const String _imagePrefix = 'wind-arrow';
 
-  static const Map<String, dynamic> _empty = {
-    'type': 'FeatureCollection',
-    'features': <dynamic>[],
-  };
-
-  final Map<String, WeatherSnapshot> _cache = {};
   Map<String, WeatherStation> _stations = const {};
-  List<String> _orderedIds = const [];
-  Map<String, int> _indexById = const {};
-  bool _mounted = false;
-  // Baked bitmaps carry the corrected colours painted into them, so they must
-  // be re-baked when the setting moves — see [VisionCache].
-  bool _imagesReady = false;
-  ColorVision? _imagesVision;
-  String? _shownFrameId;
-  bool _emptyOnMap = true;
 
-  /// Available snapshot times (Unix seconds, ascending).
+  @override
   Future<Result<List<int>>> history() => _repository.history();
+
+  @override
+  Future<Result<WeatherSnapshot>> fetch(int second) => _repository.at(second);
 
   /// The shared image id for speed bucket [bucket] (0 = calm … 4 = strongest).
   static String imageIdFor(int bucket) => '$_imagePrefix-$bucket';
@@ -184,142 +169,15 @@ class WindArrowOverlay {
     ];
   }
 
-  /// Registers the frame set (Unix-second ids, chronological) and warms the
-  /// newest few so the first show is instant.
-  Future<void> prepare(
-    MapLibreMapController controller,
-    List<String> frameIds,
-  ) async {
-    _orderedIds = List<String>.of(frameIds);
-    _indexById = {
-      for (var i = 0; i < _orderedIds.length; i++) _orderedIds[i]: i,
-    };
-    await _ensureImages(controller);
+  @override
+  Future<void> registerIcons(MapLibreMapController controller) =>
+      registerImages(controller);
+
+  /// The icons, then the stations the arrows stand on.
+  @override
+  Future<void> prepareMarks(MapLibreMapController controller) async {
+    await super.prepareMarks(controller);
     await _ensureStations();
-    await _ensureSource(controller);
-    if (_orderedIds.isNotEmpty) {
-      await _fetchIntoCache(_orderedIds.last);
-      final start = _orderedIds.length > 3 ? _orderedIds.length - 3 : 0;
-      for (var i = start; i < _orderedIds.length - 1; i++) {
-        unawaited(_fetchIntoCache(_orderedIds[i]));
-      }
-    }
-  }
-
-  /// Draws [frameId]'s arrows.
-  Future<void> show(
-    MapLibreMapController controller,
-    String frameId, {
-    bool scrubbing = false,
-  }) async {
-    // Same frame already on screen — a scrub settle re-shows the same frame.
-    // The cache check matters: a failed fetch leaves [_shownFrameId] set (with
-    // an empty payload on screen), and the data may land in the cache later —
-    // that frame must still be (re)shown.
-    if (_shownFrameId == frameId && _cache.containsKey(frameId)) return;
-    await _ensureImages(controller);
-    await _ensureStations();
-    await _ensureSource(controller);
-
-    var snapshot = _cache[frameId];
-    if (snapshot == null) {
-      if (scrubbing) return;
-      snapshot = await _fetchIntoCache(frameId);
-      if (snapshot == null) {
-        if (!_emptyOnMap) {
-          try {
-            await controller.setGeoJsonSource(_sourceId, _empty);
-            _emptyOnMap = true;
-          } catch (_) {}
-        }
-        _shownFrameId = frameId;
-        return;
-      }
-    }
-
-    try {
-      await controller.setGeoJsonSource(_sourceId, _geoJson(snapshot));
-      _shownFrameId = frameId;
-      _emptyOnMap = false;
-    } catch (error, stackTrace) {
-      Log.handle(error, stackTrace, 'wind arrows show $frameId');
-    }
-
-    if (!scrubbing) {
-      final i = _indexById[frameId];
-      if (i != null) {
-        for (final j in [i - 1, i + 1]) {
-          if (j >= 0 && j < _orderedIds.length) {
-            unawaited(_fetchIntoCache(_orderedIds[j]));
-          }
-        }
-      }
-    }
-  }
-
-  /// Mounts the layer with no arrows on it — for a host whose current frame has
-  /// no observation snapshot near enough to be honest about. Clearing the
-  /// features rather than removing the layer keeps "the overlay is on, there is
-  /// nothing to draw" distinct from "the overlay is off".
-  Future<void> showEmpty(MapLibreMapController controller) async {
-    await _ensureImages(controller);
-    await _ensureSource(controller);
-    _shownFrameId = null;
-    if (_emptyOnMap) return;
-    try {
-      await controller.setGeoJsonSource(_sourceId, _empty);
-      _emptyOnMap = true;
-    } catch (error, stackTrace) {
-      Log.handle(error, stackTrace, 'wind arrows clear features');
-    }
-  }
-
-  Future<void> clear(MapLibreMapController controller) async {
-    await _removeFromMap(controller);
-    _mounted = false;
-    _shownFrameId = null;
-    _emptyOnMap = true;
-  }
-
-  void onStyleReset() {
-    _mounted = false;
-    _imagesReady = false;
-    _shownFrameId = null;
-    _emptyOnMap = true;
-  }
-
-  Future<WeatherSnapshot?> _fetchIntoCache(String frameId) async {
-    final existing = _cache[frameId];
-    if (existing != null) return existing;
-    final sec = int.tryParse(frameId);
-    if (sec == null) return null;
-    final result = await _repository.at(sec);
-    return result.when(
-      ok: (snapshot) {
-        _cache[frameId] = snapshot;
-        // Bound memory — keep ~40 frames: drop the oldest (ids are Unix
-        // seconds), never the frame that is on screen.
-        while (_cache.length > 40) {
-          String? oldestId;
-          var oldestSec = 0x7FFFFFFFFFFFFFFF;
-          for (final id in _cache.keys) {
-            if (id == _shownFrameId) continue;
-            final s = int.parse(id);
-            if (s < oldestSec) {
-              oldestSec = s;
-              oldestId = id;
-            }
-          }
-          if (oldestId == null) break;
-          _cache.remove(oldestId);
-        }
-        return snapshot;
-      },
-      err: (failure) {
-        Log.warning('wind arrows frame $frameId: ${failure.message}');
-        return null;
-      },
-    );
   }
 
   /// The station directory — the arrows' geometry. Fetched once; left empty on
@@ -333,49 +191,25 @@ class WindArrowOverlay {
     );
   }
 
-  Future<void> _ensureImages(MapLibreMapController controller) async {
-    if (_imagesReady && _imagesVision == AppColorVision.current) return;
-    _imagesVision = AppColorVision.current;
-    try {
-      await registerImages(controller);
-      _imagesReady = true;
-    } catch (error, stackTrace) {
-      // Style reload may leave images; retry next show.
-      Log.handle(error, stackTrace, 'wind arrow addImage');
-    }
-  }
-
-  Future<void> _ensureSource(MapLibreMapController controller) async {
-    if (_mounted) return;
-    await _removeFromMap(controller);
-    await controller.addSource(
-      _sourceId,
-      GeojsonSourceProperties(data: _empty),
-    );
-    await controller.addSymbolLayer(
-      _sourceId,
-      _layerId,
-      SymbolLayerProperties(
-        // The image is picked by speed, carrying the pre-baked colour + black
-        // outline — no `iconColor` tint, which would replace the baked-in
-        // outline on a non-SDF image.
-        iconImage: iconExpression(),
-        iconRotate: <Object>['get', 'blow_to'],
-        iconSize: sizeExpression(),
-        iconAllowOverlap: true,
-        iconIgnorePlacement: true,
-        // Rotate with the map so a bearing stays geographically correct.
-        iconRotationAlignment: 'map',
-      ),
-      enableInteraction: false,
-    );
-    _mounted = true;
-  }
+  @override
+  SymbolLayerProperties symbolProperties() => SymbolLayerProperties(
+    // The image is picked by speed, carrying the pre-baked colour + black
+    // outline — no `iconColor` tint, which would replace the baked-in
+    // outline on a non-SDF image.
+    iconImage: iconExpression(),
+    iconRotate: <Object>['get', 'blow_to'],
+    iconSize: sizeExpression(),
+    iconAllowOverlap: true,
+    iconIgnorePlacement: true,
+    // Rotate with the map so a bearing stays geographically correct.
+    iconRotationAlignment: 'map',
+  );
 
   /// One point per station that reported both a speed and a direction — a
   /// direction-less reading has no arrow to draw, and drawing it pointing north
   /// would be an invented bearing.
-  Map<String, dynamic> _geoJson(WeatherSnapshot snapshot) {
+  @override
+  Map<String, dynamic> geoJson(WeatherSnapshot snapshot) {
     final features = <Map<String, dynamic>>[];
     for (final observation in snapshot.stations) {
       final station = _stations[observation.id];
@@ -471,22 +305,6 @@ class WindArrowOverlay {
       outline.paint(canvas, center + Offset(dx * halo, dy * halo));
     }
     fill.paint(canvas, center);
-    // Dispose the picture and image on the way out — the bakes run again on
-    // every colour-vision change, and both native handles leaked otherwise.
-    final picture = recorder.endRecording();
-    final image = await picture.toImage(size, size);
-    picture.dispose();
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
-    return data!.buffer.asUint8List();
-  }
-
-  Future<void> _removeFromMap(MapLibreMapController controller) async {
-    try {
-      await controller.removeLayer(_layerId);
-    } catch (_) {}
-    try {
-      await controller.removeSource(_sourceId);
-    } catch (_) {}
+    return encodeIconPng(recorder, size);
   }
 }

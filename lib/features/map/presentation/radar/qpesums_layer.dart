@@ -3,7 +3,7 @@ import 'package:dpip/core/settings/map_reference_outline_controller.dart';
 import 'package:dpip/features/map/presentation/common/admin_outline_chrome.dart';
 import 'package:dpip/features/map/presentation/radar/qpesums_scan_range.dart';
 import 'package:dpip/features/map/presentation/radar/scan_range_overlay_chrome.dart';
-import 'package:dpip/features/map/presentation/widgets/scan_range_overlay_menu.dart';
+import 'package:dpip/features/map/presentation/radar/scan_range_overlay_menu.dart';
 import 'package:dpip/features/weather/domain/imagery/qpesums_repository.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/map/base/map_style.dart' show townLabelLayerId;
