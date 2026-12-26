@@ -202,7 +202,7 @@ cache_key() {
 # and tool/dev/coverage.sh. Two copies of this list would be two lists by the
 # next edit.
 CODE_INPUTS=(
-  lib test tool
+  lib test tool packages
   pubspec.yaml pubspec.lock analysis_options.yaml l10n.yaml build.yaml
 )
 TEST_INPUTS=("${CODE_INPUTS[@]}" assets shaders)
