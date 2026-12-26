@@ -32,11 +32,15 @@ DPIP（Disaster Prevention Information Platform）是臺灣本土團隊開發的
 | **地震報告** | 查詢歷史地震的震度分布、規模與深度 |
 | **天氣與雨量** | 你所在鄉鎮的天氣、雨量趨勢與雷達回波 |
 | **颱風** | 路徑預報、暴風圈範圍與警戒資訊 |
-| **災害示警** | 中央氣象署與國家災害防救科技中心的各類示警，疊在同一張地圖上 |
-| **多語言** | 介面支援 11 種語言 |
+| **海嘯** | 海嘯警報、預估到達時間與波高、各地觀測值 |
+| **衛星與風場** | 向日葵衛星雲圖，ECMWF 與 GFS 的風場預報 |
+| **災害示警** | 你所在鄉鎮的各類示警，依時間排在「事件」分頁 |
+| **防災地圖** | 附近的避難收容處所、AED 與公廁 |
+| **桌面小工具** | Android 與 iOS 主畫面上的天氣 |
+| **多語言** | 介面支援 [11 種語言](#翻譯) |
 
 > [!NOTE]
-> 這個儲存庫正在進行架構重寫（feature-first 分層，見 [ARCHITECTURE.md](ARCHITECTURE.md)）。推上 `main` 的變更裡有使用者看得到的修改時，會發布一個快照版本，快照未經完整審查。想要穩定版本請從商店安裝。
+> 推上 `main` 的變更裡有使用者看得到的修改時，會發布一個快照版本，快照未經完整審查。想要穩定版本請從商店安裝。
 
 ## 資料來源
 
@@ -45,8 +49,9 @@ DPIP（Disaster Prevention Information Platform）是臺灣本土團隊開發的
 | 資料 | 來源 |
 |---|---|
 | 強震即時警報 | [交通部中央氣象署](https://www.cwa.gov.tw/)（CWA） |
-| 緊急地震速報（可選） | [日本氣象廳](https://www.jma.go.jp/)（JMA、気象庁） |
+| 其他機構的地震速報（可選，預設不顯示） | 各發布機構；日本氣象廳的速報不顯示 |
 | 地震報告 | 交通部中央氣象署 |
+| 海嘯警報 | 交通部中央氣象署 |
 | 即時震度 | TREM-Net |
 
 ### 氣象
@@ -57,20 +62,25 @@ DPIP（Disaster Prevention Information Platform）是臺灣本土團隊開發的
 | 颱風路徑、暴風圈、警報 | 交通部中央氣象署 |
 | 雷達回波 | 交通部中央氣象署 |
 | 未來一小時降水（QPESUMS） | 交通部中央氣象署 |
-| 衛星雲圖 | [日本氣象廳](https://www.jma.go.jp/)向日葵 8／9 號（Himawari），16 個觀測波段 |
+| 衛星雲圖 | [日本氣象廳](https://www.jma.go.jp/)向日葵 9 號（Himawari-9），16 個觀測波段 |
+| 風場預報 | 歐洲中期天氣預報中心（ECMWF）、美國國家海洋暨大氣總署（NOAA）GFS |
 
 ### 防災
 
 | 資料 | 來源 |
 |---|---|
 | 各類災害示警 | [國家災害防救科技中心](https://www.ncdr.nat.gov.tw/)（NCDR） |
-| 避難收容處所、AED、公廁 | 政府開放資料 |
+| 避難收容處所、AED、公廁 | [政府資料開放平臺](https://data.gov.tw/) |
+
+地圖上的街道與建築來自 [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者。
 
 ### 關於 TREM-Net
 
 TREM-Net 由 [ExpTech Studio](https://exptech.dev/) 建置與維運，自 2022 年 6 月起在全臺部署，由兩個子系統組成：**SE-Net**（強震觀測網，加速度儀）與 **MS-Net**（微震觀測網，速度儀），共同記錄地震發生時的完整波形。
 
 ## 下載
+
+需要 Android 8.0 或 iOS 15 以上。
 
 從商店安裝（建議）：
 
@@ -88,7 +98,7 @@ TREM-Net 由 [ExpTech Studio](https://exptech.dev/) 建置與維運，自 2022 �
 
 ## 翻譯
 
-DPIP 介面目前有 11 種語言。
+DPIP 介面目前有 11 種語言：繁體中文（臺灣）、繁體中文（香港）、简体中文、粵語、English、日本語、한국어、ไทย、Tiếng Việt、Bahasa Indonesia、Filipino。
 
 清單裡沒有你的語言，就到 [Issues](https://github.com/ExpTechTW/DPIP/issues) 開一則，我們會加上去。
 
@@ -103,7 +113,7 @@ mise install          # 安裝 mise.toml 釘選的 Flutter
 tool/dev/deps.sh      # 取得套件
 ```
 
-git hooks 由 `tool/run.sh` 第一次啟動時自動裝好，不用另外做。只想建置不想跑的話，`tool/dev/setup.sh` 可以單獨裝。
+git hooks 由 `tool/run.sh` 第一次啟動時自動裝好，不用另外做。用 `tool\run.ps1` 啟動、或只想建置不想跑的話，自己跑一次 `tool/dev/setup.sh`。
 
 啟動：
 
@@ -122,39 +132,26 @@ tool/dev/build.sh bundle     # AAB（Play 實際收的格式）
 tool/dev/build.sh ios        # iOS（不含簽章）
 ```
 
-其餘每件事也都有腳本，`tool/` 底下分類放好：
+其餘每件事也都有腳本，完整清單在 [AGENTS.md](AGENTS.md#toolchain)。最常用的：
 
 | 要做什麼 | 指令 |
 |---|---|
 | 跑測試 | `tool/dev/test.sh` |
-| 跑測試並算覆蓋率 | `tool/dev/coverage.sh` |
-| 格式化 + 靜態分析 | `tool/dev/analyze.sh` |
-| 只格式化 | `tool/dev/format.sh` |
-| 重新產生 l10n | `tool/dev/l10n.sh` |
-| 重新產生 codegen | `tool/dev/codegen.sh` |
-| 砍掉重建 | `tool/dev/clean.sh` |
+| 檢查格式 + 靜態分析 | `tool/dev/analyze.sh` |
 | 跑完 CI 會跑的每一道關卡 | `tool/check.sh` |
 
 覆蓋率由 CI 上傳到 [Codecov](https://app.codecov.io/gh/ExpTechTW/DPIP)。下圖由內到外是資料夾層級，每個扇形是一個檔案，大小是行數、顏色是覆蓋率：
 
 [![測試覆蓋率旭日圖](https://codecov.io/gh/ExpTechTW/DPIP/branch/main/graphs/sunburst.svg)](https://app.codecov.io/gh/ExpTechTW/DPIP)
 
-產生出來的程式碼不算在內：`flutter test` 會跳過標了 `// coverage:ignore-file` 的檔案，而 `build.yaml` 與 `l10n.yaml` 讓產生器自動加上那一行。
+產生出來的程式碼不算在內。
 
 **mise 是必要條件，不是建議。** 沒有 mise 就不能建置這個專案 —— 腳本會直接拒絕執行並告訴你怎麼裝。
 
-**絕對不要自己打 `flutter`、`dart` 或 `mise exec`。** 工具鏈只在 `tool/dev/_lib.sh` 一個地方指定。理由不是整潔：shell 的 PATH 只解析一次，`mise activate` 會把它快取起來，所以升級工具鏈之後舊的 SDK 還留在 PATH 上 —— 而**用錯 SDK 一樣建得起來、跑得起來、測試也會過**，差別要到幾天後變成一個沒人重現得出來的失敗才浮現。
-
-三道防線：
-
-| 誰 | 擋什麼 |
-|---|---|
-| `tool/dev/_lib.sh` 的 `require_mise` | 沒裝 mise、沒有 `mise.toml`、或 flutter 解析到 mise 以外的路徑，一律拒絕執行 |
-| `tool/check/tooling.sh` | 文件與 CI 裡出現裸指令；`tool/` 裡任何腳本語法錯、沒有執行權限、或直接呼叫 `flutter` / `dart` / `mise exec` |
-| `tool/run.sh` | 啟動前把上面兩項都跑一次（0.34 秒） |
+**絕對不要自己打 `flutter`、`dart` 或 `mise exec`。** 用錯 SDK 一樣建得起來、跑得起來、測試也會過，差別要到幾天後變成一個沒人重現得出來的失敗才浮現。原因和防線寫在 [AGENTS.md § Toolchain](AGENTS.md#toolchain)。
 
 > [!NOTE]
-> Android 需要 JDK 17 以上（Android Studio 內建的即可）。iOS 已改用 Swift Package Manager，不需要 CocoaPods。
+> Android 需要 JDK 17 以上（Android Studio 內建的即可）。iOS 用 Swift Package Manager，不需要 CocoaPods。
 
 **其餘所有事情都寫在別的地方，這裡不重複** —— 重複的文件一定會走鐘：
 
@@ -165,14 +162,15 @@ tool/dev/build.sh ios        # iOS（不含簽章）
 | 設計 token、顏色、間距、動態、圖示、多語言 | [DESIGN.md](DESIGN.md) |
 | API 端點與區域對照 | [api.md](api.md) |
 | Commit 格式（CI 會擋） | [commit.md](commit.md) |
+| Pull Request 格式與合併條件 | [pr.md](pr.md) |
 
 ## 參與方式
 
 - 回報問題或提出建議：[Issues](https://github.com/ExpTechTW/DPIP/issues)
 - 提交程式碼：[Fork](https://github.com/ExpTechTW/DPIP/fork) 這個儲存庫，開新分支修改，然後送 [Pull Request](https://github.com/ExpTechTW/DPIP/pulls)
-- 改進文件：上面那五份都歡迎
+- 改進文件：上面那幾份都歡迎
 
-送 PR 之前請先讀 [commit.md](commit.md)：commit 訊息會直接變成更新日誌，格式不合 CI 會擋下來。
+送 PR 之前請先讀 [commit.md](commit.md) 與 [pr.md](pr.md)：commit 訊息會直接變成更新日誌，格式不合 CI 會擋下來。
 
 感謝所有讓 DPIP 成為可能的貢獻者：
 
