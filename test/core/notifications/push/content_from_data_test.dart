@@ -8,7 +8,7 @@
 library;
 
 import 'package:awesome_notifications/awesome_notifications.dart';
-import 'package:dpip/core/notifications/notification_service.dart';
+import 'package:dpip/core/notifications/push/push_content.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The shape production hands over: a bare data map, plus the text an FCM

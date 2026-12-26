@@ -4,7 +4,7 @@
 /// A Live Update push carries `lu` and no `title`, `body` or `content` — the
 /// fields every older app version draws from — so an older version finds
 /// nothing to show and drops it silently. This version reads it ahead of the
-/// ordinary path (`app/push_entry.dart`), and a push without it never reaches
+/// ordinary path (`app/push/push_entry.dart`), and a push without it never reaches
 /// anything here.
 library;
 
@@ -13,6 +13,7 @@ import 'package:dpip/core/notifications/live_update/live_update_local_estimate.d
 import 'package:dpip/core/notifications/live_update/live_update_notifier.dart';
 import 'package:dpip/core/notifications/live_update/live_update_payload.dart';
 import 'package:dpip/core/notifications/live_update/live_update_presentation.dart';
+import 'package:dpip/core/notifications/live_update/live_update_rules.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';

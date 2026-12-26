@@ -118,9 +118,7 @@ class PermissionHealth extends ChangeNotifier with WidgetsBindingObserver {
       !_keptActive ||
       !_batteryExempt;
 
-  bool get notificationsAllowed => _notify;
   bool get locationGranted => _foreground;
-  bool get backgroundLocationGranted => _background;
 
   /// Whether the OS will run background work at all — see the class doc.
   bool get backgroundExecutionAllowed => _execute;
