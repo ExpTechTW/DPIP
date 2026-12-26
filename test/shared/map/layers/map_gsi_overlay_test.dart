@@ -1,5 +1,5 @@
 import 'package:dpip/core/network/api_paths.dart';
-import 'package:dpip/core/network/etag_interceptor.dart';
+import 'package:dpip/core/network/cache/etag_cache_policy.dart';
 import 'package:dpip/core/network/region/api_region.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
@@ -290,9 +290,9 @@ void main() {
             .replaceFirst('{x}', '13703')
             .replaceFirst('{y}', '7034'),
       );
-      expect(EtagInterceptor.isBasemapPbf(uri), isTrue, reason: url);
-      expect(EtagInterceptor.isImmutableTile(uri), isTrue, reason: url);
+      expect(EtagCachePolicy.isBasemapPbf(uri), isTrue, reason: url);
+      expect(EtagCachePolicy.isImmutableTile(uri), isTrue, reason: url);
     }
-    expect(EtagInterceptor.immutableAssetMarkers, contains(ApiPaths.mapOsmV1));
+    expect(EtagCachePolicy.immutableAssetMarkers, contains(ApiPaths.mapOsmV1));
   });
 }

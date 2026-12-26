@@ -5,8 +5,9 @@ library;
 
 import 'dart:io';
 
+import 'package:dpip/core/network/cache/etag_cache_policy.dart';
 import 'package:dpip/core/network/cache/etag_cache_store.dart';
-import 'package:dpip/core/network/etag_interceptor.dart';
+import 'package:dpip/core/network/cache/etag_interceptor.dart';
 import 'package:dpip/shared/map/tiles/basemap_seed.g.dart';
 import 'package:dpip/shared/map/tiles/basemap_seed_format.dart';
 import 'package:dpip/shared/map/tiles/basemap_seeder.dart';
@@ -129,7 +130,7 @@ void main() {
     final url = allUrls[3];
     await store.writeBytes(
       url,
-      etag: EtagInterceptor.etagFromUrl(Uri.parse(url)),
+      etag: EtagCachePolicy.etagFromUrl(Uri.parse(url)),
       bytes: Uint8List.fromList([9, 9, 9]),
     );
     final cached404 = allUrls[40];
@@ -155,7 +156,7 @@ void main() {
       final url = basemapSeedUrl(seed.source, tile.z, tile.x, tile.y);
       await store.writeBytes(
         url,
-        etag: EtagInterceptor.etagFromUrl(Uri.parse(url)),
+        etag: EtagCachePolicy.etagFromUrl(Uri.parse(url)),
         bytes: Uint8List.fromList([1]),
       );
     }

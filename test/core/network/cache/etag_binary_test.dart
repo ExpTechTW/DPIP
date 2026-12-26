@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:dpip/core/network/cache/etag_cache_policy.dart';
 import 'package:dpip/core/network/cache/etag_cache_store.dart';
 import 'package:dpip/core/network/dio_client.dart';
-import 'package:dpip/core/network/etag_interceptor.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite_async/sqlite_async.dart';
 
@@ -113,7 +113,7 @@ void main() {
     final dio = createDio(etagCache: store)..httpClientAdapter = adapter;
     const url =
         'https://static.core-tnn1.exptech.dev/api/v2/tiles/radar/1/7/1/1.webp';
-    final expectedEtag = EtagInterceptor.etagFromUrl(Uri.parse(url));
+    final expectedEtag = EtagCachePolicy.etagFromUrl(Uri.parse(url));
 
     await dio.get<List<int>>(
       url,
@@ -145,7 +145,7 @@ void main() {
       const url =
           'https://static.core-tnn1.exptech.dev/api/v2/tiles/wind/ecmwf/'
           '1786363200/1786384800/5/26/14.webp';
-      final expectedEtag = EtagInterceptor.etagFromUrl(Uri.parse(url));
+      final expectedEtag = EtagCachePolicy.etagFromUrl(Uri.parse(url));
 
       await dio.get<List<int>>(
         url,
@@ -189,7 +189,7 @@ void main() {
     expect(entry?.bytes, payload, reason: 'stored under the tnn1 key');
     expect(
       first.headers.value('etag'),
-      EtagInterceptor.etagFromUrl(Uri.parse(tnn1)),
+      EtagCachePolicy.etagFromUrl(Uri.parse(tnn1)),
       reason: 'one tag per tile, whichever host served it',
     );
 
@@ -206,7 +206,7 @@ void main() {
     final adapter = _BinaryAdapter(bytes: payload); // no server etag
     final dio = createDio(etagCache: store)..httpClientAdapter = adapter;
     const url = 'https://static.lb.exptech.dev/api/v1/map/tiles/7/109/55.pbf';
-    final expectedEtag = EtagInterceptor.etagFromUrl(Uri.parse(url));
+    final expectedEtag = EtagCachePolicy.etagFromUrl(Uri.parse(url));
 
     final first = await dio.get<List<int>>(
       url,

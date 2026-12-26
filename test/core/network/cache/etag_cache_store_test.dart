@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:dpip/core/network/cache/etag_body_codec.dart';
 import 'package:dpip/core/network/cache/etag_cache_store.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -697,7 +698,7 @@ void main() {
   test('already-packed bytes are stored raw', () async {
     final zstd = Uint8List.fromList([0x28, 0xb5, 0x2f, 0xfd, 1, 2, 3, 4]);
     expect(
-      EtagCacheStore.shouldGzipBinary(zstd, 'application/octet-stream'),
+      EtagBodyCodec.shouldGzipBinary(zstd, 'application/octet-stream'),
       isFalse,
     );
     await store.writeBytes(

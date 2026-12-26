@@ -1,10 +1,10 @@
-/// Pins [EtagInterceptor.utf8Length] to `utf8.encode(s).length` — the number
+/// Pins [utf8Length] to `utf8.encode(s).length` — the number
 /// the traffic meter used to obtain by encoding the whole body.
 library;
 
 import 'dart:convert';
 
-import 'package:dpip/core/network/etag_interceptor.dart';
+import 'package:dpip/core/network/cache/response_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -22,7 +22,7 @@ void main() {
     ];
     for (final s in cases) {
       expect(
-        EtagInterceptor.utf8Length(s),
+        utf8Length(s),
         utf8.encode(s).length,
         reason: 'for ${jsonEncode(s)}',
       );
@@ -40,7 +40,7 @@ void main() {
         'a${String.fromCharCode(0xDE00)}${String.fromCharCode(0xD83D)}',
       ];
       for (final s in lone) {
-        expect(EtagInterceptor.utf8Length(s), utf8.encode(s).length);
+        expect(utf8Length(s), utf8.encode(s).length);
       }
     },
   );

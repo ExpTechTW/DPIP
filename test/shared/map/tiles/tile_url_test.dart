@@ -2,7 +2,7 @@
 /// answer has to equal the one the plain string/URI code gave before.
 library;
 
-import 'package:dpip/core/network/etag_interceptor.dart';
+import 'package:dpip/core/network/cache/etag_cache_policy.dart';
 import 'package:dpip/shared/map/map_tile_cache.dart';
 import 'package:dpip/shared/map/tiles/map_tile_warmer.dart';
 import 'package:dpip/shared/map/tiles/tile_url.dart';
@@ -141,7 +141,7 @@ void main() {
       // `/` can neither sit inside a run of digits nor be completed by one,
       // so swapping one plain tail for another never changes the answer. A
       // marker like `/api/v1/` would break that — it would end in `1/`.
-      for (final marker in EtagInterceptor.immutableAssetMarkers) {
+      for (final marker in EtagCachePolicy.immutableAssetMarkers) {
         expect(
           RegExp(r'[A-Za-z]/$').hasMatch(marker),
           isTrue,

@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:dpip/core/network/cache/etag_cache_store.dart';
-import 'package:dpip/core/network/etag_interceptor.dart';
+import 'package:dpip/core/network/cache/etag_interceptor.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
 
 /// Builds the shared [Dio] instance for the region-aware `ApiClient`.
