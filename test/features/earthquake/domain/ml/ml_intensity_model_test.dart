@@ -134,6 +134,57 @@ void main() {
     expect(mlLevel(100, double.nan), 4);
   });
 
+  test('levels are mlLevel of what predict gives, row by row', () {
+    // PGA = exp(M), PGV = exp(dist), and a shared column between the two.
+    final model = MlIntensityModel.parse(
+      onnxModel([
+        for (final (index, name) in const [('i0', 'M'), ('i2', 'D')])
+          onnxNode(
+            'Gather',
+            ['features', index],
+            name,
+            attrs: [onnxAttr('axis', i: 1)],
+          ),
+        onnxNode('Mul', ['M', 'zero'], 'Z'),
+        onnxNode('Add', ['M', 'Z'], 'A'),
+        onnxNode('Add', ['D', 'Z'], 'V'),
+        onnxNode('Exp', ['A'], 'PGA'),
+        onnxNode('Exp', ['V'], 'PGV'),
+        onnxFloatConst('zero', 0),
+        onnxIntConst('i0', 0),
+        onnxIntConst('i2', 2),
+        onnxInput('features'),
+      ]),
+    );
+    List<int> levelsOf(List<(double, double)> rows) {
+      final features = _rows(rows);
+      final prediction = model.predict(features, rows.length);
+      final levels = model.levels(features, rows.length);
+      expect(levels, [
+        for (var r = 0; r < rows.length; r++)
+          mlLevel(prediction.pga[r], prediction.pgv[r]),
+      ]);
+      return levels;
+    }
+
+    final around80 = math.log(80);
+    final values = [
+      for (var v = -2.0; v <= 7; v += 0.5) v,
+      around80 - 1e-5,
+      around80 + 1e-5,
+      double.nan,
+    ];
+    final mixed = levelsOf([
+      for (final pga in values)
+        for (final pgv in values) (pga, pgv),
+    ]);
+    expect(mixed.toSet(), {0, 1, 2, 3, 4, 5, 6, 7, 8, 9});
+    // Every row below 80 gal, every row above it, and no row at all.
+    expect(levelsOf([(0, 7), (4, 7)]), [1, 4]);
+    expect(levelsOf([(6, 7), (6, 0)]), [9, 4]);
+    expect(levelsOf([]), isEmpty);
+  });
+
   test('each class counts the bounds reached', () {
     expect(mlPgaClass(0.79), 0);
     expect(mlPgaClass(80), 5);

@@ -215,6 +215,42 @@ void main() {
     },
   );
 
+  test('two alerts in force at once are not rescored each second', () async {
+    adapter = _Adapter((_) => _bytes(model));
+    final ml = service();
+    addTearDown(ml.dispose);
+    await ml.prepare();
+    final other = _quake.copyWith(latitude: 25.5, depth: 11);
+
+    final first = ml.townLevels(_quake);
+    final second = ml.townLevels(other);
+    for (var poll = 0; poll < 3; poll++) {
+      expect(identical(ml.townLevels(_quake), first), isTrue);
+      expect(identical(ml.townLevels(other), second), isTrue);
+    }
+    expect(await first, {'100': 2, '900': 2});
+    expect(await second, {'100': 2, '900': 2});
+  });
+
+  test('an alert in force keeps its answer while others come and go', () async {
+    adapter = _Adapter((_) => _bytes(model));
+    final ml = service();
+    addTearDown(ml.dispose);
+    await ml.prepare();
+
+    final first = ml.townLevels(_quake);
+    final passing = ml.townLevels(_quake.copyWith(depth: 100));
+    for (var serial = 1; serial <= 20; serial++) {
+      ml.townLevels(_quake.copyWith(depth: 100.0 + serial)).ignore();
+      expect(identical(ml.townLevels(_quake), first), isTrue);
+    }
+    expect(
+      identical(ml.townLevels(_quake.copyWith(depth: 100)), passing),
+      isFalse,
+      reason: 'answers no longer asked for are let go',
+    );
+  });
+
   test('ready flips only after the worker is up', () async {
     adapter = _Adapter((_) => _bytes(model));
     final ml = service();

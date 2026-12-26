@@ -338,6 +338,53 @@ void main() {
     },
   );
 
+  testWidgets('crossing a frame rebuilds only the two ticks it moves between', (
+    tester,
+  ) async {
+    final reported = <int>[];
+    await tester.pumpWidget(
+      _wrap(
+        frames: _frames(60),
+        selectedIndex: 30,
+        onSelected: reported.add,
+        onScrubbing: (_) {},
+      ),
+    );
+    await tester.pump();
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(ListView)),
+    );
+    // Past the touch slop, so every later move is pure scrolling.
+    await gesture.moveBy(const Offset(20, 0));
+    await tester.pump();
+    reported.clear();
+
+    // Only ticks already on the ruler count: scrolling also mounts new ones.
+    final mounted = find
+        .byWidgetPredicate((widget) => '${widget.runtimeType}' == '_Tick')
+        .evaluate()
+        .toSet();
+    var rebuiltTicks = 0;
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (mounted.contains(element)) rebuiltTicks++;
+    };
+    try {
+      for (var i = 0; i < 20; i++) {
+        await gesture.moveBy(const Offset(2, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    } finally {
+      debugOnRebuildDirtyWidget = null;
+    }
+
+    expect(mounted.length, greaterThan(10));
+    expect(reported, isNotEmpty);
+    expect(rebuiltTicks, reported.length * 2);
+    await gesture.up();
+    await tester.pumpAndSettle(const Duration(milliseconds: 200));
+  });
+
   testWidgets('a release waits for an input-quiet window before settling', (
     tester,
   ) async {

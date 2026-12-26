@@ -143,6 +143,161 @@ void main() {
     expect(find.text('v 2'), findsOneWidget);
   });
 
+  group('a refresh keeps the reader where they were', () {
+    const rows = 40;
+    const rowHeight = 100.0;
+
+    /// A list several screens long, every row naming the [value] it shows and
+    /// adding itself to [mounted] when it is built from scratch.
+    Widget rowsOf(int value, List<int> mounted) => ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
+      itemCount: rows,
+      itemExtent: rowHeight,
+      itemBuilder: (_, index) =>
+          _Row(label: 'v $value row $index', onMount: () => mounted.add(index)),
+    );
+
+    double offsetOf(WidgetTester tester) =>
+        tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels;
+
+    void jumpTo(WidgetTester tester, double offset) => tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position
+        .jumpTo(offset);
+
+    const stale = Staleness(failure: NetworkFailure('down'));
+
+    for (final pullable in [false, true]) {
+      testWidgets('pullToRefresh: $pullable', (tester) async {
+        final signal = RefreshSignal();
+        final mounted = <int>[];
+        final requests = <Completer<Result<int>>>[];
+        await tester.pumpWidget(
+          _wrap(
+            AsyncView<int>(
+              refreshSignal: signal,
+              pullToRefresh: pullable,
+              future: () {
+                requests.add(Completer<Result<int>>());
+                return requests.last.future;
+              },
+              builder: (_, value) => rowsOf(value, mounted),
+            ),
+          ),
+        );
+        requests.last.complete(const Ok(1));
+        await tester.pumpAndSettle();
+        jumpTo(tester, 10 * rowHeight);
+        await tester.pump();
+        mounted.clear();
+
+        signal.fire();
+        await tester.pump();
+        expect(offsetOf(tester), 10 * rowHeight);
+        expect(find.text('v 1 row 10'), findsOneWidget);
+
+        requests.last.complete(const Ok(2));
+        await tester.pumpAndSettle();
+        expect(offsetOf(tester), 10 * rowHeight);
+        expect(find.text('v 2 row 10'), findsOneWidget);
+        expect(find.textContaining('v 1 '), findsNothing);
+        expect(mounted, isEmpty, reason: 'the rows are updated, not rebuilt');
+      });
+    }
+
+    testWidgets('when the saved-copy banner comes and goes', (tester) async {
+      final signal = RefreshSignal();
+      final mounted = <int>[];
+      final results = <Result<int>>[
+        const Ok(1),
+        const Ok(2, stale: stale),
+        const Ok(3),
+      ];
+      await tester.pumpWidget(
+        _wrap(
+          AsyncView<int>(
+            refreshSignal: signal,
+            pullToRefresh: true,
+            future: () async => results.removeAt(0),
+            builder: (_, value) => rowsOf(value, mounted),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      jumpTo(tester, 10 * rowHeight);
+      await tester.pump();
+
+      signal.fire();
+      await tester.pumpAndSettle();
+      expect(find.byType(FreshnessBanner), findsOneWidget);
+      expect(offsetOf(tester), 10 * rowHeight);
+      expect(find.text('v 2 row 10'), findsOneWidget);
+
+      signal.fire();
+      await tester.pumpAndSettle();
+      expect(find.byType(FreshnessBanner), findsNothing);
+      expect(offsetOf(tester), 10 * rowHeight);
+      expect(find.text('v 3 row 10'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('a retry shows loading again, not the failure it follows', (
+    tester,
+  ) async {
+    final requests = <Completer<Result<int>>>[];
+    await tester.pumpWidget(
+      _wrap(
+        AsyncView<int>(
+          future: () {
+            requests.add(Completer<Result<int>>());
+            return requests.last.future;
+          },
+          builder: (_, value) => Text('v $value'),
+        ),
+      ),
+    );
+    requests.last.complete(const Err(NetworkFailure('boom')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+
+    requests.last.complete(const Ok(7));
+    await tester.pumpAndSettle();
+    expect(find.text('v 7'), findsOneWidget);
+  });
+
+  testWidgets('a request a newer one replaced is ignored when it lands', (
+    tester,
+  ) async {
+    final signal = RefreshSignal();
+    final requests = <Completer<Result<int>>>[];
+    await tester.pumpWidget(
+      _wrap(
+        AsyncView<int>(
+          refreshSignal: signal,
+          future: () {
+            requests.add(Completer<Result<int>>());
+            return requests.last.future;
+          },
+          builder: (_, value) => Text('v $value'),
+        ),
+      ),
+    );
+    signal.fire();
+    await tester.pump();
+    expect(requests, hasLength(2));
+
+    requests.last.complete(const Ok(2));
+    await tester.pumpAndSettle();
+    requests.first.complete(const Ok(1));
+    await tester.pumpAndSettle();
+    expect(find.text('v 2'), findsOneWidget);
+  });
+
   group('a saved copy', () {
     // Ages are built from AppTime, the clock the banner measures them with.
     testWidgets('renders under a banner with its age, never as current', (
@@ -330,4 +485,26 @@ void main() {
       expect(find.byType(RefreshIndicator), findsNothing);
     });
   });
+}
+
+/// A row that reports each time its state is created.
+class _Row extends StatefulWidget {
+  const _Row({required this.label, required this.onMount});
+
+  final String label;
+  final VoidCallback onMount;
+
+  @override
+  State<_Row> createState() => _RowState();
+}
+
+class _RowState extends State<_Row> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onMount();
+  }
+
+  @override
+  Widget build(BuildContext context) => Text(widget.label);
 }

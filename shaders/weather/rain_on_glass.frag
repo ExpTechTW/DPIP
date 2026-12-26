@@ -142,24 +142,28 @@ void main() {
   vec2 sUv = uv * staticCells;
   vec2 sId = floor(sUv);
   vec3 sn = N13(sId.x * 107.45 + sId.y * 3543.654);
-  float sLife = Saw(0.025, fract(t * 1.2 * uStaticDropSpeed + sn.z));
-  float sAmount = fract(sn.z * 10.0) * smoothstep(-0.5, 1.0, rainAmount) *
-                  2.0 * uStaticDropAmount * sLife;
-  // Radius in cells: nothing below 0.3, full size from 1.5 up — the
-  // reference's own cut and saturation. The centre is kept far enough inside
-  // the cell that the largest bead still fits; a bead cut by its own cell
-  // wall reads as a glitch, not as water.
-  float sR = 0.24 * sqrt(clamp((sAmount - 0.3) / 1.2, 0.0, 1.0));
-  if (sR > 0.03) {
-    vec2 d = (sUv - sId - 0.5) - (sn.xy - 0.5) * 0.46;
-    d.y = -d.y;
-    vec2 q = d / sR;
-    float h = 1.0 - dot(q, q);
-    if (h > best) {
-      best = h;
-      o = q;
-      px = sR * uResolution.y / staticCells;
-      strength = smoothstep(0.03, 0.08, sR);
+  vec2 sd = (sUv - sId - 0.5) - (sn.xy - 0.5) * 0.46;
+  // The largest bead is 0.24 of a cell across the radius, so most of a cell
+  // is out of reach of its bead whatever the bead is doing. Settled here,
+  // before the bead's life and size are worked out. (0.058 > 0.24 squared.)
+  if (dot(sd, sd) < 0.058) {
+    float sLife = Saw(0.025, fract(t * 1.2 * uStaticDropSpeed + sn.z));
+    float sAmount = fract(sn.z * 10.0) * smoothstep(-0.5, 1.0, rainAmount) *
+                    2.0 * uStaticDropAmount * sLife;
+    // Radius in cells: nothing below 0.3, full size from 1.5 up — the
+    // reference's own cut and saturation. The centre is kept far enough inside
+    // the cell that the largest bead still fits; a bead cut by its own cell
+    // wall reads as a glitch, not as water.
+    float sR = 0.24 * sqrt(clamp((sAmount - 0.3) / 1.2, 0.0, 1.0));
+    if (sR > 0.03) {
+      vec2 q = vec2(sd.x, -sd.y) / sR;
+      float h = 1.0 - dot(q, q);
+      if (h > best) {
+        best = h;
+        o = q;
+        px = sR * uResolution.y / staticCells;
+        strength = smoothstep(0.03, 0.08, sR);
+      }
     }
   }
 
@@ -177,18 +181,21 @@ void main() {
   vec2 st = rg - rId - vec2(0.5, 0.0);
   vec3 rn = N13(rId.x * 35.2 + mod(rId.y, 64.0) * 2376.1);
   float runAmount = rainAmount * uRunningDropAmount;
-  // Cells the grade leaves dry carry no bead at all.
-  if (rn.y < 0.45 + 0.4 * runAmount) {
+  float dx = st.x - (rn.x - 0.5) * 0.44;
+  float rR = (0.1 + 0.16 * runAmount) * (0.8 + 0.4 * fract(rn.y * 7.0));
+  // Cells the grade leaves dry carry no bead at all. In the others the bead is
+  // no wider than `rR` either side of its track and the residue no wider than
+  // 0.18 (0.12 across, up to 0.06 off the track), so the rest of the cell is
+  // dry glass too, and is settled before the cycle is worked out.
+  if (rn.y < 0.45 + 0.4 * runAmount && abs(dx) < max(rR, 0.181)) {
     float cellPx = uResolution.y * uRunningDropSize / kGrid.x;
-    float dropX = (rn.x - 0.5) * 0.44;
     float phase = fract(runT + rn.z);
     float dropY = (Saw(0.9, phase) - 0.5) * 0.9 + 0.5;
     // Stretched a little down the glass while it slips.
     float slip = smoothstep(0.88, 0.94, phase) * smoothstep(1.0, 0.94, phase);
-    float rR = (0.1 + 0.16 * runAmount) * (0.8 + 0.4 * fract(rn.y * 7.0));
 
     // In cell widths, y down the glass.
-    vec2 d = vec2(st.x - dropX, (dropY - st.y) * (kGrid.x / kGrid.y));
+    vec2 d = vec2(dx, (dropY - st.y) * (kGrid.x / kGrid.y));
     vec2 q = d / (rR * vec2(1.0, 1.15 + 0.5 * slip));
     float h = 1.0 - dot(q, q);
     if (h > best) {
@@ -209,7 +216,7 @@ void main() {
       float wR = (0.05 + 0.07 * wn.x) * fresh * smoothstep(0.03, 0.1, above);
       if (wR > 0.02) {
         float rowCell = uResolution.y / (kResidueRows * cellPx);
-        vec2 dw = vec2(st.x - dropX - (wn.y - 0.5) * 0.12,
+        vec2 dw = vec2(dx - (wn.y - 0.5) * 0.12,
                        (0.5 + (wn.z - 0.5) * 0.5 - (rowY - row)) * rowCell);
         vec2 qw = dw / wR;
         float hw = 1.0 - dot(qw, qw);

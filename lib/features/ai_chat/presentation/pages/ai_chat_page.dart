@@ -121,14 +121,19 @@ class _ChatPageState extends State<_ChatPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final ready = context.select<AiSetup, bool>((s) => s.ready);
-    final chat = context.watch<AiChatController>();
+    // Only what the bar and the composer show. The controller notifies about
+    // twelve times a second while an answer streams; the conversation alone
+    // follows that, or the text field would be rebuilt with it.
+    final isEmpty = context.select<AiChatController, bool>((c) => c.isEmpty);
+    final busy = context.select<AiChatController, bool>((c) => c.busy);
+    final chat = context.read<AiChatController>();
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.aiChatTitle),
         actions: [
           IconButton(
             tooltip: l10n.aiChatNew,
-            onPressed: chat.isEmpty ? null : chat.clear,
+            onPressed: isEmpty ? null : chat.clear,
             icon: const Icon(Icons.add_comment_outlined),
           ),
           IconButton(
@@ -148,17 +153,16 @@ class _ChatPageState extends State<_ChatPage> {
           : Column(
               children: [
                 Expanded(
-                  child: chat.isEmpty
+                  child: isEmpty
                       ? _Suggestions(onPick: _send)
                       : _Conversation(
-                          chat: chat,
                           onRetry: _retry,
                           onOpenSettings: () => _openSettings(context),
                         ),
                 ),
                 _Composer(
                   controller: _input,
-                  busy: chat.busy,
+                  busy: busy,
                   onSend: () => _send(_input.text),
                   onStop: chat.stop,
                 ),
@@ -169,19 +173,14 @@ class _ChatPageState extends State<_ChatPage> {
 }
 
 class _Conversation extends StatelessWidget {
-  const _Conversation({
-    required this.chat,
-    required this.onRetry,
-    required this.onOpenSettings,
-  });
+  const _Conversation({required this.onRetry, required this.onOpenSettings});
 
-  final AiChatController chat;
   final void Function(AnswerEntry answer) onRetry;
   final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
-    final entries = chat.entries;
+    final entries = context.watch<AiChatController>().entries;
     // Reversed, so the newest entry sits at the bottom and a streaming
     // answer stays in view as it grows, with no scrolling to manage.
     return ListView.builder(

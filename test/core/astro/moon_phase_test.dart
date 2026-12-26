@@ -57,6 +57,13 @@ void main() {
       expect(phase.apparentDiameterDegrees, inInclusiveRange(0.49, 0.56));
     });
 
+    test('the angle alone is the full position\'s angle, to the bit', () {
+      for (var day = 0; day < 1000; day++) {
+        final at = DateTime.utc(2024, 1, 1 + day, day % 24, day % 60);
+        expect(MoonPhase.angleAt(at), MoonPhase.at(at).angle, reason: '$at');
+      }
+    });
+
     group('phase search', () {
       test('finds the April 2024 full moon from the eclipse new moon', () {
         final next = MoonPhase.nextFullMoon(_newMoon);

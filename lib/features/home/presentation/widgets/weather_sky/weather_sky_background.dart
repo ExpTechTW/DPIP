@@ -219,12 +219,11 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
   /// must not start them again.
   bool? _tickerModeEnabled;
 
-  /// UTC day of the cached [_sun] / [_moon] (sunrise/sunset move ~1 min
-  /// per day; the moon phase by ~2.5 % per day — frame-level recomputation is
-  /// pure waste, and day-level caching keeps them exact for a whole session).
+  /// UTC day of the cached [_sun] (sunrise/sunset move ~1 min per day —
+  /// frame-level recomputation is pure waste, and day-level caching keeps it
+  /// exact for a whole session).
   int _dayKey = -1;
   ({double sunrise, double sunset}) _sun = (sunrise: 5.6, sunset: 18.4);
-  double _moon = 0;
 
   /// Local minute of the cached [_position] / [_sky]. The keyframe ring only
   /// advances ~17 frames over a day, so one tick a minute is ~1/85,000 of the
@@ -677,7 +676,6 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
       wind: look.wind,
       meteor: _meteorAt(time, look),
       lightning: look.lightning ? _lightningAt(time) : LightningFrame.none,
-      moonPhase: _moon,
       keyframePosition: _position,
     );
   }
@@ -718,9 +716,9 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
     return 0.85 * skyRainbowEnvelope(age) * skyRainbowSun(sky.sunAngleY);
   }
 
-  /// Recomputes the sky pieces that have their own cadence — the sun anchor and
-  /// moon phase once a day, the keyframe ring position once a minute — and
-  /// caches them for the per-frame [SkyFrame] assembly.
+  /// Recomputes the sky pieces that have their own cadence — the sun anchor
+  /// once a day, the keyframe ring position once a minute — and caches them for
+  /// the per-frame [SkyFrame] assembly.
   ///
   /// This is what keeps the per-frame cost of `_buildFrame` down to the parts
   /// that genuinely move every frame ([_lightningAt], particle time): before
@@ -738,7 +736,6 @@ class _WeatherSkyBackgroundState extends State<WeatherSkyBackground>
         latitude: widget.latitude,
         longitude: widget.longitude,
       );
-      _moon = _moonPhase(utc);
     }
     // The local minute, from the UTC instant's epoch arithmetic rather than a
     // second `DateTime` per vsync: `AppTime.utc8` is exactly `utc + 8 h`, so
@@ -1022,18 +1019,6 @@ _Look _lookFor(WeatherMode mode) => switch (mode) {
     lightning: true,
   ),
 };
-
-/// Approximate lunar phase, 0 new → 0.5 full → 1 new.
-///
-/// A linear count of synodic months since a known new moon. Good to about a
-/// day, which for a moon a few dozen pixels across is exact.
-double _moonPhase(DateTime utc) {
-  const synodicMonth = 29.530588853;
-  final days =
-      utc.difference(DateTime.utc(2000, 1, 6, 18, 14)).inMinutes / 1440.0;
-  final phase = (days / synodicMonth) % 1.0;
-  return phase < 0 ? phase + 1.0 : phase;
-}
 
 /// The lightning envelope at [time] seconds.
 ///

@@ -80,7 +80,11 @@ class AsyncView<T> extends StatefulWidget {
 
 class _AsyncViewState<T> extends State<AsyncView<T>> {
   late Future<Result<T>> _future;
-  int _attempt = 0;
+
+  /// Carries the content — its scroll position, a row the reader opened —
+  /// across the [FreshnessBanner] coming or going, which moves the content to
+  /// another place in the tree.
+  final _contentKey = GlobalKey();
 
   /// The last value that loaded successfully, kept so a refresh renders the
   /// existing content under the spinner instead of tearing the screen down to a
@@ -114,17 +118,11 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
     super.dispose();
   }
 
-  void _retry() => setState(() {
-    _attempt++;
-    _future = widget.future();
-  });
-
   /// Re-runs the request, keeping the current content on screen until the new
   /// value lands.
   void _refresh() {
     if (!mounted) return;
     setState(() {
-      _attempt++;
       _future = widget.future();
     });
   }
@@ -160,15 +158,18 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
   Widget _content(BuildContext context, T value, Staleness? stale) {
     _loaded = value;
     _loadedStale = stale;
-    final content = (widget.isEmpty?.call(value) ?? false)
-        ? _pullable(
-            widget.empty?.call(context) ??
-                EmptyView(
-                  icon: Icons.inbox_outlined,
-                  message: AppLocalizations.of(context).commonEmpty,
-                ),
-          )
-        : widget.builder(context, value);
+    final content = KeyedSubtree(
+      key: _contentKey,
+      child: (widget.isEmpty?.call(value) ?? false)
+          ? _pullable(
+              widget.empty?.call(context) ??
+                  EmptyView(
+                    icon: Icons.inbox_outlined,
+                    message: AppLocalizations.of(context).commonEmpty,
+                  ),
+            )
+          : widget.builder(context, value),
+    );
     if (stale == null) return content;
     final banner = FreshnessBanner.saved(staleness: stale);
     // Most hosts give this view a bounded box and a scrollable builder, which
@@ -189,12 +190,13 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // Not keyed by request: a new future is re-subscribed to by itself, and a
+    // key would rebuild the content from scratch — at the top — every refresh.
     final view = FutureBuilder<Result<T>>(
-      // Key by attempt so a retry re-subscribes to the fresh future rather than
-      // retaining the prior snapshot.
-      key: ValueKey(_attempt),
       future: _future,
       builder: (context, snapshot) {
+        // While a request is out the snapshot still holds the last one's data,
+        // so this goes by the state alone.
         if (snapshot.connectionState != ConnectionState.done) {
           final previous = _loaded;
           if (previous != null) {
@@ -205,18 +207,18 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
         // Repositories return Result and don't throw; a raw error here is
         // unexpected, but surface the failure state rather than a blank.
         if (snapshot.hasError || !snapshot.hasData) {
-          return ErrorView(headline: l10n.commonFetchFailed, onRetry: _retry);
+          return ErrorView(headline: l10n.commonFetchFailed, onRetry: _refresh);
         }
         return switch (snapshot.data!) {
           Ok(:final value, :final stale) => _content(context, value, stale),
           Err(:final failure) =>
-            widget.error?.call(context, failure, _retry) ??
-                ErrorView(headline: l10n.commonFetchFailed, onRetry: _retry),
+            widget.error?.call(context, failure, _refresh) ??
+                ErrorView(headline: l10n.commonFetchFailed, onRetry: _refresh),
         };
       },
     );
-    // Outside the FutureBuilder: a refresh keys it anew and rebuilds what is
-    // under it, and the indicator has to outlive that until the pull ends.
+    // Outside the FutureBuilder: a pull can swap what is under it (the error,
+    // the empty state), and the indicator has to outlive that until it ends.
     return widget.pullToRefresh
         ? RefreshIndicator(onRefresh: _pull, child: view)
         : view;

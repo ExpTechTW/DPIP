@@ -274,48 +274,55 @@ class _MapTimelineState extends State<MapTimeline> {
   /// brief input-quiet window so a burst has one final cold load.
   static const Duration _settleQuietPeriod = Duration(milliseconds: 120);
 
-  /// Formatted labels per frame, built once per frame set.
+  /// Formatted labels per frame, each made the first time it is shown and kept
+  /// for the frame set.
   ///
   /// A scrub rebuilds this widget for every frame the finger crosses, and each
   /// rebuild lays out the whole visible ruler. Formatting dates in `build`
   /// re-ran `DateFormat` for every on-screen tick on every one of those frames —
-  /// pure repeat work, since a frame's label never changes.
-  List<String> _times = const [];
-  List<String> _dates = const [];
-  List<String> _rangeLabels = const [];
+  /// pure repeat work, since a frame's label never changes. Formatting the
+  /// whole set up front was the other extreme: the frame list is re-fetched on
+  /// every return to the map, and hundreds of frames were formatted for the few
+  /// dozen that ever reach the screen.
+  List<String?> _times = const [];
+  List<String?> _dates = const [];
+  List<String?> _rangeLabels = const [];
 
-  void _cacheLabels() {
-    final format = widget.timeFormat ?? _time;
-    final period = widget.framePeriod;
-    // A frame's [DateTime] may be minted in UTC (server timestamps, moon
-    // instants) or in local time — either way it expresses the same instant,
-    // and the ruler must read in the caller's local time, not in the UTC
-    // representation a `isUtc: true` value would print verbatim. toLocal is
-    // the identity for a local DateTime and the conversion for a UTC one.
-    final times = <String>[];
-    final dates = <String>[];
-    final rangeLabels = period == null ? const <String>[] : <String>[];
-    for (final frame in widget.frames) {
-      final local = frame.time.toLocal();
-      final start = format.format(local);
-      times.add(start);
-      dates.add(_date.format(local));
-      if (period != null) {
-        rangeLabels.add('$start – ${_time.format(local.add(period))}');
-      }
-    }
-    _times = times;
-    _dates = dates;
-    _rangeLabels = rangeLabels;
+  void _resetLabels() {
+    final count = widget.frames.length;
+    _times = List<String?>.filled(count, null);
+    _dates = List<String?>.filled(count, null);
+    _rangeLabels = widget.framePeriod == null
+        ? const []
+        : List<String?>.filled(count, null);
   }
+
+  /// Frame [index]'s time in the caller's local zone.
+  ///
+  /// A frame's [DateTime] may be minted in UTC (server timestamps, moon
+  /// instants) or in local time — either way it expresses the same instant,
+  /// and the ruler must read in the caller's local time, not in the UTC
+  /// representation a `isUtc: true` value would print verbatim. toLocal is
+  /// the identity for a local DateTime and the conversion for a UTC one.
+  DateTime _localTime(int index) => widget.frames[index].time.toLocal();
+
+  String _timeOf(int index) =>
+      _times[index] ??= (widget.timeFormat ?? _time).format(_localTime(index));
+
+  String _dateOf(int index) =>
+      _dates[index] ??= _date.format(_localTime(index));
 
   /// The big time label: the selected instant, or — when the layer's frames
   /// each cover a period — the range that instant starts, so "21:00" is read
   /// as "21:00–22:00" rather than a point measurement.
   String get _bigLabel => _labelFor(_liveIndex);
 
-  String _labelFor(int index) =>
-      _rangeLabels.isEmpty ? _times[index] : _rangeLabels[index];
+  String _labelFor(int index) {
+    final period = widget.framePeriod;
+    if (period == null) return _timeOf(index);
+    return _rangeLabels[index] ??=
+        '${_timeOf(index)} – ${_time.format(_localTime(index).add(period))}';
+  }
 
   /// What a screen reader announces for frame [index]: its era, the same time
   /// label the header shows, and its date — "Past 07:10, 2026/07/13".
@@ -323,7 +330,7 @@ class _MapTimelineState extends State<MapTimeline> {
       l10n.mapTimelineSemanticsValue(
         _eraWord(l10n, _eraOf(index, nowIndex)),
         _labelFor(index),
-        _dates[index],
+        _dateOf(index),
       );
 
   static String _eraWord(AppLocalizations l10n, TimelineEra era) =>
@@ -355,7 +362,7 @@ class _MapTimelineState extends State<MapTimeline> {
   @override
   void initState() {
     super.initState();
-    _cacheLabels();
+    _resetLabels();
   }
 
   /// Seeded so the first paint already sits on the selected frame (no flash),
@@ -410,7 +417,7 @@ class _MapTimelineState extends State<MapTimeline> {
     if (framesChanged ||
         oldWidget.framePeriod != widget.framePeriod ||
         oldWidget.timeFormat != widget.timeFormat) {
-      _cacheLabels();
+      _resetLabels();
     }
     if (framesChanged || (widget.selectedIndex != _liveIndex && !_snapping)) {
       _live.value = widget.selectedIndex.clamp(0, widget.frames.length - 1);
@@ -654,7 +661,7 @@ class _MapTimelineState extends State<MapTimeline> {
                           ),
                         ),
                       Text(
-                        _dates[liveIndex],
+                        _dateOf(liveIndex),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: colors.onSurfaceVariant,
                           fontFeatures: const [FontFeature.tabularFigures()],
@@ -737,15 +744,15 @@ class _MapTimelineState extends State<MapTimeline> {
                     padding: EdgeInsets.symmetric(horizontal: pad),
                     itemExtent: widget.itemExtent,
                     itemCount: widget.frames.length,
-                    itemBuilder: (context, i) => _Tick(
+                    itemBuilder: (_, i) => _Tick(
+                      index: i,
                       width: widget.itemExtent,
-                      label: i % labelStep == 0 ? _times[i] : null,
+                      label: i % labelStep == 0 ? _timeOf(i) : null,
                       labelColor: switch (_eraOf(i, nowIndex)) {
                         TimelineEra.past => eraColors.past,
                         TimelineEra.now => eraColors.now,
                         TimelineEra.future => eraColors.future,
                       },
-                      emphasised: _TickEmphasis.of(context, i),
                       colors: colors,
                       textStyle: theme.textTheme.labelSmall,
                     ),
@@ -815,6 +822,9 @@ class _TickEmphasis extends StatelessWidget {
   final ValueListenable<int> live;
   final Widget child;
 
+  /// Whether tick [index] is under the scrubber. [context] must be the tick's
+  /// own: the one `itemBuilder` is handed belongs to the whole list, and a
+  /// dependency registered there rebuilds every tick on each crossed frame.
   static bool of(BuildContext context, int index) {
     final model = InheritedModel.inheritFrom<_TickEmphasisModel>(
       context,
@@ -853,24 +863,26 @@ class _TickEmphasisModel extends InheritedModel<int> {
 /// One ruler tick — a mark plus an optional time [label] beneath it.
 class _Tick extends StatelessWidget {
   const _Tick({
+    required this.index,
     required this.width,
     required this.label,
     required this.labelColor,
-    required this.emphasised,
     required this.colors,
     required this.textStyle,
   });
 
+  final int index;
   final double width;
   final String? label;
   final Color labelColor;
-  final bool emphasised;
   final ColorScheme colors;
   final TextStyle? textStyle;
 
   @override
   Widget build(BuildContext context) {
-    final tickColor = emphasised ? colors.primary : colors.outlineVariant;
+    final tickColor = _TickEmphasis.of(context, index)
+        ? colors.primary
+        : colors.outlineVariant;
     return SizedBox(
       width: width,
       child: Column(

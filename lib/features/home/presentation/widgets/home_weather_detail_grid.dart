@@ -209,6 +209,13 @@ class _HomeWeatherDetailGridState extends State<HomeWeatherDetailGrid> {
   (int dayKey, int latKey, int lngKey)? _dailyAstroKey;
   _DailyAstroBundle? _dailyAstro;
 
+  /// The last [_PlaceDayAstro] solved, shared by every mount of the grid.
+  ///
+  /// The grid is unmounted whenever the sheet leaves the top, which drops
+  /// [_dailyAstro] with it. Solving the same day again for the same place would
+  /// land on the very frame the sheet finishes opening.
+  static _PlaceDayAstro? _placeDayAstro;
+
   (int utcMinute, int latKey, int lngKey)? _minuteAstroKey;
   _MinuteAstroSnapshot? _minuteAstro;
 
@@ -547,54 +554,58 @@ class _HomeWeatherDetailGridState extends State<HomeWeatherDetailGrid> {
       taipeiNow.day,
     ).subtract(const Duration(hours: 8));
 
-    final sunEvents = SunEvents.of(dayStartUtc, latitude: lat, longitude: lng);
-    final sunAltitudesDeg = List<double>.generate(25, (hour) {
+    var day = _placeDayAstro;
+    if (day == null ||
+        day.dayStartUtc != dayStartUtc ||
+        day.lat != lat ||
+        day.lng != lng) {
+      _placeDayAstro = day = _solvePlaceDay(dayStartUtc, lat, lng);
+    }
+    // Not part of the day: the next term changes at an instant inside one.
+    final (nextTerm, nextTermAt) = SolarTerms.upcoming(utcNow);
+
+    final bundle = _DailyAstroBundle(
+      day: day,
+      nextSolarTerm: nextTerm,
+      nextSolarTermAt: nextTermAt,
+    );
+    _dailyAstroKey = key;
+    _dailyAstro = bundle;
+    return bundle;
+  }
+
+  static _PlaceDayAstro _solvePlaceDay(
+    DateTime dayStartUtc,
+    double lat,
+    double lng,
+  ) => (
+    dayStartUtc: dayStartUtc,
+    lat: lat,
+    lng: lng,
+    sunEvents: SunEvents.of(dayStartUtc, latitude: lat, longitude: lng),
+    sunAltitudesDeg: List<double>.generate(25, (hour) {
       final at = dayStartUtc.add(Duration(hours: hour));
       return SunEvents.lookFrom(at, latitude: lat, longitude: lng).altitude *
           180 /
           math.pi;
-    }, growable: false);
-
-    final moonRiseSet = MoonRiseSet.of(
+    }, growable: false),
+    moonRiseSet: MoonRiseSet.of(dayStartUtc, latitude: lat, longitude: lng),
+    nextFullMoon: MoonPhase.nextFullMoon(dayStartUtc),
+    lunarDate: LunisolarCalendar.of(dayStartUtc),
+    tideExtremes: TidalForcing.extremes(
       dayStartUtc,
       latitude: lat,
       longitude: lng,
-    );
-    final nextFullMoon = MoonPhase.nextFullMoon(dayStartUtc);
-    final nextNewMoon = MoonPhase.nextNewMoon(dayStartUtc);
-    final lunarDate = LunisolarCalendar.of(utcNow);
-    final (nextTerm, nextTermAt) = SolarTerms.upcoming(utcNow);
-
-    final tideExtremes = TidalForcing.extremes(
-      dayStartUtc,
-      latitude: lat,
-      longitude: lng,
-    );
-    final tideCurveMetres = List<double>.generate(25, (hour) {
+    ),
+    tideCurveMetres: List<double>.generate(25, (hour) {
       final at = dayStartUtc.add(Duration(hours: hour));
       return TidalForcing.at(
         at,
         latitude: lat,
         longitude: lng,
       ).equilibriumMetres;
-    }, growable: false);
-
-    final bundle = _DailyAstroBundle(
-      sunEvents: sunEvents,
-      sunAltitudesDeg: sunAltitudesDeg,
-      moonRiseSet: moonRiseSet,
-      nextFullMoon: nextFullMoon,
-      nextNewMoon: nextNewMoon,
-      lunarDate: lunarDate,
-      nextSolarTerm: nextTerm,
-      nextSolarTermAt: nextTermAt,
-      tideExtremes: tideExtremes,
-      tideCurveMetres: tideCurveMetres,
-    );
-    _dailyAstroKey = key;
-    _dailyAstro = bundle;
-    return bundle;
-  }
+    }, growable: false),
+  );
 
   _MinuteAstroSnapshot _resolveMinuteAstro(
     DateTime utcNow,
@@ -678,30 +689,30 @@ class _TrendSummary {
   final double? latestWindBearingDegrees;
 }
 
+/// What one Taipei day at one exact place decides on its own.
+typedef _PlaceDayAstro = ({
+  DateTime dayStartUtc,
+  double lat,
+  double lng,
+  SunEvents sunEvents,
+  List<double> sunAltitudesDeg,
+  MoonRiseSet moonRiseSet,
+  DateTime nextFullMoon,
+  LunisolarDate lunarDate,
+  List<TidalExtreme> tideExtremes,
+  List<double> tideCurveMetres,
+});
+
 class _DailyAstroBundle {
   const _DailyAstroBundle({
-    required this.sunEvents,
-    required this.sunAltitudesDeg,
-    required this.moonRiseSet,
-    required this.nextFullMoon,
-    required this.nextNewMoon,
-    required this.lunarDate,
+    required this.day,
     required this.nextSolarTerm,
     required this.nextSolarTermAt,
-    required this.tideExtremes,
-    required this.tideCurveMetres,
   });
 
-  final SunEvents sunEvents;
-  final List<double> sunAltitudesDeg;
-  final MoonRiseSet moonRiseSet;
-  final DateTime nextFullMoon;
-  final DateTime nextNewMoon;
-  final LunisolarDate lunarDate;
+  final _PlaceDayAstro day;
   final SolarTerm nextSolarTerm;
   final DateTime nextSolarTermAt;
-  final List<TidalExtreme> tideExtremes;
-  final List<double> tideCurveMetres;
 }
 
 class _MinuteAstroSnapshot {
@@ -1930,13 +1941,13 @@ class _SolarCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final events = daily.sunEvents;
+    final events = daily.day.sunEvents;
     final altDeg = live.sunLook.altitude * 180 / math.pi;
     final azCompass = _compass16[live.sunLook.compassIndex];
     final altBadge =
         '${l10n.planetAltitude} ${altDeg >= 0 ? '+' : ''}${altDeg.toStringAsFixed(1)}° · $azCompass';
 
-    final lunar = daily.lunarDate;
+    final lunar = daily.day.lunarDate;
     final lunarText =
         '${lunar.sexagenaryYear} · ${l10n.almanacLunarDate(lunar.isLeapMonth ? l10n.almanacLeapPrefix : '', lunar.month, lunar.day)}';
     final termText =
@@ -1969,7 +1980,7 @@ class _SolarCard extends StatelessWidget {
             height: 82,
             child: CustomPaint(
               painter: _SunArcPainter(
-                altitudesDeg: daily.sunAltitudesDeg,
+                altitudesDeg: daily.day.sunAltitudesDeg,
                 nowHourFraction: live.taipeiHourFraction,
                 nowAltitudeDeg: altDeg,
                 accent: palette.accent,
@@ -2298,13 +2309,13 @@ class _MoonCard extends StatelessWidget {
           _Hairline(color: palette.divider),
           _MetricLine(
             label: l10n.moonRise,
-            value: _moonEventLabel(daily.moonRiseSet.rise),
+            value: _moonEventLabel(daily.day.moonRiseSet.rise),
             palette: palette,
           ),
           const SizedBox(height: AppSpacing.xs),
           _MetricLine(
             label: l10n.moonSet,
-            value: _moonEventLabel(daily.moonRiseSet.set),
+            value: _moonEventLabel(daily.day.moonRiseSet.set),
             palette: palette,
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -2316,7 +2327,7 @@ class _MoonCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           _MetricLine(
             label: l10n.moonNextFullMoon,
-            value: monthDayFmt.format(AppTime.taipei(daily.nextFullMoon)),
+            value: monthDayFmt.format(AppTime.taipei(daily.day.nextFullMoon)),
             palette: palette,
           ),
         ],
@@ -2443,12 +2454,12 @@ class _TideCard extends StatelessWidget {
     final eqText =
         '${tide.equilibriumMetres >= 0 ? '+' : ''}${tide.equilibriumMetres.toStringAsFixed(2)} m';
 
-    final highs = daily.tideExtremes
+    final highs = daily.day.tideExtremes
         .where((e) => e.isHigh)
         .map((e) => clockFmt.format(AppTime.taipei(e.at)))
         .take(2)
         .join(' · ');
-    final lows = daily.tideExtremes
+    final lows = daily.day.tideExtremes
         .where((e) => !e.isHigh)
         .map((e) => clockFmt.format(AppTime.taipei(e.at)))
         .take(2)
@@ -2479,7 +2490,7 @@ class _TideCard extends StatelessWidget {
             height: 46,
             child: CustomPaint(
               painter: _TideWavePainter(
-                metres: daily.tideCurveMetres,
+                metres: daily.day.tideCurveMetres,
                 nowHourFraction: live.taipeiHourFraction,
                 nowMetres: tide.equilibriumMetres,
                 accent: palette.accent,
