@@ -147,6 +147,32 @@ void main() {
       );
     });
 
+    test('one language forgotten under a type that owes no entry', () {
+      // The entry is published all the same, whatever the type.
+      _rejects(
+        'chore: x\n\nPlatform: all\n\nFix(zh-Hant): 甲\n',
+        'missing en-US',
+      );
+    });
+
+    test('a category that one required language leaves out', () {
+      // en-US is there, so counting languages over the whole message passes it.
+      _rejects(
+        'feat(map): x\n\nPlatform: all\n\n'
+            'New(zh-Hant): 甲\nNew(en-US): a\nFix(zh-Hant): 乙\n',
+        'Fix has 1 zh-Hant entries but 0 for en-US',
+      );
+    });
+
+    test('a tool in the first lines of a long message', () {
+      // `printf … | grep -q` under `pipefail`: grep left at its match, printf
+      // failed on the rest, and the gate took that for "not found".
+      _rejects(
+        'chore: x\n\nGenerated with something\n${'a line of prose\n' * 9000}',
+        'no tool attribution',
+      );
+    });
+
     test('a locale the app does not ship', () {
       _rejects(
         'feat(map): x\n\nNew(zh-Hant): 甲\nNew(en-US): a\nNew(de-DE): d\n',

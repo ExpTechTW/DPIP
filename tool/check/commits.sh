@@ -61,10 +61,16 @@ note() {
   printf '  %s\n' "$1" >&2
 }
 
+count_entries() { # <entries> <category> <locale>
+  local line n=0
+  while IFS= read -r line; do
+    [[ $line == "$2($3):"* ]] && n=$((n + 1))
+  done <<<"$1"
+  printf '%s' "$n"
+}
+
 check_one() { # <subject> <body> <label>
-  local subject body short bad
-  local entries locales line loc cand
-  local entry_cat entry_loc has_locale base n cat
+  local subject body short bad entries locales platform line loc cat base n
   subject="$1"
   body="$2"
   short="$3"
@@ -78,7 +84,7 @@ check_one() { # <subject> <body> <label>
   subject="$(printf '%s' "$subject" | sed -E 's/ \(#[0-9]+\)$//')"
 
   # 1. The summary line.
-  if ! printf '%s' "$subject" | grep -Eq "^($ALL_TYPES)(\([a-z0-9._-]+\))?: .+"; then
+  if ! grep -Eq "^($ALL_TYPES)(\([a-z0-9._-]+\))?: .+" <<<"$subject"; then
     note "summary must be '<type>(<scope>): <summary>' with type one of: ${ALL_TYPES//|/, }"
     bad=1
   fi
@@ -93,7 +99,7 @@ check_one() { # <subject> <body> <label>
   # ASCII rather than for CJK ranges: it is one portable expression instead of
   # a `grep -P` that BSD grep does not have (and would silently pass on a Mac),
   # and it catches kana, Hangul and emoji in the same breath.
-  if printf '%s' "$subject" | LC_ALL=C grep -q '[^ -~]'; then
+  if LC_ALL=C grep -q '[^ -~]' <<<"$subject"; then
     note "summary must be plain-ASCII English — 中文 belongs in the entry lines"
     bad=1
   fi
@@ -116,15 +122,14 @@ check_one() { # <subject> <body> <label>
   local judged
   judged="$(printf '%s\n' "$body" |
     grep -Evi '^Signed-off-by: dependabot\[bot\] <support@github\.com>$' || true)"
-  if printf '%s\n' "$judged" |
-    grep -Eqi '^(Co-authored-by|Signed-off-by):.*(claude|copilot|cursor|gpt|codex|gemini|\[bot\]|noreply@anthropic|openai)'; then
+  if grep -Eqi '^(Co-authored-by|Signed-off-by):.*(claude|copilot|cursor|gpt|codex|gemini|\[bot\]|noreply@anthropic|openai)' <<<"$judged"; then
     note "no tool in a Co-authored-by / Signed-off-by trailer"
     bad=1
   fi
   # `co-authored` is deliberately absent here: the rule above judges that
   # trailer by *who* it credits, and repeating it as a bare keyword would take
   # the decision back.
-  if printf '%s' "$body" | grep -Eqi 'generated with|🤖|claude\.com|openai\.com'; then
+  if grep -Eqi 'generated with|🤖|claude\.com|openai\.com' <<<"$body"; then
     note "no tool attribution in the message"
     bad=1
   fi
@@ -134,98 +139,83 @@ check_one() { # <subject> <body> <label>
   #    be edited after it is pushed.
   # Whole-line match: the marker is only a mistake when it is being *used* as
   # a separator. Quoting it inline while explaining why it went away is not.
-  if printf '%s\n' "$body" | grep -Fxq -- '=== 中文 ==='; then
+  if grep -Fxq -- '=== 中文 ===' <<<"$body"; then
     note "'=== 中文 ===' is gone — declare entries as 'New(zh-Hant): ...' lines"
     bad=1
   fi
 
-  # Parse changelog entries with Bash's built-in ERE matcher.
-  # Avoid passing complex regex arguments through external grep on Windows.
+  # Matched by Bash itself: a complex pattern does not reach an external grep
+  # whole on Windows. And every `grep -q` in this file reads a here-string.
+  # `printf … | grep -q` cannot be trusted under `pipefail`: grep leaves at its
+  # first match, printf dies writing the next line, and that failure is the
+  # answer — for a message of any length, on some runs and not on others.
   entries=''
   locales=''
-
   while IFS= read -r line; do
-    [[ -n "$line" ]] || continue
-
-    if [[ "$line" =~ $LINE_RE ]]; then
+    if [[ $line =~ $LINE_RE ]]; then
       entries+="${entries:+$'\n'}$line"
-
       loc="${BASH_REMATCH[2]}"
       case " $locales " in
-        *" $loc "*) ;;
-        *) locales+="${locales:+ }$loc" ;;
+      *" $loc "*) ;;
+      *) locales+="${locales:+ }$loc" ;;
       esac
-    elif [[ "$line" == "New "* || "$line" == "New("* ||
-            "$line" == "Optimization "* || "$line" == "Optimization("* ||
-            "$line" == "Fix "* || "$line" == "Fix("* ]]; then
+    elif [[ $line =~ ^(New|Optimization|Fix)[\ \(] ]]; then
+      # A line that starts like an entry but does not match is the failure mode
+      # worth naming: it is silently not an entry, and the only symptom is a
+      # shorter published list. `en_US` for `en-US` is the one that will happen.
       note "malformed entry: $line"
       note "  expected  Category(locale): text  e.g. New(en-US): the map …"
       bad=1
     fi
-  done <<< "$body"
+  done <<<"$body"
 
   # Every declared locale must be one the app actually ships.
   for loc in $locales; do
     case " $KNOWN_LOCALES " in
-      *" $loc "*) ;;
-      *)
-        note "unknown locale '$loc' — one of: ${KNOWN_LOCALES// /, }"
-        bad=1
-        ;;
+    *" $loc "*) ;;
+    *)
+      note "unknown locale '$loc' — one of: ${KNOWN_LOCALES// /, }"
+      bad=1
+      ;;
     esac
   done
 
-  # A user-facing type must say what to publish; nothing else has to.
-  if [[ "$subject" =~ ^(feat|fix|perf)(\(|:) ]]; then
-    if [[ -z "$entries" ]]; then
+  if [ -z "$entries" ]; then
+    # A user-facing type must say what to publish; nothing else has to.
+    if [[ $subject =~ ^($USER_FACING)(\(|:) ]]; then
       note "a $USER_FACING commit needs at least one 'New|Optimization|Fix(<locale>): ...' line"
       bad=1
-    else
-      # Every required locale must have at least one valid entry.
-      for loc in $REQUIRED_LOCALES; do
-        case " $locales " in
-          *" $loc "*) ;;
-          *)
-            note "missing $loc entries — every published entry needs one"
-            bad=1
-            ;;
-        esac
-      done
-
-      # Languages are published as parallel lists.
-      # Count entries per category and locale.
-      for cat in New Optimization Fix; do
-        base=0
-        while IFS= read -r line; do
-          [[ -n "$line" ]] || continue
-          if [[ "$line" =~ $LINE_RE ]]; then
-            entry_cat="${BASH_REMATCH[1]}"
-            entry_loc="${BASH_REMATCH[2]}"
-            if [[ "$entry_cat" == "$cat" && "$entry_loc" == "zh-Hant" ]]; then
-              ((base += 1))
-            fi
-          fi
-        done <<< "$entries"
-        for loc in $locales; do
-          [[ "$loc" != "zh-Hant" ]] || continue
-          n=0
-          while IFS= read -r line; do
-            [[ -n "$line" ]] || continue
-            if [[ "$line" =~ $LINE_RE ]]; then
-              entry_cat="${BASH_REMATCH[1]}"
-              entry_loc="${BASH_REMATCH[2]}"
-              if [[ "$entry_cat" == "$cat" && "$entry_loc" == "$loc" ]]; then
-                ((n += 1))
-              fi
-            fi
-          done <<< "$entries"
-          if (( n != 0 && n != base )); then
-            note "$cat has $base zh-Hant entries but $n for $loc — they must pair up"
-            bad=1
-          fi
-        done
-      done
     fi
+  else
+    # An entry is published whatever the type of its commit, so a `chore` that
+    # carries one owes both languages too.
+    for loc in $REQUIRED_LOCALES; do
+      case " $locales " in
+      *" $loc "*) ;;
+      *)
+        note "missing $loc entries — every published entry needs one"
+        bad=1
+        ;;
+      esac
+    done
+    # The languages are published as parallel lists, so an entry written in one
+    # language and forgotten in another silently ships a shorter list to those
+    # readers. An optional language may leave a whole category out; a required
+    # one may not.
+    for cat in New Optimization Fix; do
+      base="$(count_entries "$entries" "$cat" zh-Hant)"
+      for loc in $locales; do
+        [ "$loc" != zh-Hant ] || continue
+        n="$(count_entries "$entries" "$cat" "$loc")"
+        [ "$n" -ne "$base" ] || continue
+        case " $REQUIRED_LOCALES " in
+        *" $loc "*) ;;
+        *) [ "$n" -ne 0 ] || continue ;;
+        esac
+        note "$cat has $base zh-Hant entries but $n for $loc — they must pair up"
+        bad=1
+      done
+    done
   fi
 
   # 4. `Platform:` is required once there are changelog entries. The release
