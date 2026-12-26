@@ -1,6 +1,6 @@
 import 'package:dpip/features/earthquake/domain/eew/eew.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew_wavefront.dart';
 import 'package:dpip/features/earthquake/domain/eew/seismic_travel_time.dart';
-import 'package:dpip/features/map/presentation/monitor/rts_layer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Synthetic 0-km table: P reaches 5 km in 1 s, S in 2 s; at 5 s both fronts
@@ -33,6 +33,13 @@ Eew _alert({
     max: max,
   ),
 );
+
+/// The overlay as both monitors build it: the radii first, then the features.
+Map<String, dynamic> eewWaveGeoJson(
+  List<Eew> alerts,
+  SeismicTravelTimeTable? table,
+  DateTime now,
+) => eewWavefrontGeoJson(alerts, eewWavefrontRings(alerts, table, now));
 
 bool _isAlertFeature(Map<String, dynamic> feature) =>
     feature['properties']['alert'] == 1;

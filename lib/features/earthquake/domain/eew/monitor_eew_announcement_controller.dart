@@ -10,14 +10,23 @@ library;
 import 'dart:async';
 
 import 'package:dpip/core/logging/log.dart';
+import 'package:dpip/core/models/lat_lng.dart';
 import 'package:dpip/core/notifications/foreground_eew_announcement_gate.dart';
 import 'package:dpip/core/realtime/realtime_state.dart';
 import 'package:dpip/core/speech/speech_service.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew_local_estimate.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew_priority.dart';
 
 /// A shaking scale together with whether it is local or the max fallback.
 typedef SpokenEewEstimate = ({int scale, bool isLocal});
+
+/// What to announce for [alert] to a listener at [observer]: the shaking
+/// estimated there, or the alert's own maximum when their place is unknown.
+SpokenEewEstimate spokenEewEstimate(Eew alert, LatLng? observer) =>
+    observer == null
+    ? (scale: alert.info.max.clamp(0, 9), isLocal: false)
+    : (scale: estimateLocalShaking(alert, observer).scale, isLocal: true);
 
 /// Resolves the phrase after a local/fallback estimate has been selected.
 typedef EewSpeechFormatter = String Function(SpokenEewEstimate estimate);

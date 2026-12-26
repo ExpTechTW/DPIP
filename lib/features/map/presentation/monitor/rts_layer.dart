@@ -4,7 +4,6 @@
 library;
 
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/models/lat_lng.dart' as geo;
@@ -14,9 +13,11 @@ import 'package:dpip/core/realtime/realtime_notifier.dart';
 import 'package:dpip/core/realtime/realtime_state.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew_town_levels.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew_wavefront.dart';
 import 'package:dpip/features/earthquake/domain/eew/seismic_travel_time.dart';
 import 'package:dpip/features/earthquake/domain/rts/rts.dart';
 import 'package:dpip/features/earthquake/domain/rts/rts_alert_tracker.dart';
+import 'package:dpip/features/earthquake/domain/rts/rts_box_coverage.dart';
 import 'package:dpip/features/earthquake/domain/rts/rts_box_grid.dart';
 import 'package:dpip/features/earthquake/domain/rts/rts_live_demand.dart';
 import 'package:dpip/features/earthquake/domain/rts/rts_station_encoder.dart';
@@ -25,86 +26,18 @@ import 'package:dpip/features/earthquake/domain/rts/seismic_station.dart';
 import 'package:dpip/features/earthquake/domain/rts/trem_station_repository.dart';
 import 'package:dpip/features/map/presentation/monitor/rts_monitor_panel.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/color_hex.dart';
-import 'package:dpip/shared/map/base/map_style.dart'
-    show MapColors, countyFillLayerId, townFillLayerId;
-import 'package:dpip/shared/map/geo_circle.dart';
+import 'package:dpip/shared/map/base/intensity_wash.dart';
 import 'package:dpip/shared/map/layers/map_layer.dart';
 import 'package:dpip/shared/map/scaffold/monitor_map_stack.dart';
 import 'package:dpip/shared/map/wavefront_cadence.dart';
 import 'package:dpip/shared/map/wavefront_ring.dart';
 import 'package:dpip/shared/seismic/intensity_circle_renderer.dart';
-import 'package:dpip/shared/seismic/intensity_colors.dart';
 import 'package:dpip/shared/seismic/intensity_icon_renderer.dart';
 import 'package:dpip/shared/widgets/intensity/intensity_legend.dart';
 import 'package:dpip/shared/widgets/intensity/intensity_ranking_card.dart';
 import 'package:dpip/shared/widgets/map/map_color_legend.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// The EEW map overlay as GeoJSON: per active alert an epicentre cross plus the
-/// expanding P/S wave-front rings, radii from the CWA travel-time table and
-/// measured against [now] — the same geometry the replay page draws for its own
-/// alerts. Pure (no controller) so the shape is unit-testable.
-///
-/// [table] may be null while the bundled asset is still loading: the cross
-/// still renders, the rings wait for the table. A report whose origin is in the
-/// future (a clock skew or a just-published event) renders the cross only —
-/// never a wavefront that hasn't started. A cancelled alert renders nothing at
-/// all: its rings would show a wave the agency has just said is not coming.
-Map<String, dynamic> eewWaveGeoJson(
-  List<Eew> alerts,
-  SeismicTravelTimeTable? table,
-  DateTime now,
-) {
-  final features = <Map<String, dynamic>>[];
-  for (final eew in alerts) {
-    if (eew.isCancelled) continue;
-    final info = eew.info;
-    final elapsed = now.difference(
-      DateTime.fromMillisecondsSinceEpoch(info.time, isUtc: true),
-    );
-    if (table != null && !elapsed.isNegative) {
-      final radius = table.waveRadius(info.depth, elapsed);
-      if (radius.p > 0) {
-        addCircleFeatures(
-          features,
-          info.latlng,
-          radius.p * 1000,
-          lineProperties: const {'type': 'p-line'},
-        );
-      }
-      if (radius.s > 0) {
-        addCircleFeatures(
-          features,
-          info.latlng,
-          radius.s * 1000,
-          fillProperties: _sWaveProperties('s-fill', eew),
-          lineProperties: _sWaveProperties('s-line', eew),
-        );
-      }
-    }
-    features.add({
-      'type': 'Feature',
-      'geometry': {
-        'type': 'Point',
-        'coordinates': [info.longitude, info.latitude],
-      },
-      'properties': {'type': 'x'},
-    });
-  }
-  return {'type': 'FeatureCollection', 'features': features};
-}
-
-/// Properties for an S-wave feature. `alert` (1 only for a 警報 — [Eew.isWarning],
-/// the `status == 1` split TREM-Lite paints on) is what the S-wave fill and
-/// line paint on: 警報 rings red, 預警 rings orange.
-Map<String, dynamic> _sWaveProperties(String type, Eew eew) => {
-  'type': type,
-  'alert': eew.isWarning ? 1 : 0,
-};
-
-typedef _SWaveCover = ({double metres, geo.DistanceWithin reach});
 
 /// A realtime [MapLayer]: subscribes to the live RTS feed and repaints the
 /// station dots (coloured by raw intensity `i`) on every ~1 Hz snapshot, and to
@@ -606,7 +539,7 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
   /// Repaints the EEW overlay. An alert is only current while its feed is live;
   /// a stale/offline EEW feed's last snapshot must never be presented as an
   /// expanding wavefront, so anything not live renders nothing. Nor does a
-  /// cancelled alert (see [eewWaveGeoJson]), so a set of only cancelled
+  /// cancelled alert (see [eewWavefrontGeoJson]), so a set of only cancelled
   /// alerts clears the overlay the same way calm does.
   Future<void> _pushEew() async {
     final controller = _controller;
@@ -623,7 +556,7 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
     if (!live && _eewSourceEmpty) return;
     final now = AppTime.utc;
     final alerts = live ? _eew.state.data! : const <Eew>[];
-    final rings = _rings(alerts, now);
+    final rings = eewWavefrontRings(alerts, _travelTime, now);
     if (live &&
         !wavefrontUploadDue(
           next: rings,
@@ -635,7 +568,7 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
     try {
       await controller.setGeoJsonSource(
         _ids.eewSource,
-        live ? _eewGeoJsonFromRings(alerts, rings) : monitorEmptyCollection,
+        live ? eewWavefrontGeoJson(alerts, rings) : monitorEmptyCollection,
       );
       _eewSourceEmpty = !live;
       if (live) {
@@ -652,81 +585,6 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
     }
   }
 
-  /// Builds the EEW wavefront GeoJSON directly from already-evaluated [rings],
-  /// avoiding a second `table.waveRadius` pass per alert on every 60 Hz upload.
-  static Map<String, dynamic> _eewGeoJsonFromRings(
-    List<Eew> alerts,
-    List<WavefrontRing> rings,
-  ) {
-    final features = <Map<String, dynamic>>[];
-    var ringIdx = 0;
-    for (final eew in alerts) {
-      if (eew.isCancelled) continue;
-      final info = eew.info;
-      final ring = rings[ringIdx++];
-      if (ring.pMetres > 0) {
-        addCircleFeatures(
-          features,
-          info.latlng,
-          ring.pMetres,
-          lineProperties: const {'type': 'p-line'},
-        );
-      }
-      if (ring.sMetres > 0) {
-        addCircleFeatures(
-          features,
-          info.latlng,
-          ring.sMetres,
-          fillProperties: _sWaveProperties('s-fill', eew),
-          lineProperties: _sWaveProperties('s-line', eew),
-        );
-      }
-      features.add({
-        'type': 'Feature',
-        'geometry': {
-          'type': 'Point',
-          'coordinates': [info.longitude, info.latitude],
-        },
-        'properties': {'type': 'x'},
-      });
-    }
-    return {'type': 'FeatureCollection', 'features': features};
-  }
-
-  /// P and S radii at [now], in metres. The same instant [eewWaveGeoJson]
-  /// uses, so a due upload draws these numbers and not an older sample.
-  List<WavefrontRing> _rings(List<Eew> alerts, DateTime now) {
-    final table = _travelTime;
-    final rings = <WavefrontRing>[];
-    for (final eew in alerts) {
-      // [eewWaveGeoJson] draws nothing for a cancelled alert, so its radius
-      // must not keep the upload gate awake.
-      if (eew.isCancelled) continue;
-      final info = eew.info;
-      var p = 0.0;
-      var s = 0.0;
-      if (table != null) {
-        final elapsed = now.difference(
-          DateTime.fromMillisecondsSinceEpoch(info.time, isUtc: true),
-        );
-        if (!elapsed.isNegative) {
-          final radius = table.waveRadius(info.depth, elapsed);
-          p = radius.p * 1000;
-          s = radius.s * 1000;
-        }
-      }
-      rings.add(
-        WavefrontRing(
-          id: '${eew.id}:${eew.serial}',
-          pMetres: p,
-          sMetres: s,
-          latitude: info.latitude,
-        ),
-      );
-    }
-    return rings;
-  }
-
   /// Updates the box-grid overlay: a frame with alerting stations lights the
   /// boxes they stand in (see [RtsAlertTracker]) and draws those coloured grid
   /// cells *alongside* the per-station dots (not a replacement) — the box only
@@ -741,7 +599,13 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
     final hasBox = _alerts.alerting;
     try {
       if (hasBox) {
-        final (boxes, signature) = _survivingBoxes(grid);
+        final (boxes, signature) = rtsSurvivingBoxes(
+          grid,
+          boxes: _alerts.areas.boxes,
+          alerts: _eew.state.data ?? const <Eew>[],
+          travelTime: _travelTime,
+          now: AppTime.utc,
+        );
         if (signature != _boxOnMap) {
           // Claimed before the await, not after: the wavefront ticker calls
           // this on the coverage cadence, and a tick landing while the write
@@ -752,7 +616,7 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
           try {
             await controller.setGeoJsonSource(
               _ids.boxSource,
-              _boxCollection(boxes),
+              rtsBoxCollection(boxes),
             );
           } catch (_) {
             // The write never landed, so nothing is known to be there.
@@ -768,121 +632,6 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
     } catch (_) {
       // Source/layer not on the map yet (mid style-reload) — the next update retries.
     }
-  }
-
-  /// One polygon per box the latest frame lights, joined
-  /// against the static [grid] for its geometry — dropping any box the
-  /// S-wave has already fully swept past (see [_isBoxFullyCovered]) so it
-  /// stops blinking instead of blinking forever once it's no longer live
-  /// information.
-  ///
-  /// Returned with their signature — the surviving ids with their
-  /// intensities, in order — which is everything the geometry depends on,
-  /// since a ring is a function of its id alone. [_pushBox] compares it
-  /// against what the map already holds.
-  (List<(int, List<List<double>>)>, String) _survivingBoxes(RtsBoxGrid grid) {
-    final box = _alerts.areas.boxes;
-    // A cancelled alert's wave sweeps nothing: its boxes stay live readings.
-    final alerts = (_eew.state.data ?? const <Eew>[]).uncancelled;
-    final now = AppTime.utc;
-    final covers = _travelTime == null
-        ? const <_SWaveCover>[]
-        : _sWaveCovers(alerts, _travelTime!, now);
-    final surviving = <(int, List<List<double>>)>[];
-    final signature = StringBuffer();
-    for (final entry in box.entries) {
-      final ring = grid.rings[entry.key];
-      if (ring == null) continue;
-      if (_isBoxFullyCovered(ring, covers)) continue;
-      signature
-        ..write(entry.key)
-        ..write(':')
-        ..write(entry.value)
-        ..write(',');
-      surviving.add((entry.value, ring));
-    }
-    return (surviving, signature.toString());
-  }
-
-  /// The collection for the boxes [_survivingBoxes] kept — built only when
-  /// their signature differs from what the map holds, which during an alert is
-  /// a handful of times against sixty checks a second.
-  static Map<String, dynamic> _boxCollection(
-    List<(int, List<List<double>>)> boxes,
-  ) => {
-    'type': 'FeatureCollection',
-    'features': [
-      for (final (level, ring) in boxes)
-        {
-          'type': 'Feature',
-          'geometry': {
-            'type': 'Polygon',
-            'coordinates': [ring],
-          },
-          'properties': {'i': level},
-        },
-    ],
-  };
-
-  /// Metres per degree of latitude on the sphere [geo.LatLng.distanceTo]
-  /// measures on — the great-circle distance between two points is never less
-  /// than their meridional separation, so a corner whose latitude alone puts
-  /// it past the radius is outside it without the trig.
-  static const double _metresPerLatDegree = 6378137 * math.pi / 180;
-
-  /// One active alert's S-wave disc. Built once per tick and shared by every
-  /// box: the radius does not depend on the box, and the haversine test
-  /// ([geo.DistanceWithin]) keeps the epicentre's cosine instead of
-  /// reallocating a coordinate per corner.
-  List<_SWaveCover> _sWaveCovers(
-    List<Eew> alerts,
-    SeismicTravelTimeTable table,
-    DateTime now,
-  ) {
-    final covers = <_SWaveCover>[];
-    for (final eew in alerts) {
-      final info = eew.info;
-      final elapsed = now.difference(
-        DateTime.fromMillisecondsSinceEpoch(info.time, isUtc: true),
-      );
-      if (elapsed.isNegative) continue;
-      final radiusKm = table.waveRadius(info.depth, elapsed).s;
-      if (radiusKm <= 0) continue;
-      final metres = radiusKm * 1000;
-      covers.add((
-        metres: metres,
-        reach: geo.DistanceWithin(info.latlng, metres),
-      ));
-    }
-    return covers;
-  }
-
-  /// Whether every corner of [ring] is already within some active alert's
-  /// S-wave radius — ported from the legacy monitor's `checkBoxSkip`, which
-  /// dropped a detection box from the map (not just its blink) the instant
-  /// the wavefront had fully swept past it, since by then it's a stale
-  /// reading rather than live shaking data.
-  bool _isBoxFullyCovered(List<List<double>> ring, List<_SWaveCover> covers) {
-    // The first four points are the box's corners (the fifth closes the ring).
-    // An index loop rather than `take(4).every(…)`: the same short-circuit,
-    // without an iterable and a closure per box per alert per frame.
-    final corners = ring.length < 4 ? ring.length : 4;
-    for (final cover in covers) {
-      var allCornersCovered = true;
-      for (var k = 0; k < corners; k++) {
-        final point = ring[k];
-        final lat = point[1];
-        // Exact reject: meridional distance is a lower bound on the geodesic.
-        if ((lat - cover.reach.latitude).abs() * _metresPerLatDegree >
-                cover.metres ||
-            !cover.reach.contains(lat, point[0])) {
-          allCornersCovered = false;
-          break;
-        }
-      }
-      if (allCornersCovered) return true;
-    }
-    return false;
   }
 
   /// Legacy-style blink: runs on a 1 s cadence *only* while detection boxes or
@@ -950,26 +699,15 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
     });
   }
 
-  String? _areaFillKeyFor(List<Eew> alerts) {
-    final shown = alerts.isEmpty
-        ? null
-        : alerts[eewIndex.value % alerts.length];
-    final selected = shown == null || shown.isCancelled ? null : shown;
-    return selected == null
-        ? null
-        : '${selected.id}:${selected.serial}:${_mlIntensity?.ready ?? false}';
-  }
+  String? _areaFillKeyFor(List<Eew> alerts) => eewWashKey(
+    eewForWash(alerts, eewIndex.value),
+    modelReady: _mlIntensity?.ready ?? false,
+  );
 
   /// Tints the whole island by estimated shaking while [alerts] is non-empty
-  /// — the legacy monitor's county/town fill behaviour, from the same
-  /// township levels the replay page uses ([eewTownLevels]: ML v1 once it is
-  /// loaded, the attenuation formula until then). The base style's own
-  /// `town` fill layer is recoloured with a `match` on each township's
-  /// `CODE`, so the felt-intensity wash reads over the base map without a
-  /// second geometry source; when the alerts clear the wash is cleared. The
-  /// county fill underneath stays the opaque grey island throughout — the
-  /// wash is transparent wherever the estimate reads 0, and something has to
-  /// be opaque over Taiwan there.
+  /// (see [paintIntensityWash]), from the same township levels the replay page
+  /// uses ([eewTownLevels]: ML v1 once it is loaded, the attenuation formula
+  /// until then); when the alerts clear the wash is cleared.
   ///
   /// With two simultaneous quakes this must use whichever alert [eewIndex]
   /// currently selects (the same one the monitor card is showing), not just
@@ -984,45 +722,23 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
     MapLibreMapController controller,
     List<Eew> alerts,
   ) async {
-    final shown = alerts.isEmpty
-        ? null
-        : alerts[eewIndex.value % alerts.length];
-    // The card is showing a cancelled alert: there is no shaking to tint.
-    final selected = shown == null || shown.isCancelled ? null : shown;
+    final selected = eewForWash(alerts, eewIndex.value);
     final model = _mlIntensity;
-    // The model arriving mid-alert repaints the same serial from its levels.
-    final key = selected == null
-        ? null
-        : '${selected.id}:${selected.serial}:${model?.ready ?? false}';
+    final key = eewWashKey(selected, modelReady: model?.ready ?? false);
     if (key == _fillEewKey) return;
     _fillEewKey = key;
     if (selected != null && !(model?.ready ?? true)) {
       unawaited(_prepareModel());
     }
 
-    final baseFill = MapColors.of(_dark ? Brightness.dark : Brightness.light)
-        .fill;
     try {
-      // The opaque grey island is this layer's job in *every* state, alert or
-      // not, so it is restored before the branch rather than hidden under the
-      // wash. Hiding it during an alert left nothing opaque over Taiwan
-      // wherever the estimate reads 0 — the wash falls back to transparent
-      // there — and the EEW S-wave disc, anchored below [landLayerId] so it
-      // washes open sea only, came through the island instead.
-      await controller.setLayerProperties(
-        countyFillLayerId,
-        FillLayerProperties(fillColor: baseFill, fillOpacity: 1),
+      await restoreIslandFill(
+        controller,
+        _dark ? Brightness.dark : Brightness.light,
       );
       if (selected == null) {
-        // Back to the baked default. This layer is the wash and nothing else:
-        // with no alert up it paints nothing, so the OSM detailed ground —
-        // which mounts directly beneath it — keeps showing. The grey island is
-        // [countyFillLayerId]'s job, restored just above.
         _paintedMaxLevel.value = null;
-        await controller.setLayerProperties(
-          townFillLayerId,
-          const FillLayerProperties(fillColor: '#00000000', fillOpacity: 0),
-        );
+        await clearIntensityWash(controller);
         return;
       }
 
@@ -1038,32 +754,7 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
       // was being scored — its own update paints, not this stale one.
       if (key != _fillEewKey) return;
       _paintedMaxLevel.value = highestPaintedLevel(estimate.levels);
-      final entries = <Object>[];
-      estimate.levels.forEach((code, level) {
-        if (level > 0) {
-          entries.add(int.parse(code));
-          entries.add(IntensityColors.discrete(level).toHexRgb());
-        }
-      });
-      if (entries.isEmpty) return;
-
-      await controller.setLayerProperties(
-        townFillLayerId,
-        FillLayerProperties(
-          fillColor: <Object>[
-            'match',
-            ['get', 'CODE'],
-            ...entries,
-            // Transparent, not the palette grey: a township the estimate puts
-            // at 0 has to leave whatever is under it showing — the OSM
-            // detailed ground when that layer is on, the county fill's grey
-            // when it is not. Falling back to grey painted a flat sheet over
-            // the detailed map everywhere the shaking was 0.
-            'rgba(0, 0, 0, 0)',
-          ],
-          fillOpacity: 1,
-        ),
-      );
+      await paintIntensityWash(controller, estimate.levels);
     } catch (_) {
       // Layers gone mid style-reload — the next update re-applies.
     }
@@ -1081,14 +772,8 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
     return ListenableBuilder(
       listenable: Listenable.merge([_eew, _paintedMaxLevel]),
       builder: (context, _) {
-        final alerts = (_eew.state.data ?? const <Eew>[]).uncancelled;
-        final alertMax = alerts.isEmpty
-            ? null
-            : alerts
-                  .map((alert) => alert.info.max.clamp(0, 9))
-                  .reduce((a, b) => a > b ? a : b);
         final maxEewLevel = legendCeiling(
-          reportedMax: alertMax,
+          reportedMax: highestReportedLevel(_eew.state.data ?? const <Eew>[]),
           paintedMax: _paintedMaxLevel.value,
         );
         return MapLegendCard(
@@ -1226,7 +911,7 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
     }
     final eventLit = _alerts.alerting;
     final eewActive = _eewActive;
-    final badgeIcons = _badgeIcons;
+    final badgeIcons = monitorBadgeIcons(dark: _dark);
     final stations = _stations;
     _dotsDrawnForEew = eewActive;
     final encoder = _stationEncoder;
@@ -1266,20 +951,7 @@ class RtsMapLayer with MapLayerDefaults implements MapLayer {
       _stations,
       eventLit: eventLit,
       eewActive: eewActive,
-      badgeIcons: _badgeIcons,
+      badgeIcons: monitorBadgeIcons(dark: _dark),
     );
   }
-
-  /// The badge icon id for each level 0–9, in the artwork for the brightness
-  /// last seen (see [_captureBrightness]).
-  List<String> get _badgeIcons => _dark ? _darkBadgeIcons : _lightBadgeIcons;
-
-  static final List<String> _lightBadgeIcons = List.unmodifiable([
-    for (var level = 0; level < 10; level++)
-      monitorBadgeIcon(level, dark: false),
-  ]);
-  static final List<String> _darkBadgeIcons = List.unmodifiable([
-    for (var level = 0; level < 10; level++)
-      monitorBadgeIcon(level, dark: true),
-  ]);
 }

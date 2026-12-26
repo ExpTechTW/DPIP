@@ -3,146 +3,17 @@ import 'dart:math' as math;
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/settings/display_settings.dart';
-import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/seismic/report_picture/report_picture.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-/// Session-local controls for the current earthquake report PNG.
-class EarthquakeShareCustomization extends StatefulWidget {
-  const EarthquakeShareCustomization({
+/// One entry of a setting menu.
+typedef EarthquakeShareMenuChoice = ({String label, Widget icon});
+
+/// A pill that shows the current value of one share setting and opens a menu
+/// with its choices.
+class EarthquakeShareSettingMenu<T> extends StatefulWidget {
+  const EarthquakeShareSettingMenu({
     super.key,
-    required this.availableWidth,
-    required this.appearanceOverride,
-    required this.mode,
-    required this.showsMap,
-    required this.enabled,
-    required this.onAppearanceChanged,
-    required this.onModeChanged,
-  });
-
-  final double availableWidth;
-  final EqTheme? appearanceOverride;
-  final EqMapMode mode;
-  final bool showsMap;
-  final bool enabled;
-  final ValueChanged<EqTheme?> onAppearanceChanged;
-  final ValueChanged<EqMapMode> onModeChanged;
-
-  @override
-  State<EarthquakeShareCustomization> createState() =>
-      _EarthquakeShareCustomizationState();
-}
-
-typedef _MenuChoice = ({String label, Widget icon});
-
-class _EarthquakeShareCustomizationState
-    extends State<EarthquakeShareCustomization> {
-  final _menus = MenuController();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    _MenuChoice appearanceChoice(EqTheme? appearance) => switch (appearance) {
-      null => (
-        label: l10n.reportShareFollowApp,
-        icon: const Icon(Icons.brightness_6_rounded),
-      ),
-      EqTheme.light => (
-        label: l10n.themeLight,
-        icon: const Icon(Icons.light_mode_rounded),
-      ),
-      EqTheme.dark => (
-        label: l10n.themeDark,
-        icon: const Icon(Icons.dark_mode_rounded),
-      ),
-    };
-    _MenuChoice modeChoice(EqMapMode mode) => switch (mode) {
-      EqMapMode.cluster => (
-        label: l10n.reportShareCluster,
-        icon: const Icon(Icons.scatter_plot_rounded),
-      ),
-      EqMapMode.stations => (
-        label: l10n.reportShareStations,
-        icon: const Icon(Icons.place_rounded),
-      ),
-      EqMapMode.towns => (
-        label: l10n.reportShareTowns,
-        icon: const Icon(Icons.grid_on_rounded),
-      ),
-    };
-
-    // Size both slots from every possible value, including the disabled
-    // no-map state. Changing the selection must not change the row layout.
-    final widest = _widestLabel(
-      context,
-      Theme.of(context).textTheme.labelMedium!,
-      [
-        appearanceChoice(null).label,
-        for (final theme in EqTheme.values) appearanceChoice(theme).label,
-        for (final mode in EqMapMode.values) modeChoice(mode).label,
-        l10n.reportShareNoMap,
-      ],
-    );
-    final stacked =
-        (widget.availableWidth - AppSpacing.sm) / 2 <
-        widest + _SettingMenuState._chromeWidth;
-    final menus = [
-      _SettingMenu<EqTheme?>(
-        icon: Icons.brightness_6_rounded,
-        label: l10n.reportShareTheme,
-        value: appearanceChoice(widget.appearanceOverride).label,
-        current: widget.appearanceOverride,
-        enabled: widget.enabled,
-        choices: {
-          null: appearanceChoice(null),
-          for (final appearance in EqTheme.values)
-            appearance: appearanceChoice(appearance),
-        },
-        onChanged: widget.onAppearanceChanged,
-      ),
-      _SettingMenu<EqMapMode>(
-        icon: Icons.map_rounded,
-        label: l10n.reportShareMapMode,
-        value: widget.showsMap
-            ? modeChoice(widget.mode).label
-            : l10n.reportShareNoMap,
-        current: widget.mode,
-        enabled: widget.enabled && widget.showsMap,
-        choices: {for (final mode in EqMapMode.values) mode: modeChoice(mode)},
-        onChanged: widget.onModeChanged,
-      ),
-    ];
-
-    return RawMenuAnchorGroup(
-      controller: _menus,
-      child: Builder(
-        builder: (context) => PopScope(
-          canPop: MenuController.maybeIsOpenOf(context) != true,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) _menus.close();
-          },
-          child: Actions(
-            actions: {DismissIntent: DismissMenuAction(controller: _menus)},
-            child: stacked
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: AppSpacing.xs,
-                    children: menus,
-                  )
-                : Row(
-                    spacing: AppSpacing.sm,
-                    children: [for (final menu in menus) Expanded(child: menu)],
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SettingMenu<T> extends StatefulWidget {
-  const _SettingMenu({
     required this.icon,
     required this.label,
     required this.value,
@@ -157,18 +28,25 @@ class _SettingMenu<T> extends StatefulWidget {
   final String value;
   final T current;
   final bool enabled;
-  final Map<T, _MenuChoice> choices;
+  final Map<T, EarthquakeShareMenuChoice> choices;
   final ValueChanged<T> onChanged;
 
+  /// The width of the button around its label.
+  static const double chromeWidth =
+      _EarthquakeShareSettingMenuState._leadingSize +
+      _EarthquakeShareSettingMenuState._chevronSize +
+      2 * AppSpacing.xs +
+      2 * AppSpacing.sm;
+
   @override
-  State<_SettingMenu<T>> createState() => _SettingMenuState<T>();
+  State<EarthquakeShareSettingMenu<T>> createState() =>
+      _EarthquakeShareSettingMenuState<T>();
 }
 
-class _SettingMenuState<T> extends State<_SettingMenu<T>> {
+class _EarthquakeShareSettingMenuState<T>
+    extends State<EarthquakeShareSettingMenu<T>> {
   static const _leadingSize = 18.0;
   static const _chevronSize = 16.0;
-  static const _chromeWidth =
-      _leadingSize + _chevronSize + 2 * AppSpacing.xs + 2 * AppSpacing.sm;
   static const _pillHeight = 38.0;
   static const _minMenuWidth = 128.0;
   static const _maxMenuWidth = 288.0;
@@ -443,167 +321,5 @@ class _SettingMenuState<T> extends State<_SettingMenu<T>> {
     } finally {
       painter.dispose();
     }
-  }
-}
-
-double _widestLabel(
-  BuildContext context,
-  TextStyle style,
-  Iterable<String> labels,
-) {
-  final painter = TextPainter(
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-    locale: Localizations.maybeLocaleOf(context),
-  );
-  try {
-    var widest = 0.0;
-    for (final label in labels) {
-      painter.text = TextSpan(text: label, style: style);
-      painter.layout();
-      widest = math.max(widest, painter.width);
-    }
-    return widest.ceilToDouble();
-  } finally {
-    painter.dispose();
-  }
-}
-
-/// Single selection above the preview. Use full rows when the names no
-/// longer fit side by side at the user's text size.
-class EarthquakeShareFormatBar extends StatelessWidget {
-  const EarthquakeShareFormatBar({
-    super.key,
-    required this.availableWidth,
-    required this.format,
-    required this.supportedFormats,
-    required this.enabled,
-    required this.onChanged,
-  });
-
-  final double availableWidth;
-  final EqShareFormat format;
-  final Set<EqShareFormat>? supportedFormats;
-  final bool enabled;
-  final ValueChanged<EqShareFormat> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final choices = {
-      EqShareFormat.story9By16: (l10n.reportShareStoryFormat, '9:16'),
-      EqShareFormat.information4By5: (l10n.reportSharePostFormat, '4:5'),
-      EqShareFormat.landscape16By9: (l10n.reportShareLandscapeFormat, '16:9'),
-    };
-    final supported = supportedFormats;
-    if (supported != null && supported.isNotEmpty) {
-      choices.removeWhere((key, _) => !supported.contains(key));
-    }
-    final widest = _widestLabel(
-      context,
-      theme.textTheme.labelLarge!,
-      choices.values.expand((pair) => [pair.$1, pair.$2]),
-    );
-    // Connected buttons have a 2 dp seam and fully round outer ends. Keep
-    // the same order and selection affordance when the group turns vertical.
-    const gap = AppSpacing.xs / 2;
-    final cellWidth =
-        (availableWidth - gap * (choices.length - 1)) / choices.length;
-    final stacked = cellWidth < widest + 2 * AppSpacing.sm;
-    const inner = Radius.circular(AppRadius.sm);
-    final outer = Radius.circular(
-      stacked ? kMinInteractiveDimension / 2 : kMinInteractiveDimension,
-    );
-
-    Widget option(EqShareFormat choice, String label, String ratio) {
-      final selected = choice == format;
-      final interactive = enabled && supported?.contains(choice) == true;
-      final foreground = selected ? colors.onPrimary : colors.onSurfaceVariant;
-      final color = interactive
-          ? foreground
-          : colors.onSurface.withValues(alpha: 0.38);
-      final start = choices.keys.first == choice ? outer : inner;
-      final end = choices.keys.last == choice ? outer : inner;
-      final corners = stacked
-          ? BorderRadius.vertical(top: start, bottom: end)
-          : BorderRadiusDirectional.horizontal(start: start, end: end);
-      final name = Text(
-        label,
-        textAlign: stacked ? TextAlign.start : TextAlign.center,
-        style: theme.textTheme.labelLarge!.copyWith(color: color),
-      );
-      final value = Text(
-        ratio,
-        style: theme.textTheme.labelMedium!.copyWith(color: color),
-      );
-      return FilledButton.tonal(
-        style:
-            FilledButton.styleFrom(
-              backgroundColor: selected
-                  ? colors.primary
-                  : colors.surfaceContainerHighest,
-              foregroundColor: foreground,
-              disabledBackgroundColor: selected
-                  ? colors.surfaceContainerHighest
-                  : colors.surfaceContainer,
-              padding: EdgeInsets.symmetric(
-                horizontal: stacked ? AppSpacing.lg : AppSpacing.xs,
-                vertical: AppSpacing.sm,
-              ),
-              minimumSize: const Size.square(kMinInteractiveDimension),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              visualDensity: VisualDensity.standard,
-              // Change the surface and its foreground on the same frame.
-              animationDuration: Duration.zero,
-            ).copyWith(
-              shape: WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.pressed)) {
-                  return const RoundedRectangleBorder(
-                    borderRadius: AppRadius.medium,
-                  );
-                }
-                return selected
-                    ? const StadiumBorder()
-                    : RoundedRectangleBorder(borderRadius: corners);
-              }),
-            ),
-        onPressed: interactive ? () => onChanged(choice) : null,
-        child: Semantics(
-          selected: selected,
-          inMutuallyExclusiveGroup: true,
-          excludeSemantics: true,
-          label: label,
-          value: ratio,
-          child: stacked
-              ? Row(
-                  spacing: AppSpacing.sm,
-                  children: [
-                    Expanded(child: name),
-                    value,
-                  ],
-                )
-              : Column(mainAxisSize: MainAxisSize.min, children: [name, value]),
-        ),
-      );
-    }
-
-    final buttons = [
-      for (final MapEntry(key: choice, value: (label, ratio))
-          in choices.entries)
-        option(choice, label, ratio),
-    ];
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
-      label: l10n.reportShareFormat,
-      child: stacked
-          ? Column(spacing: gap, children: buttons)
-          : Row(
-              spacing: gap,
-              children: [for (final button in buttons) Expanded(child: button)],
-            ),
-    );
   }
 }

@@ -82,4 +82,43 @@ void main() {
     expect(legendCeiling(reportedMax: 5, paintedMax: 6), 6);
     expect(legendCeiling(reportedMax: 6, paintedMax: 5), 6);
   });
+
+  Eew alert(String id, {int status = 0, int max = 6}) => Eew(
+    agency: 'CWA',
+    id: id,
+    serial: 3,
+    status: status,
+    isFinal: false,
+    info: _quake.copyWith(max: max),
+  );
+
+  test('the highest reported level ignores cancelled alerts', () {
+    expect(highestReportedLevel(const []), isNull);
+    expect(highestReportedLevel([alert('a', status: 3)]), isNull);
+    expect(
+      highestReportedLevel([
+        alert('a', max: 3),
+        alert('b', max: 12),
+        alert('c', status: 2, max: 9),
+      ]),
+      9,
+    );
+    expect(highestReportedLevel([alert('a', max: 3), alert('b', max: 4)]), 4);
+  });
+
+  test('the wash follows the alert the card shows, wrapping round', () {
+    final alerts = [alert('a'), alert('b', status: 3)];
+    expect(eewForWash(const [], 0), isNull);
+    expect(eewForWash(alerts, 0), alerts[0]);
+    expect(eewForWash(alerts, 1), isNull, reason: 'cancelled');
+    expect(eewForWash(alerts, 2), alerts[0]);
+  });
+
+  test('the wash key moves with the alert, its serial and the model', () {
+    final shown = alert('a');
+    expect(eewWashKey(null, modelReady: true), isNull);
+    expect(eewWashKey(shown, modelReady: false), 'a:3:false');
+    expect(eewWashKey(shown, modelReady: true), 'a:3:true');
+    expect(eewWashKey(shown.copyWith(serial: 4), modelReady: true), 'a:4:true');
+  });
 }

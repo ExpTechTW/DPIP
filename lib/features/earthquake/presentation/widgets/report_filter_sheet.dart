@@ -5,11 +5,13 @@
 /// hides the grip, and pads content under the status bar.
 library;
 
-import 'package:dpip/app/theme/app_motion.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
-import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/earthquake/domain/report/report_list_query.dart';
+import 'package:dpip/features/earthquake/presentation/widgets/report_filter/intensity_scale_info_dialog.dart';
+import 'package:dpip/features/earthquake/presentation/widgets/report_filter/report_filter_card.dart';
+import 'package:dpip/features/earthquake/presentation/widgets/report_filter/report_filter_dates.dart';
+import 'package:dpip/features/earthquake/presentation/widgets/report_filter/report_filter_sections.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/seismic/intensity.dart';
 import 'package:dpip/shared/widgets/sheet/sheet_extent.dart';
@@ -102,45 +104,17 @@ class _ReportFilterSheetState extends State<_ReportFilterSheet> {
       return d.clamp(_depthFloor, _depthCeil);
     }(),
   );
-  late DateTimeRange? _dates = _datesFromQuery(widget.initial);
+  late DateTimeRange? _dates = reportFilterDatesOf(widget.initial);
   late String _sort = widget.initial.sort ?? _sortDefault;
   late String _order = widget.initial.order ?? _orderDefault;
 
   static const String _sortDefault = 'time';
   static const String _orderDefault = 'desc';
-  static const List<String> _sortKeys = [
-    'time',
-    'intensity',
-    'magnitude',
-    'depth',
-  ];
 
   @override
   void dispose() {
     _extent.dispose();
     super.dispose();
-  }
-
-  static DateTimeRange? _datesFromQuery(ReportListQuery q) {
-    final start = q.startTime;
-    final end = q.endTime;
-    if (start == null || end == null) return null;
-    final s = _parseYmd(start);
-    final e = _parseYmd(end);
-    if (s == null || e == null) return null;
-    return DateTimeRange(start: s, end: e);
-  }
-
-  /// Local calendar day — `DateTime.tryParse('YYYY-MM-DD')` is UTC and can
-  /// shift the day in non-Taipei zones / confuse the range picker restore.
-  static DateTime? _parseYmd(String ymd) {
-    final parts = ymd.split('-');
-    if (parts.length != 3) return null;
-    final y = int.tryParse(parts[0]);
-    final m = int.tryParse(parts[1]);
-    final d = int.tryParse(parts[2]);
-    if (y == null || m == null || d == null) return null;
-    return DateTime(y, m, d);
   }
 
   bool get _intensityFull =>
@@ -149,11 +123,6 @@ class _ReportFilterSheetState extends State<_ReportFilterSheet> {
       _magnitude.start <= _magMin && _magnitude.end >= _magMax;
   bool get _depthFull =>
       _depth.start <= _depthFloor && _depth.end >= _depthCeil;
-
-  static String _ymd(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-'
-      '${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
 
   ReportListQuery _build() {
     final dates = _dates;
@@ -164,8 +133,8 @@ class _ReportFilterSheetState extends State<_ReportFilterSheet> {
       maxMagnitude: _magnitudeFull ? null : _magnitude.end,
       minDepth: _depthFull || _depth.start <= _depthFloor ? null : _depth.start,
       maxDepth: _depthFull || _depth.end >= _depthCeil ? null : _depth.end,
-      startTime: dates == null ? null : _ymd(dates.start),
-      endTime: dates == null ? null : _ymd(dates.end),
+      startTime: dates == null ? null : reportFilterYmd(dates.start),
+      endTime: dates == null ? null : reportFilterYmd(dates.end),
       // Omit server defaults so draft.isEmpty / ETag canonical URL stay clean.
       sort: _sort == _sortDefault ? null : _sort,
       order: _order == _orderDefault ? null : _order,
@@ -184,103 +153,14 @@ class _ReportFilterSheetState extends State<_ReportFilterSheet> {
     });
   }
 
-  String _sortLabel(AppLocalizations l10n, String key) => switch (key) {
-    'time' => l10n.reportFilterSortTime,
-    'intensity' => l10n.reportFilterSortIntensity,
-    'magnitude' => l10n.reportFilterSortMagnitude,
-    'depth' => l10n.reportFilterSortDepth,
-    _ => key,
-  };
-
-  Future<void> _showIntensityScaleInfo(BuildContext context) async {
-    final l10n = AppLocalizations.of(context);
-    await showDialog<void>(
-      context: context,
-      useRootNavigator: true,
-      builder: (context) {
-        final theme = Theme.of(context);
-        final colors = theme.colorScheme;
-        final bodyStyle = theme.textTheme.bodyMedium?.copyWith(
-          color: colors.onSurfaceVariant,
-          height: 1.45,
-        );
-        final headingStyle = theme.textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-        );
-        return AlertDialog(
-          title: Text(l10n.reportFilterIntensityInfoTitle),
-          content: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(l10n.reportFilterIntensityInfoIntro, style: bodyStyle),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  l10n.reportFilterIntensityInfoLegacyTitle,
-                  style: headingStyle,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  l10n.reportFilterIntensityInfoLegacyBody,
-                  style: bodyStyle,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  l10n.reportFilterIntensityInfoModernTitle,
-                  style: headingStyle,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  l10n.reportFilterIntensityInfoModernBody,
-                  style: bodyStyle,
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(l10n.commonClose),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  static final DateTime _earliestDate = DateTime(1995, 1, 1);
-
-  /// Taipei calendar "today" from [AppTime.utc8] (fields are UTC+8 wall time).
-  static DateTime get _taipeiToday {
-    final t = AppTime.utc8;
-    return DateTime(t.year, t.month, t.day);
-  }
-
   Future<void> _pickDates() async {
-    final today = _taipeiToday;
-    final earliest = _earliestDate;
-    final existing = _dates;
-    // Clamp a remembered range into the legal window (clock / policy drift).
-    DateTimeRange initialRange;
-    if (existing != null) {
-      var start = existing.start.isBefore(earliest) ? earliest : existing.start;
-      var end = existing.end.isAfter(today) ? today : existing.end;
-      if (start.isAfter(end)) start = end;
-      initialRange = DateTimeRange(start: start, end: end);
-    } else {
-      final start = today.subtract(const Duration(days: 30));
-      initialRange = DateTimeRange(
-        start: start.isBefore(earliest) ? earliest : start,
-        end: today,
-      );
-    }
+    final today = reportFilterToday;
     final picked = await showDateRangePicker(
       context: context,
       locale: Localizations.localeOf(context),
-      firstDate: earliest,
+      firstDate: earliestReportDate,
       lastDate: today,
-      initialDateRange: initialRange,
+      initialDateRange: initialReportFilterDates(_dates, today: today),
       helpText: AppLocalizations.of(context).reportFilterDate,
     );
     if (picked == null || !mounted) return;
@@ -345,7 +225,7 @@ class _ReportFilterSheetState extends State<_ReportFilterSheet> {
                             IconButton(
                               tooltip: l10n.reportFilterIntensityInfoTitle,
                               visualDensity: VisualDensity.compact,
-                              onPressed: () => _showIntensityScaleInfo(context),
+                              onPressed: () => showIntensityScaleInfo(context),
                               icon: Icon(
                                 Icons.info_outline,
                                 color: colors.primary,
@@ -368,214 +248,96 @@ class _ReportFilterSheetState extends State<_ReportFilterSheet> {
                           ],
                         ),
                         const SizedBox(height: AppSpacing.md),
-                        _SectionCard(
-                          icon: Icons.sort,
-                          title: l10n.reportFilterSort,
-                          trailing: _ValuePill(
-                            label:
-                                '${_sortLabel(l10n, _sort)} · '
-                                '${_order == 'desc' ? l10n.reportFilterOrderDesc : l10n.reportFilterOrderAsc}',
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Wrap(
-                                spacing: AppSpacing.sm,
-                                runSpacing: AppSpacing.sm,
-                                children: [
-                                  for (final key in _sortKeys)
-                                    ChoiceChip(
-                                      label: Text(_sortLabel(l10n, key)),
-                                      selected: _sort == key,
-                                      onSelected: (_) {
-                                        HapticFeedback.selectionClick();
-                                        setState(() => _sort = key);
-                                      },
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              SegmentedButton<String>(
-                                segments: [
-                                  ButtonSegment(
-                                    value: 'desc',
-                                    icon: const Icon(
-                                      Icons.arrow_downward,
-                                      size: 18,
-                                    ),
-                                    label: Text(l10n.reportFilterOrderDesc),
-                                  ),
-                                  ButtonSegment(
-                                    value: 'asc',
-                                    icon: const Icon(
-                                      Icons.arrow_upward,
-                                      size: 18,
-                                    ),
-                                    label: Text(l10n.reportFilterOrderAsc),
-                                  ),
-                                ],
-                                selected: {_order},
-                                onSelectionChanged: (next) {
-                                  HapticFeedback.selectionClick();
-                                  setState(() => _order = next.first);
-                                },
-                              ),
-                            ],
-                          ),
+                        reportFilterSortCard(
+                          l10n,
+                          sort: _sort,
+                          order: _order,
+                          onSort: (key) => setState(() => _sort = key),
+                          onOrder: (order) => setState(() => _order = order),
                         ),
                         const SizedBox(height: AppSpacing.md),
-                        _SectionCard(
+                        reportFilterRangeCard(
+                          context,
                           icon: Icons.vibration,
                           title: l10n.reportFilterIntensity,
-                          trailing: _ValuePill(
-                            label: _intensityFull
-                                ? l10n.reportFilterAny
-                                : l10n.reportFilterRange(
-                                    Intensity.label(_intensity.start.round()),
-                                    Intensity.label(_intensity.end.round()),
-                                  ),
+                          value: _intensityFull
+                              ? l10n.reportFilterAny
+                              : l10n.reportFilterRange(
+                                  Intensity.label(_intensity.start.round()),
+                                  Intensity.label(_intensity.end.round()),
+                                ),
+                          values: _intensity,
+                          min: _intensityMin,
+                          max: _intensityMax,
+                          divisions: 8,
+                          labels: RangeLabels(
+                            Intensity.label(_intensity.start.round()),
+                            Intensity.label(_intensity.end.round()),
                           ),
-                          child: SliderTheme(
-                            data: _sliderTheme(context),
-                            child: RangeSlider(
-                              values: _intensity,
-                              min: _intensityMin,
-                              max: _intensityMax,
-                              divisions: 8,
-                              labels: RangeLabels(
-                                Intensity.label(_intensity.start.round()),
-                                Intensity.label(_intensity.end.round()),
-                              ),
-                              onChanged: (v) => setState(() => _intensity = v),
-                            ),
-                          ),
+                          onChanged: (v) => setState(() => _intensity = v),
                         ),
                         const SizedBox(height: AppSpacing.md),
-                        _SectionCard(
+                        reportFilterRangeCard(
+                          context,
                           icon: Icons.speed_outlined,
                           title: l10n.reportFilterMagnitude,
-                          trailing: _ValuePill(
-                            label: _magnitudeFull
-                                ? l10n.reportFilterAny
-                                : l10n.reportFilterRange(
-                                    'M${_magnitude.start.toStringAsFixed(1)}',
-                                    'M${_magnitude.end.toStringAsFixed(1)}',
-                                  ),
+                          value: _magnitudeFull
+                              ? l10n.reportFilterAny
+                              : l10n.reportFilterRange(
+                                  'M${_magnitude.start.toStringAsFixed(1)}',
+                                  'M${_magnitude.end.toStringAsFixed(1)}',
+                                ),
+                          values: _magnitude,
+                          min: _magMin,
+                          max: _magMax,
+                          divisions: 16,
+                          labels: RangeLabels(
+                            'M${_magnitude.start.toStringAsFixed(1)}',
+                            'M${_magnitude.end.toStringAsFixed(1)}',
                           ),
-                          child: SliderTheme(
-                            data: _sliderTheme(context),
-                            child: RangeSlider(
-                              values: _magnitude,
-                              min: _magMin,
-                              max: _magMax,
-                              divisions: 16,
-                              labels: RangeLabels(
-                                'M${_magnitude.start.toStringAsFixed(1)}',
-                                'M${_magnitude.end.toStringAsFixed(1)}',
-                              ),
-                              onChanged: (v) => setState(() => _magnitude = v),
-                            ),
-                          ),
+                          onChanged: (v) => setState(() => _magnitude = v),
                         ),
                         const SizedBox(height: AppSpacing.md),
-                        _SectionCard(
+                        reportFilterRangeCard(
+                          context,
                           icon: Icons.vertical_align_bottom_outlined,
                           title: l10n.reportFilterDepth,
-                          trailing: _ValuePill(
-                            label: _depthFull
+                          value: _depthFull
+                              ? l10n.reportFilterAny
+                              : l10n.reportFilterRange(
+                                  l10n.reportFilterDepthKm(
+                                    _depth.start.toStringAsFixed(0),
+                                  ),
+                                  _depth.end >= _depthCeil
+                                      ? l10n.reportFilterAny
+                                      : l10n.reportFilterDepthKm(
+                                          _depth.end.toStringAsFixed(0),
+                                        ),
+                                ),
+                          values: _depth,
+                          min: _depthFloor,
+                          max: _depthCeil,
+                          divisions: 30,
+                          labels: RangeLabels(
+                            l10n.reportFilterDepthKm(
+                              _depth.start.toStringAsFixed(0),
+                            ),
+                            _depth.end >= _depthCeil
                                 ? l10n.reportFilterAny
-                                : l10n.reportFilterRange(
-                                    l10n.reportFilterDepthKm(
-                                      _depth.start.toStringAsFixed(0),
-                                    ),
-                                    _depth.end >= _depthCeil
-                                        ? l10n.reportFilterAny
-                                        : l10n.reportFilterDepthKm(
-                                            _depth.end.toStringAsFixed(0),
-                                          ),
+                                : l10n.reportFilterDepthKm(
+                                    _depth.end.toStringAsFixed(0),
                                   ),
                           ),
-                          child: SliderTheme(
-                            data: _sliderTheme(context),
-                            child: RangeSlider(
-                              values: _depth,
-                              min: _depthFloor,
-                              max: _depthCeil,
-                              divisions: 30,
-                              labels: RangeLabels(
-                                l10n.reportFilterDepthKm(
-                                  _depth.start.toStringAsFixed(0),
-                                ),
-                                _depth.end >= _depthCeil
-                                    ? l10n.reportFilterAny
-                                    : l10n.reportFilterDepthKm(
-                                        _depth.end.toStringAsFixed(0),
-                                      ),
-                              ),
-                              onChanged: (v) => setState(() => _depth = v),
-                            ),
-                          ),
+                          onChanged: (v) => setState(() => _depth = v),
                         ),
                         const SizedBox(height: AppSpacing.md),
-                        _SectionCard(
-                          icon: Icons.date_range_outlined,
-                          title: l10n.reportFilterDate,
-                          trailing: _ValuePill(
-                            label: _dates == null
-                                ? l10n.reportFilterAny
-                                : l10n.reportFilterRange(
-                                    dateFmt.format(_dates!.start),
-                                    dateFmt.format(_dates!.end),
-                                  ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: OutlinedButton.icon(
-                                      onPressed: _pickDates,
-                                      icon: const Icon(
-                                        Icons.calendar_month_outlined,
-                                      ),
-                                      label: Text(
-                                        _dates == null
-                                            ? l10n.reportFilterDatePick
-                                            : l10n.reportFilterRange(
-                                                dateFmt.format(_dates!.start),
-                                                dateFmt.format(_dates!.end),
-                                              ),
-                                      ),
-                                    ),
-                                  ),
-                                  if (_dates != null) ...[
-                                    const SizedBox(width: AppSpacing.sm),
-                                    IconButton.filledTonal(
-                                      tooltip: l10n.reportFilterReset,
-                                      onPressed: () =>
-                                          setState(() => _dates = null),
-                                      icon: const Icon(Icons.clear),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                              const SizedBox(height: AppSpacing.sm),
-                              Text(
-                                l10n.reportFilterDateStartNote,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              Text(
-                                l10n.reportFilterDateEndNote,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
+                        reportFilterDateCard(
+                          l10n,
+                          theme,
+                          format: dateFmt,
+                          dates: _dates,
+                          onPick: _pickDates,
+                          onClear: () => setState(() => _dates = null),
                         ),
                       ],
                     ),
@@ -638,104 +400,6 @@ class _ReportFilterSheetState extends State<_ReportFilterSheet> {
               );
             },
           ),
-        ),
-      ),
-    );
-  }
-
-  SliderThemeData _sliderTheme(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return SliderTheme.of(context).copyWith(
-      trackHeight: 4,
-      activeTrackColor: colors.primary,
-      inactiveTrackColor: colors.surfaceContainerHighest,
-      thumbColor: colors.primary,
-      overlayColor: colors.primary.withValues(alpha: 0.12),
-      valueIndicatorColor: colors.primary,
-      rangeThumbShape: const RoundRangeSliderThumbShape(enabledThumbRadius: 10),
-      showValueIndicator: ShowValueIndicator.onlyForContinuous,
-    );
-  }
-}
-
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({
-    required this.icon,
-    required this.title,
-    required this.child,
-    this.trailing,
-  });
-
-  final IconData icon;
-  final String title;
-  final Widget child;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Material(
-      color: colors.surfaceContainer,
-      borderRadius: AppRadius.medium,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.lg,
-          AppSpacing.md,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 20, color: colors.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                ?trailing,
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            child,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ValuePill extends StatelessWidget {
-  const _ValuePill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return AnimatedContainer(
-      duration: AppMotion.fast,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: colors.primaryContainer,
-        borderRadius: AppRadius.small,
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: colors.onPrimaryContainer,
-          fontWeight: FontWeight.w700,
-          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
     );

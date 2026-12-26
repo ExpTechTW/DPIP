@@ -11,6 +11,7 @@ import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/realtime/elapsed.dart';
 import 'package:dpip/core/realtime/sse_realtime_source.dart';
 import 'package:dpip/features/earthquake/data/earthquake_api.dart';
+import 'package:dpip/features/earthquake/data/eew/eew_decoder.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew_feed.dart';
 import 'package:flutter/foundation.dart' show listEquals;
@@ -252,18 +253,9 @@ class EewRealtimeSource extends SseRealtimeSource<List<Eew>> {
   @override
   List<Eew> decode(String data) => _alertsFrom(jsonDecode(data) as List);
 
-  /// The one mapping both paths share: JMA never, and only CWA when the user
-  /// asked for that.
-  List<Eew> _alertsFrom(List<dynamic> raw) {
-    final all = [
-      for (final item in raw) Eew.fromJson(item as Map<String, dynamic>),
-    ];
-    final onlyCwa = cwaOnly();
-    return [
-      for (final e in all)
-        if (!e.isJma && (!onlyCwa || e.isCwa)) e,
-    ];
-  }
+  /// The one mapping both paths share.
+  List<Eew> _alertsFrom(List<dynamic> raw) =>
+      decodeEewAlerts(raw, cwaOnly: cwaOnly);
 
   /// Null on purpose: EEW uses connection/fetch-freshness. `EewInfo.time` recedes
   /// within a single active event while fresh updates keep arriving, so payload

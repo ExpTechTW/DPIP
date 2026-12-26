@@ -3,10 +3,12 @@ library;
 
 import 'dart:async';
 
+import 'package:dpip/core/models/lat_lng.dart';
 import 'package:dpip/core/notifications/foreground_eew_announcement_gate.dart';
 import 'package:dpip/core/realtime/realtime_state.dart';
 import 'package:dpip/core/speech/speech_service.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew_local_estimate.dart';
 import 'package:dpip/features/earthquake/domain/eew/monitor_eew_announcement_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -57,6 +59,18 @@ Future<void> _flush() async {
 }
 
 void main() {
+  test('the estimate is local with a position and the maximum without', () {
+    expect(spokenEewEstimate(_alert(1, max: 12), null), (
+      scale: 9,
+      isLocal: false,
+    ));
+    const observer = LatLng(23.5, 121);
+    expect(spokenEewEstimate(_alert(1), observer), (
+      scale: estimateLocalShaking(_alert(1), observer).scale,
+      isLocal: true,
+    ));
+  });
+
   test(
     'new serial interrupts old speech and only latest releases sound',
     () async {

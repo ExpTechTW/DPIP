@@ -1,6 +1,7 @@
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/network/api_exception.dart';
 import 'package:dpip/features/earthquake/data/earthquake_api.dart';
+import 'package:dpip/features/earthquake/data/eew/eew_decoder.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew_repository.dart';
 
@@ -18,15 +19,7 @@ class EewRepositoryImpl implements EewRepository {
   final bool Function() cwaOnly;
 
   @override
-  Future<Result<List<Eew>>> activeEews() => guardResult(() async {
-    final raw = await _api.getEewRealtime();
-    final all = [
-      for (final item in raw) Eew.fromJson(item as Map<String, dynamic>),
-    ];
-    final onlyCwa = cwaOnly();
-    return [
-      for (final e in all)
-        if (!e.isJma && (!onlyCwa || e.isCwa)) e,
-    ];
-  });
+  Future<Result<List<Eew>>> activeEews() => guardResult(
+    () async => decodeEewAlerts(await _api.getEewRealtime(), cwaOnly: cwaOnly),
+  );
 }

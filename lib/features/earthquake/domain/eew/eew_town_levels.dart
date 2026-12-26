@@ -77,3 +77,30 @@ int? legendCeiling({int? reportedMax, int? paintedMax}) {
   if (paintedMax == null || reportedMax >= paintedMax) return reportedMax;
   return paintedMax;
 }
+
+/// The highest maximum the uncancelled [alerts] report (0–9), or null when
+/// there are none — the [legendCeiling]'s `reportedMax`.
+int? highestReportedLevel(List<Eew> alerts) {
+  int? highest;
+  for (final alert in alerts) {
+    if (alert.isCancelled) continue;
+    final level = alert.info.max.clamp(0, 9);
+    if (highest == null || level > highest) highest = level;
+  }
+  return highest;
+}
+
+/// The alert whose shaking the wash tints: the one the card at [index] shows,
+/// or null when there is none — or when that one is cancelled, since there is
+/// no shaking to tint.
+Eew? eewForWash(List<Eew> alerts, int index) {
+  if (alerts.isEmpty) return null;
+  final shown = alerts[index % alerts.length];
+  return shown.isCancelled ? null : shown;
+}
+
+/// What the wash for [selected] depends on, or null for no wash: the wash is
+/// painted again only when this changes. The model becoming ready mid-alert
+/// repaints the same serial from its levels.
+String? eewWashKey(Eew? selected, {required bool modelReady}) =>
+    selected == null ? null : '${selected.id}:${selected.serial}:$modelReady';

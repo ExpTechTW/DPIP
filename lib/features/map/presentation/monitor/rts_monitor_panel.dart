@@ -7,7 +7,6 @@ library;
 
 import 'dart:async';
 
-import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/build/demo_flags.dart';
 import 'package:dpip/core/geo/location_service.dart';
@@ -22,12 +21,12 @@ import 'package:dpip/core/settings/map_layer_visibility_controller.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/speech/speech_service.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew.dart';
-import 'package:dpip/features/earthquake/domain/eew/eew_local_estimate.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew_priority.dart';
 import 'package:dpip/features/earthquake/domain/eew/monitor_eew_announcement_controller.dart';
 import 'package:dpip/features/earthquake/domain/eew/seismic_travel_time.dart';
 import 'package:dpip/features/earthquake/domain/rts/rts.dart';
 import 'package:dpip/features/map/presentation/monitor/monitor_eew_card.dart';
+import 'package:dpip/features/map/presentation/monitor/monitor_status_bar.dart';
 import 'package:dpip/features/map/presentation/pages/map_page.dart';
 import 'package:dpip/features/map/presentation/waveform/waveform_layer.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
@@ -36,8 +35,6 @@ import 'package:dpip/shared/map/camera/map_camera_handoff.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
 import 'package:dpip/shared/seismic/spoken_intensity.dart';
 import 'package:dpip/shared/widgets/eew/alert_cycle_chip.dart';
-import 'package:dpip/shared/widgets/eew/eew_feed_down_notice.dart';
-import 'package:dpip/shared/widgets/map/map_color_legend.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -193,12 +190,9 @@ class _RtsMonitorPanelState extends State<RtsMonitorPanel>
         // A warning cannot wait on a live GPS timeout. Use the OS's recent
         // cached fix; when none is fresh enough, announce the EEW max instead.
         final fix = await location.lastKnownFix();
-        if (fix == null) {
-          return (scale: alert.info.max.clamp(0, 9), isLocal: false);
-        }
-        _lastFix = LatLng(fix.lat, fix.lng);
-        final estimate = estimateLocalShaking(alert, LatLng(fix.lat, fix.lng));
-        return (scale: estimate.scale, isLocal: true);
+        if (fix == null) return spokenEewEstimate(alert, null);
+        final observer = _lastFix = LatLng(fix.lat, fix.lng);
+        return spokenEewEstimate(alert, observer);
       },
       // The same choice the Home card makes: the alert whose S wave is still
       // on its way to the listener, then the strongest there, then the newest.
@@ -353,7 +347,7 @@ class _RtsMonitorPanelState extends State<RtsMonitorPanel>
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (_calm) const _SpectrogramHint(),
-                    _StatusBar(state: widget.feed.state, eew: widget.eew),
+                    MonitorStatusBar(state: widget.feed.state, eew: widget.eew),
                   ],
                 ),
               ),
@@ -438,163 +432,5 @@ class _EewAlert extends StatelessWidget {
           ? () => onCycle((current + 1) % alerts.length)
           : null,
     );
-  }
-}
-
-/// A compact bottom card: status dot + title + the snapshot time, then the live
-/// latency in milliseconds (or the feed status word when not live) — and,
-/// under that, a line saying the EEW feed is down whenever it is stale or
-/// offline, since the dot and the latency describe the RTS feed alone. While
-/// an EEW alert is active it turns red-on-`errorContainer` as a whole — the
-/// legacy monitor's `MorphingSheet` did the same (`borderColor`/
-/// `backgroundColor` on `activeEew.isNotEmpty`, binary rather than scaled by
-/// severity) — so the strip reads as urgent even collapsed, not just the card
-/// above it. A cancelled alert does not count: the strip goes back to calm the
-/// moment nothing still in progress is left.
-class _StatusBar extends StatelessWidget {
-  const _StatusBar({required this.state, required this.eew});
-
-  final RealtimeState<Rts> state;
-  final RealtimeNotifier<List<Eew>> eew;
-
-  /// Formats `HH:mm:ss` without `DateFormat` parsing overhead at 1 Hz.
-  static String _formatClock(DateTime wall) {
-    String two(int v) => v < 10 ? '0$v' : '$v';
-    return '${two(wall.hour)}:${two(wall.minute)}:${two(wall.second)}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    final hasActiveEew =
-        eew.state.status == RealtimeStatus.live &&
-        (eew.state.data?.hasUncancelled ?? false);
-
-    final time = state.data?.time ?? 0;
-    final hasData = time != 0;
-
-    // Snapshot wall-clock (UTC+8) and the feed's latency behind the SNTP-
-    // corrected clock — both on the server clock, so the lag is device-skew
-    // immune. Latency floored at 0 against sub-sync jitter.
-    final dataTime = hasData
-        ? _formatClock(
-            AppTime.taipei(
-              DateTime.fromMillisecondsSinceEpoch(time, isUtc: true),
-            ),
-          )
-        : null;
-    final raw = AppTime.utc.millisecondsSinceEpoch - time;
-    final int? delayMs = hasData ? (raw < 0 ? 0 : raw) : null;
-
-    // Freshness is spoken as text (not colour alone, for colour-blind users).
-    // Only a *live* feed shows a latency (green < 1 s, orange < 2 s, red beyond);
-    // stale/offline/connecting show the status word instead.
-    final (
-      Color dot,
-      String trailing,
-      Color trailingColor,
-    ) = switch (state.status) {
-      RealtimeStatus.live => (
-        Colors.green,
-        delayMs == null ? l10n.monitorWaiting : l10n.monitorDelay('$delayMs'),
-        _delayColor(delayMs),
-      ),
-      RealtimeStatus.stale => (Colors.amber, l10n.feedStale, colors.tertiary),
-      RealtimeStatus.offline => (Colors.red, l10n.feedOffline, colors.error),
-      RealtimeStatus.connecting => (
-        Colors.grey,
-        l10n.feedConnecting,
-        colors.onSurfaceVariant,
-      ),
-    };
-
-    final onTint = hasActiveEew ? colors.onErrorContainer : null;
-    // The strip names the RTS feed's state only; the EEW feed has one of its
-    // own, and with it down the empty space above the strip — no alert card
-    // — would otherwise read as "no earthquake".
-    final eewStatus = eew.state.status;
-    final eewDown = EewFeedDownNotice.isDown(eewStatus);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: hasActiveEew
-            ? colors.errorContainer.withValues(alpha: 0.94)
-            : colors.surface.withValues(alpha: 0.94),
-        borderRadius: AppRadius.medium,
-        border: hasActiveEew ? Border.all(color: colors.error, width: 2) : null,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 12,
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              LegendDot(color: dot),
-              const SizedBox(width: AppSpacing.sm),
-              // Yields to the trailing readouts so a long locale or large text scale
-              // ellipsises the title instead of overflowing the row.
-              Expanded(
-                child: Text(
-                  l10n.mapLayerMonitor,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: onTint,
-                  ),
-                ),
-              ),
-              if (dataTime != null) ...[
-                const SizedBox(width: AppSpacing.sm),
-                Text(
-                  dataTime,
-                  maxLines: 1,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: onTint ?? colors.onSurfaceVariant,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                trailing,
-                maxLines: 1,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: onTint ?? trailingColor,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ),
-          if (eewDown) ...[
-            const SizedBox(height: AppSpacing.xs),
-            EewFeedDownNotice.inline(status: eewStatus),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// The latency reading's colour by how far behind the feed is: green under
-  /// 1 s, orange under 2 s, red beyond.
-  Color _delayColor(int? ms) {
-    if (ms == null) return Colors.grey;
-    if (ms < 1000) return Colors.green;
-    if (ms < 2000) return Colors.orange;
-    return Colors.red;
   }
 }
