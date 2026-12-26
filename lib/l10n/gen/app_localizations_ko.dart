@@ -343,9 +343,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get locationBannerFix => '설정 열기';
-
-  @override
   String get mapLegendExpand => '범례';
 
   @override
@@ -586,9 +583,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get rainIntervalSection => '집계 시간';
-
-  @override
-  String get notifyTitle => '알림';
 
   @override
   String get meshtasticTxPower => 'TX 전력';
@@ -1332,9 +1326,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get restroomTypeLabel => '유형';
 
   @override
-  String get navEarthquake => '지진';
-
-  @override
   String get typhoonOverlayStormL10Tooltip => '레벨 10 바람장 + 평균 반경(노란색)';
 
   @override
@@ -1887,9 +1878,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get locationBannerPermission => '위치 권한이 꺼져 있어 지역 맞춤 경보를 받을 수 없습니다.';
-
-  @override
   String get typhoonOverlayWeatherNoneTooltip => '레이더 또는 적외선 배경 없음';
 
   @override
@@ -2186,9 +2174,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get restroomCategoryTourist => '관광 지역·경치 구역';
 
   @override
-  String get locationBannerServiceOff => '위치 서비스가 꺼져 있어 지역 맞춤 경보를 받을 수 없습니다.';
-
-  @override
   String get mapLayerStyleTooltip => '색상 스타일';
 
   @override
@@ -2204,9 +2189,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get feedConnecting => '연결 중…';
-
-  @override
-  String get notifyBannerDisabled => '알림이 꺼져 있어 재난 경보를 받을 수 없습니다.';
 
   @override
   String get weatherHumidity => '습도';
@@ -2308,9 +2290,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get releaseHighlightsDone => '완료';
-
-  @override
-  String get releaseHighlightsSeeNotes => '전체 릴리스 노트';
 
   @override
   String get moreVersionNotesEmpty => '이 빌드의 업데이트 내역을 찾을 수 없습니다';
@@ -2970,9 +2949,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get almanacLunar => '음력';
-
-  @override
-  String get almanacYear => '세차';
 
   @override
   String get almanacMonthLength => '월 대소';
@@ -3659,43 +3635,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get locationTrackEmptyBody =>
       '백그라운드 위치를 허용하면 이 기기의 이동 경로가 자동으로 기록됩니다.';
-
-  @override
-  String get locationTrackStorage => '저장 공간';
-
-  @override
-  String locationTrackStored(String count, String size) {
-    return '저장된 지점 $count개 · $size';
-  }
-
-  @override
-  String locationTrackOldest(String date) {
-    return '가장 오래된 지점: $date';
-  }
-
-  @override
-  String locationTrackLatest(String time) {
-    return '가장 최근 지점: $time';
-  }
-
-  @override
-  String get locationTrackCapacity =>
-      '최대 50MB까지 보관하며, 약 300만 개 이상의 지점을 저장할 수 있습니다. 하루 100~300개 정도라면 대략 수십 년 분량입니다. 가득 차면 가장 오래된 지점부터 삭제됩니다.';
-
-  @override
-  String locationTrackGapNote(int hours) {
-    return '$hours시간 넘게 떨어진 지점은 선으로 잇지 않습니다.';
-  }
-
-  @override
-  String get locationTrackClear => '이동 경로 지우기';
-
-  @override
-  String get locationTrackClearConfirm =>
-      '이 기기에 기록된 모든 이동 경로가 삭제되며 되돌릴 수 없습니다.';
-
-  @override
-  String get locationTrackCleared => '이동 경로를 지웠습니다';
 
   @override
   String get locationTrackLegendNewer => '최근';

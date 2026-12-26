@@ -138,7 +138,6 @@
   "@meshtasticChannelFailed": {
     "description": "The radio rejected the channel write"
   },
-  "locationBannerFix": "設定を開く",
   "mapLegendExpand": "凡例",
   "monitorIntensityRanking": "各地の震度順位",
   "eewNone": "現在、緊急地震速報はありません",
@@ -256,7 +255,6 @@
   "trendRange7d": "7日間",
   "typhoonWarningAreas": "対象地域：{areas}",
   "rainIntervalSection": "集計時間",
-  "notifyTitle": "通知",
   "meshtasticTxPower": "TX 出力",
   "@radarTownOutlineHint": {
     "description": "Hint under the township-border toggle in the radar overlay menu."
@@ -587,7 +585,6 @@
   "onboardingPermBackgroundDesc": "「常に許可」を選択すると、アプリを閉じていても所在地に合わせて警報を配信できます。",
   "mapTimelineForecast": "予報",
   "restroomTypeLabel": "種別",
-  "navEarthquake": "地震",
   "typhoonOverlayStormL10Tooltip": "暴風域 + 平均円（黄）",
   "moonPhaseWaxingGibbous": "上弦の月(盈)",
   "reportDetailTitle": "地震レポート",
@@ -882,7 +879,6 @@
   "mapNavRadar": "レーダー",
   "mapLayerSatelliteCloudClear": "晴れ",
   "eewSummary": "M{magnitude}・深さ {depth} km",
-  "locationBannerPermission": "位置情報の許可がオフです。所在地に合わせた警報を配信できません。",
   "typhoonOverlayWeatherNoneTooltip": "レーダー／赤外線なし",
   "radarCountyOutlineHint": "エコーの上に描画",
   "windForecastCountyOutlineHint": "風場の上に描画",
@@ -1023,13 +1019,11 @@
   "displaySettings": "表示",
   "restroomGradePoor": "不合格",
   "restroomCategoryTourist": "観光地・景勝地",
-  "locationBannerServiceOff": "位置情報サービスがオフです。所在地に合わせた警報を配信できません。",
   "mapLayerStyleTooltip": "色調",
   "lightningLegendCg": "対地 · {minutes} 分以内",
   "skyTimeAuto": "自動",
   "appLogs": "アプリログ",
   "feedConnecting": "接続中…",
-  "notifyBannerDisabled": "通知がオフです — 災害警報を受け取れません。",
   "@meshtasticNoNodes": {
     "description": "Empty node list"
   },
@@ -1056,7 +1050,6 @@
   "moreVersionStable": "正式版",
   "moreVersionNotes": "今回の更新",
   "moreVersionNotesHighlightsSubtitle": "このバージョンでの変更点",
-  "releaseHighlightsSeeNotes": "完全なリリースノート",
   "releaseHighlightsTitle": "{train} まとめ",
   "releaseHighlightsTabNormal": "変更点",
   "releaseHighlightsTabAdvanced": "技術詳細",
@@ -1669,10 +1662,6 @@
   "@almanacLunar": {
     "description": "The lunisolar date"
   },
-  "almanacYear": "歳次",
-  "@almanacYear": {
-    "description": "The sexagenary year and its zodiac animal"
-  },
   "almanacMonthLength": "月の大小",
   "@almanacMonthLength": {
     "description": "Whether this lunar month has 29 or 30 days"
@@ -2158,15 +2147,6 @@
   "locationTrackLocalOnly": "この端末にのみ保存され、アップロードされることはありません。アプリを削除するか、アプリのデータを消去すると失われます。",
   "locationTrackEmpty": "まだ記録がありません",
   "locationTrackEmptyBody": "バックグラウンドでの位置情報を許可すると、この端末の移動が自動的に記録されます。",
-  "locationTrackStorage": "ストレージ",
-  "locationTrackStored": "保存済み {count} 地点 · {size}",
-  "locationTrackOldest": "最も古い地点：{date}",
-  "locationTrackLatest": "最新の地点：{time}",
-  "locationTrackCapacity": "上限は 50 MB で、およそ 300 万地点以上を保存できます。1 日 100〜300 地点の一般的なペースなら、数十年分が目安です。上限に達すると古い地点から削除されます。",
-  "locationTrackGapNote": "{hours} 時間以上離れた地点は線で結びません。",
-  "locationTrackClear": "履歴を消去",
-  "locationTrackClearConfirm": "この端末に記録されたすべての移動履歴が削除されます。元に戻すことはできません。",
-  "locationTrackCleared": "履歴を消去しました",
   "locationTrackLegendNewer": "新しい",
   "locationTrackLegendOlder": "古い",
   "locationTrackLegendLatest": "最新の位置",

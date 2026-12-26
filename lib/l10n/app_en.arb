@@ -457,7 +457,6 @@
       }
     }
   },
-  "locationBannerFix": "Open settings",
   "@typhoonLabelDirection": {
     "description": "Bulletin table row label"
   },
@@ -762,9 +761,6 @@
   },
   "homeRainTrendLightSustained": "Light rain continuing for the next hour",
   "commonError": "Something went wrong",
-  "@notifyTitle": {
-    "description": "Title of the notification-settings page"
-  },
   "@typhoonOverlayWeatherNone": {
     "description": "No radar or satellite underlay"
   },
@@ -799,7 +795,6 @@
   "@mapLayerSatelliteCloudtop": {
     "description": "Himawari cloud-top-temperature (Level-2 retrieval) layer name"
   },
-  "notifyTitle": "Notifications",
   "meshtasticTxPower": "TX power",
   "@radarTownOutlineHint": {
     "description": "Hint under the township-border toggle in the radar overlay menu."
@@ -999,9 +994,6 @@
     "description": "Chat button that scrolls back to the newest message"
   },
   "meshtasticNoMessages": "No messages yet",
-  "@locationBannerPermission": {
-    "description": "Banner when location permission is denied"
-  },
   "onboardingPermNotifyDesc": "Deliver earthquake, weather, and disaster alerts the moment they happen.",
   "radarTownOutline": "Township borders",
   "mapLayerStyleSection": "Colour style",
@@ -1646,7 +1638,6 @@
   "onboardingPermBackgroundDesc": "Allow \"Always\" so alerts still target you when the app is closed.",
   "mapTimelineForecast": "Forecast",
   "restroomTypeLabel": "Type",
-  "navEarthquake": "Earthquake",
   "typhoonOverlayStormL10Tooltip": "Level-10 wind field + average circle (yellow)",
   "moonPhaseWaxingGibbous": "Waxing gibbous",
   "reportDetailTitle": "Earthquake Report",
@@ -1917,9 +1908,6 @@
   "onboardingPermBattery": "Battery exemption",
   "typhoonLabelNw": "NW",
   "moonPhaseWaxingCrescent": "Waxing crescent",
-  "@locationBannerFix": {
-    "description": "Action on the location banner to open system settings"
-  },
   "@homeActiveEventsTitle": {
     "description": "Section title for currently active disaster notices on the collapsed home sheet"
   },
@@ -2444,7 +2432,6 @@
   "mapNavRadar": "Radar",
   "mapLayerSatelliteCloudClear": "Clear",
   "eewSummary": "M{magnitude} · depth {depth} km",
-  "locationBannerPermission": "Location permission is off — local alerts can't target your area.",
   "typhoonOverlayWeatherNoneTooltip": "No radar or infrared underlay",
   "radarCountyOutlineHint": "Drawn over the echo",
   "@defaultMapLayerSettings": {
@@ -2774,9 +2761,6 @@
     "description": "Header of the earthquake monitor when one or more alerts are active"
   },
   "shelterCapacityValue": "{n} people",
-  "@locationBannerServiceOff": {
-    "description": "Banner when the OS location toggle is off"
-  },
   "lightningLegendCc": "Cloud-to-cloud · {minutes} min",
   "meshtasticSendHint": "Message to broadcast",
   "@restroomTypeAccessible": {
@@ -2830,7 +2814,6 @@
     "description": "Section title in map overlay settings menus: the reference overlays"
   },
   "restroomCategoryTourist": "Tourist",
-  "locationBannerServiceOff": "Location services are off — local alerts can't target your area.",
   "mapLayerStyleTooltip": "Colour style",
   "@mapLayerSatelliteB12": {
     "description": "Himawari ozone-band channel (B12, 9.6 µm) layer name"
@@ -2839,7 +2822,6 @@
   "skyTimeAuto": "Auto",
   "appLogs": "App logs",
   "feedConnecting": "Connecting…",
-  "notifyBannerDisabled": "Notifications are off — you won't receive disaster alerts.",
   "@meshtasticNoNodes": {
     "description": "Empty node list"
   },
@@ -2913,7 +2895,6 @@
   "@releaseHighlightsDone": {
     "description": "Button shown on the last release-highlight card to close the deck."
   },
-  "releaseHighlightsSeeNotes": "Full release notes",
   "moreVersionNotesEmpty": "No changelog for this build",
   "reportNotFound": "That earthquake report is no longer available",
   "@reportNotFound": {
@@ -3021,9 +3002,6 @@
     "description": "Weather animation forced to a clear sky"
   },
   "typhoonOverlayProbabilityTooltip": "Show strike probability (hides the forecast cone)",
-  "@navEarthquake": {
-    "description": "Earthquake report catalogue title (entry under the Data hub)"
-  },
   "mapLayerSatelliteNdwi": "Himawari NDWI",
   "@typhoonDataTime": {
     "description": "Bulletin data time under the intensity chip (Taipei wall clock)",
@@ -3159,9 +3137,6 @@
     "description": "Himawari SO₂ absorption channel (B11, 8.6 µm) layer name"
   },
   "notifySetFailed": "Couldn't save the setting. Please try again.",
-  "@notifyBannerDisabled": {
-    "description": "App-wide banner shown when notification permission is disabled"
-  },
   "@shelterCapacityLabel": {
     "description": "Shelter detail capacity row label"
   },
@@ -3645,10 +3620,6 @@
   "almanacLunar": "Lunisolar",
   "@almanacLunar": {
     "description": "The lunisolar date"
-  },
-  "almanacYear": "Year",
-  "@almanacYear": {
-    "description": "The sexagenary year and its zodiac animal"
   },
   "almanacMonthLength": "Month length",
   "@almanacMonthLength": {
@@ -4539,65 +4510,6 @@
   "locationTrackEmptyBody": "Once background location is allowed, this phone records where it goes on its own.",
   "@locationTrackEmptyBody": {
     "description": "Empty state body: recording starts by itself once background location is allowed"
-  },
-  "locationTrackStorage": "Storage",
-  "@locationTrackStorage": {
-    "description": "Section header above what the movement history takes on disk"
-  },
-  "locationTrackStored": "{count} points stored · {size}",
-  "@locationTrackStored": {
-    "description": "Total recorded points and the file size on disk",
-    "placeholders": {
-      "count": {
-        "type": "String"
-      },
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "locationTrackOldest": "Oldest point: {date}",
-  "@locationTrackOldest": {
-    "description": "Date of the oldest point still stored",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "locationTrackLatest": "Latest point: {time}",
-  "@locationTrackLatest": {
-    "description": "Date and time of the newest recorded point",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "locationTrackCapacity": "Up to 50 MB is kept — roughly 3 million points or more. At a typical 100–300 points a day, that is on the order of decades. When it is full, the oldest points are removed first.",
-  "@locationTrackCapacity": {
-    "description": "Approximate capacity of the 50 MB budget (about 14 bytes a point, ~3.7 million points) and oldest-first eviction; keep it approximate"
-  },
-  "locationTrackGapNote": "Points more than {hours} hours apart are not joined by a line.",
-  "@locationTrackGapNote": {
-    "description": "Explains why the line breaks: fixes further apart in time than this are not joined",
-    "placeholders": {
-      "hours": {
-        "type": "int"
-      }
-    }
-  },
-  "locationTrackClear": "Clear track",
-  "@locationTrackClear": {
-    "description": "Button and dialog title: delete the whole on-device movement history"
-  },
-  "locationTrackClearConfirm": "Every point recorded on this phone will be deleted. This cannot be undone.",
-  "@locationTrackClearConfirm": {
-    "description": "Confirmation dialog body: deleting the movement history cannot be undone"
-  },
-  "locationTrackCleared": "Track cleared",
-  "@locationTrackCleared": {
-    "description": "Snackbar after the movement history was deleted"
   },
   "locationTrackLegendNewer": "Newer",
   "@locationTrackLegendNewer": {

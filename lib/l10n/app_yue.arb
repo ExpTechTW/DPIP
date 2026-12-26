@@ -140,7 +140,6 @@
   "@meshtasticChannelFailed": {
     "description": "The radio rejected the channel write"
   },
-  "locationBannerFix": "開啟設定",
   "mapLegendExpand": "圖例",
   "monitorIntensityRanking": "各地震度排行",
   "eewNone": "而家冇地震速報",
@@ -258,7 +257,6 @@
   "trendRange7d": "7 天",
   "typhoonWarningAreas": "警戒區域：{areas}",
   "rainIntervalSection": "統計時間",
-  "notifyTitle": "通知",
   "meshtasticTxPower": "發射功率",
   "@radarTownOutlineHint": {
     "description": "Hint under the township-border toggle in the radar overlay menu."
@@ -589,7 +587,6 @@
   "onboardingPermBackgroundDesc": "選擇「一律允許」,關閉 App 都能推送本地警報。",
   "mapTimelineForecast": "預報",
   "restroomTypeLabel": "廁所類型",
-  "navEarthquake": "地震",
   "typhoonOverlayStormL10Tooltip": "十級暴風圈＋平均圓（黃色）",
   "moonPhaseWaxingGibbous": "盈凸月",
   "reportDetailTitle": "地震報告",
@@ -883,7 +880,6 @@
   "mapNavRadar": "雷達",
   "mapLayerSatelliteCloudClear": "晴空",
   "eewSummary": "規模 {magnitude}・深度 {depth} 公里",
-  "locationBannerPermission": "尚未授權定位,冇辦法針對你嘅所在地推送警報。",
   "typhoonOverlayWeatherNoneTooltip": "唔疊雷達或紅外線",
   "radarCountyOutlineHint": "畫喺回波上面",
   "windForecastCountyOutlineHint": "繪製喺風場上面",
@@ -1023,13 +1019,11 @@
   "displaySettings": "顯示設定",
   "restroomGradePoor": "唔合格",
   "restroomCategoryTourist": "觀光地區及風景區",
-  "locationBannerServiceOff": "定位服務已關閉,冇辦法針對你嘅所在地推送警報。",
   "mapLayerStyleTooltip": "顯示樣式",
   "lightningLegendCg": "對地 · {minutes} 分內",
   "skyTimeAuto": "自動",
   "appLogs": "App 日誌",
   "feedConnecting": "連接中…",
-  "notifyBannerDisabled": "通知已關閉,將收唔到災害警報。",
   "@meshtasticNoNodes": {
     "description": "Empty node list"
   },
@@ -1056,7 +1050,6 @@
   "moreVersionStable": "正式版",
   "moreVersionNotes": "本次更新",
   "moreVersionNotesHighlightsSubtitle": "呢個版本做咗哪些改變",
-  "releaseHighlightsSeeNotes": "查看完整更新日誌",
   "releaseHighlightsTitle": "{train} 重點整理",
   "releaseHighlightsTabNormal": "做咗哪些改變",
   "releaseHighlightsTabAdvanced": "深入技術",
@@ -1669,10 +1662,6 @@
   "@almanacLunar": {
     "description": "The lunisolar date"
   },
-  "almanacYear": "歲次",
-  "@almanacYear": {
-    "description": "The sexagenary year and its zodiac animal"
-  },
   "almanacMonthLength": "月大小",
   "@almanacMonthLength": {
     "description": "Whether this lunar month has 29 or 30 days"
@@ -2158,15 +2147,6 @@
   "locationTrackLocalOnly": "只會存喺呢部手機，唔會上載。解除安裝 App 或者清除 App 資料之後就會消失。",
   "locationTrackEmpty": "仲未有軌跡",
   "locationTrackEmptyBody": "允許背景位置之後，呢部手機會自動記錄移動軌跡。",
-  "locationTrackStorage": "儲存空間",
-  "locationTrackStored": "已儲存 {count} 個點 · {size}",
-  "locationTrackOldest": "最早一點：{date}",
-  "locationTrackLatest": "最新一點：{time}",
-  "locationTrackCapacity": "最多保留 50 MB，大約可以存 300 萬個點以上；以一般每日 100–300 個點估算，大約係幾十年嘅紀錄。存滿之後會先刪除最舊嘅點。",
-  "locationTrackGapNote": "相隔超過 {hours} 個鐘嘅點唔會連線。",
-  "locationTrackClear": "清除軌跡",
-  "locationTrackClearConfirm": "呢部手機記錄嘅所有軌跡都會刪除，而且無法復原。",
-  "locationTrackCleared": "已清除軌跡",
   "locationTrackLegendNewer": "較新",
   "locationTrackLegendOlder": "較舊",
   "locationTrackLegendLatest": "最新位置",

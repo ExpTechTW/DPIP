@@ -138,7 +138,6 @@
   "@meshtasticChannelFailed": {
     "description": "The radio rejected the channel write"
   },
-  "locationBannerFix": "Mở cài đặt",
   "mapLegendExpand": "Chú giải",
   "monitorIntensityRanking": "Xếp hạng cường độ theo khu vực",
   "eewNone": "Hiện không có cảnh báo sớm động đất",
@@ -256,7 +255,6 @@
   "trendRange7d": "7 ngày",
   "typhoonWarningAreas": "Khu vực: {areas}",
   "rainIntervalSection": "Khoảng thời gian",
-  "notifyTitle": "Thông báo",
   "meshtasticTxPower": "Công suất TX",
   "@radarTownOutlineHint": {
     "description": "Hint under the township-border toggle in the radar overlay menu."
@@ -587,7 +585,6 @@
   "onboardingPermBackgroundDesc": "Cho phép \"Luôn luôn\" để cảnh báo vẫn nhắm đúng vị trí của bạn ngay cả khi đã đóng ứng dụng.",
   "mapTimelineForecast": "Dự báo",
   "restroomTypeLabel": "Loại",
-  "navEarthquake": "Động đất",
   "typhoonOverlayStormL10Tooltip": "Trường gió cấp 10 + bán kính trung bình (vàng)",
   "moonPhaseWaxingGibbous": "Trăng khuyết lồi đầu tháng",
   "reportDetailTitle": "Báo cáo động đất",
@@ -882,7 +879,6 @@
   "mapNavRadar": "Ra đa",
   "mapLayerSatelliteCloudClear": "Quang mây",
   "eewSummary": "M{magnitude} · độ sâu {depth} km",
-  "locationBannerPermission": "Chưa cấp quyền vị trí — cảnh báo khu vực không thể nhắm đúng vùng của bạn.",
   "typhoonOverlayWeatherNoneTooltip": "Không có lớp nền radar hoặc hồng ngoại",
   "radarCountyOutlineHint": "Vẽ đè lên tiếng vọng",
   "windForecastCountyOutlineHint": "Vẽ trên trường gió",
@@ -1023,13 +1019,11 @@
   "displaySettings": "Hiển thị",
   "restroomGradePoor": "Dưới chuẩn",
   "restroomCategoryTourist": "Khu du lịch thắng cảnh",
-  "locationBannerServiceOff": "Dịch vụ vị trí đang tắt — cảnh báo khu vực không thể nhắm đúng vùng của bạn.",
   "mapLayerStyleTooltip": "Kiểu màu",
   "lightningLegendCg": "Mây–đất · {minutes} phút",
   "skyTimeAuto": "Tự động",
   "appLogs": "Nhật ký ứng dụng",
   "feedConnecting": "Đang kết nối…",
-  "notifyBannerDisabled": "Thông báo đã tắt — bạn sẽ không nhận được cảnh báo thiên tai.",
   "@meshtasticNoNodes": {
     "description": "Empty node list"
   },
@@ -1056,7 +1050,6 @@
   "moreVersionStable": "Bản chính thức",
   "moreVersionNotes": "Bản cập nhật này",
   "moreVersionNotesHighlightsSubtitle": "Những thay đổi trong phiên bản này",
-  "releaseHighlightsSeeNotes": "Xem ghi chú đầy đủ",
   "releaseHighlightsTitle": "{train} tóm tắt chính",
   "releaseHighlightsTabNormal": "Cho người dùng",
   "releaseHighlightsTabAdvanced": "Đi sâu",
@@ -1669,10 +1662,6 @@
   "@almanacLunar": {
     "description": "The lunisolar date"
   },
-  "almanacYear": "Can chi",
-  "@almanacYear": {
-    "description": "The sexagenary year and its zodiac animal"
-  },
   "almanacMonthLength": "Độ dài tháng",
   "@almanacMonthLength": {
     "description": "Whether this lunar month has 29 or 30 days"
@@ -2158,15 +2147,6 @@
   "locationTrackLocalOnly": "Chỉ được lưu trên điện thoại này và không bao giờ được tải lên. Gỡ cài đặt ứng dụng hoặc xóa dữ liệu ứng dụng sẽ làm mất dữ liệu này.",
   "locationTrackEmpty": "Chưa có lộ trình",
   "locationTrackEmptyBody": "Khi bạn cho phép vị trí chạy nền, điện thoại này sẽ tự động ghi lại lộ trình di chuyển.",
-  "locationTrackStorage": "Bộ nhớ",
-  "locationTrackStored": "Đã lưu {count} điểm · {size}",
-  "locationTrackOldest": "Điểm cũ nhất: {date}",
-  "locationTrackLatest": "Điểm mới nhất: {time}",
-  "locationTrackCapacity": "Lưu tối đa 50 MB, tức khoảng 3 triệu điểm trở lên. Với mức thông thường 100–300 điểm mỗi ngày, con số này tương đương vài chục năm. Khi đầy, các điểm cũ nhất sẽ bị xóa trước.",
-  "locationTrackGapNote": "Các điểm cách nhau hơn {hours} giờ sẽ không được nối bằng đường.",
-  "locationTrackClear": "Xóa lộ trình",
-  "locationTrackClearConfirm": "Toàn bộ lộ trình được ghi trên điện thoại này sẽ bị xóa và không thể hoàn tác.",
-  "locationTrackCleared": "Đã xóa lộ trình",
   "locationTrackLegendNewer": "Mới hơn",
   "locationTrackLegendOlder": "Cũ hơn",
   "locationTrackLegendLatest": "Vị trí mới nhất",
