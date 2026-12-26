@@ -24,10 +24,6 @@ import 'package:dpip/core/settings/setting_keys.dart';
 /// per-device report has ([NotifyReportOutcome]).
 typedef LiveActivityReportOutcome = NotifyReportOutcome;
 
-/// One report: when it was made, how it ended, and the HTTP status when there
-/// was one.
-typedef LiveActivityReportResult = NotifyReportResult;
-
 /// Sends one report; throws a `DioException` on a non-2xx answer.
 typedef LiveActivityReport = Future<void> Function(
   String token,

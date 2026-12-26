@@ -9,7 +9,7 @@ import 'dart:io';
 
 import 'package:dpip/core/models/lat_lng.dart';
 import 'package:dpip/core/notifications/live_update/live_update_payload.dart';
-import 'package:dpip/core/notifications/live_update/live_update_presentation.dart';
+import 'package:dpip/core/notifications/live_update/live_update_rules.dart';
 import 'package:dpip/features/earthquake/data/eew/seismic_travel_time_source.dart';
 import 'package:dpip/features/earthquake/data/live_update/live_update_estimator.dart';
 import 'package:dpip/features/earthquake/domain/eew/seismic_travel_time.dart';
