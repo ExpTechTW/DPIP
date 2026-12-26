@@ -3,7 +3,6 @@ import 'package:dpip/core/geo/town/town.dart';
 import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
 import 'package:dpip/features/home/presentation/widgets/home_weather_detail_grid.dart';
 import 'package:dpip/features/weather/domain/forecast/weather_forecast.dart';
@@ -19,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 class _FakeWeatherRepository implements MeteorWeatherRepository {
   _FakeWeatherRepository({

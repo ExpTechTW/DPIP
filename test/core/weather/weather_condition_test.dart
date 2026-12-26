@@ -1,9 +1,9 @@
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/core/weather/weather_code.dart';
 import 'package:dpip/core/weather/weather_condition.dart';
 import 'package:dpip/core/weather/weather_icons.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 void main() {
   const colors = ColorScheme.light();

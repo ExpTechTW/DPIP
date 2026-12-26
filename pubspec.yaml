@@ -127,6 +127,10 @@ dependencies:
   # pure calculation — see packages/astro/pubspec.yaml.
   astro:
     path: packages/astro
+  # The animated weather sky behind Home and the rain on its cards, with their
+  # shaders and textures — see packages/weather_sky/pubspec.yaml.
+  weather_sky:
+    path: packages/weather_sky
   # Reads and runs the TREM ground-shaking model — see
   # packages/ml_intensity/pubspec.yaml.
   ml_intensity:
@@ -201,28 +205,11 @@ flutter:
   uses-material-design: true
   generate: true
   shaders:
-    - shaders/sky/transmittance.frag
-    - shaders/sky/sky_lut.frag
-    - shaders/sky/sky_view.frag
-    - shaders/cloud/clouds.frag
-    - shaders/weather/sun_flare.frag
-    - shaders/weather/galaxy.frag
-    - shaders/weather/night.frag
-    - shaders/weather/night_field.frag
     - shaders/weather/moon_display.frag
-    - shaders/weather/rain_on_glass.frag
-    - shaders/weather/lightning.frag
-    - shaders/weather/rainbow.frag
-    - shaders/weather/card_film.frag
-    - shaders/weather/fog.frag
-    - shaders/weather/sand.frag
   assets:
     - assets/fonts/report/
     - assets/DPIP.png
     - assets/box.json.Z
-    - assets/weather/clouds/
-    - assets/weather/particles/
-    - assets/weather/sky/
     - assets/location.json.Z
     - assets/eew_points.json
     - assets/map/town_boundaries.bin.Z

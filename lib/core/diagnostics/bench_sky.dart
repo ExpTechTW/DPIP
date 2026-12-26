@@ -22,9 +22,8 @@ import 'dart:io';
 
 import 'package:dpip/core/diagnostics/frame_bench.dart';
 import 'package:dpip/core/logging/log.dart';
-import 'package:dpip/core/settings/sky_time_mode.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 /// Support-directory file [tool/dev/bench_sky.sh] writes before launch.
 const String benchSkyFileName = 'bench_sky.txt';

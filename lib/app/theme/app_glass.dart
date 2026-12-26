@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:dpip/core/a11y/color_vision.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 /// Reveal-driven "glass" tinting for content layered over the weather backdrop.
 ///

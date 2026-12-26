@@ -1,9 +1,8 @@
 import 'package:dpip/core/settings/persisted.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
-import 'package:dpip/core/settings/sky_time_mode.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:flutter/foundation.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 /// App-wide experimental feature settings, persisted via [SettingsStore].
 ///

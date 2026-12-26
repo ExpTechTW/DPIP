@@ -4,10 +4,10 @@
 /// not user-facing copy — the server labels are Traditional Chinese only.
 library;
 
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/core/weather/weather_code.dart';
 import 'package:dpip/core/weather/weather_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 /// CWB families 100 (晴) / 200 (多雲) / 300 (陰) each carry the same 20
 /// phenomenon suffixes (ones digits 1–19, `0` = the plain family sky). `0`
