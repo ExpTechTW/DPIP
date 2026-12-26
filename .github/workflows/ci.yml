@@ -137,8 +137,8 @@ jobs:
       - name: Storage gate
         run: bash tool/check/storage.sh
 
-      # Wall-clock gate — every DateTime.now() in lib/ says why the device
-      # clock is the right one. See ARCHITECTURE.md → Calibrated time.
+      # Wall-clock gate — every DateTime.now() in lib/ and packages/ says
+      # why the device clock is the right one. See ARCHITECTURE.md → Calibrated time.
       - name: Wall-clock gate
         run: bash tool/check/wall_clock.sh
 
