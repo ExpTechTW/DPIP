@@ -58,4 +58,20 @@ abstract final class ApiPaths {
   /// users for their own MCP clients. The app itself never calls it (see
   /// `api.md`); it goes through the region-pinned hosts like every other call.
   static const String mcpPublicUrl = 'https://api.core.exptech.dev/mcp';
+
+  /// ExpTech accounts: the sign-in pages, the OAuth 2 server and the web
+  /// console share this one origin. There is no second region to fail over to.
+  static const String accountOrigin = 'https://manager.exptech.com.tw';
+
+  static const String oauthAuthorize = '/api/v1/oauth2/authorize';
+  static const String oauthToken = '/api/v1/oauth2/token';
+  static const String oauthUserInfo = '/api/v1/oauth2/userinfo';
+  static const String oauthRevoke = '/api/v1/oauth2/revoke';
+
+  /// Where the user manages the account and its tokens.
+  static const String accountConsole = '/dashboard';
+
+  /// Where the user deletes the account. The stores accept a web page for this
+  /// only when the link leads straight to it, so it is not [accountConsole].
+  static const String accountDeletion = '/dashboard/delete-account';
 }

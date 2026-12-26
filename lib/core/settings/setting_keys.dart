@@ -418,4 +418,12 @@ abstract final class SettingKeys {
   static const SettingKey<bool> aiIntroSeen = SettingKey<bool>._(
     'ai.introSeen',
   );
+
+  /// Whether this install signed in to an ExpTech account. The token itself is
+  /// in the platform's key storage (`SecretKey.accountSession`), which on iOS
+  /// survives deleting the app; a token without this mark is a leftover. See
+  /// `AccountController`.
+  static const SettingKey<bool> accountSignedIn = SettingKey<bool>._(
+    'account.signedIn',
+  );
 }

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:dpip/core/account/account_auth_api.dart';
+import 'package:dpip/core/account/account_controller.dart';
 import 'package:dpip/core/di/shared_deps.dart';
 import 'package:dpip/core/geo/location_mode.dart';
 import 'package:dpip/core/geo/location_monitor.dart';
@@ -8,6 +10,8 @@ import 'package:dpip/core/permissions/permission_health.dart';
 import 'package:dpip/core/platform/background_location.dart';
 import 'package:dpip/core/platform/device_sensors.dart';
 import 'package:dpip/core/platform/live_activity_authorization.dart';
+import 'package:dpip/core/platform/secret_store.dart';
+import 'package:dpip/core/platform/web_auth.dart';
 import 'package:dpip/core/geo/town_boundaries.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/astro/tle_store.dart';
@@ -128,6 +132,16 @@ List<SingleChildWidget> coreProviders(SharedDeps deps) => [
   Provider<MeshStore?>.value(value: deps.meshStore),
   Provider<DpipMeshGateway>.value(value: deps.meshGateway),
   Provider<ApiClient>.value(value: deps.apiClient),
+  // Lazy: no key-storage read at launch. The More tab, or a sign-in answer
+  // that started the app, is what first asks for it.
+  ChangeNotifierProvider<AccountController>(
+    create: (_) => AccountController(
+      settings: deps.settings,
+      secrets: PlatformSecretStore(),
+      auth: AccountAuthApi(deps.apiClient),
+      webAuth: const PlatformWebAuth(),
+    ),
+  ),
   // Where a diagnostics dump goes. The contract rather than the paste service
   // behind it, so a page depends on "somewhere to send this" and not on Haste.
   Provider<DumpUploader>.value(value: HasteApi(deps.apiClient)),

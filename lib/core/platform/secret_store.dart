@@ -1,5 +1,5 @@
-/// Secrets the app holds for the user — today one: the API key the user gives
-/// the AI chat for their own AI service.
+/// Secrets the app holds for the user: the API key they give the AI chat for
+/// their own AI service, and their ExpTech sign-in.
 ///
 /// A platform channel rather than a package, like the rest of `core/platform/`,
 /// and deliberately not [SettingsStore]: settings live in `dpip.db` in
@@ -27,7 +27,13 @@ import 'package:flutter/services.dart';
 /// **Never change a [name]** — it is the storage address of a saved secret.
 enum SecretKey {
   /// The API key for the AI chat's AI service.
-  aiApiKey('ai.apiKey');
+  aiApiKey('ai.apiKey'),
+
+  /// The ExpTech account's token, with the id and email it belongs to.
+  accountSession('account.session'),
+
+  /// A sign-in waiting for the browser's answer.
+  accountPendingSignIn('account.pendingSignIn');
 
   const SecretKey(this.name);
 
