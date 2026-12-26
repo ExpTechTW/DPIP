@@ -62,6 +62,16 @@ class _SheetGripState extends State<SheetGrip> with SheetExtentFlag {
   @override
   Widget build(BuildContext context) {
     if (!sheetFlag) return const SizedBox.shrink();
+    return const SheetGrabHandle();
+  }
+}
+
+/// The grab handle's bar on its own, for a sheet that never meets the top.
+class SheetGrabHandle extends StatelessWidget {
+  const SheetGrabHandle({super.key});
+
+  @override
+  Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Center(
       child: Container(

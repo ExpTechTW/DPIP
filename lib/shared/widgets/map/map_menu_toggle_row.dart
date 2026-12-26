@@ -1,4 +1,4 @@
-/// Checkbox row for a map layer's overlay-menu dropdown.
+/// Checkbox or radio row for a map layer's overlay-menu dropdown.
 library;
 
 import 'package:dpip/app/theme/app_spacing.dart';
@@ -6,7 +6,7 @@ import 'package:dpip/shared/widgets/map/map_chip_button.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// One on/off overlay inside a [MapChipButton] dropdown: icon, title, optional
-/// hint, and a trailing checkbox.
+/// hint, and a trailing checkbox — or a radio mark, for one choice of several.
 ///
 /// Shared so every layer's options menu reads identically — a toggle in the
 /// radar menu must not look like a different kind of control from the same
@@ -29,6 +29,8 @@ class MapMenuToggleRow extends StatelessWidget {
     required this.tooltip,
     required this.onTap,
     this.subtitle,
+    this.selectedIconColor,
+    this.radio = false,
   });
 
   /// Whether the overlay is currently on.
@@ -44,6 +46,13 @@ class MapMenuToggleRow extends StatelessWidget {
 
   final String tooltip;
   final VoidCallback onTap;
+
+  /// The leading glyph's colour while [selected], instead of the primary — for
+  /// an overlay whose marks have a colour of their own.
+  final Color? selectedIconColor;
+
+  /// Whether this row is one choice of several rather than its own switch.
+  final bool radio;
 
   /// Row width — fixed so a dropdown's rows line up regardless of label length.
   static const double width = 228;
@@ -74,7 +83,9 @@ class MapMenuToggleRow extends StatelessWidget {
                 Icon(
                   icon,
                   size: 22,
-                  color: selected ? colors.primary : colors.onSurfaceVariant,
+                  color: selected
+                      ? selectedIconColor ?? colors.primary
+                      : colors.onSurfaceVariant,
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
@@ -102,7 +113,13 @@ class MapMenuToggleRow extends StatelessWidget {
                   ),
                 ),
                 Icon(
-                  selected ? Icons.check_box : Icons.check_box_outline_blank,
+                  switch ((radio: radio, selected: selected)) {
+                    (radio: false, selected: true) => Icons.check_box,
+                    (radio: false, selected: false) =>
+                      Icons.check_box_outline_blank,
+                    (radio: true, selected: true) => Icons.check_circle,
+                    (radio: true, selected: false) => Icons.circle_outlined,
+                  },
                   size: 20,
                   color: selected ? colors.primary : colors.outlineVariant,
                 ),

@@ -9,7 +9,7 @@
 /// A stop is corrected *before* the interpolation, the same way the map's
 /// `interpolate` expression blends between already-corrected stops — so a
 /// value's dot and its twin on the map cannot disagree. Because the transform
-/// is not a compile-time constant, the tables are getters rather than
+/// is not a compile-time constant, the tables are [VisionCache]s rather than
 /// `static const`.
 library;
 
@@ -29,74 +29,56 @@ abstract final class ReportColors {
   static Color get numberedMagnitude => const Color(0xFFE8C547).vision;
 }
 
+/// A ramp's named stops, corrected for the colour-vision setting in force.
+typedef _Stops = List<(double value, Color color)>;
+
+/// The colour for [value], linearly interpolated between [stops] and clamped
+/// to the end colours outside the ramp's range.
+Color _alongRamp(_Stops stops, double value) {
+  if (value <= stops.first.$1) return stops.first.$2;
+  if (value >= stops.last.$1) return stops.last.$2;
+  for (var i = 0; i < stops.length - 1; i++) {
+    final (lo, loColor) = stops[i];
+    final (hi, hiColor) = stops[i + 1];
+    if (value >= lo && value < hi) {
+      return Color.lerp(loColor, hiColor, (value - lo) / (hi - lo))!;
+    }
+  }
+  return stops.first.$2;
+}
+
 /// Continuous colour ramp for magnitude, interpolated between named stops.
 abstract final class MagnitudeColors {
-  static ColorVision? _cachedVision;
-  static List<(double magnitude, Color color)>? _cachedStops;
-
-  static List<(double magnitude, Color color)> get _stops {
-    final vision = AppColorVision.current;
-    if (_cachedVision == vision && _cachedStops != null) return _cachedStops!;
-    _cachedVision = vision;
-    return _cachedStops = [
+  static final VisionCache<_Stops> _stops = VisionCache(
+    () => [
       (2.5, const Color(0xFF00C8C8).vision),
       (3.5, const Color(0xFF00C800).vision),
       (4.5, const Color(0xFFFFC800).vision),
       (6.0, const Color(0xFFFF0000).vision),
       (7.0, const Color(0xFF9600FF).vision),
-    ];
-  }
+    ],
+  );
 
-  /// The colour for [magnitude], linearly interpolated between stops and
-  /// clamped to the end colours outside the ramp's range.
-  static Color of(double magnitude) {
-    final stops = _stops;
-    if (magnitude <= stops.first.$1) return stops.first.$2;
-    if (magnitude >= stops.last.$1) return stops.last.$2;
-    for (var i = 0; i < stops.length - 1; i++) {
-      final (lo, loColor) = stops[i];
-      final (hi, hiColor) = stops[i + 1];
-      if (magnitude >= lo && magnitude < hi) {
-        return Color.lerp(loColor, hiColor, (magnitude - lo) / (hi - lo))!;
-      }
-    }
-    return stops.first.$2;
-  }
+  /// The colour for [magnitude], clamped to the end colours outside the ramp's
+  /// range.
+  static Color of(double magnitude) => _alongRamp(_stops.value, magnitude);
 }
 
 /// Continuous colour ramp for hypocentral depth (km), interpolated between
 /// named stops — shallow (red) to deep (blue).
 abstract final class DepthColors {
-  static ColorVision? _cachedVision;
-  static List<(double depthKm, Color color)>? _cachedStops;
-
-  static List<(double depthKm, Color color)> get _stops {
-    final vision = AppColorVision.current;
-    if (_cachedVision == vision && _cachedStops != null) return _cachedStops!;
-    _cachedVision = vision;
-    return _cachedStops = [
+  static final VisionCache<_Stops> _stops = VisionCache(
+    () => [
       (5, const Color(0xFFFF0000).vision),
       (15, const Color(0xFFFF6400).vision),
       (30, const Color(0xFFFFC800).vision),
       (50, const Color(0xFF00C800).vision),
       (100, const Color(0xFF00C8C8).vision),
       (150, const Color(0xFF0000C8).vision),
-    ];
-  }
+    ],
+  );
 
-  /// The colour for [depthKm], linearly interpolated between stops and
-  /// clamped to the end colours outside the ramp's range.
-  static Color of(double depthKm) {
-    final stops = _stops;
-    if (depthKm <= stops.first.$1) return stops.first.$2;
-    if (depthKm >= stops.last.$1) return stops.last.$2;
-    for (var i = 0; i < stops.length - 1; i++) {
-      final (lo, loColor) = stops[i];
-      final (hi, hiColor) = stops[i + 1];
-      if (depthKm >= lo && depthKm < hi) {
-        return Color.lerp(loColor, hiColor, (depthKm - lo) / (hi - lo))!;
-      }
-    }
-    return stops.first.$2;
-  }
+  /// The colour for [depthKm], clamped to the end colours outside the ramp's
+  /// range.
+  static Color of(double depthKm) => _alongRamp(_stops.value, depthKm);
 }
