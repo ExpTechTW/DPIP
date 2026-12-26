@@ -13,7 +13,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:dpip/features/earthquake/domain/ml/ml_intensity_model.dart';
+import 'package:ml_intensity/ml_intensity.dart';
 
 /// A running worker holding a built model.
 class MlIntensityWorker {

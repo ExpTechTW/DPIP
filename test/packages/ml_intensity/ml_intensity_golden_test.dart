@@ -22,9 +22,8 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:dpip/features/earthquake/domain/ml/ml_f32.dart';
-import 'package:dpip/features/earthquake/domain/ml/ml_intensity_model.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ml_intensity/ml_intensity.dart';
 
 File? _modelFile() {
   for (final path in [
@@ -37,7 +36,7 @@ File? _modelFile() {
 }
 
 final Map<String, dynamic> _golden = jsonDecode(
-  File('test/features/earthquake/domain/ml/fixtures/ml_intensity_golden.json')
+  File('test/packages/ml_intensity/fixtures/ml_intensity_golden.json')
       .readAsStringSync(),
 ) as Map<String, dynamic>;
 

@@ -1,0 +1,14 @@
+# The TREM ground-shaking model: a reader for its ONNX file and the arithmetic
+# to run it, in 32-bit floats as the reference does.
+#
+# Pure Dart, no ONNX runtime. The file itself is downloaded and pinned by the
+# app (`lib/features/earthquake/data/eew/ml_intensity_service.dart`). Its tests
+# are in the app's `test/packages/ml_intensity/`, because that is the suite CI
+# runs.
+name: ml_intensity
+description: Reads and runs the TREM ground-shaking model.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.0
