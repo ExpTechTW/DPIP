@@ -6,8 +6,8 @@ import 'dart:ui' as ui;
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/network/api_paths.dart';
+import 'package:dpip/core/network/cache/etag_cache_policy.dart';
 import 'package:dpip/core/network/cache/etag_cache_store.dart';
-import 'package:dpip/core/network/etag_interceptor.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
 import 'package:dpip/features/weather/data/frame_tile_repository.dart';
 import 'package:dpip/shared/map/map_tile_cache.dart';
@@ -184,7 +184,7 @@ void main() {
             as Map;
     expect(
       patterns['patterns'],
-      EtagInterceptor.immutableAssetMarkers,
+      EtagCachePolicy.immutableAssetMarkers,
       reason:
           'two lists would let native ask forever about a URL the store '
           'refuses to keep',
@@ -200,7 +200,7 @@ void main() {
     // makes the cache work regardless of which side came up first.
     expect(
       await fromNative('cacheablePatterns', null),
-      EtagInterceptor.immutableAssetMarkers,
+      EtagCachePolicy.immutableAssetMarkers,
       reason:
           'without an answer here native matches no URL at all, and the store '
           'is silently bypassed rather than merely slow',
@@ -222,7 +222,7 @@ void main() {
 
   test('glyphs are cached by the app store, not just by MapLibre', () async {
     expect(
-      EtagInterceptor.isImmutableTile(
+      EtagCachePolicy.isImmutableTile(
         Uri.parse(
           'https://cdn.jsdelivr.net/gh/exptechtw/map-assets/Noto/0-255.pbf',
         ),
@@ -1206,7 +1206,7 @@ void main() {
     test('a downloaded basemap tile is a plain hit', () async {
       await store.writeBytes(
         url,
-        etag: EtagInterceptor.etagFromUrl(Uri.parse(url)),
+        etag: EtagCachePolicy.etagFromUrl(Uri.parse(url)),
         bytes: Uint8List.fromList([5]),
       );
       await withNetwork((_) async => Uint8List.fromList([7]));

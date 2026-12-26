@@ -1,10 +1,11 @@
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:dpip/core/network/cache/etag_cache_policy.dart';
 import 'package:dpip/core/network/cache/etag_cache_store.dart';
+import 'package:dpip/core/network/cache/etag_interceptor.dart';
 import 'package:dpip/core/network/cache/stale_if_error.dart';
 import 'package:dpip/core/network/dio_client.dart';
-import 'package:dpip/core/network/etag_interceptor.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite_async/sqlite_async.dart';
 
@@ -164,7 +165,7 @@ void main() {
     for (final url in urls) {
       await dio.get<dynamic>(url);
       expect(await store.read(url), isNull, reason: url);
-      expect(EtagInterceptor.isUncacheablePath(Uri.parse(url).path), isTrue);
+      expect(EtagCachePolicy.isUncacheablePath(Uri.parse(url).path), isTrue);
     }
   });
 
@@ -208,7 +209,7 @@ void main() {
     await settle();
     final cached = await store.readJson(url);
     expect(cached, isNotNull);
-    expect(cached!.etag, EtagInterceptor.etagFromUrl(Uri.parse(url)));
+    expect(cached!.etag, EtagCachePolicy.etagFromUrl(Uri.parse(url)));
     expect(cached.data, {'results': {}});
 
     // A follow-up POST still goes to the network — online must always refresh —

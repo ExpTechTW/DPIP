@@ -8,9 +8,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:dpip/core/network/cache/etag_cache_policy.dart';
 import 'package:dpip/core/network/cache/etag_cache_store.dart';
+import 'package:dpip/core/network/cache/etag_interceptor.dart';
 import 'package:dpip/core/network/dio_client.dart';
-import 'package:dpip/core/network/etag_interceptor.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite_async/sqlite_async.dart';
 
@@ -66,7 +67,7 @@ void main() {
 
   Future<void> network(List<int> bytes) => store.writeBytes(
     _url,
-    etag: EtagInterceptor.etagFromUrl(Uri.parse(_url)),
+    etag: EtagCachePolicy.etagFromUrl(Uri.parse(_url)),
     bytes: Uint8List.fromList(bytes),
     contentType: 'application/octet-stream',
   );
@@ -75,7 +76,7 @@ void main() {
     test('marks planted rows and nothing a server sends', () {
       expect(EtagCacheStore.isSeedEtag(_v1), isTrue);
       expect(
-        EtagCacheStore.isSeedEtag(EtagInterceptor.etagFromUrl(Uri.parse(_url))),
+        EtagCacheStore.isSeedEtag(EtagCachePolicy.etagFromUrl(Uri.parse(_url))),
         isFalse,
       );
       expect(
@@ -248,7 +249,7 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
       expect(row?.bytes, [7]);
-      expect(row?.etag, EtagInterceptor.etagFromUrl(Uri.parse(_url)));
+      expect(row?.etag, EtagCachePolicy.etagFromUrl(Uri.parse(_url)));
     });
 
     test('offline, the planted row is not passed off as a response', () async {

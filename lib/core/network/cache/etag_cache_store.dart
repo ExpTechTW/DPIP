@@ -8,7 +8,7 @@
 ///   zip / woff / …) stay raw — outer gzip is a no-op or expands them.
 ///
 /// Hot path is SQLite only — no Dart-side decoded LRU. Repeated reads rely on
-/// SQLite's pager / page cache (see [configureConnection], ~25 MiB).
+/// SQLite's pager / page cache (see [EtagCacheSchema.defaultPageCacheKiB]).
 ///
 /// **Tile storms are the design constraint.** A map viewport asks for dozens of
 /// tiles at once, so the batch forms — [readBytesBatch] / [writeBytesBatch] —
@@ -36,92 +36,15 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:dpip/core/network/cache/etag_body_codec.dart';
+import 'package:dpip/core/network/cache/etag_byte_budget.dart';
+import 'package:dpip/core/network/cache/etag_cache_entry.dart';
+import 'package:dpip/core/network/cache/etag_cache_schema.dart';
+import 'package:dpip/core/network/cache/etag_touch_buffer.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
-import 'package:sqlite_async/native.dart';
 import 'package:sqlite_async/sqlite_async.dart';
 
-/// A cached HTTP response: the server [etag] to revalidate with, the response
-/// [body] (the JSON-encoded payload), its [contentType], and [size] — the wire
-/// bytes the original download cost (so a `304` can report the traffic saved).
-/// A revalidated JSON entry, already decoded — see [EtagCacheStore.readJson].
-class CachedJson {
-  const CachedJson({
-    required this.etag,
-    required this.data,
-    required this.size,
-    this.fetchedAt,
-  });
-
-  final String etag;
-  final Object? data;
-
-  /// Wire bytes the original download cost — what a 304 reports as saved.
-  final int size;
-
-  /// When the server last confirmed this body (a `200`, or a `304` for a
-  /// request that asked to track it) in calibrated time; null for an entry
-  /// stored before that was recorded. See [EtagCacheStore.markFetched].
-  final DateTime? fetchedAt;
-}
-
-class CachedResponse {
-  const CachedResponse({
-    required this.etag,
-    required this.body,
-    this.contentType,
-    this.size = 0,
-  });
-
-  final String etag;
-  final String body;
-  final String? contentType;
-  final int size;
-}
-
-/// A cached binary HTTP response (MVT, WebP, …).
-class CachedBytes {
-  const CachedBytes({
-    required this.etag,
-    required this.bytes,
-    this.contentType,
-    this.size = 0,
-  });
-
-  final String etag;
-  final Uint8List bytes;
-  final String? contentType;
-  final int size;
-}
-
-/// Row count and stored byte size of the ETag cache (for the Debug page).
-typedef EtagCacheStats = ({int rows, int bytes});
-
-/// Decides whether a stored row may answer a read — see
-/// [EtagCacheStore.readBytesBatch]'s `accept`.
-typedef EntryFilter = bool Function(String url, String etag);
-
-/// One bundled body for [EtagCacheStore.seedBytesBatch]: a gzip member, stored
-/// as-is, or empty for a tile the origin has no content for.
-typedef SeedWrite = ({String url, Uint8List body});
-
-/// One pending binary write — the unit [EtagCacheStore.writeBytesBatch] takes.
-typedef BinaryWrite = ({
-  String url,
-  String etag,
-  Uint8List bytes,
-  String? contentType,
-  int size,
-});
-
-/// A [BinaryWrite] after compression, ready to insert.
-typedef _EncodedWrite = ({
-  String url,
-  String etag,
-  String? contentType,
-  int kind,
-  Uint8List body,
-  int size,
-});
+export 'package:dpip/core/network/cache/etag_cache_entry.dart';
 
 /// See library doc.
 class EtagCacheStore {
@@ -156,15 +79,12 @@ class EtagCacheStore {
   /// Default size budget (~350 MB of body blobs on disk).
   static const int defaultMaxBytes = 350 * 1024 * 1024;
 
-  /// SQLite page-cache size in kibibytes (negative PRAGMA = KiB, not pages).
-  static const int defaultPageCacheKiB = 25 * 1024;
-
-  static const String _table = 'http_cache';
-  static const int kindJson = 0;
-  static const int kindBinary = 1;
+  static const String _table = EtagCacheSchema.table;
+  static const int kindJson = EtagCacheSchema.kindJson;
+  static const int kindBinary = EtagCacheSchema.kindBinary;
 
   /// Binary body stored as gzip-1 of the decoded bytes (PBF / MVT / …).
-  static const int kindBinaryGzip = 2;
+  static const int kindBinaryGzip = EtagCacheSchema.kindBinaryGzip;
 
   /// Marks a row that came with the app rather than from a server.
   ///
@@ -183,38 +103,18 @@ class EtagCacheStore {
   /// one a server sent.
   static bool isSeedEtag(String etag) => etag.startsWith(_seedEtagPrefix);
 
-  /// Content types that are already entropy-packed — never outer-gzip.
-  /// (Vector tiles / protobuf are NOT here — raw PBF/MVT typically shrink ~40%.)
-  static const _precompressedTypes = <String>{
-    'application/gzip',
-    'application/x-gzip',
-    'application/zip',
-    'application/x-zip-compressed',
-    'application/wasm', // already LEB + often brotli on wire; leave raw
-    'font/woff',
-    'font/woff2',
-  };
+  /// Last-used bumps waiting to be written.
+  late final EtagTouchBuffer _touches = EtagTouchBuffer(_db, _lruStamp);
 
-  /// Pending last-used bumps — coalesced into batched `UPDATE … IN (…)`.
-  final Set<String> _pendingTouch = {};
-  Timer? _touchTimer;
-  Future<void>? _touchFlushing;
-
-  static const _touchFlushInterval = Duration(milliseconds: 500);
-  static const _touchFlushEvery = 48;
-  static const _touchInChunk = 64;
+  /// The size total and the eviction that keeps it under [maxBytes].
+  late final EtagByteBudget _budget = EtagByteBudget(
+    _db,
+    _touches,
+    maxBytes: maxBytes,
+  );
 
   /// Bound parameters per `IN (…)` — well under SQLite's variable limit.
-  static const _readInChunk = 400;
-
-  /// Rows written between byte-budget sweeps (see [_trimToBudget]).
-  static const _sweepEvery = 96;
-
-  /// Rows read per pass when picking eviction victims (see [_trimToBudget]).
-  static const _trimScanChunk = 512;
-
-  /// Compressed bytes above which a batch inflate is worth an isolate hop.
-  static const _isolateThreshold = 64 * 1024;
+  static const _readInChunk = EtagCacheSchema.readInChunk;
 
   /// JSON body length (code units, so ~bytes for the ASCII these are) above
   /// which the write-side gzip is worth an isolate hop — the same 16 KB line
@@ -222,99 +122,26 @@ class EtagCacheStore {
   /// body across) costs more than the deflate it moves.
   static const _jsonIsolateThreshold = 16 * 1024;
 
-  /// Running `SUM(LENGTH(body))`, seeded by the first trim. Replacements are
-  /// counted as pure additions between sweeps, so this only ever over-estimates
-  /// — which triggers a sweep early rather than letting the store overrun.
-  int? _trackedBytes;
-  int _writesSinceSweep = 0;
+  static const String _fetchedColumn = EtagCacheSchema.fetchedColumn;
 
-  static const _v2Columns = {
-    'key',
-    'etag',
-    'content_type',
-    'kind',
-    'body',
-    'size',
-    'time',
-  };
+  /// Creates or updates the cache table — see [EtagCacheSchema.createSchema].
+  static Future<void> createSchema(SqliteDatabase db) =>
+      EtagCacheSchema.createSchema(db);
 
-  /// Creates the v2 cache table, dropping an incompatible legacy cache first.
-  ///
-  /// v1 stored one `value` envelope instead of v2's columnar body. There is no
-  /// data migration on purpose: every row is re-fetchable, so a clean drop is
-  /// both safer and cheaper than decoding and rewriting hundreds of megabytes.
-  static Future<void> createSchema(SqliteDatabase db) async {
-    final columns = {
-      for (final row in await db.getAll('PRAGMA table_info($_table)'))
-        if (row['name'] case final String name) name,
-    };
-    if (columns.isNotEmpty && !columns.containsAll(_v2Columns)) {
-      await migrateToV2(db);
-      return;
-    }
-    await _createV2Schema(db);
-    // Added to v2 in place rather than by a drop: the column is optional, and
-    // throwing away a 350 MB tile cache to gain it would be a poor trade.
-    if (columns.isNotEmpty && !columns.contains(_fetchedColumn)) {
-      await db.execute(
-        'ALTER TABLE $_table ADD COLUMN $_fetchedColumn INTEGER',
-      );
-    }
-  }
-
-  /// When the server last confirmed a JSON body (ms epoch, calibrated time);
-  /// NULL for binary rows and for rows written before it existed.
-  static const String _fetchedColumn = 'fetched';
-
-  static Future<void> _createV2Schema(SqliteDatabase db) async {
-    await db.executeMultiple(
-      'CREATE TABLE IF NOT EXISTS $_table ('
-      'key TEXT PRIMARY KEY, '
-      'etag TEXT NOT NULL, '
-      'content_type TEXT, '
-      'kind INTEGER NOT NULL, '
-      'body BLOB NOT NULL, '
-      'size INTEGER NOT NULL, '
-      'time INTEGER NOT NULL, '
-      '$_fetchedColumn INTEGER);'
-      'CREATE INDEX IF NOT EXISTS ${_table}_time ON $_table(time)',
-    );
-  }
-
-  /// Connection-level SQLite knobs for hot tile reads.
-  ///
-  /// sqlite_async opens each pooled connection in its own background isolate,
-  /// so per-connection PRAGMAs ride a [NativeSqliteOpenFactory] subclass whose
-  /// [NativeSqliteOpenFactory.pragmaStatements] runs inside every opened
-  /// connection — not once per database. Call instead of the plain
-  /// [SqliteDatabase] constructor when opening this file.
+  /// Opens the cache file with its read settings — see [EtagCacheSchema.open].
   static SqliteDatabase open({
     required String path,
-    int pageCacheKiB = defaultPageCacheKiB,
-  }) => SqliteDatabase.withFactory(
-    _CacheOpenFactory(
-      path: path,
-      sqliteOptions: const SqliteOptions(synchronous: SqliteSynchronous.normal),
-      pageCacheKiB: pageCacheKiB,
-    ),
-  );
-
-  /// Migrates v1 (single `value` blob envelope) → v2 columnar schema.
-  /// Drops the old table (one-time cold miss) — simpler and safer than parsing
-  /// every legacy row on the UI isolate.
-  static Future<void> migrateToV2(SqliteDatabase db) async {
-    await db.execute('DROP TABLE IF EXISTS $_table');
-    await _createV2Schema(db);
-  }
+    int pageCacheKiB = EtagCacheSchema.defaultPageCacheKiB,
+  }) => EtagCacheSchema.open(path: path, pageCacheKiB: pageCacheKiB);
 
   /// Returns the cached **JSON** entry for [url], or null on a miss.
   Future<CachedResponse?> read(String url) async {
     try {
       final row = await _queryRow(url);
       if (row == null || (row['kind'] as int) != kindJson) return null;
-      _scheduleTouch(url);
+      _touches.schedule(url);
       final bodyBlob = row['body'] as Uint8List;
-      final body = await _decodeJsonBody(bodyBlob);
+      final body = await EtagBodyCodec.decodeJsonBody(bodyBlob);
       return CachedResponse(
         etag: row['etag'] as String,
         body: body,
@@ -341,7 +168,7 @@ class EtagCacheStore {
       if (row == null || (row['kind'] as int) != kindJson) return null;
       final etag = row['etag'] as String;
       if (accept != null && !accept(url, etag)) return null;
-      _scheduleTouch(url);
+      _touches.schedule(url);
       final blob = row['body'] as Uint8List;
       final Object? data;
       if (blob.length >= 2 && blob[0] == 0x1f && blob[1] == 0x8b) {
@@ -396,13 +223,15 @@ class EtagCacheStore {
       if (accept != null && !accept(url, row['etag'] as String)) return null;
       final kind = row['kind'] as int;
       if (kind != kindBinary && kind != kindBinaryGzip) return null;
-      if (touch) _scheduleTouch(url);
+      if (touch) _touches.schedule(url);
       final blob = row['body'] as Uint8List;
       // The raw blob is served as-is: sqlite_async already hands over a
       // Uint8List this isolate owns (it crossed from the database isolate),
       // nothing else holds it, and no caller writes into it — so the copy
       // that used to sit here doubled every WebP tile for no reader.
-      final bytes = kind == kindBinaryGzip ? await _gunzip(blob) : blob;
+      final bytes = kind == kindBinaryGzip
+          ? await EtagBodyCodec.gunzip(blob)
+          : blob;
       final entry = CachedBytes(
         etag: row['etag'] as String,
         bytes: bytes,
@@ -463,11 +292,14 @@ class EtagCacheStore {
         compressed[row['key'] as String] = blob;
         compressedBytes += blob.length;
       }
-      final inflated = await _gunzipAll(compressed, compressedBytes);
+      final inflated = await EtagBodyCodec.gunzipAll(
+        compressed,
+        compressedBytes,
+      );
 
       // The batch touches and meters **once** at the end. Doing either per row
       // turned one viewport into a burst of transactions: the touch buffer
-      // crossed [_touchFlushEvery] several times mid-loop, and so did the usage
+      // crossed its flush count several times mid-loop, and so did the usage
       // store's own flush counter. What lands is identical either way — the
       // touch `time` is stamped at flush, and the usage aggregate is a sum.
       final out = <String, CachedBytes>{};
@@ -493,7 +325,7 @@ class EtagCacheStore {
         out[key] = entry;
       }
       if (served.isEmpty) return out;
-      if (touch) _scheduleTouchAll(served);
+      if (touch) _touches.scheduleAll(served);
       _recordBinaryHits(served.length, savedBytes);
       return out;
     } catch (_) {
@@ -515,7 +347,7 @@ class EtagCacheStore {
         return null;
       }
       if (binary == false && kind != kindJson) return null;
-      _scheduleTouch(url);
+      _touches.schedule(url);
       return row['etag'] as String?;
     } catch (_) {
       return null;
@@ -611,7 +443,7 @@ class EtagCacheStore {
       }
       // Counts every offered body, written or not: the tracker may only ever
       // over-estimate, which costs an early sweep rather than an overrun.
-      if (written > 0) await _noteWrite(bytes, written);
+      if (written > 0) await _budget.noteWrite(bytes, written);
       return written;
     } catch (_) {
       return 0;
@@ -623,10 +455,7 @@ class EtagCacheStore {
 
   /// Bumps last-used for [url] without reading the body (awaits the flush so
   /// callers that trim by LRU see the updated `time`).
-  Future<void> touch(String url) {
-    _pendingTouch.add(url);
-    return _flushTouches();
-  }
+  Future<void> touch(String url) => _touches.touch(url);
 
   /// Records that the server has just confirmed the JSON entry for [url]
   /// unchanged (a `304`) at [at], calibrated time. Best-effort; a miss or
@@ -667,8 +496,8 @@ class EtagCacheStore {
       // isolate for those cost more than deflating them inline, and the bytes
       // written are identical either way.
       final blob = body.length > _jsonIsolateThreshold
-          ? await Isolate.run(() => _gzipJson(body))
-          : _gzipJson(body);
+          ? await Isolate.run(() => EtagBodyCodec.gzipJson(body))
+          : EtagBodyCodec.gzipJson(body);
       await _insert(
         url,
         etag: etag,
@@ -703,7 +532,7 @@ class EtagCacheStore {
   Future<void> writeBytesBatch(List<BinaryWrite> writes) async {
     if (writes.isEmpty) return;
     try {
-      final encoded = await _encodeBinaryAll(writes);
+      final encoded = await EtagBodyCodec.encodeBinaryAll(writes);
       final now = _lruStamp();
       await _db.writeTransaction((tx) async {
         for (final row in encoded) {
@@ -727,7 +556,7 @@ class EtagCacheStore {
       for (final row in encoded) {
         added += row.body.length;
       }
-      await _noteWrite(added, encoded.length);
+      await _budget.noteWrite(added, encoded.length);
     } catch (_) {}
   }
 
@@ -774,101 +603,12 @@ class EtagCacheStore {
         fetchedAt?.millisecondsSinceEpoch,
       ],
     );
-    await _noteWrite(body.length, 1);
-  }
-
-  /// Post-write maintenance, split by what it actually costs.
-  ///
-  /// **The byte budget** is the expensive half: knowing the total means summing
-  /// every blob in the table. That is amortized over [_sweepEvery] writes, or
-  /// forced the moment the running total says the store is over budget. Doing
-  /// it per write made a viewport of tiles a full-table scan per tile. Nothing
-  /// expires by age — only the budget trims, and only once the store is over
-  /// it.
-  Future<void> _noteWrite(int addedBytes, int rows) async {
-    _writesSinceSweep += rows;
-    final tracked = _trackedBytes;
-    if (tracked != null) _trackedBytes = tracked + addedBytes;
-
-    if (maxBytes <= 0) {
-      await _db.execute('DELETE FROM $_table');
-      _trackedBytes = 0;
-      _writesSinceSweep = 0;
-      return;
-    }
-
-    if (tracked != null &&
-        _trackedBytes! <= maxBytes &&
-        _writesSinceSweep < _sweepEvery) {
-      return;
-    }
-    // Trim orders by `time` (last-used) — land buffered bumps first, or a
-    // just-read entry would look untouched and be swept. Only the trim needs
-    // that, which is why the flush sits *under* the guard: above it, every
-    // tile batch paid an `UPDATE … IN (…)` transaction for a sweep that was
-    // not going to run.
-    await _flushTouches();
-    await _trimToBudget();
-  }
-
-  /// Recounts stored bytes and drops least-recently-used rows — oldest
-  /// (`time`) first — until the total is within [maxBytes]. A no-op (beyond
-  /// the recount) when the store is under the ceiling: the budget trims only
-  /// when it is actually over.
-  Future<void> _trimToBudget() async {
-    _writesSinceSweep = 0;
-    var total = await _measureBytes();
-    if (total <= maxBytes) {
-      _trackedBytes = total;
-      return;
-    }
-    // Only the oldest rows can be victims, and the surplus is normally one
-    // sweep's worth of tiles — so page the ordering instead of hauling every
-    // key and blob length in the table (tens of thousands of rows at a 350 MB
-    // budget) across the platform channel to look at the first few. The `ORDER
-    // BY` is unchanged, so the `time` index still serves it without a sort.
-    final victims = <String>{};
-    for (var offset = 0; total > maxBytes; offset += _trimScanChunk) {
-      final rows = await _db.getAll(
-        'SELECT key, LENGTH(body) AS b FROM $_table '
-        'ORDER BY time ASC LIMIT ? OFFSET ?',
-        [_trimScanChunk, offset],
-      );
-      if (rows.isEmpty) break;
-      for (final row in rows) {
-        if (total <= maxBytes) break;
-        // Rows tie on `time`, so a page boundary may re-show one. Counting a
-        // key once keeps the running total exact — an over-count would stop
-        // the trim early and leave the store over budget.
-        if (!victims.add(row['key'] as String)) continue;
-        total -= (row['b'] as num).toInt();
-      }
-    }
-    final keys = victims.toList(growable: false);
-    // Chunked for the same bound-parameter ceiling the read path respects: a
-    // single `IN (…)` of every victim throws "too many SQL variables" once a
-    // trim has to drop more than ~1000 rows, which would abort the sweep.
-    for (var i = 0; i < keys.length; i += _readInChunk) {
-      final end = i + _readInChunk;
-      final chunk = end < keys.length ? keys.sublist(i, end) : keys.sublist(i);
-      await _db.execute(
-        'DELETE FROM $_table WHERE key IN (${List.filled(chunk.length, '?').join(',')})',
-        chunk,
-      );
-    }
-    _trackedBytes = total;
-  }
-
-  Future<int> _measureBytes() async {
-    final row = await _db.get(
-      'SELECT COALESCE(SUM(LENGTH(body)), 0) AS b FROM $_table',
-    );
-    return (row['b'] as num).toInt();
+    await _budget.noteWrite(body.length, 1);
   }
 
   /// Brings the store back inside its byte budget.
   ///
-  /// The budget is normally enforced on write, amortized over [_sweepEvery]
+  /// The budget is normally enforced on write, amortized over a number of
   /// rows — which is right, because a cache only grows when something writes
   /// to it. What that misses is the *carry-over*: a session that ended over
   /// budget (killed mid-tile-batch, or the ceiling lowered between releases)
@@ -877,8 +617,8 @@ class EtagCacheStore {
   /// one `SUM(LENGTH(body))` and no deletes.
   Future<void> prune() async {
     try {
-      await _flushTouches();
-      await _trimToBudget();
+      await _touches.flush();
+      await _budget.trim();
     } catch (_) {
       // A cache that will not trim is a disk cost, not a fault; every other
       // path in this file swallows the same way.
@@ -889,8 +629,7 @@ class EtagCacheStore {
   Future<void> clear() async {
     try {
       await _db.execute('DELETE FROM $_table');
-      _trackedBytes = 0;
-      _writesSinceSweep = 0;
+      _budget.reset();
     } catch (_) {}
   }
 
@@ -928,172 +667,6 @@ class EtagCacheStore {
     return Map<String, Object?>.of(row);
   }
 
-  static Uint8List _gzipJson(String body) =>
-      Uint8List.fromList(GZipCodec(level: 1).encode(utf8.encode(body)));
-
-  /// JSON bodies are stored gzip-1; inflate off the UI isolate when large.
-  static Future<String> _decodeJsonBody(Uint8List blob) async {
-    if (blob.length >= 2 && blob[0] == 0x1f && blob[1] == 0x8b) {
-      if (blob.length > 16 * 1024) {
-        return Isolate.run(() => utf8.decode(gzip.decode(blob)));
-      }
-      return utf8.decode(gzip.decode(blob));
-    }
-    // Uncompressed fallback.
-    return utf8.decode(blob);
-  }
-
-  /// Compresses a whole batch, moving the work off the UI isolate **once** when
-  /// it is big enough to be worth the hop.
-  ///
-  /// Kind tells [readBytes] whether to inflate: gzip-1 when the type is
-  /// compressible and the result actually shrinks, otherwise raw.
-  static Future<List<_EncodedWrite>> _encodeBinaryAll(
-    List<BinaryWrite> writes,
-  ) async {
-    final compressible = <BinaryWrite>[];
-    final out = <_EncodedWrite>[];
-    var compressibleBytes = 0;
-    for (final write in writes) {
-      if (shouldGzipBinary(write.bytes, write.contentType)) {
-        compressible.add(write);
-        compressibleBytes += write.bytes.length;
-      } else {
-        out.add(_raw(write));
-      }
-    }
-    if (compressible.isEmpty) return out;
-
-    final payload = [for (final write in compressible) write.bytes];
-    final packed = compressibleBytes > _isolateThreshold
-        ? await Isolate.run(() => _gzipAllSync(payload))
-        : _gzipAllSync(payload);
-    for (var i = 0; i < compressible.length; i++) {
-      final write = compressible[i];
-      final body = packed[i];
-      out.add(
-        body.length >= write.bytes.length
-            ? _raw(write)
-            : (
-                url: write.url,
-                etag: write.etag,
-                contentType: write.contentType,
-                kind: kindBinaryGzip,
-                body: body,
-                size: write.size > 0 ? write.size : write.bytes.length,
-              ),
-      );
-    }
-    return out;
-  }
-
-  static _EncodedWrite _raw(BinaryWrite write) => (
-    url: write.url,
-    etag: write.etag,
-    contentType: write.contentType,
-    kind: kindBinary,
-    body: write.bytes,
-    size: write.size > 0 ? write.size : write.bytes.length,
-  );
-
-  static List<Uint8List> _gzipAllSync(List<Uint8List> payload) {
-    final codec = GZipCodec(level: 1);
-    return [
-      for (final bytes in payload) Uint8List.fromList(codec.encode(bytes)),
-    ];
-  }
-
-  /// Inflates a whole batch in at most one isolate hop (keyed by URL).
-  static Future<Map<String, Uint8List>> _gunzipAll(
-    Map<String, Uint8List> blobs,
-    int totalBytes,
-  ) async {
-    if (blobs.isEmpty) return const {};
-    if (totalBytes > _isolateThreshold) {
-      return Isolate.run(() => _gunzipAllSync(blobs));
-    }
-    return _gunzipAllSync(blobs);
-  }
-
-  static Map<String, Uint8List> _gunzipAllSync(Map<String, Uint8List> blobs) =>
-      {
-        for (final entry in blobs.entries)
-          entry.key: _inflated(gzip.decode(entry.value)),
-      };
-
-  static Future<Uint8List> _gunzip(Uint8List blob) async {
-    if (blob.length > _isolateThreshold) {
-      return Isolate.run(() => _inflated(gzip.decode(blob)));
-    }
-    return _inflated(gzip.decode(blob));
-  }
-
-  /// [gzip.decode] already returns the inflated bytes. Copying them again
-  /// doubled the allocation of every cached tile. A view into a larger buffer
-  /// is still copied, so what callers read — length and contents — matches
-  /// [Uint8List.fromList].
-  static Uint8List _inflated(List<int> decoded) {
-    if (decoded is Uint8List &&
-        decoded.offsetInBytes == 0 &&
-        decoded.lengthInBytes == decoded.buffer.lengthInBytes) {
-      return decoded;
-    }
-    return Uint8List.fromList(decoded);
-  }
-
-  /// Whether to *try* an outer gzip for this binary payload.
-  ///
-  /// Default is **yes** (basemap PBF is `application/octet-stream` and shrinks
-  /// ~40%; MVT ~30%). Skip only when the type/magic is already packed (WebP /
-  /// JPEG / PNG / zip / gzip / woff / video / audio). [_encodeBinary] still
-  /// keeps the raw body if gzip does not shrink.
-  static bool shouldGzipBinary(Uint8List bytes, String? contentType) {
-    if (_looksPrecompressed(bytes)) return false;
-    final ct = (contentType ?? '').split(';').first.trim().toLowerCase();
-    if (ct.isEmpty) return true;
-    if (_precompressedTypes.contains(ct)) return false;
-    if (ct.startsWith('image/') && ct != 'image/svg+xml') return false;
-    if (ct.startsWith('video/') || ct.startsWith('audio/')) return false;
-    if (ct.startsWith('font/')) return false;
-    return true;
-  }
-
-  static bool _looksPrecompressed(Uint8List b) {
-    if (b.length < 3) return false;
-    // gzip / zip / zstd — don't wrap again.
-    if (b[0] == 0x1f && b[1] == 0x8b) return true;
-    if (b[0] == 0x50 && b[1] == 0x4b) return true; // PK zip
-    if (b.length >= 4 &&
-        b[0] == 0x28 &&
-        b[1] == 0xb5 &&
-        b[2] == 0x2f &&
-        b[3] == 0xfd) {
-      return true; // zstd
-    }
-    // JPEG / PNG / GIF / WebP
-    if (b[0] == 0xff && b[1] == 0xd8 && b[2] == 0xff) return true;
-    if (b.length >= 4 &&
-        b[0] == 0x89 &&
-        b[1] == 0x50 &&
-        b[2] == 0x4e &&
-        b[3] == 0x47) {
-      return true;
-    }
-    if (b[0] == 0x47 && b[1] == 0x49 && b[2] == 0x46) return true; // GIF
-    if (b.length >= 12 &&
-        b[0] == 0x52 &&
-        b[1] == 0x49 &&
-        b[2] == 0x46 &&
-        b[3] == 0x46 &&
-        b[8] == 0x57 &&
-        b[9] == 0x45 &&
-        b[10] == 0x42 &&
-        b[11] == 0x50) {
-      return true; // RIFF....WEBP
-    }
-    return false;
-  }
-
   void _recordBinaryHit(CachedBytes entry) => _recordBinaryHits(1, entry.size);
 
   /// Meters [hits] serves worth [saved] wire bytes as one usage event.
@@ -1107,96 +680,4 @@ class EtagCacheStore {
     if (usage == null) return;
     unawaited(usage.record(down: 0, hit: true, saved: saved, count: hits));
   }
-
-  void _scheduleTouch(String url) {
-    _pendingTouch.add(url);
-    _armTouchFlush();
-  }
-
-  /// Batch form of [_scheduleTouch] — one flush decision per viewport.
-  ///
-  /// Per-key scheduling re-crossed [_touchFlushEvery] inside the loop, so a
-  /// full [readBytesBatch] fired an `UPDATE … IN (…)` transaction every 48
-  /// rows while it was still assembling the answer. Coalescing cannot reorder
-  /// the LRU: the buffered bump is stamped with the time of the *flush*, so
-  /// every key in the batch lands on the same instant either way, and
-  /// [_noteWrite] still flushes before a trim reads `time`.
-  void _scheduleTouchAll(Iterable<String> urls) {
-    _pendingTouch.addAll(urls);
-    _armTouchFlush();
-  }
-
-  void _armTouchFlush() {
-    if (_pendingTouch.length >= _touchFlushEvery) {
-      unawaited(_flushTouches());
-      return;
-    }
-    _touchTimer ??= Timer(_touchFlushInterval, () {
-      _touchTimer = null;
-      unawaited(_flushTouches());
-    });
-  }
-
-  Future<void> _flushTouches() async {
-    while (true) {
-      final inFlight = _touchFlushing;
-      if (inFlight != null) {
-        await inFlight;
-        if (_pendingTouch.isEmpty) return;
-        continue;
-      }
-      if (_pendingTouch.isEmpty) return;
-      final done = _flushTouchesBody();
-      _touchFlushing = done.whenComplete(() => _touchFlushing = null);
-      await done;
-      if (_pendingTouch.isEmpty) return;
-    }
-  }
-
-  Future<void> _flushTouchesBody() async {
-    _touchTimer?.cancel();
-    _touchTimer = null;
-    if (_pendingTouch.isEmpty) return;
-
-    final urls = _pendingTouch.toList(growable: false);
-    _pendingTouch.clear();
-    final now = _lruStamp();
-    try {
-      await _db.writeTransaction((tx) async {
-        for (var i = 0; i < urls.length; i += _touchInChunk) {
-          final end = i + _touchInChunk;
-          final chunk = end < urls.length
-              ? urls.sublist(i, end)
-              : urls.sublist(i);
-          await tx.execute(
-            'UPDATE $_table SET time = ? WHERE key IN (${List.filled(chunk.length, '?').join(',')})',
-            [now, ...chunk],
-          );
-        }
-      });
-    } catch (_) {}
-  }
-}
-
-/// Pool factory for the cache file — adds the hot-read PRAGMAs to **every**
-/// connection sqlite_async opens (one writer plus up to [SqliteOptions.maxReaders]
-/// readers), which is where they belong: `cache_size` and `mmap_size` are
-/// per-connection settings, and a tile burst reads through whichever pooled
-/// reader picks it up.
-base class _CacheOpenFactory extends NativeSqliteOpenFactory {
-  _CacheOpenFactory({
-    required super.path,
-    required super.sqliteOptions,
-    required this.pageCacheKiB,
-  });
-
-  final int pageCacheKiB;
-
-  @override
-  List<String> pragmaStatements(covariant SqliteOpenOptions options) => [
-    ...super.pragmaStatements(options),
-    // Negative cache_size = kibibytes reserved for the pager (~25 MiB).
-    'PRAGMA cache_size = -$pageCacheKiB',
-    'PRAGMA mmap_size = ${64 * 1024 * 1024}',
-  ];
 }

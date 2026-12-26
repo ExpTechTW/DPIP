@@ -10,8 +10,8 @@ import 'package:dio/dio.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/api_paths.dart';
+import 'package:dpip/core/network/cache/etag_cache_policy.dart';
 import 'package:dpip/core/network/cache/etag_cache_store.dart';
-import 'package:dpip/core/network/etag_interceptor.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
 import 'package:dpip/core/network/region/tile_hosts.dart';
 import 'package:dpip/shared/map/tiles/tile_url.dart';
@@ -263,13 +263,13 @@ class MapTileCache {
 
   /// Binds this store as the tile authority and sizes the native mirror.
   ///
-  /// The patterns come from [EtagInterceptor.immutableAssetMarkers] — the same
+  /// The patterns come from [EtagCachePolicy.immutableAssetMarkers] — the same
   /// list [_isTile] gates on — so native can never end up asking about a URL
   /// this store would refuse to keep.
   Future<void> install({int memoryBytes = defaultMemoryBytes}) async {
     _memoryLimit = memoryBytes;
     await bindMapLibreTileCache(
-      cacheablePatterns: EtagInterceptor.immutableAssetMarkers,
+      cacheablePatterns: EtagCachePolicy.immutableAssetMarkers,
       getBatch: _onGetBatch,
       putBatch: _onPutBatch,
     );
@@ -419,7 +419,7 @@ class MapTileCache {
         // The origin's 404 arrives as an empty body. Only the basemap's is a
         // tile (open sea, see [_onPutBatch]); anything else is left to native,
         // which reports it to MapLibre as the 404 it is.
-        if (body.isEmpty && !EtagInterceptor.isBasemapPbf(uri)) continue;
+        if (body.isEmpty && !EtagCachePolicy.isBasemapPbf(uri)) continue;
         // Repaired like a store read: a radar placeholder must not reach
         // ImageIO in the form it rejects.
         final payload = _safeRasterPayload(body, null);
@@ -427,7 +427,7 @@ class MapTileCache {
           url: url,
           data: payload.bytes,
           contentType: payload.contentType ?? 'application/octet-stream',
-          etag: EtagInterceptor.etagFromUrl(uri),
+          etag: EtagCachePolicy.etagFromUrl(uri),
         );
         if (expired) {
           late.add(tile);
@@ -567,12 +567,12 @@ class MapTileCache {
       // Native delivered it, so a later ask for it is not a failed download.
       _unanswered.remove(tile.url);
       final uri = Uri.tryParse(tile.url);
-      if (uri == null || !EtagInterceptor.isImmutableTile(uri)) continue;
+      if (uri == null || !EtagCachePolicy.isImmutableTile(uri)) continue;
       // A 404 arrives as an empty body. For the basemap that is a deliberate
       // hole worth keeping (ocean / uncovered z-x-y is stable). For anything
       // else — a glyph range that momentarily failed, say — persisting
       // emptiness would serve a blank asset for the next seven days.
-      if (tile.data.isEmpty && !EtagInterceptor.isBasemapPbf(uri)) continue;
+      if (tile.data.isEmpty && !EtagCachePolicy.isBasemapPbf(uri)) continue;
       final sourceSize = tile.sourceSize ?? tile.data.length;
       downloaded += sourceSize;
       final payload = _safeRasterPayload(tile.data, tile.contentType);
@@ -591,7 +591,7 @@ class MapTileCache {
         url: tileCacheKey(tile.url),
         // The URL is content-addressed, so the synthetic tag is the right key —
         // a new frame is a new URL, never a revalidation of this one.
-        etag: EtagInterceptor.etagFromUrl(uri),
+        etag: EtagCachePolicy.etagFromUrl(uri),
         bytes: payload.bytes,
         contentType: payload.contentType,
         // Traffic accounting is wire-sized even when the stored payload was
@@ -972,12 +972,12 @@ class MapTileCache {
   /// Stores [bytes] for [url] directly (a body the app fetched itself).
   Future<void> put(String url, Uint8List bytes, {String? contentType}) async {
     final uri = Uri.tryParse(url);
-    if (uri == null || !EtagInterceptor.isImmutableTile(uri)) return;
+    if (uri == null || !EtagCachePolicy.isImmutableTile(uri)) return;
     final payload = _safeRasterPayload(bytes, contentType);
     await _store.writeBytesBatch([
       (
         url: tileCacheKey(url),
-        etag: EtagInterceptor.etagFromUrl(uri),
+        etag: EtagCachePolicy.etagFromUrl(uri),
         bytes: payload.bytes,
         contentType: payload.contentType,
         size: bytes.length,
@@ -1176,7 +1176,7 @@ class MapTileCache {
   ///
   /// Exact, because a plain `z/x/y.ext` tail cannot change the answer: the
   /// parse succeeds or fails on the scheme and authority, which the tail is
-  /// not part of, and every marker in [EtagInterceptor.immutableAssetMarkers]
+  /// not part of, and every marker in [EtagCachePolicy.immutableAssetMarkers]
   /// ends in a letter followed by `/` — something a run of decimal digits can
   /// neither contain nor complete. Both halves are pinned by
   /// `tile_url_test.dart`.
@@ -1186,7 +1186,7 @@ class MapTileCache {
 
   static bool _parseIsTile(String url) {
     final uri = Uri.tryParse(url);
-    return uri != null && EtagInterceptor.isImmutableTile(uri);
+    return uri != null && EtagCachePolicy.isImmutableTile(uri);
   }
 
   /// [_isTile] without the memo — the reference the memo must match.
