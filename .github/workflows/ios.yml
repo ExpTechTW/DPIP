@@ -409,7 +409,7 @@ jobs:
               elif ((status != 0)); then
                 failed="failed (bootstatus exited $status)"
               # bootstatus can exit zero after reporting a failed data migration.
-              elif cat "${logs[@]}" 2>/dev/null | grep -Fq 'Data Migration Failed'; then
+              elif grep -Fq 'Data Migration Failed' "${logs[@]}" 2>/dev/null; then
                 failed='reported a failed data migration'
               else
                 failed=''
@@ -713,7 +713,7 @@ jobs:
               elif ((status != 0)); then
                 failed="failed (bootstatus exited $status)"
               # bootstatus can exit zero after reporting a failed data migration.
-              elif cat "${logs[@]}" 2>/dev/null | grep -Fq 'Data Migration Failed'; then
+              elif grep -Fq 'Data Migration Failed' "${logs[@]}" 2>/dev/null; then
                 failed='reported a failed data migration'
               else
                 failed=''

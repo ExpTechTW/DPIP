@@ -213,14 +213,16 @@ if ((${#staged[@]} > 0)); then
   )
   ((${#features[@]} > 0)) && printf '  features: %s\n' "${features[*]}"
 
+  # Not piped into `grep -q`: under `pipefail` that fails at random.
+  staged_list="$(printf '%s\n' "${staged[@]}")"
   areas=()
-  printf '%s\n' "${staged[@]}" | grep -q '^lib/' && areas+=('app code')
-  printf '%s\n' "${staged[@]}" | grep -q '^test/' && areas+=('tests')
-  printf '%s\n' "${staged[@]}" | grep -q '^tool/' && areas+=('tooling')
-  printf '%s\n' "${staged[@]}" | grep -q '^\.github/' && areas+=('CI')
-  printf '%s\n' "${staged[@]}" | grep -qE '^[A-Za-z]+\.md$' && areas+=('docs')
-  printf '%s\n' "${staged[@]}" | grep -qE '^(android|ios)/' && areas+=('native')
-  printf '%s\n' "${staged[@]}" | grep -q '^lib/l10n/' && areas+=('l10n')
+  grep -q '^lib/' <<<"$staged_list" && areas+=('app code')
+  grep -q '^test/' <<<"$staged_list" && areas+=('tests')
+  grep -q '^tool/' <<<"$staged_list" && areas+=('tooling')
+  grep -q '^\.github/' <<<"$staged_list" && areas+=('CI')
+  grep -qE '^[A-Za-z]+\.md$' <<<"$staged_list" && areas+=('docs')
+  grep -qE '^(android|ios)/' <<<"$staged_list" && areas+=('native')
+  grep -q '^lib/l10n/' <<<"$staged_list" && areas+=('l10n')
   ((${#areas[@]} > 0)) && printf '  areas:    %s\n' "${areas[*]}"
 
   # commit.md's "one commit, one thing" cannot be checked — nothing can decide
@@ -236,8 +238,8 @@ if ((${#staged[@]} > 0)); then
   # Platform trailer. Only staged native paths can suggest it; a Dart-only
   # change can still be platform-specific, which is why this is a question.
   has_android=0; has_ios=0
-  printf '%s\n' "${staged[@]}" | grep -q '^android/' && has_android=1
-  printf '%s\n' "${staged[@]}" | grep -q '^ios/' && has_ios=1
+  grep -q '^android/' <<<"$staged_list" && has_android=1
+  grep -q '^ios/' <<<"$staged_list" && has_ios=1
   if ((has_android && !has_ios)); then
     note 'Android only? then the message needs a `Platform: android` trailer'
   elif ((has_ios && !has_android)); then

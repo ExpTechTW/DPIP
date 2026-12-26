@@ -297,7 +297,9 @@ for sha in $(git rev-list --no-merges --reverse "$range" 2>/dev/null); do
     { if (held) printf "\n"; printf "%s", $0; held = 1 }
     END { if (held) printf "\n" }
   ')"
-  printf '%s\n' "$body" | grep -Eq "$LINE_RE" || continue
+  # No pipe: under `pipefail` one into `grep -q` fails at random, and the commit
+  # is then missing from the note without a word.
+  grep -Eq "$LINE_RE" <<<"$body" || continue
   [ "$mode" = any ] && exit 0
 
   tag="$(platform_tag "$sha")"
@@ -306,7 +308,7 @@ for sha in $(git rev-list --no-merges --reverse "$range" 2>/dev/null); do
   snapshot="$(first_seen_in "$sha")"
 
   while IFS= read -r line; do
-    printf '%s' "$line" | grep -Eq "$LINE_RE" || continue
+    grep -Eq "$LINE_RE" <<<"$line" || continue
     category="$(printf '%s' "$line" | sed -E "s/$LINE_RE/\\1/")"
     locale="$(printf '%s' "$line" | sed -E "s/$LINE_RE/\\2/")"
     text="$(printf '%s' "$line" | sed -E "s/$LINE_RE/\\4/")"

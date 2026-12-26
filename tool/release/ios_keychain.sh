@@ -154,7 +154,7 @@ fi
 # problem this script exists to fix — and `openssl x509 -subject` in particular
 # formats its output differently across versions, so nothing here may depend on
 # that formatting being one shape.
-if ! printf '%s\n' "$identities" | grep -q 'Apple Development'; then
+if ! grep -q 'Apple Development' <<<"$identities"; then
   printf '::warning::the imported identity is not an Apple Development one. '
   printf 'The archive signs for development, so it may still mint a certificate.\n'
 fi
