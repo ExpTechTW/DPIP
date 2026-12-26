@@ -1,9 +1,9 @@
 /// The Moon, for any moment you scrub to.
 ///
 /// Everything is computed on the device. The position comes from
-/// `core/astro/moon_ephemeris.dart` — one Meeus series, pinned against JPL
-/// Horizons and the USNO — and the surface is the real Moon: NASA/GSFC's CGI
-/// Moon Kit colour and elevation maps in `assets/astro/`, projected onto a
+/// `moon_ephemeris.dart` in `packages/astro` — one Meeus series, pinned against
+/// JPL Horizons and the USNO — and the surface is the real Moon: NASA/GSFC's
+/// CGI Moon Kit colour and elevation maps in `assets/astro/`, projected onto a
 /// sphere and lit for the chosen instant by
 /// `shaders/weather/moon_display.frag`.
 ///
@@ -29,10 +29,13 @@ import 'dart:ui' as ui;
 import 'package:astro/astro.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
+import 'package:dpip/core/format.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/data/presentation/observer_place.dart';
 import 'package:dpip/features/data/presentation/widgets/moon_calendar.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/shared/astro/astro_labels.dart';
+import 'package:dpip/shared/astro/taipei_day.dart';
 import 'package:dpip/shared/map/layers/map_layer.dart';
 import 'package:dpip/shared/map/scaffold/map_timeline.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
@@ -85,7 +88,6 @@ class _MoonPageState extends State<MoonPage> {
 
   // Numeric formats only, so no `intl` locale symbol data is needed.
   static final DateFormat _dayMonth = DateFormat('M/d');
-  static final DateFormat _clock = DateFormat('HH:mm');
   static final NumberFormat _grouped = NumberFormat.decimalPattern();
 
   @override
@@ -94,11 +96,8 @@ class _MoonPageState extends State<MoonPage> {
     final now = AppTime.utc;
     final today = AppTime.taipei(now);
     // Midnight Taiwan time, [_daysEitherSide] back, as a UTC instant.
-    final start = DateTime.utc(
-      today.year,
-      today.month,
-      today.day,
-    ).subtract(_taiwanOffset).subtract(const Duration(days: _daysEitherSide));
+    final start = taipeiDayStart(now)
+        .subtract(const Duration(days: _daysEitherSide));
     const count = (2 * _daysEitherSide * 24) ~/ _stepHours + 1;
     _frames = [
       for (var i = 0; i < count; i++)
@@ -257,15 +256,7 @@ class _MoonPageState extends State<MoonPage> {
     final local = _selectedLocal;
     final riseSet = town == null
         ? null
-        : _riseSetOf(
-            DateTime.utc(
-              local.year,
-              local.month,
-              local.day,
-            ).subtract(_taiwanOffset),
-            town.lat,
-            town.lng,
-          );
+        : _riseSetOf(taipeiDayStart(_selected), town.lat, town.lng);
     final orientation = town == null
         ? null
         : MoonOrientation.at(
@@ -312,7 +303,7 @@ class _MoonPageState extends State<MoonPage> {
             phase: phase,
             libration: Offset(libration.longitude, libration.latitude),
             orientation: orientation,
-            title: _phaseName(l10n, phase.name),
+            title: moonPhaseName(l10n, phase.name),
             // l10n-ignore: percentage readout
             subtitle: '${(phase.brightness * 100).round()}%',
           ),
@@ -420,7 +411,7 @@ class _MoonPageState extends State<MoonPage> {
   /// `M/d HH:mm` in Taipei wall time — the form the rest of the page uses.
   String _stamp(DateTime utc) {
     final local = AppTime.taipei(utc);
-    return '${_dayMonth.format(local)} ${_clock.format(local)}';
+    return '${_dayMonth.format(local)} ${clockFormat.format(local)}';
   }
 
   /// A rise or set time, or why there isn't one. A day with no moonrise is
@@ -431,21 +422,9 @@ class _MoonPageState extends State<MoonPage> {
     DateTime? event, {
     required bool aboveHorizon,
   }) {
-    if (event != null) return _clock.format(AppTime.taipei(event));
+    if (event != null) return clockFormat.format(AppTime.taipei(event));
     return aboveHorizon ? l10n.moonAlwaysUp : l10n.moonNoEvent;
   }
-
-  String _phaseName(AppLocalizations l10n, MoonPhaseName name) =>
-      switch (name) {
-        MoonPhaseName.newMoon => l10n.moonPhaseNew,
-        MoonPhaseName.waxingCrescent => l10n.moonPhaseWaxingCrescent,
-        MoonPhaseName.firstQuarter => l10n.moonPhaseFirstQuarter,
-        MoonPhaseName.waxingGibbous => l10n.moonPhaseWaxingGibbous,
-        MoonPhaseName.fullMoon => l10n.moonPhaseFull,
-        MoonPhaseName.waningGibbous => l10n.moonPhaseWaningGibbous,
-        MoonPhaseName.lastQuarter => l10n.moonPhaseLastQuarter,
-        MoonPhaseName.waningCrescent => l10n.moonPhaseWaningCrescent,
-      };
 }
 
 /// The hero: the lit globe over deep space, with the phase named beneath it.

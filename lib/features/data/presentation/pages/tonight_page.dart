@@ -19,18 +19,18 @@ import 'package:astro/astro.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/astro/tle_source.dart';
 import 'package:dpip/core/astro/tle_store.dart';
+import 'package:dpip/core/format.dart';
 import 'package:dpip/core/geo/town/town.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/data/presentation/observer_place.dart';
 import 'package:dpip/features/data/presentation/widgets/astro_card.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/shared/astro/taipei_day.dart';
 import 'package:dpip/shared/widgets/async/loading_view.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
-const Duration _taiwanOffset = Duration(hours: 8);
 
 class TonightPage extends StatefulWidget {
   const TonightPage({super.key});
@@ -40,7 +40,6 @@ class TonightPage extends StatefulWidget {
 }
 
 class _TonightPageState extends State<TonightPage> {
-  static final DateFormat _clock = DateFormat('HH:mm');
   static final DateFormat _dayMonth = DateFormat('M/d');
 
   Future<TonightReport>? _report;
@@ -59,9 +58,8 @@ class _TonightPageState extends State<TonightPage> {
 
   Future<TonightReport> _buildReport(Town town) {
     final now = AppTime.utc;
-    final today = AppTime.taipei(now);
     return TonightReport.build(
-      DateTime.utc(today.year, today.month, today.day).subtract(_taiwanOffset),
+      taipeiDayStart(now),
       now: now,
       latitude: town.lat,
       longitude: town.lng,
@@ -94,7 +92,7 @@ class _TonightPageState extends State<TonightPage> {
   }
 
   static String _at(AppLocalizations l10n, DateTime? utc) =>
-      utc == null ? l10n.moonNoEvent : _clock.format(AppTime.taipei(utc));
+      utc == null ? l10n.moonNoEvent : clockFormat.format(AppTime.taipei(utc));
 
   static String _day(DateTime utc) => _dayMonth.format(AppTime.taipei(utc));
 }

@@ -52,9 +52,6 @@ class MoonCalendar extends StatelessWidget {
   /// layout — the page owns which instant of the day it means.
   final double Function(DateTime day) phaseAt;
 
-  static bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -156,8 +153,8 @@ class MoonCalendar extends StatelessWidget {
             return _DayCell(
               day: day,
               angle: phaseAt(day),
-              isSelected: _sameDay(day, selected),
-              isToday: _sameDay(day, today),
+              isSelected: DateUtils.isSameDay(day, selected),
+              isToday: DateUtils.isSameDay(day, today),
               onTap: inRange ? () => onDaySelected(day) : null,
             );
           },
