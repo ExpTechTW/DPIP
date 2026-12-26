@@ -209,15 +209,9 @@ else
 
   # The train is the release this snapshot precedes: the next number after the
   # newest tag, or the year's first release if there is not one yet.
-  if [ -n "$last_tag" ]; then
-    tag_year="${last_tag#v}"
-    tag_year="${tag_year%%.*}"
-    tag_seq="${last_tag##*.}"
-    if [ "$tag_year" = "$year" ]; then
-      train="${year}.$((tag_seq + 1))"
-    else
-      train="${year}.1"
-    fi
+  # Its second number, whatever follows: 26.3 comes after `v26.2.1`, not 26.2.
+  if [[ $last_tag =~ ^v([0-9]+)\.([0-9]+) && ${BASH_REMATCH[1]} == "$year" ]]; then
+    train="${year}.$((10#${BASH_REMATCH[2]} + 1))"
   else
     train="${year}.1"
   fi

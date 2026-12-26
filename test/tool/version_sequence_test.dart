@@ -121,6 +121,14 @@ void main() {
     );
   });
 
+  test('a patch release does not hold the next train back', () {
+    // The last number of `v26.2.1` is not the one that counts releases: read as
+    // that, the snapshot after it went to Apple as 26.2, a released train.
+    git(['tag', 'v26.2.1']);
+    commit('2026-08-13T10:00:00Z');
+    expect(version()['train'], '26.3');
+  });
+
   test('a snapshot published under the old prefix keeps its place', () {
     // The first runs tagged `snapshot/26w33a`, which the counter did not look
     // for — so every run after computed `a` again and the release step died on
