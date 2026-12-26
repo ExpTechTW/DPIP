@@ -13,6 +13,7 @@ import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/features/changelog/domain/changelog_repository.dart';
 import 'package:dpip/features/changelog/domain/release_note.dart';
+import 'package:dpip/shared/widgets/contributor_circle.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -69,7 +70,12 @@ class ContributorStrip extends StatelessWidget {
           ),
           if (hidden > 0) ...[
             const SizedBox(width: AppSpacing.xs),
-            _MoreChip(count: hidden),
+            ContributorCountCircle(
+              count: hidden,
+              size: _Avatar.size - 4,
+              ringColor: Theme.of(context).colorScheme.surface,
+              fontSize: 9,
+            ),
           ],
         ],
       ),
@@ -82,37 +88,6 @@ const _overlap = 14.0;
 
 double _stackWidth(int count) =>
     count == 0 ? 0 : (count - 1) * (_Avatar.size - _overlap) + _Avatar.size;
-
-/// The tail of a full stack — `+N` for everyone the pile could not hold,
-/// tapping it opens the first hidden profile.
-class _MoreChip extends StatelessWidget {
-  const _MoreChip({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      width: _Avatar.size - 4,
-      height: _Avatar.size - 4,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: colors.surfaceContainerHighest,
-        border: Border.all(color: colors.surface, width: 2),
-      ),
-      child: Text(
-        '+$count',
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          fontSize: 9,
-          color: colors.onSurfaceVariant,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
 
 /// One avatar circle: loads its bytes via the repository (ETag-cached), then
 /// paints them; until then it shows the login's initial. Opens the profile on
@@ -189,35 +164,12 @@ class _AvatarState extends State<_Avatar> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      width: _Avatar.size,
-      height: _Avatar.size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: colors.surfaceContainerHighest,
-        border: Border.all(
-          color: colors.surface, // the card behind, so overlaps read as layers
-          width: 2,
-        ),
-      ),
-      child: CircleAvatar(
-        radius: _Avatar.size / 2 - 2,
-        backgroundColor: colors.surfaceContainerHighest,
-        foregroundImage: _bytes == null ? null : MemoryImage(_bytes!),
-        child: _bytes == null
-            ? Text(
-                widget.contributor.login.isEmpty
-                    ? '?'
-                    : widget.contributor.login[0].toUpperCase(),
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontSize: 10,
-                  color: colors.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
-                ),
-              )
-            : null,
-      ),
+    return ContributorCircle(
+      login: widget.contributor.login,
+      image: _bytes == null ? null : MemoryImage(_bytes!),
+      size: _Avatar.size,
+      ringColor: Theme.of(context).colorScheme.surface,
+      fontSize: 10,
     );
   }
 }
