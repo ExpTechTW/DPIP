@@ -1,0 +1,20 @@
+Satellite widget geographic masks
+
+內政部國土測繪中心 2025《直轄市、縣市界線(TWD97經緯度)》1140318 版
+資料集：https://data.gov.tw/dataset/7442
+此開放資料依政府資料開放授權條款第 1 版釋出，使用者於遵守條款各項規定之前提下，得利用之。
+政府資料開放授權條款：https://data.gov.tw/license
+
+National Land Surveying and Mapping Center, Ministry of the Interior (2025)
+County and city boundaries (TWD97 geographic coordinates), version 1140318.
+The dataset is available under the Open Government Data License, version 1.0.
+https://data.gov.tw/dataset/7442
+https://data.gov.tw/license
+
+Made with Natural Earth, 1:10m Land, version 5.1.1. Public domain.
+https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/
+https://www.naturalearthdata.com/about/terms-of-use/
+
+DPIP reprojected the source polygons, extracted land, coastlines and county
+boundaries, and rasterized them into masks. The data providers do not endorse
+DPIP or the resulting maps.
