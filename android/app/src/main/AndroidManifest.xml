@@ -188,6 +188,24 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- The end of the ExpTech sign-in page. The scheme, host and path are
+             the redirect_uri registered at the server
+             (lib/core/account/account_auth_api.dart). -->
+        <activity
+            android:name=".OAuthCallbackActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="com.exptech.dpip"
+                    android:host="oauth"
+                    android:path="/callback"/>
+            </intent-filter>
+        </activity>
         <!-- Every FCM push, before awesome_notifications_fcm reads it:
              DpipFcmService is the plugin's own DartFcmService with the
              volume choice applied in front (AlertVolumeRemap). The plugin's

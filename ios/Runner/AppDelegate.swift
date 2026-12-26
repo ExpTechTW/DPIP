@@ -76,6 +76,7 @@ import UserNotifications
         with: registry.registrar(forPlugin: "InstagramStoriesPlugin")!)
     }
     SecretStorePlugin.register(with: registry.registrar(forPlugin: "SecretStorePlugin")!)
+    WebAuthPlugin.register(with: registry.registrar(forPlugin: "WebAuthPlugin")!)
     ApnsTokenPlugin.register(with: registry.registrar(forPlugin: "ApnsTokenPlugin")!)
     LiveActivityTokenPlugin.register(
       with: registry.registrar(forPlugin: "LiveActivityTokenPlugin")!)
