@@ -10,6 +10,7 @@ import 'package:dpip/features/home/presentation/home_active_events_controller.da
 import 'package:dpip/features/home/presentation/home_reset_signal.dart';
 import 'package:dpip/features/home/presentation/home_sheet_extent.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
+import 'package:dpip/features/home/presentation/home_widget_publication.dart';
 import 'package:dpip/features/weather/domain/home_widget/current_weather_widget_sync.dart';
 import 'package:dpip/features/weather/domain/observation/meteor_weather_repository.dart';
 import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';
