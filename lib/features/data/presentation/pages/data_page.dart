@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:astro/astro.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
+import 'package:dpip/core/format.dart';
 import 'package:dpip/core/geo/town/town.dart';
 import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/platform/device/device_sensors.dart';
@@ -14,10 +15,10 @@ import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/experimental_settings.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/features/data/presentation/observer_place.dart';
-import 'package:dpip/features/data/presentation/pages/sun_page.dart'
-    show solarTermName;
 import 'package:dpip/features/data/presentation/widgets/moon_glyph.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/shared/astro/astro_labels.dart';
+import 'package:dpip/shared/astro/taipei_day.dart';
 import 'package:dpip/shared/map/base/base_map.dart';
 import 'package:dpip/shared/map/camera/map_camera_handoff.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
@@ -68,7 +69,6 @@ class DataPage extends StatefulWidget {
 }
 
 class _DataPageState extends State<DataPage> {
-  static final DateFormat _clockFmt = DateFormat('HH:mm');
   static final DateFormat _monthDayFmt = DateFormat('M/d');
 
   (int utcMinute, String? townCode)? _pulseKey;
@@ -101,19 +101,15 @@ class _DataPageState extends State<DataPage> {
 
     final sunSpan =
         pulse.sunEvents?.rise != null && pulse.sunEvents?.set != null
-        ? '${_clockFmt.format(AppTime.taipei(pulse.sunEvents!.rise!))}–${_clockFmt.format(AppTime.taipei(pulse.sunEvents!.set!))}'
+        ? '${clockFormat.format(AppTime.taipei(pulse.sunEvents!.rise!))}–${clockFormat.format(AppTime.taipei(pulse.sunEvents!.set!))}'
         : null;
     final lunarShort = l10n.almanacLunarDate(
       pulse.lunar.isLeapMonth ? l10n.almanacLeapPrefix : '',
       pulse.lunar.month,
       pulse.lunar.day,
     );
-    final tideLabel = switch (pulse.tidePhase) {
-      TidePhase.spring => l10n.tideSpring,
-      TidePhase.middling => l10n.tideMiddling,
-      TidePhase.neap => l10n.tideNeap,
-      null => null,
-    };
+    final tidePhase = pulse.tidePhase;
+    final tideLabel = tidePhase == null ? null : tidePhaseName(l10n, tidePhase);
 
     return Scaffold(
       body: SafeArea(
@@ -372,12 +368,7 @@ class _DataPageState extends State<DataPage> {
     final key = (minute, town?.code);
     if (_pulseKey == key && _pulse != null) return _pulse!;
 
-    final taipei = AppTime.taipei(utcNow);
-    final dayStartUtc = DateTime.utc(
-      taipei.year,
-      taipei.month,
-      taipei.day,
-    ).subtract(const Duration(hours: 8));
+    final dayStartUtc = taipeiDayStart(utcNow);
 
     final moonPhase = MoonPhase.at(utcNow);
     final lunar = LunisolarCalendar.of(utcNow);
@@ -448,7 +439,7 @@ class _SkyPulseBanner extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isDark = colors.brightness == Brightness.dark;
-    final phaseLabel = _moonPhaseLabel(l10n, pulse.moonPhase.name);
+    final phaseLabel = moonPhaseName(l10n, pulse.moonPhase.name);
     final illumPct = (pulse.moonPhase.brightness * 100).round();
     final termChip =
         '${solarTermName(l10n, pulse.nextTerm)} · ${monthDayFmt.format(AppTime.taipei(pulse.nextTermAt))}';
@@ -556,18 +547,6 @@ class _SkyPulseBanner extends StatelessWidget {
       ),
     );
   }
-
-  static String _moonPhaseLabel(AppLocalizations l10n, MoonPhaseName name) =>
-      switch (name) {
-        MoonPhaseName.newMoon => l10n.moonPhaseNew,
-        MoonPhaseName.waxingCrescent => l10n.moonPhaseWaxingCrescent,
-        MoonPhaseName.firstQuarter => l10n.moonPhaseFirstQuarter,
-        MoonPhaseName.waxingGibbous => l10n.moonPhaseWaxingGibbous,
-        MoonPhaseName.fullMoon => l10n.moonPhaseFull,
-        MoonPhaseName.waningGibbous => l10n.moonPhaseWaningGibbous,
-        MoonPhaseName.lastQuarter => l10n.moonPhaseLastQuarter,
-        MoonPhaseName.waningCrescent => l10n.moonPhaseWaningCrescent,
-      };
 }
 
 class _PulseChip extends StatelessWidget {

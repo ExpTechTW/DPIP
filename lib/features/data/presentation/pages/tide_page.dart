@@ -9,26 +9,27 @@
 /// surge against — is coming.
 library;
 
-import 'dart:math' as math;
-
 import 'package:astro/astro.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/a11y/color_vision.dart';
+import 'package:dpip/core/format.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/data/presentation/observer_place.dart';
 import 'package:dpip/features/data/presentation/widgets/astro_card.dart';
+import 'package:dpip/features/data/presentation/widgets/day_hour_labels.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/shared/astro/astro_labels.dart';
+import 'package:dpip/shared/astro/taipei_day.dart';
+import 'package:dpip/shared/astro/tide_day_curve.dart';
+import 'package:dpip/shared/charts/dashed_rule.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-const Duration _taiwanOffset = Duration(hours: 8);
-
 class TidePage extends StatelessWidget {
   const TidePage({super.key});
 
-  static final DateFormat _clock = DateFormat('HH:mm');
   static final DateFormat _date = DateFormat('yyyy/MM/dd');
 
   @override
@@ -40,11 +41,7 @@ class TidePage extends StatelessWidget {
     final town = observerTown(context);
     final now = AppTime.utc;
     final today = AppTime.taipei(now);
-    final dayStart = DateTime.utc(
-      today.year,
-      today.month,
-      today.day,
-    ).subtract(_taiwanOffset);
+    final dayStart = taipeiDayStart(now);
 
     if (town == null) {
       return Scaffold(
@@ -149,11 +146,7 @@ class TidePage extends StatelessWidget {
               (
                 Icons.waves_outlined,
                 l10n.tidePhase,
-                switch (forcing.phase) {
-                  TidePhase.spring => l10n.tideSpring,
-                  TidePhase.neap => l10n.tideNeap,
-                  TidePhase.middling => l10n.tideMiddling,
-                },
+                tidePhaseName(l10n, forcing.phase),
               ),
               (
                 Icons.straighten_outlined,
@@ -182,7 +175,7 @@ class TidePage extends StatelessWidget {
                 (
                   extreme.isHigh ? Icons.arrow_upward : Icons.arrow_downward,
                   extreme.isHigh ? l10n.tideHigh : l10n.tideLow,
-                  _clock.format(AppTime.taipei(extreme.at)),
+                  clockFormat.format(AppTime.taipei(extreme.at)),
                 ),
             ],
           ),
@@ -233,25 +226,7 @@ class _TideCurveHero extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.xs + 2),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (final tick in const [
-                '00:00',
-                '06:00',
-                '12:00',
-                '18:00',
-                '24:00',
-              ])
-                Text(
-                  tick,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-            ],
-          ),
+          buildDayHourLabels(theme),
         ],
       ),
     );
@@ -279,69 +254,32 @@ class _TideForcingWavePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (metres.length < 2 || size.width <= 0 || size.height <= 0) return;
 
-    var maxAbs = 0.25;
-    for (final m in metres) {
-      if (m.abs() > maxAbs) maxAbs = m.abs();
-    }
-    const pad = 10.0;
-    final midY = size.height / 2;
-    final amp = size.height / 2 - pad;
-
-    double yFor(double v) => midY - (v / maxAbs).clamp(-1.0, 1.0) * amp;
+    final curve = TideDayCurve(metres, size: size, pad: 10.0);
 
     // Dashed 0 m equilibrium line.
-    final dashPaint = Paint()
-      ..color = midlineColor
-      ..strokeWidth = 1.0;
-    for (var x = 0.0; x < size.width; x += 9.0) {
-      canvas.drawLine(
-        Offset(x, midY),
-        Offset(math.min(x + 5.0, size.width), midY),
-        dashPaint,
-      );
-    }
-
-    final stepX = size.width / (metres.length - 1);
-    final pts = [
-      for (var i = 0; i < metres.length; i++)
-        Offset(i * stepX, yFor(metres[i])),
-    ];
-    final path = _catmullRomPath(pts);
-
-    final fill = Path.from(path)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(
-      fill,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            accent.withValues(alpha: 0.30),
-            accent.withValues(alpha: 0.03),
-          ],
-        ).createShader(Offset.zero & size),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = accent
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4
-        ..strokeCap = StrokeCap.round,
+    paintDashedRule(
+      canvas,
+      y: curve.midY,
+      width: size.width,
+      color: midlineColor,
     );
 
-    final nowX = (nowHourFraction.clamp(0.0, 24.0) / 24.0) * size.width;
-    final nowY = yFor(nowMetres);
+    curve.paint(
+      canvas,
+      color: accent,
+      stroke: 2.4,
+      fillTop: 0.30,
+      fillBottom: 0.03,
+    );
+
+    final now = curve.pointAt(nowHourFraction, nowMetres);
     canvas.drawCircle(
-      Offset(nowX, nowY),
+      now,
       9.5,
       Paint()..color = accent.withValues(alpha: 0.24),
     );
-    canvas.drawCircle(Offset(nowX, nowY), 5.0, Paint()..color = accent);
-    canvas.drawCircle(Offset(nowX, nowY), 2.2, Paint()..color = orbCenter);
+    canvas.drawCircle(now, 5.0, Paint()..color = accent);
+    canvas.drawCircle(now, 2.2, Paint()..color = orbCenter);
   }
 
   @override
@@ -351,24 +289,4 @@ class _TideForcingWavePainter extends CustomPainter {
       old.nowMetres != nowMetres ||
       old.accent != accent ||
       old.midlineColor != midlineColor;
-
-  static Path _catmullRomPath(List<Offset> pts) {
-    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
-    for (var i = 0; i < pts.length - 1; i++) {
-      final p0 = i == 0 ? pts[i] : pts[i - 1];
-      final p1 = pts[i];
-      final p2 = pts[i + 1];
-      final p3 = i + 2 < pts.length ? pts[i + 2] : pts[i + 1];
-      final cp1 = Offset(
-        p1.dx + (p2.dx - p0.dx) / 6,
-        p1.dy + (p2.dy - p0.dy) / 6,
-      );
-      final cp2 = Offset(
-        p2.dx - (p3.dx - p1.dx) / 6,
-        p2.dy - (p3.dy - p1.dy) / 6,
-      );
-      path.cubicTo(cp1.dx, cp1.dy, cp2.dx, cp2.dy, p2.dx, p2.dy);
-    }
-    return path;
-  }
 }

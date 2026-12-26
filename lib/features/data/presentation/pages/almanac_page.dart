@@ -29,43 +29,21 @@ class _AlmanacPageState extends State<AlmanacPage> {
   static final DateFormat _date = DateFormat('yyyy/MM/dd');
   static final DateFormat _stamp = DateFormat('yyyy/MM/dd HH:mm');
 
-  /// The eclipse lists stay valid only while [AppTime.utc] is still before
-  /// the first eclipse begins. Past that instant the search cursor moves
-  /// and the next frame can name a different eclipse, so the cache stops
-  /// rather than painting the old one. An empty search is not held: the
-  /// window slides forward with the clock and a later instant can find one.
-  List<Eclipse>? _lunar;
-  DateTime? _lunarFrom;
-  DateTime? _lunarUntil;
-  List<Eclipse>? _solar;
+  _EclipseSearch? _lunar;
+  _EclipseSearch? _solar;
   double? _solarLat;
   double? _solarLng;
-  DateTime? _solarFrom;
-  DateTime? _solarUntil;
 
   List<Eclipse> _lunarEclipses(DateTime now) {
     final cached = _lunar;
-    final from = _lunarFrom;
-    final until = _lunarUntil;
-    if (cached != null &&
-        from != null &&
-        until != null &&
-        !now.isBefore(from) &&
-        now.isBefore(until)) {
-      return cached;
-    }
-    final list = <Eclipse>[];
-    var cursor = now;
-    for (var i = 0; i < 3; i++) {
-      final eclipse = Eclipses.nextLunar(cursor, withinDays: 800);
-      if (eclipse == null) break;
-      list.add(eclipse);
-      cursor = eclipse.peak.add(const Duration(days: 20));
-    }
-    _lunar = list;
-    _lunarFrom = now;
-    _lunarUntil = list.isEmpty ? now : (list.first.begins ?? now);
-    return list;
+    if (cached != null && cached.holdsAt(now)) return cached.eclipses;
+    final search = _EclipseSearch.run(
+      now,
+      count: 3,
+      next: (cursor) => Eclipses.nextLunar(cursor, withinDays: 800),
+    );
+    _lunar = search;
+    return search.eclipses;
   }
 
   List<Eclipse> _solarEclipses(
@@ -74,36 +52,26 @@ class _AlmanacPageState extends State<AlmanacPage> {
     double longitude,
   ) {
     final cached = _solar;
-    final from = _solarFrom;
-    final until = _solarUntil;
     if (cached != null &&
         _solarLat == latitude &&
         _solarLng == longitude &&
-        from != null &&
-        until != null &&
-        !now.isBefore(from) &&
-        now.isBefore(until)) {
-      return cached;
+        cached.holdsAt(now)) {
+      return cached.eclipses;
     }
-    final list = <Eclipse>[];
-    var cursor = now;
-    for (var i = 0; i < 2; i++) {
-      final eclipse = Eclipses.nextSolar(
+    final search = _EclipseSearch.run(
+      now,
+      count: 2,
+      next: (cursor) => Eclipses.nextSolar(
         cursor,
         latitude: latitude,
         longitude: longitude,
         withinDays: 4000,
-      );
-      if (eclipse == null) break;
-      list.add(eclipse);
-      cursor = eclipse.peak.add(const Duration(days: 20));
-    }
-    _solar = list;
+      ),
+    );
+    _solar = search;
     _solarLat = latitude;
     _solarLng = longitude;
-    _solarFrom = now;
-    _solarUntil = list.isEmpty ? now : (list.first.begins ?? now);
-    return list;
+    return search.eclipses;
   }
 
   @override
@@ -282,6 +250,42 @@ class _AlmanacPageState extends State<AlmanacPage> {
         EclipseKind.penumbral => l10n.eclipsePenumbral,
         EclipseKind.none => l10n.moonNoEvent,
       };
+}
+
+/// The next few eclipses after [from].
+///
+/// They stay valid only while [AppTime.utc] is still before the first eclipse
+/// begins. Past that instant the search cursor moves and the next frame can
+/// name a different eclipse, so the cache stops rather than painting the old
+/// one. An empty search is not held: the window slides forward with the clock
+/// and a later instant can find one.
+class _EclipseSearch {
+  _EclipseSearch._(this.eclipses, this.from)
+    : until = eclipses.isEmpty ? from : (eclipses.first.begins ?? from);
+
+  /// Up to [count] eclipses, each looked for with [next] from 20 days past the
+  /// peak of the one before it.
+  factory _EclipseSearch.run(
+    DateTime now, {
+    required int count,
+    required Eclipse? Function(DateTime cursor) next,
+  }) {
+    final list = <Eclipse>[];
+    var cursor = now;
+    for (var i = 0; i < count; i++) {
+      final eclipse = next(cursor);
+      if (eclipse == null) break;
+      list.add(eclipse);
+      cursor = eclipse.peak.add(const Duration(days: 20));
+    }
+    return _EclipseSearch._(list, now);
+  }
+
+  final List<Eclipse> eclipses;
+  final DateTime from;
+  final DateTime until;
+
+  bool holdsAt(DateTime now) => !now.isBefore(from) && now.isBefore(until);
 }
 
 class _AlmanacFactPill extends StatelessWidget {
