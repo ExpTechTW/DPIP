@@ -4689,6 +4689,76 @@ class AppLocalizationsZh extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return '$level 級';
   }
+
+  @override
+  String get moreSectionAccount => '帳號';
+
+  @override
+  String get accountTitle => 'ExpTech 帳號';
+
+  @override
+  String get accountSignedOut => '未登入';
+
+  @override
+  String get accountOptional => '登入是選用的。地震速報、天氣和通知不需要帳號也能使用。';
+
+  @override
+  String get accountSignIn => '登入或註冊';
+
+  @override
+  String get accountSigningIn => '登入中…';
+
+  @override
+  String get accountSignInHint => '會開啟瀏覽器。輸入信箱和收到的驗證碼即可，不需要密碼。第一次登入會建立帳號。';
+
+  @override
+  String accountUserId(String id) {
+    return '使用者 ID $id';
+  }
+
+  @override
+  String get accountManage => '管理帳號';
+
+  @override
+  String get accountDelete => '刪除帳號';
+
+  @override
+  String get accountDeleteHint => '會開啟網頁，在那裡完成刪除。';
+
+  @override
+  String get accountSignOut => '登出';
+
+  @override
+  String get accountSignOutTitle => '要登出 ExpTech 帳號嗎？';
+
+  @override
+  String get accountSignOutBody => '會從這支手機移除登入資訊，並撤銷這支手機的存取權。';
+
+  @override
+  String get accountSignOutNotRevoked =>
+      '已從這支手機登出，但連不上伺服器，無法撤銷存取權。你可以到帳號管理頁刪除名為「DPIP」的 Token。';
+
+  @override
+  String get accountErrorNetwork => '連不上登入伺服器，請檢查網路後再試一次。';
+
+  @override
+  String get accountErrorServer => '登入伺服器發生問題，請稍後再試。';
+
+  @override
+  String get accountErrorRejected => '登入沒有完成，請再試一次。';
+
+  @override
+  String get accountErrorTooManyTokens =>
+      '這個帳號的 API Token 數量已達上限。請到帳號管理頁刪除不用的 Token，再登入一次。';
+
+  @override
+  String get accountErrorNoBrowser => '無法開啟瀏覽器。';
+
+  @override
+  String get accountErrorStorage => '這支手機無法安全儲存登入資訊，所以沒有登入。';
+
+  @override
+  String get accountErrorExpired => '登入已失效，請重新登入。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9372,6 +9442,76 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String homeDetailBeaufort(String level) {
     return '$level 级';
   }
+
+  @override
+  String get moreSectionAccount => '账号';
+
+  @override
+  String get accountTitle => 'ExpTech 账号';
+
+  @override
+  String get accountSignedOut => '未登录';
+
+  @override
+  String get accountOptional => '登录是可选的。地震速报、天气和通知不需要账号也能使用。';
+
+  @override
+  String get accountSignIn => '登录或注册';
+
+  @override
+  String get accountSigningIn => '登录中…';
+
+  @override
+  String get accountSignInHint => '会打开浏览器。输入邮箱和收到的验证码即可，不需要密码。第一次登录会创建账号。';
+
+  @override
+  String accountUserId(String id) {
+    return '用户 ID $id';
+  }
+
+  @override
+  String get accountManage => '管理账号';
+
+  @override
+  String get accountDelete => '删除账号';
+
+  @override
+  String get accountDeleteHint => '会打开网页，在那里完成删除。';
+
+  @override
+  String get accountSignOut => '退出登录';
+
+  @override
+  String get accountSignOutTitle => '要退出 ExpTech 账号吗？';
+
+  @override
+  String get accountSignOutBody => '会从这部手机移除登录信息，并撤销这部手机的访问权限。';
+
+  @override
+  String get accountSignOutNotRevoked =>
+      '已在这部手机退出登录，但连不上服务器，无法撤销访问权限。你可以到账号管理页删除名为“DPIP”的 Token。';
+
+  @override
+  String get accountErrorNetwork => '连不上登录服务器，请检查网络后再试一次。';
+
+  @override
+  String get accountErrorServer => '登录服务器出现问题，请稍后再试。';
+
+  @override
+  String get accountErrorRejected => '登录没有完成，请再试一次。';
+
+  @override
+  String get accountErrorTooManyTokens =>
+      '这个账号的 API Token 数量已达上限。请到账号管理页删除不用的 Token，再登录一次。';
+
+  @override
+  String get accountErrorNoBrowser => '无法打开浏览器。';
+
+  @override
+  String get accountErrorStorage => '这部手机无法安全保存登录信息，所以没有登录。';
+
+  @override
+  String get accountErrorExpired => '登录已失效，请重新登录。';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -14056,6 +14196,76 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String homeDetailBeaufort(String level) {
     return '$level 級';
   }
+
+  @override
+  String get moreSectionAccount => '帳戶';
+
+  @override
+  String get accountTitle => 'ExpTech 帳戶';
+
+  @override
+  String get accountSignedOut => '未登入';
+
+  @override
+  String get accountOptional => '登入是選用的。地震速報、天氣和通知不需要帳戶也能使用。';
+
+  @override
+  String get accountSignIn => '登入或註冊';
+
+  @override
+  String get accountSigningIn => '登入中…';
+
+  @override
+  String get accountSignInHint => '會開啟瀏覽器。輸入電郵地址和收到的驗證碼即可，不需要密碼。第一次登入會建立帳戶。';
+
+  @override
+  String accountUserId(String id) {
+    return '用戶 ID $id';
+  }
+
+  @override
+  String get accountManage => '管理帳戶';
+
+  @override
+  String get accountDelete => '刪除帳戶';
+
+  @override
+  String get accountDeleteHint => '會開啟網頁，在那裡完成刪除。';
+
+  @override
+  String get accountSignOut => '登出';
+
+  @override
+  String get accountSignOutTitle => '要登出 ExpTech 帳戶嗎？';
+
+  @override
+  String get accountSignOutBody => '會從這部手機移除登入資料，並撤銷這部手機的存取權。';
+
+  @override
+  String get accountSignOutNotRevoked =>
+      '已從這部手機登出，但連不上伺服器，無法撤銷存取權。你可以到帳戶管理頁刪除名為「DPIP」的 Token。';
+
+  @override
+  String get accountErrorNetwork => '連不上登入伺服器，請檢查網絡後再試一次。';
+
+  @override
+  String get accountErrorServer => '登入伺服器發生問題，請稍後再試。';
+
+  @override
+  String get accountErrorRejected => '登入沒有完成，請再試一次。';
+
+  @override
+  String get accountErrorTooManyTokens =>
+      '這個帳戶的 API Token 數量已達上限。請到帳戶管理頁刪除不用的 Token，再登入一次。';
+
+  @override
+  String get accountErrorNoBrowser => '無法開啟瀏覽器。';
+
+  @override
+  String get accountErrorStorage => '這部手機無法安全儲存登入資料，所以沒有登入。';
+
+  @override
+  String get accountErrorExpired => '登入已失效，請重新登入。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -18740,4 +18950,74 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String homeDetailBeaufort(String level) {
     return '$level 級';
   }
+
+  @override
+  String get moreSectionAccount => '帳號';
+
+  @override
+  String get accountTitle => 'ExpTech 帳號';
+
+  @override
+  String get accountSignedOut => '未登入';
+
+  @override
+  String get accountOptional => '登入是選用的。地震速報、天氣和通知不需要帳號也能使用。';
+
+  @override
+  String get accountSignIn => '登入或註冊';
+
+  @override
+  String get accountSigningIn => '登入中…';
+
+  @override
+  String get accountSignInHint => '會開啟瀏覽器。輸入信箱和收到的驗證碼即可，不需要密碼。第一次登入會建立帳號。';
+
+  @override
+  String accountUserId(String id) {
+    return '使用者 ID $id';
+  }
+
+  @override
+  String get accountManage => '管理帳號';
+
+  @override
+  String get accountDelete => '刪除帳號';
+
+  @override
+  String get accountDeleteHint => '會開啟網頁，在那裡完成刪除。';
+
+  @override
+  String get accountSignOut => '登出';
+
+  @override
+  String get accountSignOutTitle => '要登出 ExpTech 帳號嗎？';
+
+  @override
+  String get accountSignOutBody => '會從這支手機移除登入資訊，並撤銷這支手機的存取權。';
+
+  @override
+  String get accountSignOutNotRevoked =>
+      '已從這支手機登出，但連不上伺服器，無法撤銷存取權。你可以到帳號管理頁刪除名為「DPIP」的 Token。';
+
+  @override
+  String get accountErrorNetwork => '連不上登入伺服器，請檢查網路後再試一次。';
+
+  @override
+  String get accountErrorServer => '登入伺服器發生問題，請稍後再試。';
+
+  @override
+  String get accountErrorRejected => '登入沒有完成，請再試一次。';
+
+  @override
+  String get accountErrorTooManyTokens =>
+      '這個帳號的 API Token 數量已達上限。請到帳號管理頁刪除不用的 Token，再登入一次。';
+
+  @override
+  String get accountErrorNoBrowser => '無法開啟瀏覽器。';
+
+  @override
+  String get accountErrorStorage => '這支手機無法安全儲存登入資訊，所以沒有登入。';
+
+  @override
+  String get accountErrorExpired => '登入已失效，請重新登入。';
 }

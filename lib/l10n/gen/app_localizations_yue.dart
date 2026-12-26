@@ -4690,4 +4690,74 @@ class AppLocalizationsYue extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return '$level 級';
   }
+
+  @override
+  String get moreSectionAccount => '帳戶';
+
+  @override
+  String get accountTitle => 'ExpTech 帳戶';
+
+  @override
+  String get accountSignedOut => '未登入';
+
+  @override
+  String get accountOptional => '登入係自願嘅。地震速報、天氣同通知唔使帳戶都用得。';
+
+  @override
+  String get accountSignIn => '登入或註冊';
+
+  @override
+  String get accountSigningIn => '登入緊…';
+
+  @override
+  String get accountSignInHint => '會打開瀏覽器。輸入電郵地址同收到嘅驗證碼就得，唔使密碼。第一次登入會建立帳戶。';
+
+  @override
+  String accountUserId(String id) {
+    return '用戶 ID $id';
+  }
+
+  @override
+  String get accountManage => '管理帳戶';
+
+  @override
+  String get accountDelete => '刪除帳戶';
+
+  @override
+  String get accountDeleteHint => '會開網頁，喺嗰度完成刪除。';
+
+  @override
+  String get accountSignOut => '登出';
+
+  @override
+  String get accountSignOutTitle => '要登出 ExpTech 帳戶嗎？';
+
+  @override
+  String get accountSignOutBody => '會喺呢部手機移除登入資料，並撤銷呢部手機嘅存取權。';
+
+  @override
+  String get accountSignOutNotRevoked =>
+      '已經喺呢部手機登出，但連唔到伺服器，撤銷唔到存取權。你可以去帳戶管理頁刪除叫「DPIP」嘅 Token。';
+
+  @override
+  String get accountErrorNetwork => '連唔到登入伺服器，請檢查網絡再試一次。';
+
+  @override
+  String get accountErrorServer => '登入伺服器有問題，請稍後再試。';
+
+  @override
+  String get accountErrorRejected => '登入未完成，請再試一次。';
+
+  @override
+  String get accountErrorTooManyTokens =>
+      '呢個帳戶嘅 API Token 數量已經到上限。請去帳戶管理頁刪除唔用嘅 Token，再登入一次。';
+
+  @override
+  String get accountErrorNoBrowser => '打唔開瀏覽器。';
+
+  @override
+  String get accountErrorStorage => '呢部手機儲存唔到登入資料（安全儲存失敗），所以未登入。';
+
+  @override
+  String get accountErrorExpired => '登入已經失效，請重新登入。';
 }

@@ -4732,4 +4732,75 @@ class AppLocalizationsJa extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return '風力 $level';
   }
+
+  @override
+  String get moreSectionAccount => 'アカウント';
+
+  @override
+  String get accountTitle => 'ExpTech アカウント';
+
+  @override
+  String get accountSignedOut => 'ログインしていません';
+
+  @override
+  String get accountOptional => 'ログインは任意です。地震速報、天気、通知はアカウントがなくても使えます。';
+
+  @override
+  String get accountSignIn => 'ログインまたは登録';
+
+  @override
+  String get accountSigningIn => 'ログイン中…';
+
+  @override
+  String get accountSignInHint =>
+      'ブラウザが開きます。メールアドレスと届いた確認コードを入力してください。パスワードは不要です。初めてログインするとアカウントが作成されます。';
+
+  @override
+  String accountUserId(String id) {
+    return 'ユーザー ID $id';
+  }
+
+  @override
+  String get accountManage => 'アカウントを管理';
+
+  @override
+  String get accountDelete => 'アカウントを削除';
+
+  @override
+  String get accountDeleteHint => 'ウェブサイトを開いて削除を完了します。';
+
+  @override
+  String get accountSignOut => 'ログアウト';
+
+  @override
+  String get accountSignOutTitle => 'ExpTech アカウントからログアウトしますか？';
+
+  @override
+  String get accountSignOutBody => 'このスマートフォンからログイン情報を削除し、アクセス権を取り消します。';
+
+  @override
+  String get accountSignOutNotRevoked =>
+      'このスマートフォンからログアウトしましたが、サーバーに接続できず、アクセス権を取り消せませんでした。アカウント管理ページで「DPIP」という名前のトークンを削除できます。';
+
+  @override
+  String get accountErrorNetwork => 'ログインサーバーに接続できません。ネットワークを確認して、もう一度お試しください。';
+
+  @override
+  String get accountErrorServer => 'ログインサーバーで問題が発生しています。しばらくしてからお試しください。';
+
+  @override
+  String get accountErrorRejected => 'ログインが完了しませんでした。もう一度お試しください。';
+
+  @override
+  String get accountErrorTooManyTokens =>
+      'このアカウントの API トークン数が上限に達しています。アカウント管理ページで不要なトークンを削除してから、もう一度ログインしてください。';
+
+  @override
+  String get accountErrorNoBrowser => 'ブラウザを開けませんでした。';
+
+  @override
+  String get accountErrorStorage => 'このスマートフォンにログイン情報を安全に保存できないため、ログインしていません。';
+
+  @override
+  String get accountErrorExpired => 'ログインが無効になりました。もう一度ログインしてください。';
 }

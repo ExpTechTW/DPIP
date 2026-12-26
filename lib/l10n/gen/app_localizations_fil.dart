@@ -4895,4 +4895,83 @@ class AppLocalizationsFil extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return 'Antas $level';
   }
+
+  @override
+  String get moreSectionAccount => 'Account';
+
+  @override
+  String get accountTitle => 'ExpTech account';
+
+  @override
+  String get accountSignedOut => 'Hindi naka-sign in';
+
+  @override
+  String get accountOptional =>
+      'Opsyonal ang pag-sign in. Gumagana ang mga alerto sa lindol, lagay ng panahon at notification kahit walang account.';
+
+  @override
+  String get accountSignIn => 'Mag-sign in o mag-sign up';
+
+  @override
+  String get accountSigningIn => 'Nagsa-sign in…';
+
+  @override
+  String get accountSignInHint =>
+      'Magbubukas ang browser. Ilagay ang email mo at ang verification code na matatanggap mo; walang password. Gagawa ng account sa unang pag-sign in.';
+
+  @override
+  String accountUserId(String id) {
+    return 'User ID $id';
+  }
+
+  @override
+  String get accountManage => 'Pamahalaan ang account';
+
+  @override
+  String get accountDelete => 'I-delete ang account';
+
+  @override
+  String get accountDeleteHint =>
+      'Magbubukas ang website, kung saan matatapos ang pag-delete.';
+
+  @override
+  String get accountSignOut => 'Mag-sign out';
+
+  @override
+  String get accountSignOutTitle => 'Mag-sign out sa ExpTech account?';
+
+  @override
+  String get accountSignOutBody =>
+      'Aalisin ang sign-in sa teleponong ito at babawiin ang access nito.';
+
+  @override
+  String get accountSignOutNotRevoked =>
+      'Naka-sign out na sa teleponong ito, pero hindi maabot ang server kaya hindi nabawi ang access. Puwede mong burahin ang token na “DPIP” sa pahina ng account.';
+
+  @override
+  String get accountErrorNetwork =>
+      'Hindi maabot ang sign-in server. Suriin ang network at subukan ulit.';
+
+  @override
+  String get accountErrorServer =>
+      'May problema ang sign-in server. Subukan ulit mamaya.';
+
+  @override
+  String get accountErrorRejected =>
+      'Hindi natapos ang pag-sign in. Subukan ulit.';
+
+  @override
+  String get accountErrorTooManyTokens =>
+      'Naabot na ng account na ito ang limitasyon ng API token. Burahin ang hindi na ginagamit sa pahina ng account, saka mag-sign in ulit.';
+
+  @override
+  String get accountErrorNoBrowser => 'Walang mabuksang browser.';
+
+  @override
+  String get accountErrorStorage =>
+      'Hindi ligtas na mai-save ng teleponong ito ang sign-in, kaya hindi ka naka-sign in.';
+
+  @override
+  String get accountErrorExpired =>
+      'Hindi na valid ang sign-in mo. Mag-sign in ulit.';
 }

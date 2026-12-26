@@ -4857,4 +4857,83 @@ class AppLocalizationsEn extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return 'Force $level';
   }
+
+  @override
+  String get moreSectionAccount => 'Account';
+
+  @override
+  String get accountTitle => 'ExpTech account';
+
+  @override
+  String get accountSignedOut => 'Not signed in';
+
+  @override
+  String get accountOptional =>
+      'Signing in is optional. Earthquake alerts, weather and notifications all work without an account.';
+
+  @override
+  String get accountSignIn => 'Sign in or sign up';
+
+  @override
+  String get accountSigningIn => 'Signing in…';
+
+  @override
+  String get accountSignInHint =>
+      'A browser opens. Enter your email and the code sent to it; there is no password. The first sign-in creates an account.';
+
+  @override
+  String accountUserId(String id) {
+    return 'User ID $id';
+  }
+
+  @override
+  String get accountManage => 'Manage account';
+
+  @override
+  String get accountDelete => 'Delete account';
+
+  @override
+  String get accountDeleteHint =>
+      'Opens the website, where the deletion is completed.';
+
+  @override
+  String get accountSignOut => 'Sign out';
+
+  @override
+  String get accountSignOutTitle => 'Sign out of your ExpTech account?';
+
+  @override
+  String get accountSignOutBody =>
+      'The sign-in is removed from this phone and its access is revoked.';
+
+  @override
+  String get accountSignOutNotRevoked =>
+      'Signed out on this phone, but the server could not be reached to revoke its access. You can delete the token named “DPIP” on the account page.';
+
+  @override
+  String get accountErrorNetwork =>
+      'The sign-in server could not be reached. Check the network and try again.';
+
+  @override
+  String get accountErrorServer =>
+      'The sign-in server has a problem. Please try again later.';
+
+  @override
+  String get accountErrorRejected =>
+      'The sign-in did not complete. Please try again.';
+
+  @override
+  String get accountErrorTooManyTokens =>
+      'This account has reached its API token limit. Delete one you no longer use on the account page, then sign in again.';
+
+  @override
+  String get accountErrorNoBrowser => 'No browser could be opened.';
+
+  @override
+  String get accountErrorStorage =>
+      'This phone could not store the sign-in securely, so you are not signed in.';
+
+  @override
+  String get accountErrorExpired =>
+      'Your sign-in is no longer valid. Please sign in again.';
 }
