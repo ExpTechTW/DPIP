@@ -11,6 +11,7 @@
 library;
 
 import 'package:dpip/app/theme/app_radius.dart';
+import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Which known tag this is, driving the badge's icon and accent colour.
@@ -218,6 +219,22 @@ class BugTagBadge extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A thread's [tags] as badges, wrapping onto as many lines as they need.
+class BugTagBadges extends StatelessWidget {
+  const BugTagBadges({super.key, required this.tags});
+
+  final List<String> tags;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: AppSpacing.xs,
+      runSpacing: AppSpacing.xs,
+      children: [for (final tag in tags) BugTagBadge(tag: tag)],
     );
   }
 }
