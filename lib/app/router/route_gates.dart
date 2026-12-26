@@ -10,7 +10,7 @@
 /// the moment the setting flips.
 library;
 
-import 'package:dpip/core/platform/device_sensors.dart';
+import 'package:dpip/core/platform/device/device_sensors.dart';
 import 'package:dpip/core/settings/experimental_settings.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:flutter/widgets.dart';

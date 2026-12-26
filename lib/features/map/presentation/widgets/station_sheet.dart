@@ -11,15 +11,15 @@ import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/format.dart';
 import 'package:dpip/core/geo/geo_math.dart';
 import 'package:dpip/core/realtime/app_time.dart';
-import 'package:dpip/features/map/presentation/wind_speed.dart';
+import 'package:dpip/features/map/presentation/wind/wind_speed.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/widgets/error_view.dart';
-import 'package:dpip/shared/widgets/loading_view.dart';
-import 'package:dpip/shared/widgets/sheet_extent.dart';
+import 'package:dpip/shared/widgets/async/error_view.dart';
+import 'package:dpip/shared/widgets/async/loading_view.dart';
+import 'package:dpip/shared/widgets/sheet/sheet_extent.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A trend series to plot: absolute Unix-second [times] aligned index-wise to
 /// [values] (nullable — a gap is skipped in the line).

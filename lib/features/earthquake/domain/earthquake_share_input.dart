@@ -5,8 +5,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_report.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_report_snapshot.dart';
+import 'package:dpip/features/earthquake/domain/report/earthquake_report.dart';
+import 'package:dpip/features/earthquake/domain/report/earthquake_report_snapshot.dart';
 
 enum ReportIntensityScale { cwa2020, legacy }
 

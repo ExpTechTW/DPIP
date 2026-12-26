@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:dpip/app/router/app_router.dart';
 import 'package:dpip/core/logging/log.dart';
-import 'package:dpip/core/notifications/notification_tap.dart';
+import 'package:dpip/core/notifications/push/notification_tap.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:url_launcher/url_launcher.dart';
 

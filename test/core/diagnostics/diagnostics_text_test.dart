@@ -5,10 +5,10 @@ library;
 import 'dart:io';
 
 import 'package:dpip/core/diagnostics/diagnostics_report.dart';
-import 'package:dpip/core/network/etag_cache_store.dart';
+import 'package:dpip/core/network/cache/etag_cache_store.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
-import 'package:dpip/core/platform/background_location.dart';
+import 'package:dpip/core/platform/background/background_location.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/core/storage/app_database.dart';
 import 'package:flutter/services.dart';

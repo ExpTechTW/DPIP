@@ -7,21 +7,21 @@
 /// the one it actually computed for.
 library;
 
-import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/astro/moon_phase.dart';
 import 'package:dpip/core/astro/moon_rise_set.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/realtime/app_time.dart';
-import 'package:dpip/core/settings/settings_store.dart';
+import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/region_store.dart';
+import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/data/presentation/pages/moon_page.dart';
 import 'package:dpip/features/data/presentation/widgets/moon_calendar.dart';
 import 'package:dpip/features/data/presentation/widgets/moon_glyph.dart';
-import 'package:dpip/shared/map/map_timeline.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/shared/map/scaffold/map_timeline.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 final _directory = TownDirectory.fromJson({

@@ -5,7 +5,7 @@ library;
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/network/api_exception.dart';
 import 'package:dpip/core/network/meteor_decode.dart';
-import 'package:dpip/features/weather/domain/weather_station.dart';
+import 'package:dpip/features/weather/domain/observation/weather_station.dart';
 
 /// The station catalogue as `code → model`, from any meteor `getStation()`.
 Future<Result<Map<String, WeatherStation>>> fetchStations(

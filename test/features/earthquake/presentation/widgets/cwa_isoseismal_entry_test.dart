@@ -3,10 +3,10 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:dpip/core/error/result.dart';
-import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/network/api_client.dart';
-import 'package:dpip/core/platform/image_saver.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_report.dart';
+import 'package:dpip/core/platform/image/image_saver.dart';
+import 'package:dpip/core/settings/locale_config.dart';
+import 'package:dpip/features/earthquake/domain/report/earthquake_report.dart';
 import 'package:dpip/features/earthquake/presentation/widgets/cwa_isoseismal_entry.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';

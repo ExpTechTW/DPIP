@@ -5,11 +5,11 @@ library;
 
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/features/earthquake/data/monitor_demo.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_report.dart';
-import 'package:dpip/features/earthquake/domain/eew_estimator.dart';
-import 'package:dpip/features/earthquake/domain/partial_earthquake_report.dart';
-import 'package:dpip/features/earthquake/domain/report_list_query.dart';
-import 'package:dpip/features/earthquake/domain/report_repository.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew_estimator.dart';
+import 'package:dpip/features/earthquake/domain/report/earthquake_report.dart';
+import 'package:dpip/features/earthquake/domain/report/partial_earthquake_report.dart';
+import 'package:dpip/features/earthquake/domain/report/report_list_query.dart';
+import 'package:dpip/features/earthquake/domain/report/report_repository.dart';
 import 'package:dpip/shared/seismic/intensity.dart';
 import 'package:flutter_test/flutter_test.dart';
 

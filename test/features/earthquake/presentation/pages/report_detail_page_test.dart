@@ -8,42 +8,41 @@
 /// states a reader actually hits.
 library;
 
-import 'package:dpip/core/settings/locale_config.dart';
-
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
-import 'package:dpip/core/geo/town.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/network/api_client.dart';
-import 'package:dpip/core/platform/image_saver.dart';
-import 'package:dpip/core/network/region_selection.dart';
+import 'package:dpip/core/network/region/region_selection.dart';
+import 'package:dpip/core/platform/image/image_saver.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/realtime/clock.dart';
 import 'package:dpip/core/realtime/elapsed.dart';
 import 'package:dpip/core/realtime/server_clock.dart';
 import 'package:dpip/core/realtime/server_time_source.dart';
+import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_report.dart';
-import 'package:dpip/features/earthquake/domain/partial_earthquake_report.dart';
-import 'package:dpip/features/earthquake/domain/report_list_query.dart';
-import 'package:dpip/features/earthquake/domain/report_repository.dart';
+import 'package:dpip/features/earthquake/domain/report/earthquake_report.dart';
+import 'package:dpip/features/earthquake/domain/report/partial_earthquake_report.dart';
+import 'package:dpip/features/earthquake/domain/report/report_list_query.dart';
+import 'package:dpip/features/earthquake/domain/report/report_repository.dart';
 import 'package:dpip/features/earthquake/presentation/pages/report_detail_page.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/seismic/intensity_icon_renderer.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
-import 'package:dpip/shared/widgets/error_view.dart';
-import 'package:dpip/shared/widgets/loading_view.dart';
+import 'package:dpip/shared/seismic/intensity_icon_renderer.dart';
+import 'package:dpip/shared/widgets/async/error_view.dart';
+import 'package:dpip/shared/widgets/async/loading_view.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';

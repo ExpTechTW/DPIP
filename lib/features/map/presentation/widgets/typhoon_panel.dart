@@ -17,7 +17,7 @@ import 'package:dpip/features/typhoon/domain/typhoon_intensity.dart';
 import 'package:dpip/features/typhoon/domain/typhoon_track.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/widgets/selectable_pill.dart';
-import 'package:dpip/shared/widgets/sheet_extent.dart';
+import 'package:dpip/shared/widgets/sheet/sheet_extent.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 

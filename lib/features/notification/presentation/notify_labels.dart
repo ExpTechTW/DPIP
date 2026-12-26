@@ -3,8 +3,8 @@
 /// sheets share.
 library;
 
-import 'package:dpip/core/notifications/alert_volume_category.dart';
-import 'package:dpip/core/notifications/plain_channels.dart';
+import 'package:dpip/core/notifications/channels/alert_volume_category.dart';
+import 'package:dpip/core/notifications/channels/plain_channels.dart';
 import 'package:dpip/features/notification/domain/notify_preset.dart';
 import 'package:dpip/features/notification/domain/notify_settings.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';

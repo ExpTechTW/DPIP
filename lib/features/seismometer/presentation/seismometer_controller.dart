@@ -5,7 +5,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:dpip/core/logging/log.dart';
-import 'package:dpip/core/platform/accelerometer.dart';
+import 'package:dpip/core/platform/device/accelerometer.dart';
 import 'package:dpip/features/seismometer/domain/jma_intensity.dart';
 import 'package:dpip/features/seismometer/domain/seismic_band_pass.dart';
 import 'package:dpip/features/seismometer/domain/seismic_sampler.dart';

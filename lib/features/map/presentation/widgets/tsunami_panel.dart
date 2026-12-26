@@ -13,14 +13,14 @@ import 'package:dpip/features/map/presentation/layers/tsunami_layer.dart';
 import 'package:dpip/features/tsunami/domain/tsunami_report.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/color_hex.dart';
-import 'package:dpip/shared/widgets/empty_view.dart';
-import 'package:dpip/shared/widgets/error_view.dart';
-import 'package:dpip/shared/widgets/loading_view.dart';
-import 'package:dpip/shared/widgets/map_chip_button.dart';
+import 'package:dpip/shared/widgets/async/empty_view.dart';
+import 'package:dpip/shared/widgets/async/error_view.dart';
+import 'package:dpip/shared/widgets/async/loading_view.dart';
+import 'package:dpip/shared/widgets/map/map_chip_button.dart';
 import 'package:dpip/shared/widgets/selectable_pill.dart';
-import 'package:dpip/shared/widgets/sheet_extent.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/shared/widgets/sheet/sheet_extent.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Collapsible tsunami bulletin sheet — the text half of the layer, on the same
 /// peek / rest / full skeleton as the station, DPM and typhoon sheets.

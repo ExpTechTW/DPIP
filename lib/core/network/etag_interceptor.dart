@@ -4,10 +4,10 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:dpip/core/network/api_paths.dart';
-import 'package:dpip/core/network/etag_cache_store.dart';
+import 'package:dpip/core/network/cache/etag_cache_store.dart';
+import 'package:dpip/core/network/cache/stale_if_error.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
-import 'package:dpip/core/network/stale_if_error.dart';
-import 'package:dpip/core/network/tile_hosts.dart';
+import 'package:dpip/core/network/region/tile_hosts.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 

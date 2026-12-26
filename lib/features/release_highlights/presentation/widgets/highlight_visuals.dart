@@ -37,9 +37,9 @@ import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/astro/moon_phase.dart';
 import 'package:dpip/core/astro/sun_events.dart';
 import 'package:dpip/core/astro/tidal_forcing.dart';
-import 'package:dpip/core/geo/town_directory.dart';
-import 'package:dpip/core/geo/track_csv.dart';
-import 'package:dpip/core/network/api_region.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
+import 'package:dpip/core/geo/track/track_csv.dart';
+import 'package:dpip/core/network/region/api_region.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/weather/weather_icons.dart' as weather;
@@ -47,7 +47,7 @@ import 'package:dpip/features/release_highlights/domain/release_highlight.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/seismic/intensity_colors.dart';
 import 'package:dpip/shared/seismic/report_picture/report_picture.dart';
-import 'package:dpip/shared/widgets/intensity_badge.dart';
+import 'package:dpip/shared/widgets/intensity/intensity_badge.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -1903,7 +1903,7 @@ class _MapTimelineVisual extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              // Real .csv.gz wire schema from lib/core/geo/track_csv.dart.
+              // Real .csv.gz wire schema from lib/core/geo/track/track_csv.dart.
               Expanded(
                 flex: 10,
                 child: Container(

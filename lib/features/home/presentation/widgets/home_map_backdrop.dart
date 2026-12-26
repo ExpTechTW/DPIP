@@ -1,27 +1,27 @@
 import 'dart:async';
 
 import 'package:dpip/core/geo/location_service.dart';
-import 'package:dpip/core/geo/town_boundaries.dart';
+import 'package:dpip/core/geo/town/town_boundaries.dart';
 import 'package:dpip/core/logging/log.dart';
-import 'package:dpip/core/platform/touch_passthrough.dart';
+import 'package:dpip/core/platform/touch/touch_passthrough.dart';
 import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/features/home/presentation/home_reset_signal.dart';
 import 'package:dpip/features/home/presentation/home_sheet_extent.dart';
 import 'package:dpip/features/home/presentation/pages/home_page.dart';
 import 'package:dpip/features/home/presentation/widgets/home_monitor_banner.dart';
-import 'package:dpip/shared/map/admin_outline.dart';
-import 'package:dpip/features/weather/domain/radar_repository.dart';
-import 'package:dpip/shared/map/base_map.dart';
-import 'package:dpip/shared/map/camera_fit.dart';
-import 'package:dpip/shared/map/map_cache.dart';
-import 'package:dpip/shared/map/map_camera_handoff.dart';
-import 'package:dpip/shared/map/map_style.dart';
-import 'package:dpip/shared/map/raster_frame_source.dart';
-import 'package:dpip/shared/widgets/region_bar.dart';
+import 'package:dpip/features/weather/domain/imagery/radar_repository.dart';
+import 'package:dpip/shared/map/base/admin_outline.dart';
+import 'package:dpip/shared/map/base/base_map.dart';
+import 'package:dpip/shared/map/base/map_style.dart';
+import 'package:dpip/shared/map/camera/camera_fit.dart';
+import 'package:dpip/shared/map/camera/map_camera_handoff.dart';
+import 'package:dpip/shared/map/layers/raster_frame_source.dart';
+import 'package:dpip/shared/map/tiles/map_cache.dart';
+import 'package:dpip/shared/widgets/region/region_bar.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
-import 'package:material_ui/material_ui.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Live map backdrop for the home page — a display-only [BaseMap] framed on the

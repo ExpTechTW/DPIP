@@ -3,7 +3,7 @@
 library;
 
 import 'package:dpip/core/network/api_client.dart';
-import 'package:dpip/core/network/api_region.dart';
+import 'package:dpip/core/network/region/api_region.dart';
 
 /// The snapshot surface every meteor dataset shares: a station directory
 /// (weather / rain only), latest + historical field-array snapshots, the delta-

@@ -28,7 +28,7 @@ final class PingPushTests: XCTestCase {
   func testTheTypeIsTheOneDartChecksFor() throws {
     XCTAssertEqual(PingPush.type, "ping")
     let dart = try String(
-      contentsOf: root.appendingPathComponent("lib/core/notifications/ping_push.dart"),
+      contentsOf: root.appendingPathComponent("lib/core/notifications/push/ping_push.dart"),
       encoding: .utf8)
     XCTAssertTrue(
       dart.contains("const String pingPushType = '\(PingPush.type)';"),

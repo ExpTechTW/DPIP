@@ -7,12 +7,12 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/presentation/detail/event_detail_blocks.dart';
 import 'package:dpip/features/events/presentation/detail/types/earthquake_report_detail.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/widgets/intensity_badge.dart';
+import 'package:dpip/shared/widgets/intensity/intensity_badge.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';

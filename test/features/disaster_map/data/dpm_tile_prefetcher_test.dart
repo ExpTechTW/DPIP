@@ -14,12 +14,12 @@ library;
 
 import 'package:dio/dio.dart';
 import 'package:dpip/core/network/api_client.dart';
-import 'package:dpip/core/network/api_region.dart';
-import 'package:dpip/core/network/region_selection.dart';
+import 'package:dpip/core/network/region/api_region.dart';
+import 'package:dpip/core/network/region/region_selection.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/disaster_map/data/dpm_tile_prefetcher.dart';
 import 'package:dpip/features/disaster_map/domain/dpm_tile_contract.dart';
-import 'package:dpip/shared/map/map_tile_warmer.dart';
+import 'package:dpip/shared/map/tiles/map_tile_warmer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Records every [warmViewport]/[cancel] call instead of touching MapLibre or

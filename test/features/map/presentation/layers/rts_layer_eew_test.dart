@@ -1,6 +1,6 @@
-import 'package:dpip/features/earthquake/domain/eew.dart';
-import 'package:dpip/features/earthquake/domain/seismic_travel_time.dart';
-import 'package:dpip/features/map/presentation/layers/rts_layer.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew.dart';
+import 'package:dpip/features/earthquake/domain/eew/seismic_travel_time.dart';
+import 'package:dpip/features/map/presentation/monitor/rts_layer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Synthetic 0-km table: P reaches 5 km in 1 s, S in 2 s; at 5 s both fronts

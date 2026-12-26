@@ -37,12 +37,12 @@ import 'package:dpip/features/data/presentation/observer_place.dart';
 import 'package:dpip/features/data/presentation/widgets/moon_calendar.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/fragment_shader_floats.dart';
-import 'package:dpip/shared/map/map_layer.dart';
-import 'package:dpip/shared/map/map_timeline.dart';
+import 'package:dpip/shared/map/layers/map_layer.dart';
+import 'package:dpip/shared/map/scaffold/map_timeline.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Taiwan's fixed offset — the wall clock every date on this page is read in.
 const Duration _taiwanOffset = Duration(hours: 8);

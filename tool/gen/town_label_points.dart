@@ -1,6 +1,6 @@
 /// Computes where each township's map label belongs — the point inside it
 /// furthest from any edge — and bakes the answer into
-/// `lib/shared/map/town_label_points.g.dart`.
+/// `lib/shared/map/base/town_label_points.g.dart`.
 ///
 /// **Why not the directory point.** `TownDirectory`'s `lat`/`lng` is the
 /// township's administrative seat (the district office), not its middle, so a
@@ -44,7 +44,7 @@ import 'dart:math' as math;
 
 const _src = 'assets/map/town_boundaries.json.gz';
 const _directory = 'assets/location.json.Z';
-const _out = 'lib/shared/map/town_label_points.g.dart';
+const _out = 'lib/shared/map/base/town_label_points.g.dart';
 
 /// Stop subdividing once no cell can beat the best by more than this, in the
 /// scaled degree space. ~1e-5 deg ≈ 1 m, far finer than a label needs.

@@ -2,10 +2,10 @@ import 'package:dio/dio.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/api_paths.dart';
-import 'package:dpip/core/network/api_region.dart';
-import 'package:dpip/core/network/stale_if_error.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_report_snapshot.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_share_input_v3.dart';
+import 'package:dpip/core/network/cache/stale_if_error.dart';
+import 'package:dpip/core/network/region/api_region.dart';
+import 'package:dpip/features/earthquake/domain/report/earthquake_report_snapshot.dart';
+import 'package:dpip/features/earthquake/domain/share/earthquake_share_input_v3.dart';
 
 /// Earthquake endpoints on the region-aware [ApiClient].
 ///

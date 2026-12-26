@@ -12,12 +12,12 @@
 library;
 
 import 'package:dpip/core/settings/locale_config.dart';
-import 'package:dpip/features/earthquake/domain/report_list_query.dart';
+import 'package:dpip/features/earthquake/domain/report/report_list_query.dart';
 import 'package:dpip/features/earthquake/presentation/widgets/report_filter_sheet.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 2026-03-01 – 2026-03-05, intensity 3–6, magnitude 4.5–7, depth 10–80 km,
 /// sorted by magnitude ascending. Every field is deliberately *not* a server

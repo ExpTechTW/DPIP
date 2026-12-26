@@ -2,26 +2,26 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:dpip/core/logging/log.dart';
-import 'package:dpip/core/platform/device_info.dart';
-import 'package:dpip/core/platform/render_tier.dart';
+import 'package:dpip/core/platform/device/device_info.dart';
+import 'package:dpip/core/platform/device/render_tier.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/sky_time_mode.dart';
 import 'package:dpip/core/settings/weather_mode.dart';
+import 'package:dpip/core/weather/solar_time.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/precipitation_field.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_clouds.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_deck.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_frame_pace.dart';
+import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_haze.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_keyframe.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_keyframe_data.dart';
-import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_haze.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_lut_cache.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_meteor.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_rainbow.dart';
-import 'package:dpip/core/weather/solar_time.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/weather_sky_painter.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:material_ui/material_ui.dart';
 
 /// GPU-rendered layered sky backdrop, ported from the reference engine.
 ///

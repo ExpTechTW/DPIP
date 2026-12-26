@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/logging/log.dart';
-import 'package:dpip/core/network/api_region.dart';
+import 'package:dpip/core/network/region/api_region.dart';
 import 'package:dpip/core/realtime/clock.dart';
 import 'package:dpip/core/realtime/ntp_time_source.dart';
 import 'package:dpip/core/realtime/server_time_source.dart';

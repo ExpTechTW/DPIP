@@ -24,7 +24,7 @@ import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/meshtastic/data/mesh_traffic_counter.dart';
 import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
-import 'package:dpip/core/platform/device_info.dart';
+import 'package:dpip/core/platform/device/device_info.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, visibleForTesting;

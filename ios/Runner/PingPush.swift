@@ -8,7 +8,7 @@ import UIKit
 /// uninstalled app by reporting its token dead, and the server stops sending
 /// to it. So the app answers it with nothing — no notification, no Live
 /// Activity, no request, no Flutter engine. The Dart side keeps its own copy
-/// of the check (`lib/core/notifications/ping_push.dart`) for Android and for
+/// of the check (`lib/core/notifications/push/ping_push.dart`) for Android and for
 /// any path that reaches Dart.
 enum PingPush {
   /// The `type` the server's ping carries. Dart holds its own copy

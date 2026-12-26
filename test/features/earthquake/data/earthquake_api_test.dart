@@ -10,7 +10,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/api_paths.dart';
-import 'package:dpip/core/network/api_region.dart';
+import 'package:dpip/core/network/region/api_region.dart';
 import 'package:dpip/features/earthquake/data/earthquake_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 

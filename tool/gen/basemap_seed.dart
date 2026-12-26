@@ -1,6 +1,6 @@
 /// Downloads the basemap tiles a launch with no network needs, and packs them
 /// into the assets the app plants in its tile store
-/// (`assets/map/basemap_seed/*.bin` + `lib/shared/map/basemap_seed.g.dart`).
+/// (`assets/map/basemap_seed/*.bin` + `lib/shared/map/tiles/basemap_seed.g.dart`).
 ///
 /// **Why the app carries any tiles at all.** The basemap is otherwise
 /// network-only: MapLibre asks the app's SQLite store first and the origin
@@ -25,7 +25,7 @@
 ///
 /// Run it through `tool/gen/basemap_seed.sh`, which pins the toolchain and
 /// formats the index. The parts and the index are committed; a normal build
-/// never runs this. `test/shared/map/basemap_seeder_test.dart` checks the
+/// never runs this. `test/shared/map/tiles/basemap_seeder_test.dart` checks the
 /// committed output against the constants below.
 library;
 
@@ -33,9 +33,9 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:dpip/shared/map/basemap_seed_format.dart';
+import 'package:dpip/shared/map/tiles/basemap_seed_format.dart';
 
-/// Origin template — `basemapOriginTileUrl` in `lib/shared/map/map_style.dart`.
+/// Origin template — `basemapOriginTileUrl` in `lib/shared/map/base/map_style.dart`.
 /// The tiles are stored under exactly these URLs, so the two must match; the
 /// test holds them together because this tool cannot import Flutter code.
 const String _source =
@@ -66,7 +66,7 @@ const int _partBudget = 256 * 1024;
 const int _concurrency = 6;
 
 const String _assetDir = 'assets/map/basemap_seed';
-const String _indexPath = 'lib/shared/map/basemap_seed.g.dart';
+const String _indexPath = 'lib/shared/map/tiles/basemap_seed.g.dart';
 
 Future<void> main() async {
   final coverage = basemapSeedCoverage(
@@ -161,7 +161,9 @@ Future<void> main() async {
     ..writeln('// Regenerate with tool/gen/basemap_seed.sh.')
     ..writeln('library;')
     ..writeln()
-    ..writeln("import 'package:dpip/shared/map/basemap_seed_format.dart';")
+    ..writeln(
+      "import 'package:dpip/shared/map/tiles/basemap_seed_format.dart';",
+    )
     ..writeln()
     ..writeln(
       '/// The tiles `BasemapSeeder` plants — see `basemap_seed_format.dart`.',

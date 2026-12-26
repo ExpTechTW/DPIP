@@ -8,18 +8,18 @@
 /// fails, because that is the connection an earthquake has just degraded.
 library;
 
-import 'package:fake_async/fake_async.dart';
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/features/earthquake/data/monitor_demo.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_report.dart';
-import 'package:dpip/features/earthquake/domain/eew.dart';
-import 'package:dpip/features/earthquake/domain/partial_earthquake_report.dart';
-import 'package:dpip/features/earthquake/domain/report_list_query.dart';
-import 'package:dpip/features/earthquake/domain/report_repository.dart';
-import 'package:dpip/features/earthquake/domain/rts.dart';
-import 'package:dpip/features/earthquake/domain/seismic_station.dart';
-import 'package:dpip/features/earthquake/domain/trem_station_repository.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew.dart';
+import 'package:dpip/features/earthquake/domain/report/earthquake_report.dart';
+import 'package:dpip/features/earthquake/domain/report/partial_earthquake_report.dart';
+import 'package:dpip/features/earthquake/domain/report/report_list_query.dart';
+import 'package:dpip/features/earthquake/domain/report/report_repository.dart';
+import 'package:dpip/features/earthquake/domain/rts/rts.dart';
+import 'package:dpip/features/earthquake/domain/rts/seismic_station.dart';
+import 'package:dpip/features/earthquake/domain/rts/trem_station_repository.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 PartialEarthquakeReport _row({

@@ -11,8 +11,8 @@
 /// assumption.
 library;
 
-import 'package:dpip/core/geo/town.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';

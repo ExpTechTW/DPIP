@@ -9,7 +9,7 @@ import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/api_exception.dart';
 import 'package:dpip/core/realtime/realtime_state.dart';
 import 'package:dpip/features/earthquake/data/earthquake_api.dart';
-import 'package:dpip/features/earthquake/domain/eew.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew.dart';
 
 /// How far before a report's origin time a replay starts.
 ///

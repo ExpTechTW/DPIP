@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:dpip/core/network/etag_cache_store.dart';
+import 'package:dpip/core/network/cache/etag_cache_store.dart';
 import 'package:dpip/core/network/etag_interceptor.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
 

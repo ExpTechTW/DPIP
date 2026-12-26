@@ -17,7 +17,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-channels='lib/core/notifications/notification_channels.dart'
+channels='lib/core/notifications/channels/notification_channels.dart'
 android_raw='android/app/src/main/res/raw'
 ios_dir='ios/Runner'
 

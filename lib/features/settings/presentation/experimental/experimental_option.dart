@@ -5,7 +5,7 @@
 /// what an entry is, so a new option never has to touch it.
 library;
 
-import 'package:dpip/core/platform/device_sensors.dart';
+import 'package:dpip/core/platform/device/device_sensors.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 

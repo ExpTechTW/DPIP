@@ -8,15 +8,15 @@ import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/network/api_exception.dart';
 import 'package:dpip/core/network/api_paths.dart';
 import 'package:dpip/features/weather/data/frame_tile_api.dart';
-import 'package:dpip/features/weather/domain/qpesums_repository.dart';
-import 'package:dpip/features/weather/domain/radar_repository.dart';
-import 'package:dpip/features/weather/domain/satellite_repository.dart';
-import 'package:dpip/features/weather/domain/wind_field.dart';
-import 'package:dpip/features/weather/domain/wind_forecast_repository.dart';
-import 'package:dpip/shared/map/map_tile_warmer.dart';
-import 'package:dpip/shared/map/raster_frame_source.dart';
-import 'package:dpip/shared/map/tile_url.dart';
-import 'package:dpip/shared/map/xyz_tiles.dart';
+import 'package:dpip/features/weather/domain/imagery/qpesums_repository.dart';
+import 'package:dpip/features/weather/domain/imagery/radar_repository.dart';
+import 'package:dpip/features/weather/domain/imagery/satellite_repository.dart';
+import 'package:dpip/features/weather/domain/wind/wind_field.dart';
+import 'package:dpip/features/weather/domain/wind/wind_forecast_repository.dart';
+import 'package:dpip/shared/map/layers/raster_frame_source.dart';
+import 'package:dpip/shared/map/tiles/map_tile_warmer.dart';
+import 'package:dpip/shared/map/tiles/tile_url.dart';
+import 'package:dpip/shared/map/tiles/xyz_tiles.dart';
 import 'package:flutter/foundation.dart';
 
 /// Implements the tile half of [RasterFrameSource] once.

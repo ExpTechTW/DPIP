@@ -14,7 +14,7 @@ import 'package:dpip/core/realtime/realtime_config.dart';
 import 'package:dpip/core/realtime/realtime_source.dart';
 import 'package:dpip/core/realtime/realtime_state.dart';
 import 'package:dpip/core/realtime/ticker.dart';
-import 'package:dpip/features/earthquake/domain/rts.dart';
+import 'package:dpip/features/earthquake/domain/rts/rts.dart';
 import 'package:dpip/features/earthquake/presentation/rts_realtime_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 

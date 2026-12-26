@@ -1,7 +1,7 @@
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/network/api_client.dart';
-import 'package:dpip/core/network/api_region.dart';
-import 'package:dpip/core/network/stale_if_error.dart';
+import 'package:dpip/core/network/cache/stale_if_error.dart';
+import 'package:dpip/core/network/region/api_region.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 
 /// DPIP disaster-event cards (事件卡片) — **App API v2**

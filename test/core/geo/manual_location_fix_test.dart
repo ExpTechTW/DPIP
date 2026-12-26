@@ -1,6 +1,6 @@
 import 'package:dpip/core/geo/location_service.dart';
-import 'package:dpip/core/geo/town_boundaries.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town_boundaries.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The server places a device by the coordinates it reports, so a township

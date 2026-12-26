@@ -13,7 +13,7 @@
 ///
 /// Run after changing the source: `dart run tool/gen/town_boundaries.dart`.
 /// The decoder is `TownBoundaries.fromBinary` in
-/// `lib/core/geo/town_boundaries.dart`; the format must stay in lockstep.
+/// `lib/core/geo/town/town_boundaries.dart`; the format must stay in lockstep.
 library;
 
 import 'dart:convert';

@@ -13,7 +13,7 @@ import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/run_while_on_screen.dart';
 import 'package:dpip/shared/seismic/intensity.dart';
 import 'package:dpip/shared/seismic/intensity_colors.dart';
-import 'package:dpip/shared/widgets/intensity_badge.dart';
+import 'package:dpip/shared/widgets/intensity/intensity_badge.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _absent = '\u2014';

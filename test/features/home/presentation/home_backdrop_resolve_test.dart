@@ -1,6 +1,6 @@
 import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/home/presentation/pages/home_page.dart';
-import 'package:dpip/features/weather/domain/weather_realtime.dart';
+import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// `resolveBackdrop` — the home sheet's backdrop inputs must follow the live

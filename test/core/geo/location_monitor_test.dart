@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:dpip/core/geo/device_location_reporter.dart';
-import 'package:dpip/core/geo/location_monitor.dart';
 import 'package:dpip/core/geo/location_mode.dart';
+import 'package:dpip/core/geo/location_monitor.dart';
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/location_status.dart';
-import 'package:dpip/core/geo/town_directory.dart';
-import 'package:dpip/core/settings/settings_store.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/settings/region_store.dart';
+import 'package:dpip/core/settings/settings_store.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 

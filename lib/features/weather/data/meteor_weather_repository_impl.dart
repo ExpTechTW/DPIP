@@ -6,12 +6,12 @@ import 'package:dpip/core/network/api_exception.dart';
 import 'package:dpip/features/weather/data/meteor_snapshot_repository_impl.dart';
 import 'package:dpip/features/weather/data/meteor_station_decode.dart';
 import 'package:dpip/features/weather/data/meteor_weather_api.dart';
-import 'package:dpip/features/weather/domain/meteor_weather_repository.dart';
-import 'package:dpip/features/weather/domain/weather_forecast.dart';
-import 'package:dpip/features/weather/domain/weather_realtime.dart';
-import 'package:dpip/features/weather/domain/weather_snapshot.dart';
-import 'package:dpip/features/weather/domain/weather_station.dart';
-import 'package:dpip/features/weather/domain/weather_trend.dart';
+import 'package:dpip/features/weather/domain/forecast/weather_forecast.dart';
+import 'package:dpip/features/weather/domain/observation/meteor_weather_repository.dart';
+import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';
+import 'package:dpip/features/weather/domain/observation/weather_snapshot.dart';
+import 'package:dpip/features/weather/domain/observation/weather_station.dart';
+import 'package:dpip/features/weather/domain/observation/weather_trend.dart';
 
 /// Maps the datasource's raw JSON to domain models, converting transport/decode
 /// errors to typed failures via [guardResult].
