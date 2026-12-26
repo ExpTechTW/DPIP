@@ -2239,6 +2239,8 @@
   "waveformSpectrogram": "สเปกโตรแกรม",
   "waveformQuiet": "เบา",
   "waveformStrong": "แรง",
+  "waveformUsual": "ปกติ",
+  "waveformDotEmpty": "ไม่มีข้อมูล",
   "waveformPlotSemanticsLabel": "{plot} {station} 5 นาทีล่าสุด",
   "waveformNewest": "ข้อมูลล่าสุด {time}",
   "waveformNoData": "สถานีนี้ไม่ได้ส่งข้อมูลในขณะนี้",

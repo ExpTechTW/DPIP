@@ -3927,6 +3927,12 @@ class AppLocalizationsYue extends AppLocalizations {
   String get waveformStrong => '強';
 
   @override
+  String get waveformUsual => '平時';
+
+  @override
+  String get waveformDotEmpty => '冇資料';
+
+  @override
   String waveformPlotSemanticsLabel(String plot, String station) {
     return '$station$plot，最近 5 分鐘';
   }

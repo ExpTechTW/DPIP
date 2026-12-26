@@ -3956,6 +3956,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get waveformStrong => '強';
 
   @override
+  String get waveformUsual => '平常';
+
+  @override
+  String get waveformDotEmpty => 'データなし';
+
+  @override
   String waveformPlotSemanticsLabel(String plot, String station) {
     return '$stationの$plot、直近5分間';
   }

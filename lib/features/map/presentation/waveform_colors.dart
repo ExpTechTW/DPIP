@@ -1,4 +1,4 @@
-/// The colours of the station waveform's plots: those of Swarm, the USGS's
+/// The colours of the spectrogram layer: those of Swarm, the USGS's
 /// waveform viewer, which is what a seismologist expects to see.
 library;
 
@@ -36,4 +36,15 @@ abstract final class WaveformColors {
   /// and -8 dB, in the middle of Kaohsiung, which is navy to cyan, and it takes
   /// shaking that people nearby feel to reach red.
   static const ({double low, double high}) levels = (low: -40, high: 60);
+
+  /// The same for a station's dot, in dB above what is usual there.
+  ///
+  /// Not [levels]: at rest the stations are 45 dB apart, so by those a dot in a
+  /// city would always look busier than one in the mountains in an earthquake
+  /// too small to be felt. At rest the strongest moment of a minute is 3 to 11
+  /// dB above the usual wherever the station is; 50 is 300 times the motion.
+  static const ({double low, double high}) excess = (low: 10, high: 50);
+
+  /// The outline of a dot without data.
+  static Color get noData => const Color(0xFF9E9E9E).vision;
 }

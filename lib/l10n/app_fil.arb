@@ -2239,6 +2239,8 @@
   "waveformSpectrogram": "Spectrogram",
   "waveformQuiet": "Mahina",
   "waveformStrong": "Malakas",
+  "waveformUsual": "Karaniwan",
+  "waveformDotEmpty": "Walang data",
   "waveformPlotSemanticsLabel": "{plot} ng {station}, huling 5 minuto",
   "waveformNewest": "Pinakabagong data {time}",
   "waveformNoData": "Hindi nagpapadala ng data ang istasyong ito",

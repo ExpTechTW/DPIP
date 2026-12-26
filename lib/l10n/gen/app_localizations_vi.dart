@@ -4059,6 +4059,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get waveformStrong => 'Mạnh';
 
   @override
+  String get waveformUsual => 'Bình thường';
+
+  @override
+  String get waveformDotEmpty => 'Không có dữ liệu';
+
+  @override
   String waveformPlotSemanticsLabel(String plot, String station) {
     return '$plot $station, 5 phút gần nhất';
   }

@@ -2239,6 +2239,8 @@
   "waveformSpectrogram": "스펙트로그램",
   "waveformQuiet": "약함",
   "waveformStrong": "강함",
+  "waveformUsual": "평소",
+  "waveformDotEmpty": "데이터 없음",
   "waveformPlotSemanticsLabel": "{station} {plot}, 최근 5분",
   "waveformNewest": "최신 데이터 {time}",
   "waveformNoData": "이 관측소는 현재 데이터를 보내지 않고 있습니다",

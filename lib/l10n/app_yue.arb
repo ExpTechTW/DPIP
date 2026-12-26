@@ -2239,6 +2239,8 @@
   "waveformSpectrogram": "頻譜圖",
   "waveformQuiet": "弱",
   "waveformStrong": "強",
+  "waveformUsual": "平時",
+  "waveformDotEmpty": "冇資料",
   "waveformPlotSemanticsLabel": "{station}{plot}，最近 5 分鐘",
   "waveformNewest": "最新資料 {time}",
   "waveformNoData": "呢個測站而家冇傳送資料",

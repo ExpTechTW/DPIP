@@ -169,7 +169,7 @@ void main() {
 
     test('is replaced when a station comes or goes, keeping the others', () {
       _run((world) {
-        final first = world.waveforms.list.first;
+        final [first, last] = world.waveforms.list;
         world.open();
         world.waveforms.connect();
         world.send(seconds: 5);
@@ -185,6 +185,7 @@ void main() {
         expect(world.controller.trace, same(trace));
         expect(world.waveforms.since(first), newest);
         expect(world.waveforms.since(added), world.ago(_window));
+        expect(world.controller.excessOf(last), isNull);
       });
     });
 
@@ -462,6 +463,56 @@ void main() {
         world.waveforms.connect();
         world.send(seconds: 2);
         expect(seen, [RealtimeStatus.offline, RealtimeStatus.live]);
+      });
+    });
+  });
+
+  group('how much a station stands out', () {
+    test('is told for every station, shown or not', () {
+      _run((world) {
+        final [first, last] = world.waveforms.list;
+        world.open();
+        world.waveforms.connect();
+        world.send(seconds: 120, amplitude: 1);
+        world.send(seconds: 120, amplitude: 100, station: last);
+        world.async.elapse(const Duration(seconds: 1));
+        expect(world.controller.excessOf(first), closeTo(0, 1));
+        expect(world.controller.excessOf(last), closeTo(0, 1));
+
+        world.async.elapse(const Duration(seconds: 3));
+        world.send(seconds: 4, amplitude: 1);
+        world.send(seconds: 4, amplitude: 10000, station: last);
+        world.async.elapse(const Duration(seconds: 1));
+        expect(world.controller.excessOf(first), closeTo(0, 1));
+        expect(world.controller.excessOf(last), closeTo(40, 1));
+      });
+    });
+
+    test('is unknown as soon as the data is not current', () {
+      _run((world) {
+        final [first, last] = world.waveforms.list;
+        double? excess() => world.controller.excessOf(first);
+        world.open();
+        expect(excess(), isNull);
+        world.waveforms.connect();
+        world.send(seconds: 60, amplitude: 1);
+        world.async.elapse(const Duration(seconds: 1));
+        expect(excess(), isNotNull);
+        expect(world.controller.excessOf(last), isNull);
+
+        world.async.elapse(const Duration(seconds: 10));
+        expect(excess(), isNull, reason: 'nothing more came');
+        world.send(seconds: 11, amplitude: 1);
+        expect(excess(), isNotNull);
+
+        world.waveforms.disconnect();
+        expect(excess(), isNull, reason: 'the connection is lost');
+        world.waveforms.connecting();
+        world.waveforms.connect();
+        expect(excess(), isNotNull);
+
+        world.controller.stop();
+        expect(excess(), isNull);
       });
     });
   });

@@ -4083,6 +4083,12 @@ class AppLocalizationsFil extends AppLocalizations {
   String get waveformStrong => 'Malakas';
 
   @override
+  String get waveformUsual => 'Karaniwan';
+
+  @override
+  String get waveformDotEmpty => 'Walang data';
+
+  @override
   String waveformPlotSemanticsLabel(String plot, String station) {
     return '$plot ng $station, huling 5 minuto';
   }
