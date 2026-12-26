@@ -103,17 +103,17 @@ PR 不需要它，例如只改文件的 PR 不會 build App。
 | 檢查（`gh pr checks` 顯示的名稱） | 來源 | 什麼時候跑 | 驗什麼 |
 |---|---|---|---|
 | `build` | `ci.yml` | 每個 PR，等 `checks` 與四個 `test` 結束 | 彙總：`checks` 與每個 `test` 分片都 pass 才過，任一個失敗、被取消或被跳過就失敗；分支規則要求的是這一項。四個分片都通過時，把它們的覆蓋率合併成一份上傳 Codecov |
-| `checks` | `ci.yml` | 每個 PR | commit 訊息、分支已 rebase 到 base、workflow 語法／workflow 安全／layering／l10n／storage／wall-clock／通知音效／lockfile／tooling 各道 gate、format + analyze、codegen 是最新、report-picture C ABI 測試 |
+| `checks` | `ci.yml` | 每個 PR | commit 訊息、分支已 rebase 到 base、workflow 語法／workflow 安全／layering／l10n／storage／wall-clock／通知音效／lockfile／tooling／build info／Widget 鄉鎮資料各道 gate、format + analyze、codegen 是最新、report-picture C ABI 測試 |
 | `test (1/4)` … `test (4/4)` | `ci.yml` | 每個 PR，與 `checks` 同時跑 | 完整測試的四分之一（依路徑排序，每四個測試檔取一個），含覆蓋率；四個合起來剛好是全部測試檔，各跑一次 |
-| `changes` | `android.yml`、`ios.yml` | 每個 PR | 判斷這個 PR 需不需要 build Android／iOS |
-| `Android` | `android.yml` | 每個 PR，等下面的 Android job 結束 | 彙總：三個 `Android unit tests` 與 `Android lint and release APK` 都是 pass 或 skipped 才過，任一個（含 `changes`）失敗或被取消就失敗；分支規則要求的是這一項 |
+| `changes` | `android.yml`、`ios.yml` | `ios.yml` 是每個 PR；`android.yml` 只有 base 是 `main` 的 PR（這一列以下的 Android 各項都一樣） | 判斷這個 PR 需不需要 build Android／iOS |
+| `Android` | `android.yml` | 每次都跑，等下面的 Android job 結束 | 彙總：三個 `Android unit tests` 與 `Android lint and release APK` 都是 pass 或 skipped 才過，任一個（含 `changes`）失敗或被取消就失敗；分支規則要求的是這一項 |
 | `Android unit tests (1/3)`～`(3/3)` | `android.yml` | 動到 `android/`、`packages/`、`pubspec.yaml`、`pubspec.lock`、`mise.toml`、SDK patch、`tool/dev/test_android.sh`、`tool/dev/_lib.sh` 或 `android.yml`；三份與下一個同時跑 | 原生 Widget 的 JVM 單元測試（`tool/dev/test_android.sh`），分成三份；怎麼分、為什麼不會漏掉測試，見 `android/app/build.gradle.kts` 的 `testShardMatrices` |
 | `Android lint and release APK` | `android.yml` | 動到 `android/`、`native/eq_report_pic/`、`assets/`、`lib/`、`packages/`、`pubspec.yaml`，或 report picture 的驗證腳本 | Android lint、release build 能 build、APK 內的 production renderer 正確，APK 上傳成 artifact |
-| `Instrumented` | `android.yml` | 只動到 `android/`、`android.yml` 或 `tool/dev/test_android_device.sh`，不受 release 決策影響 | 在 Android 35 模擬器驗證 Widget metadata、RemoteViews 與 SQLite |
+| `Instrumented` | `android.yml` | 動到 `android/`、`android.yml` 或 `tool/dev/test_android_device.sh`；`Android` 不等它，也不看它的結果 | 在 Android 35 模擬器驗證 Widget metadata、RemoteViews 與 SQLite |
 | `iOS` | `ios.yml` | 每個 PR，等下面兩個 iOS job 結束 | 彙總：`iOS build` 與 `iOS widget UI tests` 都是 pass 或 skipped 才過，任一個（含 `changes`）失敗或被取消就失敗；分支規則要求的是這一項 |
-| `iOS build` | `ios.yml` | 動到 `ios/`、`assets/`、`lib/`、`pubspec.yaml` | iOS 能 build；`ios/RunnerTests` 只在動到 `ios/`、`pubspec.yaml`、`pubspec.lock`、`mise.toml`、SDK patch、`tool/dev/test_ios.sh`、`tool/dev/_lib.sh` 或 `ios.yml` 時跑 |
+| `iOS build` | `ios.yml` | 動到 `ios/`、`native/eq_report_pic/`、`assets/`、`lib/`、`pubspec.yaml`、`pubspec.lock`、`mise.toml`、SDK patch、`ios.yml`，或它用到的 `tool/` 腳本（清單在 `ios.yml` 的 `ios` 過濾器） | iOS 能 build。動到 `ios/`、`pubspec.yaml`、`pubspec.lock`、`mise.toml`、SDK patch、`tool/dev/test_ios.sh`、`tool/dev/_lib.sh` 或 `ios.yml` 時，改跑 `ios/RunnerTests`（App 為模擬器 build 一次）；其他情況只 build 實機版 |
 | `iOS widget UI tests` | `ios.yml` | 動到 widget fixture 編譯的東西：`ios/DPIPWidgets/`、`ios/Shared/`、`ios/WidgetFixture/`、`ios/WidgetFixtureUITests/`、`ios/Runner.xcodeproj/`，或 `mise.toml`、`tool/dev/test_widget_ui.sh`、`tool/dev/_lib.sh`、`ios.yml`；與 `iOS build` 同時跑 | 在 iPhone 模擬器驗證 Widget UI（`ios/WidgetFixtureUITests`） |
-| `code-review` | `review.yml` | 開 PR、推新 commit | 自動 code review 跑完；它留的意見要逐條回應 |
+| `code-review` | `review.yml` | 開 PR、推新 commit | 自動 code review；它留的意見要逐條回應。review 沒跑成這一項仍然是綠的，只在 job 裡留一則警告，成員可以在 PR 留言 `/open-code-review` 再跑一次 |
 | `codecov/project` | Codecov | `build` 上傳覆蓋率之後 | 總覆蓋率比 base 掉超過 1% 就失敗 |
 | `codecov/patch` | Codecov | 同上 | 新增與修改行的覆蓋率；只回報，不會失敗 |
 
@@ -135,7 +135,8 @@ PR 不需要它，例如只改文件的 PR 不會 build App。
 - `iOS` 因為 GitHub 一直沒分到 macOS runner 而失敗（`iOS build` 排隊 15 分鐘後被 GitHub
   取消，一個 step 都沒跑）時，`ios-rerun.yml` 會自動把失敗的 job 重跑一次，不用自己重跑；
   條件寫在那個 workflow 的開頭。重跑後還是一樣，才照上一條處理
-- 本機先跑 `tool/check.sh`：`build` 跑的就是同一份，在本機失敗比在 CI 失敗快得多
+- 本機先跑 `tool/commit.sh --push`：`checks` 與 `test` 跑的就是同一份，在本機失敗比在
+  CI 失敗快得多。Android 與 iOS 的 job 不在裡面
 
 ---
 

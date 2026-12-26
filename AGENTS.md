@@ -1,7 +1,7 @@
 # Working in this repository
 
-DPIP is a Taiwan disaster-prevention app: a clean Flutter 3.47 rewrite,
-feature-first architecture.
+DPIP is a Taiwan disaster-prevention app: Flutter, feature-first architecture.
+The Flutter version is pinned in `mise.toml` and nowhere else.
 
 ## Where things are written down
 
@@ -17,6 +17,12 @@ other files point here, and this file points at them.
 | **[pr.md](pr.md)** | Pull request title and description format (中文) |
 | **[README.md](README.md)** | What DPIP is, for people who do not work on it |
 | this file | Toolchain, running, verification, versions |
+
+Smaller READMEs sit beside what they describe:
+[shaders/](shaders/README.md), [assets/astro/](assets/astro/README.md),
+[assets/fonts/report/](assets/fonts/report/README.md),
+[tool/qa/](tool/qa/README.md) and
+[ios/WidgetFixture/](ios/WidgetFixture/README.md).
 
 ## Toolchain
 
@@ -37,12 +43,8 @@ Four things enforce it, none of which relies on anybody remembering:
 |---|---|
 | `require_mise` in `tool/dev/_lib.sh` | no mise, no `mise.toml`, or a flutter that resolves outside mise's own installs — the last one is the dangerous case, because `mise exec` will happily forward to a system SDK |
 | `tool/check/tooling.sh` | a bare toolchain command in the docs or CI; and, for every script in `tool/`, one that does not parse, is not executable, has no shebang, or reaches `flutter` / `dart` / `mise exec` without going through `pinned` |
-| `tool/internal/apply_sdk_patches.sh` | an SDK that is missing a patch this repo owns, or a patch that no longer applies to the pinned version — see [SDK patches](#sdk-patches) |
-| `tool/run.sh` | runs them before it starts anything (0.34 s) |
-
-```sh
-tool/dev/analyze.sh
-```
+| `tool/internal/apply_sdk_patches.sh` | a repo-owned SDK patch that no longer applies to the pinned version (one that is only missing gets applied) — see [SDK patches](#sdk-patches) |
+| `tool/run.sh` | to start the app until the three above pass |
 
 | Do this | Run |
 |---|---|
@@ -50,6 +52,10 @@ tool/dev/analyze.sh
 | Run the tests | `tool/dev/test.sh` |
 | Run the report-picture FFI tests (macOS/Linux) | `tool/dev/test_report_picture.sh` — compiles a C test double with `cc`; a plain `flutter test` skips this group |
 | Run the Swift tests (macOS only) | `tool/dev/test_ios.sh` — `ios/RunnerTests`, which `tool/dev/test.sh` cannot reach |
+| Run the iOS widget UI tests (macOS only) | `tool/dev/test_widget_ui.sh`, with `DPIP_IOS_SIMULATOR` set to a simulator UDID — see [ios/WidgetFixture](ios/WidgetFixture/README.md) |
+| Run the Kotlin tests | `tool/dev/test_android.sh` — `android/app/src/test`, on the JVM; needs the Android SDK |
+| Run the Android tests that need a device or emulator | `tool/dev/test_android_device.sh` — `android/app/src/androidTest` |
+| Android lint | `tool/dev/lint_android.sh` |
 | Test coverage, into `coverage/` | `tool/dev/coverage.sh` (see [Coverage](#coverage)) |
 | Format + analyze | `tool/dev/analyze.sh` |
 | Reformat in place | `tool/dev/format.sh` |
@@ -58,20 +64,24 @@ tool/dev/analyze.sh
 | Regenerate l10n by hand (a build does it anyway) | `tool/dev/l10n.sh` |
 | Throw away the build output | `tool/dev/clean.sh` |
 | Release build | `tool/dev/build.sh {android\|bundle\|ios}` |
-| Everything CI runs | `tool/check.sh` (content-hash cached: ~1 s when nothing changed) |
+| A debug APK that installs over a `tool/run.sh` build | `tool/dev/build.sh android-debug` |
+| Measure frame times on Android | `tool/dev/bench_map.sh`, `tool/dev/bench_sky.sh` — on a `tool/dev/build.sh android-profile` build |
+| Every gate `ci.yml` runs, except the commit messages | `tool/check.sh` (content-hash cached, so an unchanged tree takes seconds) |
 | Before writing any commit | `tool/commit.sh` — and `.githooks/pre-commit` runs it whether you do or not (see [commit.md](commit.md)) |
 | One-time git-hook setup | `tool/dev/setup.sh` (`tool/run.sh` does it for you) |
 
 `tool/` is organised by what a script is for: `dev/` daily workflows, `check/`
 the CI gates, `release/` versioning and notes, `gen/` asset and code
-generators, `internal/` pieces other scripts call and nobody runs by hand.
+generators, `internal/` pieces other scripts call and nobody runs by hand,
+`qa/` the report-picture QA targets ([tool/qa/README.md](tool/qa/README.md)).
 
 ### SDK patches
 
-**The pinned Flutter SDK need not be stock.** Every `tool/patches/*.patch` is
-applied to it by `require_mise`, so every script here — and every CI job, which
-reaches the toolchain the same way — runs the patched framework. Each patch names its upstream
-issue in its own header; read that before touching one.
+**There are none right now: the pinned SDK is stock.** The mechanism stays for
+the next one. Any `tool/patches/*.patch` is applied to the SDK by
+`require_mise`, so every script here — and every CI job, which reaches the
+toolchain the same way — runs the patched framework. Each patch names its
+upstream issue in its own header; read that before touching one.
 
 This is the one place the repo deliberately does what the rest of this section
 exists to prevent, so it is held to the same standard. The patch lives in the
@@ -87,7 +97,8 @@ Two things follow, and both matter:
   delete the patch — or whether it has to be re-cut against the new source.
 - **Every patch carries a test that fails without it.** The test, not a check
   script, is what proves the patch is really in; it is also what stays behind
-  once the patch is deleted, to say the upstream fix is real.
+  once the patch is deleted, to say the upstream fix is real —
+  `test/shared/semantics_overlay_portal_test.dart` is one such.
 
 ## Running
 
@@ -99,7 +110,9 @@ On Windows, `tool\run.ps1 -d "Pixel 9"` — or `bash tool/run.sh` under Git Bash
 or WSL, which is the one that colours the log. `run.ps1` deliberately does not
 pipe: `$LASTEXITCODE` is unreliable when a native command feeds a cmdlet
 (PowerShell/PowerShell#19848), and a wrapper that reports a failed build as a
-success is worse than an uncoloured one.
+success is worse than an uncoloured one. It also checks only that mise is
+installed: it does not run the tooling gate, apply SDK patches or install the
+git hooks, so run `bash tool/dev/setup.sh` once yourself.
 
 **This is the only supported way to start the app.** Every other way of
 starting it is wrong in a way nothing tells you about, so **a debug build
@@ -113,10 +126,10 @@ Select the device with `-d <name|id>`. A bare `flutter run ios` treats `ios` as
 a target Dart file and fails with `Target file "ios" not found`.
 
 - `tool/run.sh` runs the pinned `flutter run` and pipes it through
-  `tool/internal/colorize_logs.sh`. Colour is added by the pipe, not by the app: on iOS an escape sequence cannot
-  survive the trip, because the platform's log path escapes the escape
-  character and even a terminal that supports ANSI then prints it
-  (flutter/flutter#20663). `dart:developer`'s `log` does deliver them, but
+  `tool/internal/colorize_logs.sh`. Colour is added by the pipe, not by the
+  app: on iOS an escape sequence cannot survive the trip, because the
+  platform's log path escapes the escape character and even a terminal that
+  supports ANSI then prints it (flutter/flutter#20663). `dart:developer`'s `log` does deliver them, but
   truncates past ~128 characters — which is where the diagnostic lines are. The
   pipe has neither problem, and drops the `flutter: ` prefix as well.
 - If a launch stalls at **Downloading packages**, resolve from the local cache
@@ -138,7 +151,7 @@ tool/dev/coverage.sh
 It runs the test suite with coverage and writes `coverage/lcov.info`, plus
 `coverage/html/` where `genhtml` is installed (`brew install lcov`). Every
 library in `lib/` is counted, including the ones no test imports; leaving those
-out used to make the total read higher than the truth.
+out would make the total read higher than the truth.
 
 Generated code is left out by the standard `// coverage:ignore-file` comment,
 which `flutter test` itself honours, so every way of measuring leaves out the
@@ -173,6 +186,8 @@ worth knowing before writing one:
 ```
 <type>(<scope>): <English summary>
 
+Platform: all | android | ios
+
 New(zh-Hant): <一行，使用者感覺得到的事>
 New(en-US): <the same, in English>
 ```
@@ -180,15 +195,16 @@ New(en-US): <the same, in English>
 - **Each `Category(locale):` line is one changelog entry**, extracted by
   `tool/release/notes.sh` with a single regular expression. Categories are
   `New` / `Optimization` / `Fix`; `zh-Hant` and `en-US` are required and the
-  app's other locales are optional.
+  other locales listed in commit.md are optional.
+- **`Platform:` is required as soon as there is an entry**, and the gate refuses
+  a commit without it.
 - **There is no prose body.** Why it was done, what was tried, what bit you —
   all of it goes in a code comment, where the next person to touch the code
   will see it. Nobody reading a changelog can use any of it.
 - `feat` / `fix` / `perf` need at least one entry line; everything else needs
   none and simply does not appear in a note.
 - The category is **declared, not inferred from the type** — so a user-visible
-  fix that lives in a `chore:` commit still reaches the changelog, which the
-  old type-derived mapping silently dropped.
+  fix that lives in a `chore:` commit still reaches the changelog.
 - **Rebase, never merge, and never leave the branch behind.** CI refuses both:
   a merge commit is invisible to the gate (`--no-merges`), so anything arriving
   through one is never judged, and a branch that is behind was tested against a
@@ -202,15 +218,17 @@ New(en-US): <the same, in English>
 
 ## Before pushing
 
-Everything CI runs, in order. All of it must be clean:
+All of it must be clean:
 
 ```sh
-tool/check.sh
+tool/commit.sh --push
 ```
 
-That is the whole list, and it is the same list `.github/workflows/ci.yml`
-runs — CI calls these scripts rather than naming the commands itself, so the
-two cannot drift.
+That is what `.githooks/pre-push` runs. It checks the branch is rebased, judges
+every commit message on it, then runs `tool/check.sh` — the same gates
+`.github/workflows/ci.yml` runs. CI calls these scripts rather than naming the
+commands itself. The list of them is kept by hand: a gate added to `ci.yml` has
+to be added to `tool/check.sh` too.
 
 CI judges **the commits on the branch**, never the pull request's title or
 description — which is safe because rebase is the only merge this repository
@@ -228,22 +246,28 @@ tool/check/wall_clock.sh
 tool/check/pubspec_lock.sh
 tool/check/notification_sounds.sh
 tool/check/tooling.sh
+tool/check/build_info.sh
+tool/check/widget_township_resources.sh
 tool/dev/analyze.sh
 tool/dev/codegen.sh          # then git diff --exit-code
-tool/dev/test.sh
 tool/dev/test_report_picture.sh   # host C ABI/lifecycle fixtures; macOS or Linux
+tool/dev/test.sh             # CI runs the suite through tool/dev/coverage.sh
 tool/dev/test_ios.sh         # only if you touched ios/ — macOS, and slow
+tool/dev/test_android.sh     # only if you touched android/ or packages/
 ```
 
-The bash gates need only bash and python3, so they fail fast without the
-toolchain. The two workflow gates also download their linters, each at a
-pinned release with a pinned checksum, the first time they run in a clone. `.github/workflows/ci.yml` must stay green;
-`android.yml` / `ios.yml` build artifacts and `review.yml` adds an automated PR
-review.
+The `tool/check/` gates need only git, bash and python3, so they fail fast
+without the toolchain. The two workflow gates also download their linters, each
+at a pinned release with a pinned checksum, the first time they run in a clone.
 
-`ios.yml` also runs `ios/RunnerTests`, and it is the only thing that compiles
-the widget extension — so a change under `ios/` is unverified until its `iOS`
-check goes green, whatever `ci.yml` says about the Dart side.
+The other workflows on a pull request: `android.yml` and `ios.yml` build the app
+and run the native tests, and `review.yml` adds an automated review. **Every
+check has to pass before a merge**; [pr.md](pr.md#合併條件ci-全過) lists each one,
+what starts it and what it covers.
+
+`tool/check.sh` compiles no Swift and no Kotlin. A change under `ios/` or
+`android/` is unverified until its `iOS` or `Android` check goes green, whatever
+`ci.yml` says about the Dart side.
 
 Safety-critical seismic maths is pinned by golden tests
 (`test/features/earthquake/eew_estimator_test.dart`). If you change the EEW
@@ -251,7 +275,7 @@ estimator, update those goldens deliberately.
 
 ## Versions
 
-Nobody edits a version by hand. `tool/release/version.sh` derives all three values from
+Nobody edits a version by hand. `tool/release/version.sh` derives every value from
 git state and CI passes them to the build:
 
 | | | |
@@ -259,9 +283,19 @@ git state and CI passes them to the build:
 | `label` | what a human sees | `26.1` · `26w33a` |
 | `train` | what Apple is told | `26.1` |
 | `code` | what both stores sort by | `426000298` |
+| `date` | the day the build was cut, in Taipei | `26-08-17` |
 
-Every commit on `main` publishes a snapshot; a `v*` tag publishes a release.
 `pubspec.yaml`'s `version:` is a placeholder for local runs only.
+
+What `release.yml` publishes:
+
+- **A push to `main`** is a snapshot, but only when a commit since the last tag
+  carries a changelog entry. Otherwise nothing is published, and `android.yml`
+  and `ios.yml` build the push instead.
+- **A `v*` tag** is a release. When its commit already went out as a snapshot,
+  the release takes the next free `code`.
+- Both upload to Play's internal testing track and to App Store Connect.
+  Promoting a build to production is done by hand in the two consoles.
 
 Read the header of `tool/release/version.sh` before changing any of it. Every constant
 there is a fact about what has already shipped to a store, and a store refuses,

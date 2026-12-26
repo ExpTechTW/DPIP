@@ -15,7 +15,7 @@ gate or the analyzer will tell you.
   analysis error, so this one does fail loudly — it is here because reaching for
   `print` is the reflex.) → [ARCHITECTURE.md § Logging](ARCHITECTURE.md#logging)
 - **Every user-facing string goes through `AppLocalizations`.** A hardcoded
-  string looks right in Chinese and is invisible in nine other languages.
+  string looks right in Chinese and is wrong in the ten other languages.
   → [DESIGN.md § Localization](DESIGN.md#localization)
 - **Never hand-write an `IconData` codepoint.** A guessed codepoint is a valid
   `IconData` that silently draws the wrong picture — `rainy` was once
@@ -45,7 +45,7 @@ gate or the analyzer will tell you.
   commit message here is the changelog and cannot be edited once pushed, so
   every problem it names — behind the base, a merge commit, an unstaged new
   file, a half-translated ARB — is one that costs a rebase to fix afterwards.
-  → [commit.md § 提交前必須跑](commit.md)
+  → [commit.md § 提交前必須跑](commit.md#提交前必須跑-toolcommitsh)
 - **No `Co-Authored-By`, no tool attribution, ever.**
   → [AGENTS.md § Commits](AGENTS.md#commits)
 
@@ -57,4 +57,5 @@ gate or the analyzer will tell you.
 | Tokens, colour, spacing, motion, icons, l10n | [DESIGN.md](DESIGN.md) |
 | Endpoints and the region map | [api.md](api.md) |
 | Commit format | [commit.md](commit.md) |
+| Pull request title and description, what CI must pass | [pr.md](pr.md) |
 | Toolchain, running, the pre-push checklist, versions | [AGENTS.md](AGENTS.md) |
