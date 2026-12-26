@@ -285,20 +285,10 @@ class LocationService {
   Future<GpsFix?> currentFix() async {
     final manual = _manualTown();
     if (manual != null) return manualFix(manual);
-    try {
+    return _nullWithoutFix(() async {
       if (!await _isAvailable()) return null;
       return await _fix();
-    } on TimeoutException {
-      Log.warning('GPS fix timed out — no current location available');
-      return null;
-    } catch (error, stackTrace) {
-      if (isLocationRefusal(error)) {
-        Log.warning('GPS fix unavailable: location is off or denied');
-        return null;
-      }
-      Log.handle(error, stackTrace, 'GPS fix');
-      return null;
-    }
+    });
   }
 
   /// The most recent cached fix if it's fresh enough ([_maxLastKnownAge]),
@@ -330,11 +320,18 @@ class LocationService {
   Future<Town?> currentTown() async {
     final manual = _manualTown();
     if (manual != null) return manual;
-    try {
+    return _nullWithoutFix(() async {
       if (!await _isAvailable()) return null;
       final fix = await _fix();
       if (fix == null) return null;
       return await _resolve(fix.lat, fix.lng);
+    });
+  }
+
+  /// What [read] makes of a live fix, or null when it gets none; never throws.
+  static Future<T?> _nullWithoutFix<T>(Future<T?> Function() read) async {
+    try {
+      return await read();
     } on TimeoutException {
       // No fix within the window (indoors, moving, or a simulator with no set
       // location) is a normal outcome, not an error — don't forward routine "no
