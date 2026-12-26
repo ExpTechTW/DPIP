@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/realtime/app_time.dart';
-import 'package:dpip/features/map/presentation/layers/tsunami_layer.dart';
-import 'package:dpip/features/map/presentation/widgets/tsunami_panel.dart';
+import 'package:dpip/features/map/presentation/tsunami/tsunami_layer.dart';
+import 'package:dpip/features/map/presentation/tsunami/tsunami_panel.dart';
 import 'package:dpip/features/tsunami/domain/tsunami_report.dart';
 import 'package:dpip/features/tsunami/domain/tsunami_repository.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';

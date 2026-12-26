@@ -4,7 +4,7 @@
 library;
 
 import 'package:dpip/core/error/result.dart';
-import 'package:dpip/features/map/presentation/layers/tsunami_layer.dart';
+import 'package:dpip/features/map/presentation/tsunami/tsunami_layer.dart';
 import 'package:dpip/features/tsunami/domain/tsunami_report.dart';
 import 'package:dpip/features/tsunami/domain/tsunami_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
