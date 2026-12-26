@@ -75,6 +75,14 @@ void main() {
     expect(phone.server.seen, isEmpty, reason: 'the code must not be used');
   });
 
+  test('a callback that is not text is refused', () async {
+    phone.browser.onPage = (_) async =>
+        Uri.parse('${AccountAuthApi.redirectUri}?code=1&state=%FF');
+    await phone.controller.signIn();
+    expectSignedOut(failure: AccountFailure.rejected);
+    expect(phone.server.seen, isEmpty);
+  });
+
   test('each way of failing has its own reason', () async {
     phone.browser.onPage = (_) async => throw const WebAuthUnavailable();
     await phone.controller.signIn();
@@ -182,6 +190,14 @@ void main() {
   test('a backup restored onto another phone starts signed out', () async {
     await phone.signIn();
     phone.secrets.values.clear();
+    phone.start();
+    await phone.controller.load();
+    expectSignedOut();
+  });
+
+  test('a saved sign-in that cannot be read is dropped', () async {
+    await phone.signIn();
+    phone.secrets.values[SecretKey.accountSession] = '{"token":';
     phone.start();
     await phone.controller.load();
     expectSignedOut();
