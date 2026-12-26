@@ -21,7 +21,7 @@ class OAuthCallbackActivity : Activity() {
             startActivity(
                 Intent(this, MainActivity::class.java)
                     .setAction(WebAuthChannel.ACTION_CALLBACK)
-                    .setData(callback)
+                    .putExtra(WebAuthChannel.EXTRA_CALLBACK, callback.toString())
                     .addFlags(
                         Intent.FLAG_ACTIVITY_NEW_TASK or
                             Intent.FLAG_ACTIVITY_CLEAR_TOP or

@@ -484,7 +484,9 @@ map, forecast or notification may depend on it.** `AccountController`
 - **The callback is untrusted.** Any Android app can open
   `com.exptech.dpip://oauth/callback`. Dart accepts one only when its `state`
   matches a sign-in the user started, and only PKCE's verifier, which never
-  leaves the app before the exchange, makes the code usable.
+  leaves the app before the exchange, makes the code usable. On its way to
+  `MainActivity` the URL is an intent extra, not its data: Flutter opens the
+  data as a route.
 - **Android may end the app while the browser is open.** The attempt is
   therefore in `SecretStore` until it is answered; the callback then starts the
   app, and `resume()` finishes the sign-in after the first frame.
