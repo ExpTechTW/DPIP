@@ -2,12 +2,13 @@
 
 The DPIP design system — the single reference for the app's visual and
 foundational conventions. Keep the UI consistent by building from these tokens
-and components; **never hardcode a value that has a token.** See `CLAUDE.md` for
-process rules and `ARCHITECTURE.md` for the folder layout.
+and components; **never hardcode a value that has a token.** See
+[AGENTS.md](AGENTS.md) for process rules and [ARCHITECTURE.md](ARCHITECTURE.md)
+for the folder layout, [logging and every other
+contract](ARCHITECTURE.md#contracts).
 
 Everything here lives under `lib/app/theme/` (tokens + theme) and
-`lib/shared/widgets/` (shared components). Cross-cutting infrastructure —
-logging and localization — is covered at the end.
+`lib/shared/widgets/` (shared components).
 
 ## Principles
 
@@ -18,11 +19,17 @@ logging and localization — is covered at the end.
   or `Duration(milliseconds: 220)` in UI code is a smell.
 - **One component, one place.** Reusable UI (e.g. `SectionHeader`) lives in
   `shared/widgets/`; don't copy-paste it into features.
+- **Material comes from a package.** Import `package:material_ui/material_ui.dart`
+  (and `package:cupertino_ui/cupertino_ui.dart`), not
+  `package:flutter/material.dart`: that one is deprecated, and only
+  `locale_config.dart` still uses it, for third-party widgets.
 
 ## Colour & theme
 
 - Source of truth: `AppTheme` (`lib/app/theme/app_theme.dart`) — Material 3,
   `ColorScheme.fromSeed(seedColor: 0xFF00696D)` for both brightnesses.
+  `AppTheme.of` also applies the user's text weight and contrast settings; text
+  size is a `TextScaler` on `MediaQuery` (`core/settings/display_settings.dart`).
 - **Use `ColorScheme` roles**, never literal colours:
   `Theme.of(context).colorScheme.{primary, surface, surfaceContainer,
   surfaceContainerHigh, surfaceContainerHighest, onSurface, onSurfaceVariant,
@@ -34,17 +41,27 @@ logging and localization — is covered at the end.
   `MapPalette`s — resolve with `MapColors.of(brightness)`, never ad-hoc hexes
   or `ColorScheme` roles for cartography. Dark: bg `#1f2025` / fill `#3F4045` /
   outline `#a9b4bc` / town `#6A6B72`. Light: bg `#E0E0E0` / fill `#ADADAD` /
-  outline `#6B6B6B` / town `#9A9A9A`.
+  outline `#6B6B6B` / town `#9A9A9A`. Satellite imagery in light mode sits on a
+  darker base, `MapColors.lightSatellite`, so that white cloud stands out.
 - Literal colours are also allowed where no theme role applies: shader
-  fallback/mood colours (`weather_sky_background.dart`, `_fallbackColour`) and
-  the one sheet shadow. So is a palette readers already know from elsewhere: the
-  station waveform is in the USGS Swarm viewer's (`WaveformColors`), where blue
-  is calm and red is strong.
+  fallback/mood colours (`weather_sky_background.dart`, `_fallbackColour`),
+  shadows, and palettes that carry a meaning of their own — the seismic
+  intensity scales (`IntensityColors`, `InstrumentalIntensityColors`), a map
+  layer's value ramp, or the station waveform in the USGS Swarm viewer's colours
+  (`WaveformColors`), where blue is calm and red is strong.
+- **Route every literal colour through `.vision` where it is declared**
+  (`core/a11y/color_vision.dart`), so the colour-vision setting recolours it.
+  Do it once, at the definition, never in a converter or a legend. The
+  exception is a colour that describes a raster image from the server (radar,
+  satellite): the image cannot be recoloured, so its legend uses
+  `ColorVisionFilter.rasterExempt` / `rasterExemptHex` and stays as it is.
 - **Caution** — something is off but nothing is wrong (a report shown in its
   original language): `AppCaution` (`lib/app/theme/app_caution.dart`), a
   container / on-container pair derived from one amber seed per brightness the
   way the scheme derives its roles. Not `error` (red reads as alarming) and not
   `tertiary` (it follows the app seed and reads as decoration).
+- **Support** — `AppGold` (`lib/app/theme/app_gold.dart`) is for the card that
+  asks the user for money, and nothing else.
 
 ## Spacing — `AppSpacing`
 
@@ -82,27 +99,49 @@ with a hardcoded `fontSize`.
 
 ## Icons
 
-Built-in Material `Icons` only (no icon packages). **Outlined** by default
-(`Icons.foo_outlined`) for rows/actions/inactive; **filled** (`Icons.foo`) for
-the selected/active state (e.g. bottom-nav `selectedIcon`). Every menu row has a
-leading icon.
+Built-in Material `Icons` only — no third-party icon packages. **Outlined** by
+default (`Icons.foo_outlined`) for list rows, actions and inactive states;
+**filled** (`Icons.foo`) for the selected/active state (e.g. the bottom-nav
+`selectedIcon`). Every list row in a menu carries a leading icon.
+
+The one exception is **weather and event hazards**: Flutter's bundled font has
+no rain glyph at all (nor mixed precipitation, nor hail), and no earthquake,
+heat, siren or valve either. Weather surfaces and the event hazard badges
+(`event_hazard_style.dart`, one icon per hazard) draw those from
+`core/weather/weather_icons.dart` — a 7.5 KB subset of Material Symbols Outlined
+bundled as a *font asset*, not a package. Everything else on those surfaces
+stays on `Icons`.
+
+**Never hand-write an `IconData` codepoint.** That file and the font are both
+generated by `tool/gen/weather_icons.py` from Google's `.codepoints` manifest,
+because a guessed codepoint is a valid `IconData` that silently draws the wrong
+picture — `rainy` was once declared as `0xf07c2`, which is `Icons.severe_cold`,
+and every rainy hour rendered a snowflake. Add a glyph by adding its Material
+Symbols *name* to `GLYPHS` and re-running the tool;
+`test/core/weather/weather_icons_test.dart` rasterises every glyph and fails on
+one that is missing or duplicated.
 
 ## Elevation & shadow
 
-Prefer Material `elevation` / tonal surfaces. The home sheet's custom top-edge
-shadow is the one bespoke shadow; add more only with a clear reason.
+Prefer Material `elevation` / tonal surfaces. The bespoke `BoxShadow`s are on
+panels that float over the map or the weather: `SheetSurface`, `FrostedSurface`,
+the home sheet's top edge, and a few monitor, typhoon and report panels that
+draw their own. Add more only with a clear reason.
 
 ## Glass over the weather backdrop
 
 Content layered over the weather sky tints through `lib/app/theme/app_glass.dart`
 (`glassSurface` / `glassOnSurface` / `inkOverWeather` …), driven by a `reveal`
-dial: at rest a translucent theme surface, once revealed a pane of the sky
-itself: the sky colour behind the card, its HSL lightness moved 0.35 away from
-the ink, at 20–50 % alpha by that sky's luminance — see `skyCardTint`. Ink
-follows the sky, not the theme, and is decided from what is on screen
-(`SkyLutCache.heroAmbient` behind the header, `cardAmbient` behind the cards),
-never from the wall clock. Shared surfaces built from
-it: `shared/widgets/frosted_surface.dart`, `sheet_surface.dart`.
+dial:
+
+- **Dark-theme cards** are a translucent theme surface at rest and, once
+  revealed, a pane of the sky itself: the sky colour behind the card, its HSL
+  lightness moved 0.35 away from the ink, at 20–50 % alpha by that sky's
+  luminance — see `skyCardTint`. **Light-theme cards** stay the solid
+  `surfaceContainerLow` throughout.
+- **Ink on the sky** follows the sky, not the theme, and is decided from what is
+  on screen (`SkyLutCache.heroAmbient` behind the header, `cardAmbient` behind
+  the cards), never from the wall clock.
 
 Ink that sits directly on the sky (the home header, the region bar) has two
 more rules, both in the same file. Where the theme's ink and the sky's are of
@@ -126,58 +165,56 @@ the map without going through that gate.
 
 ## Shared components — `lib/shared/widgets/`
 
-- `SectionHeader(title)` — the small primary-tinted header above a settings/menu
-  group. Use it for every section instead of re-styling a `Text`.
+Look here before writing a widget; these are the ones used most.
+
+| For | Use |
+|---|---|
+| The header above a settings/menu group | `SectionHeader(title)` — for every section, instead of re-styling a `Text` |
+| Loading, empty and error states | `LoadingView`, `InlineLoading` (in a row or card), `EmptyView`, `ErrorView`; the views that switch between them are in [ARCHITECTURE.md § Async-state UI](ARCHITECTURE.md#async-state-ui) |
+| Data that is not current | `FreshnessBanner` |
+| A draggable bottom sheet | `ExtentSheetChrome`, which draws the `SheetSurface`; put a `SheetGrip` at the top of its content |
+| A panel over the map | `FrostedSurface` |
+| A round map button that opens a menu | `MapChipButton`, with `MapMenuToggleRow` for its rows |
+| A map legend | `MapLegendCard` with `ColorScaleLegend` or `SymbolLegend` |
+| Choosing one of a few items | `SelectablePill` |
+| A felt intensity | `IntensityBadge` |
+| A day heading in a list | `DayHeader` |
 
 Map foundations live in `lib/shared/map/` (`BaseMap` in `base_map.dart`,
-`map_style.dart` with `MapColors`/`MapPalette`, `map_tile_cache.dart`); see
-`api.md` for the tile/radar endpoints.
-
-## Icons
-
-use Flutter's built-in Material `Icons` only — no third-party icon
-packages. Default to the **outlined** variant (`Icons.foo_outlined`) for list
-rows, actions, and inactive states; use the **filled** variant (`Icons.foo`)
-for the selected/active state (e.g. the bottom-nav `selectedIcon`). Every
-list row in a menu carries a leading icon.
-The one exception is **weather and event hazards**: Flutter's bundled font
-has no rain glyph at all (nor mixed precipitation, nor hail), and no
-earthquake, heat, siren or valve either, so weather surfaces and the
-event hazard badges (`event_hazard_style.dart`, one icon per hazard) draw
-those from `core/weather/weather_icons.dart` — a 7.5 KB subset of Material
-Symbols Outlined bundled as a *font asset*, not a package. Everything else
-on those surfaces stays on `Icons`. **Never hand-write an
-`IconData` codepoint**: that file and the font are both generated by
-`tool/gen/weather_icons.py` from Google's `.codepoints` manifest, because a
-guessed codepoint is a valid `IconData` that silently draws the wrong picture
-— `rainy` was once declared as `0xf07c2`, which is `Icons.severe_cold`, and
-every rainy hour rendered a snowflake. Add a glyph by adding its Material
-Symbols *name* to `GLYPHS` and re-running the tool;
-`test/core/weather/weather_icons_test.dart` rasterises every glyph and fails
-on one that is missing or duplicated.
+`MapScaffold` and `MapLayer` for a map with switchable layers, `map_style.dart`
+with `MapColors`/`MapPalette`, `map_tile_cache.dart`); see
+[api.md](api.md) for the tile/radar endpoints.
 
 ## Localization
 
-every user-facing string goes through
-`AppLocalizations` (`AppLocalizations.of(context).<key>`) — never hardcode
-display text. ARB sources live in `lib/l10n/` (`app_en.arb` is the template,
-`app_zh.arb` is Traditional Chinese, the Taiwan default; `zh_TW`,
-`zh_Hant_HK` / `zh_Hans` cover HK/Simplified, plus ja/ko/th/vi/fil/id);
-generated code is in `lib/l10n/gen/`. Each ARB **self-describes** with a
-`languageName` key (the locale's own name), and the language picker
-(`shared/widgets/language_picker.dart`) is built from
-`AppLocalizations.supportedLocales` + that key — never a hardcoded list. So a
-language is added by just dropping in `app_<locale>.arb` (with `languageName`);
-the home/fallback locale is the one constant in
-`core/settings/locale_config.dart`. Enforced by `tool/check/l10n.sh` (a CI
-gate, no packages): ARB key-parity with the template, no key defined twice
-in one ARB object (JSON keeps only the last copy) + no hardcoded
-CJK/kana/Hangul/Thai string literals in `features/*/presentation/**` or
-`shared/widgets/**`. A genuinely non-display or throwaway literal is exempted
-with `// l10n-ignore: <reason>` (that line/the one above) or
-`l10n-ignore-file` in a file's header doc. Config in `l10n.yaml`.
+Every user-facing string goes through `AppLocalizations`
+(`AppLocalizations.of(context).<key>`) — never hardcode display text.
 
----
+- **Sources** live in `lib/l10n/`, config in `l10n.yaml`, generated code in
+  `lib/l10n/gen/`. `app_en.arb` is the template. `app_zh_TW.arb` is the home
+  language, Traditional Chinese for Taiwan. `app_zh.arb` is only the base file
+  gen-l10n needs for the `zh_*` variants; it is never offered as a language.
+  The rest are `zh_Hant_HK`, `zh_Hans`, `yue`, `ja`, `ko`, `th`, `vi`, `fil` and
+  `id` — 11 languages in all.
+- **Each ARB describes itself** with a `languageName` key (the locale's own
+  name). The language picker is built from the supported locales + that key
+  (`core/settings/language_options.dart`), never a hardcoded list.
+- **To add a language**, drop in `app_<locale>.arb` with a `languageName`. If
+  `flutter_localizations` does not ship that locale (`yue` is one), also add it
+  to the fallback delegates in `core/settings/locale_config.dart`, or the app
+  crashes at startup. The home/fallback locale is the constant `kHomeLocale` in
+  the same file.
+- **The home-screen widgets have their own strings**, which no ARB reaches:
+  `android/app/src/main/res/values*/widget_strings.xml` and
+  `ios/DPIPWidgets/*.xcstrings`.
 
-Logging, and every other cross-cutting contract, lives in
-[ARCHITECTURE.md](ARCHITECTURE.md#contracts).
+`tool/check/l10n.sh` (a CI gate, no packages) enforces:
+
+- every ARB has `@@locale`, `languageName` and exactly the template's keys;
+- no key is defined twice in one ARB object (JSON keeps only the last copy);
+- no hardcoded CJK/kana/Hangul/Thai string literals in
+  `features/*/presentation/**` or `shared/widgets/**`. A genuinely non-display
+  or throwaway literal is exempted with `// l10n-ignore: <reason>` (that
+  line/the one above) or `l10n-ignore-file` in a file's header doc;
+- the iOS widget's Siri intent has a matching string table for every locale it
+  declares.
