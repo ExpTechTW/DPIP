@@ -18,6 +18,7 @@ lib/
 │   └── theme/             # Material 3 tokens (spacing/radius/motion/colour/glass)
 ├── core/                  # cross-cutting, feature-agnostic building blocks
 │   ├── a11y/              # recolouring for colour-vision deficiency
+│   ├── account/           # ExpTech sign-in: OAuth client + who is signed in
 │   ├── astro/             # sun, moon, planets, stars, satellites (TLE)
 │   ├── build/             # debug-only demo flags
 │   ├── di/                # SharedDeps assembly + coreProviders (provider wiring)
@@ -42,8 +43,8 @@ lib/
 │   ├── version/           # AppBuild: this build's name and number
 │   └── weather/           # weather-condition / icon mapping
 ├── features/              # one folder per feature, each self-contained
-│   │                      # ai_chat · bug_tracker · changelog · data ·
-│   │                      # disaster_map · earthquake · events · home ·
+│   │                      # account · ai_chat · bug_tracker · changelog ·
+│   │                      # data · disaster_map · earthquake · events · home ·
 │   │                      # location · log · map · meshtastic · more ·
 │   │                      # notification · onboarding · release_highlights ·
 │   │                      # seismometer · settings · sponsor · tsunami ·
@@ -467,6 +468,43 @@ Missing boot identity leaves calibration process-local. Older requests and equal
 requests leave the first valid committed anchor in place. If synchronization fails, the weather
 coordinator uses device time with zero correction and the same two-minute future tolerance.
 Reading the clock sample itself performs no network I/O.
+
+## Account
+
+Signing in to an ExpTech account is optional, and stays that way: **no alert,
+map, forecast or notification may depend on it.** `AccountController`
+(`core/account/`) is the only thing that knows the token. A feature reads
+`account` from it; it never reads `SecretKey.accountSession` itself.
+
+- **Flow.** OAuth 2 authorization code with PKCE as a public client
+  (`AccountAuthApi.clientId`), in the system's own browser surface through
+  `WebAuth` — `ASWebAuthenticationSession` on iOS, a Custom Tab on Android —
+  never a WebView. The app asks for no scope: the token says who the user is
+  and nothing else.
+- **The callback is untrusted.** Any Android app can open
+  `com.exptech.dpip://oauth/callback`. Dart accepts one only when its `state`
+  matches a sign-in the user started, and only PKCE's verifier, which never
+  leaves the app before the exchange, makes the code usable.
+- **Android may end the app while the browser is open.** The attempt is
+  therefore in `SecretStore` until it is answered; the callback then starts the
+  app, and `resume()` finishes the sign-in after the first frame.
+- **The token does not expire**, so it is treated like a password: in
+  `SecretStore` together with the id and email, never in the settings (those are
+  in backups), never logged, never cached (`streamAbsolute` skips the ETag
+  cache). A token the app cannot keep, and one found after a reinstall — the
+  Keychain outlives the app — is revoked.
+- **Never put it on the shared realtime connection.** That stream is anonymous
+  and its endpoints fail over between regions; a token on it would tie every
+  alert to a person, and a refused token would take the alerts down with it.
+- **An unreachable server never signs anyone out.** Only its 401 does.
+
+- **Deleting the account happens on the web.** Both stores require it of an app
+  that can create one. They accept a web page when the app links straight to it
+  and the deletion can be completed there (`ApiPaths.accountDeletion`).
+
+Signing in shows the account and does nothing else yet; it is the ground for
+features to come. `accountSignInOffered` hides the entry in release builds until
+the server accepts the client and the deletion page works.
 
 ## Async-state UI
 
@@ -901,9 +939,9 @@ the background-location grant — and the 軌跡 layer says all of this in its s
 
 ### Secrets
 
-Secrets the user hands the app — today only the API key of their own AI
-service, for the AI assistant — are the one thing persisted outside SQLite,
-and on purpose: `dpip.db` sits in application-support, which iOS copies into
+Secrets — the API key of the user's own AI service, for the AI assistant, and
+the [account](#account) token — are the one thing persisted outside SQLite, and
+on purpose: `dpip.db` sits in application-support, which iOS copies into
 backups, and the AI page promises the key does not leave the phone. They go
 through `SecretStore` (`core/platform/secret_store.dart`), keyed by a
 `SecretKey` enum for the same reason settings take a `SettingKey`: an iOS
