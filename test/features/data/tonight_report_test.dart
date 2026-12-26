@@ -7,9 +7,7 @@
 /// outcome.
 library;
 
-import 'package:dpip/core/astro/satellite.dart';
-import 'package:dpip/core/astro/tle_source.dart';
-import 'package:dpip/core/astro/tonight_report.dart';
+import 'package:astro/astro.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _taipei = (latitude: 25.0330, longitude: 121.5654);

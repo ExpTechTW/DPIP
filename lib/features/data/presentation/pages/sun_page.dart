@@ -13,12 +13,10 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:astro/astro.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/a11y/color_vision.dart';
-import 'package:dpip/core/astro/solar_terms.dart';
-import 'package:dpip/core/astro/sun_ephemeris.dart';
-import 'package:dpip/core/astro/sun_events.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/data/presentation/observer_place.dart';
 import 'package:dpip/features/data/presentation/widgets/astro_card.dart';

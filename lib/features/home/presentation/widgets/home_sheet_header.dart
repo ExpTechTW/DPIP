@@ -1,3 +1,4 @@
+import 'package:astro/astro.dart';
 import 'package:dpip/app/theme/app_glass.dart';
 import 'package:dpip/app/theme/app_motion.dart';
 import 'package:dpip/app/theme/app_radius.dart';
@@ -8,7 +9,6 @@ import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/weather_mode.dart';
-import 'package:dpip/core/weather/solar_time.dart';
 import 'package:dpip/core/weather/weather_condition.dart';
 import 'package:dpip/core/weather/weather_icons.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';

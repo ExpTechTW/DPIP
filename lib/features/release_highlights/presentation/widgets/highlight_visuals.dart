@@ -31,12 +31,10 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:astro/astro.dart';
 import 'package:dpip/app/theme/app_caution.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
-import 'package:dpip/core/astro/moon_phase.dart';
-import 'package:dpip/core/astro/sun_events.dart';
-import 'package:dpip/core/astro/tidal_forcing.dart';
 import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/geo/track/track_csv.dart';
 import 'package:dpip/core/network/region/api_region.dart';

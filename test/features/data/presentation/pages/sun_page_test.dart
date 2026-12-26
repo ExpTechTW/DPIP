@@ -9,7 +9,7 @@
 /// would still render.
 library;
 
-import 'package:dpip/core/astro/solar_terms.dart';
+import 'package:astro/astro.dart';
 import 'package:dpip/core/geo/town/town.dart';
 import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/settings/locale_config.dart';

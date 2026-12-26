@@ -8,7 +8,7 @@
 /// only drawn once it has a place to be drawn for.
 library;
 
-import 'package:dpip/core/astro/star_catalog.dart';
+import 'package:dpip/core/astro/star_catalog_loader.dart';
 import 'package:dpip/core/geo/town/town.dart';
 import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/settings/locale_config.dart';
@@ -78,7 +78,7 @@ void main() {
   // resolves it once and caches it, and inside a `testWidgets` body neither the
   // asset load nor the isolate can advance without puppeting `runAsync` — which
   // would make this test about the harness rather than about the chart.
-  setUpAll(StarCatalog.load);
+  setUpAll(loadStarCatalog);
 
   testWidgets('with no township it will not draw a chart it cannot label', (
     tester,

@@ -7,8 +7,7 @@
 /// the one it actually computed for.
 library;
 
-import 'package:dpip/core/astro/moon_phase.dart';
-import 'package:dpip/core/astro/moon_rise_set.dart';
+import 'package:astro/astro.dart';
 import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/locale_config.dart';

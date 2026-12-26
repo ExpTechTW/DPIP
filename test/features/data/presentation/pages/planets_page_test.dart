@@ -10,7 +10,7 @@
 /// reading rather than print one for a coordinate nobody named.
 library;
 
-import 'package:dpip/core/astro/planet_ephemeris.dart';
+import 'package:astro/astro.dart';
 import 'package:dpip/core/geo/town/town.dart';
 import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/settings/locale_config.dart';
