@@ -15,7 +15,7 @@
 #
 #    A new store adds its file to `sqlite_allow` in the same change.
 #
-# Sibling to tool/check/layering.sh / check_l10n.sh; zero new packages.
+# Sibling to tool/check/layering.sh / l10n.sh; zero new packages.
 # See ARCHITECTURE.md → Persistence.
 set -euo pipefail
 cd "$(dirname "$0")/../.."

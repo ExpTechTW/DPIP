@@ -49,7 +49,7 @@ template=$(grep -E '^template-arb-file:' l10n.yaml | sed -E 's/.*:[[:space:]]*//
 # ── Rule 1: ARB parity ──────────────────────────────────────────────────────
 # python3 owns JSON parsing (never hand-parse JSON in bash). It prints one
 # violation per line; bash turns each into a report() so the ✗/exit style
-# matches check_layering.sh. (Captured via $(…) then fed with <<< — a heredoc
+# matches layering.sh. (Captured via $(…) then fed with <<< — a heredoc
 # inside <(…) process substitution mis-parses on bash 3.2.)
 arb_violations=$(python3 - "$arb_dir" "$template" <<'PY'
 import json, glob, os, re, sys

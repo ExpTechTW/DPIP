@@ -79,7 +79,7 @@ jobs:
       # Rebased, not merged, and not behind.
       #
       # Two reasons, and neither is taste. A merge commit is invisible to the
-      # gate above — `check_commits.sh` walks with `--no-merges`, because a
+      # gate above — `commits.sh` walks with `--no-merges`, because a
       # merge message is generated rather than written — so anything that
       # arrives through one is never judged. And a branch that is behind was
       # tested against a main that no longer exists; the gates that passed

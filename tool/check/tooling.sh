@@ -106,7 +106,7 @@ done < <(find tool -name '*.sh' -type f | sort)
 if ((fail)); then
   cat >&2 <<'EOF'
 
-Every workflow has a script. The full list is in AGENTS.md → Running; the short
+Every workflow has a script. The full list is in AGENTS.md → Toolchain; the short
 version:
 
   tool/run.sh              start the app
