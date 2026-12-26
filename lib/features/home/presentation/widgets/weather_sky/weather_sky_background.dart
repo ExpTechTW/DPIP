@@ -1,13 +1,13 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:astro/astro.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/platform/device/device_info.dart';
 import 'package:dpip/core/platform/device/render_tier.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/sky_time_mode.dart';
 import 'package:dpip/core/settings/weather_mode.dart';
-import 'package:dpip/core/weather/solar_time.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/precipitation_field.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_clouds.dart';
 import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_deck.dart';

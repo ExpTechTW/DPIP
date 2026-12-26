@@ -14,7 +14,7 @@ import kotlin.math.sin
 /**
  * Sunrise, sunset and day/night, for a point on the ground.
  *
- * Ported from `lib/core/weather/solar_time.dart`, which is the authoritative
+ * Ported from `packages/astro/lib/src/solar_time.dart`, which is the authoritative
  * engine: the Widget must agree with the app about which glyph is a moon, and
  * the app decides by this same low-precision ephemeris. Sunrise and sunset are
  * fixed for the local calendar day and rounded to whole seconds, the same

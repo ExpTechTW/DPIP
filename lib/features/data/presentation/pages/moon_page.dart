@@ -26,12 +26,9 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:astro/astro.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
-import 'package:dpip/core/astro/moon_ephemeris.dart';
-import 'package:dpip/core/astro/moon_orientation.dart';
-import 'package:dpip/core/astro/moon_phase.dart';
-import 'package:dpip/core/astro/moon_rise_set.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/data/presentation/observer_place.dart';
 import 'package:dpip/features/data/presentation/widgets/moon_calendar.dart';

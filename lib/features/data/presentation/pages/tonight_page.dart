@@ -15,13 +15,10 @@
 /// build.
 library;
 
+import 'package:astro/astro.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
-import 'package:dpip/core/astro/astro_time.dart';
-import 'package:dpip/core/astro/deep_sky.dart';
-import 'package:dpip/core/astro/meteor_showers.dart';
 import 'package:dpip/core/astro/tle_source.dart';
 import 'package:dpip/core/astro/tle_store.dart';
-import 'package:dpip/core/astro/tonight_report.dart';
 import 'package:dpip/core/geo/town/town.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/data/presentation/observer_place.dart';

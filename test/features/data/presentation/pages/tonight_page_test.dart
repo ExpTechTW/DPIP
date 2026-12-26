@@ -10,8 +10,7 @@
 /// statement about a location, and the page has to say which.
 library;
 
-import 'package:dpip/core/astro/deep_sky.dart';
-import 'package:dpip/core/astro/meteor_showers.dart';
+import 'package:astro/astro.dart';
 import 'package:dpip/core/astro/tle_store.dart';
 import 'package:dpip/core/geo/town/town.dart';
 import 'package:dpip/core/geo/town/town_directory.dart';

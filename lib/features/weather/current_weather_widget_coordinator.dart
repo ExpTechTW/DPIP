@@ -1,8 +1,8 @@
+import 'package:astro/astro.dart';
 import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/region_store.dart';
-import 'package:dpip/core/weather/solar_time.dart';
 import 'package:dpip/features/weather/data/current_weather_widget_publisher.dart';
 import 'package:dpip/features/weather/domain/home_widget/current_weather_widget_snapshot.dart';
 import 'package:dpip/features/weather/domain/home_widget/current_weather_widget_sync.dart';

@@ -6,11 +6,9 @@
 /// span someone once pasted in.
 library;
 
+import 'package:astro/astro.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
-import 'package:dpip/core/astro/eclipse.dart';
-import 'package:dpip/core/astro/lunisolar_calendar.dart';
-import 'package:dpip/core/astro/moon_phase.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/data/presentation/observer_place.dart';
 import 'package:dpip/features/data/presentation/widgets/astro_card.dart';
