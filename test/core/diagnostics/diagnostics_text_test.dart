@@ -5,6 +5,7 @@ library;
 import 'dart:io';
 
 import 'package:dpip/core/diagnostics/diagnostics_report.dart';
+import 'package:dpip/core/diagnostics/diagnostics_section.dart';
 import 'package:dpip/core/network/cache/etag_cache_store.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
