@@ -89,13 +89,16 @@ class WebAuthChannelTest {
         val passed = shadowOf(relay).nextStartedActivity
         assertEquals(MainActivity::class.java.name, passed.component?.className)
         assertEquals(WebAuthChannel.ACTION_CALLBACK, passed.action)
-        assertEquals(callback, passed.dataString)
+        assertEquals(callback, passed.getStringExtra(WebAuthChannel.EXTRA_CALLBACK))
+        // Flutter would open it as a route.
+        assertNull(passed.data)
         assertTrue(passed.flags and Intent.FLAG_ACTIVITY_CLEAR_TOP != 0)
         assertTrue(relay.isFinishing)
     }
 
     private fun callbackIntent() =
-        Intent(WebAuthChannel.ACTION_CALLBACK).setData(Uri.parse(callback))
+        Intent(WebAuthChannel.ACTION_CALLBACK)
+            .putExtra(WebAuthChannel.EXTRA_CALLBACK, callback)
 
     private fun authenticate() = Reply().also {
         channel.onMethodCall(

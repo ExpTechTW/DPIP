@@ -23,6 +23,13 @@ class WebAuthChannel(private val activity: Activity) : MethodChannel.MethodCallH
 
         /** Carries the callback URL from [OAuthCallbackActivity]. */
         const val ACTION_CALLBACK = "com.exptech.dpip.OAUTH_CALLBACK"
+
+        /**
+         * The URL itself. An extra and never the intent's data: Flutter opens
+         * the data of an intent this app sent itself as a route, and the user
+         * would come back from signing in to a page that does not exist.
+         */
+        const val EXTRA_CALLBACK = "com.exptech.dpip.OAUTH_CALLBACK_URL"
     }
 
     private var waiting: MethodChannel.Result? = null
@@ -68,7 +75,7 @@ class WebAuthChannel(private val activity: Activity) : MethodChannel.MethodCallH
     /** Takes the callback out of [intent]; any other intent is left alone. */
     fun onNewIntent(intent: Intent?) {
         if (intent?.action != ACTION_CALLBACK) return
-        val callback = intent.data?.toString() ?: return
+        val callback = intent.getStringExtra(EXTRA_CALLBACK) ?: return
         if (waiting == null) launchCallback = callback else answer(callback)
     }
 
