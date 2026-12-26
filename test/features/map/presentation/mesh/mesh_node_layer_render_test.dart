@@ -10,7 +10,7 @@ import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
 import 'package:dpip/core/meshtastic/mesh_node_store.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/settings_store.dart';
-import 'package:dpip/features/map/presentation/layers/mesh_node_layer.dart';
+import 'package:dpip/features/map/presentation/mesh/mesh_node_layer.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/widgets/map/map_menu_toggle_row.dart';
 import 'package:flutter/foundation.dart';
