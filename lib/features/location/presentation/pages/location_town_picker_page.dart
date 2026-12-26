@@ -1,13 +1,11 @@
 /// Picks the one township a location set by hand is pinned to.
 library;
 
-import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/geo/town/place_search.dart';
 import 'package:dpip/core/geo/town/town.dart';
 import 'package:dpip/core/geo/town/town_directory.dart';
+import 'package:dpip/features/location/presentation/widgets/place_search_field.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/widgets/async/empty_view.dart';
-import 'package:dpip/shared/widgets/section_header.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -76,63 +74,25 @@ class _LocationTownPickerPageState extends State<LocationTownPickerPage> {
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.sm,
-              AppSpacing.md,
-              AppSpacing.sm,
-            ),
-            child: TextField(
-              controller: _searchController,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: l10n.regionSearchHint,
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: !searching
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.clear),
-                        tooltip: l10n.commonClose,
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {});
-                        },
-                      ),
-                isDense: true,
-                border: const OutlineInputBorder(),
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
+          child: PlaceSearchField(
+            controller: _searchController,
+            hintText: l10n.regionSearchHint,
+            searching: searching,
+            onChanged: () => setState(() {}),
           ),
         ),
-        if (cities.isEmpty && towns.isEmpty)
-          SliverToBoxAdapter(
-            child: EmptyView(
-              icon: Icons.search_off,
-              message: l10n.regionSearchEmpty,
-            ),
-          )
-        else ...[
-          SliverList.builder(
-            itemCount: cities.length,
-            itemBuilder: (context, i) => ListTile(
-              leading: const Icon(Icons.location_city_outlined),
-              title: Text(cities[i]),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => setState(() => _city = cities[i]),
-            ),
+        ...placeSearchSlivers(
+          l10n,
+          cities: cities,
+          towns: towns,
+          cityTile: (city) => ListTile(
+            leading: const Icon(Icons.location_city_outlined),
+            title: Text(city),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => setState(() => _city = city),
           ),
-          if (towns.isNotEmpty) ...[
-            SliverToBoxAdapter(
-              child: SectionHeader(l10n.regionSearchTownsHeader),
-            ),
-            SliverList.builder(
-              itemCount: towns.length,
-              itemBuilder: (context, i) => _townTile(towns[i], showCity: true),
-            ),
-          ],
-        ],
+          townTile: (town) => _townTile(town, showCity: true),
+        ),
       ],
     );
   }
