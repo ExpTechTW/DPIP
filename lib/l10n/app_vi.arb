@@ -2239,6 +2239,8 @@
   "waveformSpectrogram": "Phổ đồ",
   "waveformQuiet": "Yếu",
   "waveformStrong": "Mạnh",
+  "waveformUsual": "Bình thường",
+  "waveformDotEmpty": "Không có dữ liệu",
   "waveformPlotSemanticsLabel": "{plot} {station}, 5 phút gần nhất",
   "waveformNewest": "Dữ liệu mới nhất {time}",
   "waveformNoData": "Trạm này hiện không gửi dữ liệu",

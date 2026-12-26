@@ -4067,6 +4067,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get waveformStrong => 'Kuat';
 
   @override
+  String get waveformUsual => 'Biasa';
+
+  @override
+  String get waveformDotEmpty => 'Tidak ada data';
+
+  @override
   String waveformPlotSemanticsLabel(String plot, String station) {
     return '$plot $station, 5 menit terakhir';
   }

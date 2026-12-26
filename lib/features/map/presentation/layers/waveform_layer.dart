@@ -1,5 +1,6 @@
-/// The spectrogram layer — the seismic stations sending waveforms right now,
-/// and the last five minutes of the chosen one in a sheet.
+/// The spectrogram layer — the seismic stations sending waveforms right now, by
+/// how much each is shaking, and the last five minutes of the chosen one in a
+/// sheet.
 library;
 
 import 'dart:async';
@@ -9,11 +10,14 @@ import 'package:dpip/core/a11y/color_vision.dart';
 import 'package:dpip/core/geo/geo_math.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/settings/settings_store.dart';
+import 'package:dpip/features/map/presentation/waveform_colors.dart';
 import 'package:dpip/features/map/presentation/waveform_controller.dart';
+import 'package:dpip/features/map/presentation/widgets/waveform_legend.dart';
 import 'package:dpip/features/map/presentation/widgets/waveform_sheet.dart';
 import 'package:dpip/features/waveform/domain/waveform_repository.dart';
 import 'package:dpip/features/waveform/domain/waveform_station.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/shared/color_hex.dart';
 import 'package:dpip/shared/map/map_layer.dart';
 import 'package:dpip/shared/map/map_station_labels.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
@@ -38,10 +42,15 @@ class WaveformMapLayer with MapLayerDefaults implements MapLayer {
   /// How far from a dot a tap still counts, in logical pixels.
   static const double _tapRadius = 44;
 
-  static String get _dotColor => '#1E88E5'.vision;
   static String get _strokeColor => '#FFFFFF'.vision;
 
   final WaveformController _waveforms;
+
+  /// Runs when a dot may have to look different.
+  late final Listenable _changes = Listenable.merge([
+    _waveforms,
+    _waveforms.ticks,
+  ]);
 
   /// Counts the taps on a station, the one already shown included.
   final ValueNotifier<int> _taps = ValueNotifier(0);
@@ -50,7 +59,7 @@ class WaveformMapLayer with MapLayerDefaults implements MapLayer {
   MapLibreMapController? _map;
 
   /// What the dots on [_map] were drawn from.
-  (Object?, String?, AppLocalizations?)? _drawn;
+  (Object?, String?, AppLocalizations?, String)? _drawn;
 
   /// The language the sheet was last built in; the dots only have names once it
   /// has loaded the stations.
@@ -75,6 +84,9 @@ class WaveformMapLayer with MapLayerDefaults implements MapLayer {
 
   @override
   double get bottomChromeFraction => WaveformSheet.restExtent;
+
+  @override
+  Widget buildLegend(BuildContext context) => const WaveformLegend();
 
   @override
   Widget buildSheet(BuildContext context) {
@@ -119,10 +131,15 @@ class WaveformMapLayer with MapLayerDefaults implements MapLayer {
       _sourceId,
       _circleId,
       CircleLayerProperties(
-        circleColor: _dotColor,
+        circleColor: _rampColor(),
+        // A hollow dot is all outline.
+        circleOpacity: _ifHollow(0, 1),
         circleRadius: _ifSelected(9, 6),
-        circleStrokeColor: _strokeColor,
-        circleStrokeWidth: _ifSelected(3, 1),
+        circleStrokeColor: _ifHollow(
+          WaveformColors.noData.toHexRgb(),
+          _strokeColor,
+        ),
+        circleStrokeWidth: _ifSelected(3, _ifHollow(2, 1)),
       ),
       // An interactive layer would take the tap before [onMapTap] sees it.
       enableInteraction: false,
@@ -135,29 +152,71 @@ class WaveformMapLayer with MapLayerDefaults implements MapLayer {
     );
     _map = controller;
     // A style reload renders again without a [clear] in between.
-    _waveforms
+    _changes
       ..removeListener(_redraw)
       ..addListener(_redraw);
     _redraw();
   }
 
-  static List<Object> _ifSelected(num selected, num other) => [
+  static List<Object> _ifSelected(Object selected, Object other) =>
+      _ifEqual('selected', 1, selected, other);
+
+  static List<Object> _ifHollow(Object hollow, Object other) =>
+      _ifEqual('level', _noLevel, hollow, other);
+
+  static List<Object> _ifEqual(
+    String property,
+    num value,
+    Object then,
+    Object other,
+  ) => [
     Expressions.caseExpression,
     [
       Expressions.equal,
-      [Expressions.get, 'selected'],
-      1,
+      [Expressions.get, property],
+      value,
     ],
-    selected,
+    then,
     other,
   ];
 
-  /// Every load makes a new list, so the list stands for all that is in it.
-  (Object?, String?, AppLocalizations?) get _drawnFrom =>
-      (_waveforms.stations, _waveforms.station?.key, _l10n);
+  static List<Object> _rampColor() {
+    final ramp = WaveformColors.ramp;
+    return [
+      Expressions.interpolate,
+      ['linear'],
+      [Expressions.get, 'level'],
+      for (final (i, color) in ramp.indexed) ...[
+        i / (ramp.length - 1),
+        color.toHexRgb(),
+      ],
+    ];
+  }
 
-  /// Draws the dots again if the stations or the chosen one changed. Most of
-  /// what the controller announces is about the trace.
+  /// The [_levelOf] a station without current data.
+  static const double _noLevel = -1;
+
+  /// Where on the ramp [station]'s dot is, 0 to 1. In steps, so that the noise
+  /// of a calm minute does not have the map draw the dots every second.
+  double _levelOf(WaveformStation station) {
+    const steps = 16;
+    final excess = _waveforms.excessOf(station);
+    if (excess == null) return _noLevel;
+    final (:low, :high) = WaveformColors.excess;
+    return ((excess - low) / (high - low) * steps).round().clamp(0, steps) /
+        steps;
+  }
+
+  /// Every load makes a new list, so the list stands for all that is in it.
+  (Object?, String?, AppLocalizations?, String) get _drawnFrom => (
+    _waveforms.stations,
+    _waveforms.station?.key,
+    _l10n,
+    _stations.map(_levelOf).join(' '),
+  );
+
+  /// Draws the dots again if one of them changed. Most of what the controller
+  /// announces is about the trace.
   void _redraw() {
     final map = _map;
     final from = _drawnFrom;
@@ -189,6 +248,7 @@ class WaveformMapLayer with MapLayerDefaults implements MapLayer {
               null => station.code,
             },
             'selected': station.key == _waveforms.station?.key ? 1 : 0,
+            'level': _levelOf(station),
           },
         },
     ],
@@ -196,7 +256,7 @@ class WaveformMapLayer with MapLayerDefaults implements MapLayer {
 
   @override
   Future<void> clear(MapLibreMapController controller) async {
-    _waveforms.removeListener(_redraw);
+    _changes.removeListener(_redraw);
     await _removeFromMap();
   }
 

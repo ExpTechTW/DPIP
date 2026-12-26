@@ -1,11 +1,13 @@
-/// The spectrogram layer's dots: which stations are on the map, which one is
-/// marked, and which one a tap means.
+/// The spectrogram layer's dots: which stations are on the map, what their
+/// colours say, which one is marked, and which one a tap means.
 library;
 
+import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/map/presentation/layers/waveform_layer.dart';
+import 'package:dpip/features/map/presentation/waveform_colors.dart';
 import 'package:dpip/features/map/presentation/widgets/waveform_sheet.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,6 +45,15 @@ void main() {
             .cast<Map<String, Object?>>())
       if (feature['properties'] case final Map<String, Object?> properties)
         properties['name']! as String: properties['selected'] == 1,
+  };
+
+  /// How strong each dot is on the ramp, by name; -1 for a hollow one.
+  Map<String, num> levels() => {
+    for (final feature
+        in (map.sourceData[_source]!['features'] as List)
+            .cast<Map<String, Object?>>())
+      if (feature['properties'] case final Map<String, Object?> properties)
+        properties['name']! as String: properties['level']! as num,
   };
 
   int draws() =>
@@ -100,14 +111,65 @@ void main() {
     expect(waveforms.opened, 1);
   });
 
-  testWidgets('does not redraw for the trace', (tester) async {
+  testWidgets('a dot is hollow without current data, and coloured by how much '
+      'its station stands out', (tester) async {
     await start(tester);
     await open(tester);
-    final before = draws();
+    expect(levels(), {'高雄市': -1, '臺南市': -1});
+
     waveforms.connect();
-    await tester.pump(const Duration(seconds: 11));
-    expect(find.text('This station is not sending data'), findsOneWidget);
+    void send(int seconds, double amplitude) => waveforms.samples(
+      AppTime.utc.subtract(Duration(seconds: seconds)),
+      seconds.toDouble(),
+      amplitude: amplitude,
+    );
+    send(120, 1);
+    await tester.pump(const Duration(seconds: 1));
+    expect(levels(), {'高雄市': 0, '臺南市': -1});
+
+    // Calm goes on, and the dots stay as they are.
+    final before = draws();
+    for (var i = 0; i < 5; i++) {
+      send(1, 1.5);
+      await tester.pump(const Duration(seconds: 1));
+    }
     expect(draws(), before);
+
+    // Thirty times the usual is 30 dB: half of the way from 10 to 50.
+    send(4, 31.6);
+    await tester.pump(const Duration(seconds: 1));
+    expect(levels()['高雄市'], closeTo(0.5, 0.07));
+    await tester.pump(const Duration(seconds: 1));
+    send(2, 1e5);
+    await tester.pump(const Duration(seconds: 1));
+    expect(levels(), {'高雄市': 1, '臺南市': -1});
+
+    waveforms.disconnect();
+    expect(levels(), {'高雄市': -1, '臺南市': -1});
+  });
+
+  testWidgets('the legend names both ends and the hollow dot, in the ramp\'s '
+      'colours', (tester) async {
+    await start(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: Builder(builder: layer.buildLegend)),
+      ),
+    );
+    final strong = tester.getTopLeft(find.text('Strong')).dy;
+    final usual = tester.getTopLeft(find.text('Usual')).dy;
+    expect(strong, lessThan(usual));
+    expect(tester.getTopLeft(find.text('No data')).dy, greaterThan(usual));
+    final ramp = tester
+        .widgetList<Container>(find.byType(Container))
+        .map((c) => (c.decoration as BoxDecoration?)?.gradient)
+        .whereType<LinearGradient>()
+        .single;
+    expect(ramp.begin, Alignment.bottomCenter);
+    expect(ramp.colors, WaveformColors.ramp);
   });
 
   testWidgets(

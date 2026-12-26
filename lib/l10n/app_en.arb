@@ -4954,6 +4954,14 @@
   "@waveformStrong": {
     "description": "Right end of the spectrogram's colour key: the strongest motion"
   },
+  "waveformUsual": "Usual",
+  "@waveformUsual": {
+    "description": "Legend of the spectrogram layer's map dots, the calm end of the colors: the station moves as it usually does. The other end is waveformStrong"
+  },
+  "waveformDotEmpty": "No data",
+  "@waveformDotEmpty": {
+    "description": "Legend of the spectrogram layer's map dots, beside a hollow dot: the station has sent nothing current"
+  },
   "waveformPlotSemanticsLabel": "{plot} of {station}, last 5 minutes",
   "@waveformPlotSemanticsLabel": {
     "description": "Screen reader label of a plot, read as one phrase. plot is waveformTrace or waveformSpectrogram, station a city or waveformSite.",

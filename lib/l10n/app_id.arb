@@ -2239,6 +2239,8 @@
   "waveformSpectrogram": "Spektrogram",
   "waveformQuiet": "Lemah",
   "waveformStrong": "Kuat",
+  "waveformUsual": "Biasa",
+  "waveformDotEmpty": "Tidak ada data",
   "waveformPlotSemanticsLabel": "{plot} {station}, 5 menit terakhir",
   "waveformNewest": "Data terbaru {time}",
   "waveformNoData": "Stasiun ini sedang tidak mengirim data",

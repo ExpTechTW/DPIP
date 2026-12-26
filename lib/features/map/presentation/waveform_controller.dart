@@ -17,12 +17,12 @@ import 'package:seedlink/seedlink.dart';
 
 /// Drives the spectrogram layer: its dots on the map and its sheet.
 ///
-/// One connection carries every station, so another one is shown from what is
-/// already here.
+/// One connection carries every station, so each dot can tell what is going on
+/// at its station, and another station is shown from what is already here.
 ///
 /// Listeners run when [stations], the station or [status] changes, and when an
 /// empty [trace] gets its first samples. The rest arrive several times a second
-/// and only go into the traces; the plots repaint on [ticks], once a second,
+/// and only go into the traces; plots and dots follow [ticks], once a second,
 /// whatever the stations' rates.
 ///
 /// The public relay takes 300 connections in total, 4 per address, and 20 new
@@ -102,6 +102,14 @@ final class WaveformController extends ChangeNotifier {
   /// [station].
   TraceWindow get trace => _feeds[_station!.id]!.trace;
   Spectrogram get spectrogram => _feeds[_station!.id]!.spectrogram;
+
+  /// How many decibels [station]'s strongest moment of the last minute is above
+  /// what is usual for it, or null while it has no current data. As of the last
+  /// of [ticks].
+  double? excessOf(WaveformStation station) =>
+      _statusOf(station) == RealtimeStatus.live
+      ? _feeds[station.id]!.activity.excess
+      : null;
 
   /// Whether [trace] is current.
   ///
@@ -233,6 +241,9 @@ final class WaveformController extends ChangeNotifier {
 
   void _tick() {
     _tickedAt = AppTime.utc;
+    for (final feed in _feeds.values) {
+      feed.activity.update();
+    }
     _ticks.fire();
   }
 
@@ -333,6 +344,7 @@ final class _Feed {
 
   /// Only worked out once the station is shown.
   late final Spectrogram spectrogram = Spectrogram(trace);
+  late final TraceActivity activity = TraceActivity(trace);
 }
 
 final class _Ticks extends ChangeNotifier {

@@ -7443,6 +7443,18 @@ abstract class AppLocalizations {
   /// **'Strong'**
   String get waveformStrong;
 
+  /// Legend of the spectrogram layer's map dots, the calm end of the colors: the station moves as it usually does. The other end is waveformStrong
+  ///
+  /// In en, this message translates to:
+  /// **'Usual'**
+  String get waveformUsual;
+
+  /// Legend of the spectrogram layer's map dots, beside a hollow dot: the station has sent nothing current
+  ///
+  /// In en, this message translates to:
+  /// **'No data'**
+  String get waveformDotEmpty;
+
   /// Screen reader label of a plot, read as one phrase. plot is waveformTrace or waveformSpectrogram, station a city or waveformSite.
   ///
   /// In en, this message translates to:

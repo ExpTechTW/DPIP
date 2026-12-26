@@ -3926,6 +3926,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get waveformStrong => '強';
 
   @override
+  String get waveformUsual => '平時';
+
+  @override
+  String get waveformDotEmpty => '無資料';
+
+  @override
   String waveformPlotSemanticsLabel(String plot, String station) {
     return '$station$plot，最近 5 分鐘';
   }
@@ -8605,6 +8611,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get waveformStrong => '强';
+
+  @override
+  String get waveformUsual => '平时';
+
+  @override
+  String get waveformDotEmpty => '无数据';
 
   @override
   String waveformPlotSemanticsLabel(String plot, String station) {
@@ -13289,6 +13301,12 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get waveformStrong => '強';
 
   @override
+  String get waveformUsual => '平時';
+
+  @override
+  String get waveformDotEmpty => '沒有資料';
+
+  @override
   String waveformPlotSemanticsLabel(String plot, String station) {
     return '$station$plot，最近 5 分鐘';
   }
@@ -17969,6 +17987,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get waveformStrong => '強';
+
+  @override
+  String get waveformUsual => '平時';
+
+  @override
+  String get waveformDotEmpty => '無資料';
 
   @override
   String waveformPlotSemanticsLabel(String plot, String station) {

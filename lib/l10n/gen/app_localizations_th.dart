@@ -4044,6 +4044,12 @@ class AppLocalizationsTh extends AppLocalizations {
   String get waveformStrong => 'แรง';
 
   @override
+  String get waveformUsual => 'ปกติ';
+
+  @override
+  String get waveformDotEmpty => 'ไม่มีข้อมูล';
+
+  @override
   String waveformPlotSemanticsLabel(String plot, String station) {
     return '$plot $station 5 นาทีล่าสุด';
   }

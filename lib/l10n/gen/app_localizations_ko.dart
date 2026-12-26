@@ -3959,6 +3959,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get waveformStrong => '강함';
 
   @override
+  String get waveformUsual => '평소';
+
+  @override
+  String get waveformDotEmpty => '데이터 없음';
+
+  @override
   String waveformPlotSemanticsLabel(String plot, String station) {
     return '$station $plot, 최근 5분';
   }

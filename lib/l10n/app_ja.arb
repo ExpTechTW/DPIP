@@ -2239,6 +2239,8 @@
   "waveformSpectrogram": "スペクトログラム",
   "waveformQuiet": "弱",
   "waveformStrong": "強",
+  "waveformUsual": "平常",
+  "waveformDotEmpty": "データなし",
   "waveformPlotSemanticsLabel": "{station}の{plot}、直近5分間",
   "waveformNewest": "最新データ {time}",
   "waveformNoData": "この観測点は現在データを送信していません",

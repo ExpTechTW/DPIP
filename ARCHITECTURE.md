@@ -386,15 +386,22 @@ or more says by how many, and its plots end that far from the right edge. A
 station that has sent nothing at all is shown as exactly that — there is no old
 data to warn about.
 
+A dot's colour is how far the strongest moment of the last minute is above what
+is usual at that station (`TraceActivity`), not how strong it is: at rest the
+stations are 45 dB apart, and by strength a dot in Kaohsiung would always look
+busier than one in the mountains during a small earthquake nearby. It is hollow
+whenever the station is not `live`, so an old colour is never left on the map.
+
 **Connections are the scarce thing.** The relay takes 300 in total, and 4 at
 once and 20 new ones a minute per address, which one mobile carrier's NAT may
-share. So the controller holds one for all the stations, which lets another
-station show without a wait: choosing one connects to nothing. It is open only
-while the layer is on screen, its sheet lowered or not (`RunWhileOnScreen`),
-400 ms after it is back; is closed before the next is opened; and is spaced so
-that no minute has more than twelve, the client's own retries included. It
-costs about 1.7 MB to open and 5 to 7 kB a second after that, most of it
-ExpTech's own stations. This must not become a background or an always-on feed.
+share. So the controller holds one for all the stations, which is also what
+colours every dot and lets another station show without a wait: choosing one
+connects to nothing. It is open only while the layer is on screen, its sheet
+lowered or not (`RunWhileOnScreen`), 400 ms after it is back; is closed before
+the next is opened; and is spaced so that no minute has more than twelve, the
+client's own retries included. It costs about 1.7 MB to open and 5 to 7 kB a
+second after that, most of it ExpTech's own stations. This must not become a
+background or an always-on feed.
 
 `packages/seedlink` is the protocol, the decoder, the signal processing and the
 two plots, and knows nothing of DPIP: no theme, no strings, no clock and no
