@@ -9,18 +9,18 @@ library;
 
 import 'dart:async';
 
-import 'package:dpip/core/platform/device_sensors.dart';
+import 'package:dpip/core/platform/device/device_sensors.dart';
 import 'package:dpip/core/settings/experimental_settings.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/data/presentation/pages/data_page.dart';
-import 'package:dpip/features/map/presentation/layers/waveform_layer.dart';
+import 'package:dpip/features/map/presentation/waveform/waveform_layer.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/map/map_camera_handoff.dart';
+import 'package:dpip/shared/map/camera/map_camera_handoff.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Every destination the astronomy section must offer, with the English label

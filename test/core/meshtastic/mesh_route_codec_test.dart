@@ -2,7 +2,7 @@
 /// encoding cannot drift under us.
 library;
 
-import 'package:dpip/core/meshtastic/data/meshtastic_client_impl.dart';
+import 'package:dpip/core/meshtastic/data/mesh_traceroute.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtastic_flutter/meshtastic_flutter.dart' as mesh;
 

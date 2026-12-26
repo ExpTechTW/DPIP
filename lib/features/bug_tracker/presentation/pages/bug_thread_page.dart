@@ -14,19 +14,17 @@ import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/features/bug_tracker/domain/bug_repository.dart';
 import 'package:dpip/features/bug_tracker/domain/bug_thread.dart';
+import 'package:dpip/features/bug_tracker/presentation/open_bug_discord.dart';
+import 'package:dpip/features/bug_tracker/presentation/widgets/bug_author_avatar.dart';
 import 'package:dpip/features/bug_tracker/presentation/widgets/bug_avatar_image.dart';
 import 'package:dpip/features/bug_tracker/presentation/widgets/bug_tag_badge.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/widgets/async_view.dart';
-import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/shared/widgets/async/async_view.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-/// Fetches one avatar through the shared ETag/gzip Dio stack.
-typedef AvatarFetch = Future<Uint8List?> Function(String url);
 
 /// Compact markdown sheet shared by the opening post and every reply — one
 /// definition so the two never drift apart visually.
@@ -62,33 +60,11 @@ class BugThreadPage extends StatelessWidget {
   /// Injectable for tests; defaults to the provider-registered implementation.
   final BugRepository? repository;
 
-  static const String _discordUrl = 'https://exptech.com.tw/dc';
-
-  Future<void> _openDiscord(BuildContext context) async {
-    final failed = AppLocalizations.of(context).moreLinkOpenFailed;
-    try {
-      final ok = await launchUrl(
-        Uri.parse(_discordUrl),
-        mode: LaunchMode.externalApplication,
-      );
-      if (!ok && context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(failed)));
-      }
-    } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(failed)));
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final repo = repository ?? context.read<BugRepository>();
-    Future<Uint8List?> avatarFor(String url) =>
-        repo.avatar(url).then((result) => result.valueOrNull);
+    final avatarFor = bugAvatarFetcher(repo);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.moreBugReports)),
       body: AsyncView<BugThreadDetail>(
@@ -132,7 +108,7 @@ class BugThreadPage extends StatelessWidget {
                   MediaQuery.paddingOf(context).bottom + AppSpacing.xs,
                 ),
                 child: _JoinDiscussionButton(
-                  onOpen: () => _openDiscord(context),
+                  onOpen: () => openBugDiscord(context),
                 ),
               ),
             ],
@@ -143,12 +119,50 @@ class BugThreadPage extends StatelessWidget {
   }
 }
 
+/// The start of a post's author row: the [name], and the badge of a [role]
+/// that has one.
+///
+/// A list and not a widget, so that the name goes on sharing the row with
+/// whatever follows it.
+List<Widget> _authorName(
+  BuildContext context, {
+  required String name,
+  required BugAuthorRole role,
+  required FontWeight weight,
+}) {
+  final theme = Theme.of(context);
+  final colors = theme.colorScheme;
+  final l10n = AppLocalizations.of(context);
+  return [
+    Flexible(
+      child: Text(
+        name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.labelLarge?.copyWith(
+          fontWeight: weight,
+          color: role == BugAuthorRole.admin ? colors.primary : null,
+        ),
+      ),
+    ),
+    if (role == BugAuthorRole.admin) ...[
+      const SizedBox(width: AppSpacing.xs),
+      _RoleBadge(label: l10n.bugTrackerDeveloper, color: colors.primary),
+    ],
+    if (role == BugAuthorRole.staff) ...[
+      const SizedBox(width: AppSpacing.xs),
+      // Tertiary tint, one step quieter than the developer badge.
+      _RoleBadge(label: l10n.bugTrackerStaff, color: colors.tertiary),
+    ],
+  ];
+}
+
 /// The opening post: title, tag badges, author row, body as markdown.
 class _OpeningPost extends StatelessWidget {
   const _OpeningPost({required this.detail, required this.avatarFor});
 
   final BugThreadDetail detail;
-  final AvatarFetch avatarFor;
+  final BugAvatarFetch avatarFor;
 
   @override
   Widget build(BuildContext context) {
@@ -190,26 +204,16 @@ class _OpeningPost extends StatelessWidget {
           ),
           if (thread.tags.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: [for (final tag in thread.tags) BugTagBadge(tag: tag)],
-            ),
+            BugTagBadges(tags: thread.tags),
           ],
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
-              CircleAvatar(
+              BugAuthorAvatar(
+                url: thread.authorAvatar,
+                fetch: avatarFor,
                 radius: 14,
-                backgroundImage: thread.authorAvatar.isEmpty
-                    ? null
-                    : BugAvatarImage(thread.authorAvatar, avatarFor),
-                onBackgroundImageError: thread.authorAvatar.isEmpty
-                    ? null
-                    : (_, _) {},
-                child: thread.authorAvatar.isEmpty
-                    ? const Icon(Icons.person_outline, size: 18)
-                    : null,
+                placeholderSize: 18,
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
@@ -218,27 +222,12 @@ class _OpeningPost extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Flexible(
-                          child: Text(
-                            thread.authorName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: role == BugAuthorRole.admin
-                                  ? colors.primary
-                                  : null,
-                            ),
-                          ),
+                        ..._authorName(
+                          context,
+                          name: thread.authorName,
+                          role: role,
+                          weight: FontWeight.w600,
                         ),
-                        if (role == BugAuthorRole.admin) ...[
-                          const SizedBox(width: AppSpacing.xs),
-                          const _DeveloperBadge(),
-                        ],
-                        if (role == BugAuthorRole.staff) ...[
-                          const SizedBox(width: AppSpacing.xs),
-                          const _StaffBadge(),
-                        ],
                       ],
                     ),
                     Text(
@@ -270,7 +259,7 @@ class _ChatReply extends StatelessWidget {
   const _ChatReply({required this.message, required this.avatarFor});
 
   final BugMessage message;
-  final AvatarFetch avatarFor;
+  final BugAvatarFetch avatarFor;
 
   @override
   Widget build(BuildContext context) {
@@ -281,17 +270,11 @@ class _ChatReply extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        CircleAvatar(
+        BugAuthorAvatar(
+          url: message.authorAvatar,
+          fetch: avatarFor,
           radius: 15,
-          backgroundImage: message.authorAvatar.isEmpty
-              ? null
-              : BugAvatarImage(message.authorAvatar, avatarFor),
-          onBackgroundImageError: message.authorAvatar.isEmpty
-              ? null
-              : (_, _) {},
-          child: message.authorAvatar.isEmpty
-              ? const Icon(Icons.person_outline, size: 16)
-              : null,
+          placeholderSize: 16,
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
@@ -300,27 +283,12 @@ class _ChatReply extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Flexible(
-                    child: Text(
-                      message.authorName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: role == BugAuthorRole.admin
-                            ? colors.primary
-                            : null,
-                      ),
-                    ),
+                  ..._authorName(
+                    context,
+                    name: message.authorName,
+                    role: role,
+                    weight: FontWeight.w700,
                   ),
-                  if (role == BugAuthorRole.admin) ...[
-                    const SizedBox(width: AppSpacing.xs),
-                    const _DeveloperBadge(),
-                  ],
-                  if (role == BugAuthorRole.staff) ...[
-                    const SizedBox(width: AppSpacing.xs),
-                    const _StaffBadge(),
-                  ],
                   const SizedBox(width: AppSpacing.xs),
                   Text(
                     time,
@@ -359,7 +327,7 @@ class _CannotDisplay extends StatelessWidget {
     final theme = Theme.of(context);
     return InkWell(
       onTap: () => launchUrl(
-        Uri.parse('https://exptech.com.tw/dc'),
+        Uri.parse(bugDiscordUrl),
         mode: LaunchMode.externalApplication,
       ),
       borderRadius: AppRadius.small,
@@ -390,52 +358,25 @@ class _CannotDisplay extends StatelessWidget {
   }
 }
 
-/// The small「工作人員」tag beside triage-team names — tertiary tint, one
-/// step quieter than the developer badge.
-class _StaffBadge extends StatelessWidget {
-  const _StaffBadge();
+/// The small「開發人員」or「工作人員」tag beside a team member's name.
+class _RoleBadge extends StatelessWidget {
+  const _RoleBadge({required this.label, required this.color});
+
+  final String label;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(
-        color: colors.tertiary.withValues(alpha: 0.15),
+        color: color.withValues(alpha: 0.15),
         borderRadius: AppRadius.small,
       ),
       child: Text(
-        AppLocalizations.of(context).bugTrackerStaff,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: colors.tertiary,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-/// The small「開發人員」tag beside staff names.
-class _DeveloperBadge extends StatelessWidget {
-  const _DeveloperBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      decoration: BoxDecoration(
-        color: colors.primary.withValues(alpha: 0.15),
-        borderRadius: AppRadius.small,
-      ),
-      child: Text(
-        AppLocalizations.of(context).bugTrackerDeveloper,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: colors.primary,
-          fontWeight: FontWeight.w700,
-        ),
+        label,
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: color, fontWeight: FontWeight.w700),
       ),
     );
   }

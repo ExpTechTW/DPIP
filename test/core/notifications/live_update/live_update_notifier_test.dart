@@ -7,6 +7,7 @@
 library;
 
 import 'package:dpip/core/models/lat_lng.dart';
+import 'package:dpip/core/notifications/live_update/live_update_card.dart';
 import 'package:dpip/core/notifications/live_update/live_update_notifier.dart';
 import 'package:dpip/core/notifications/live_update/live_update_payload.dart';
 import 'package:dpip/core/notifications/live_update/live_update_presentation.dart';

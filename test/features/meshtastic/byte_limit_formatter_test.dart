@@ -1,10 +1,9 @@
 import 'dart:convert';
 
-import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/core/meshtastic/domain/mesh_packet.dart';
+import 'package:dpip/features/meshtastic/presentation/widgets/chat/mesh_composer.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:dpip/features/meshtastic/presentation/pages/meshtastic_page.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Drives the real composer through a widget, since the formatter it uses is
 /// private to the page.

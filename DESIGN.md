@@ -36,7 +36,7 @@ logging and localization — is covered at the end.
   outline `#a9b4bc` / town `#6A6B72`. Light: bg `#E0E0E0` / fill `#ADADAD` /
   outline `#6B6B6B` / town `#9A9A9A`.
 - Literal colours are also allowed where no theme role applies: shader
-  fallback/mood colours (`weather_sky_background.dart`, `_fallbackColour`) and
+  fallback/mood colours (`packages/weather_sky`, `_fallbackColour`) and
   the one sheet shadow. So is a palette readers already know from elsewhere: the
   station waveform is in the USGS Swarm viewer's (`WaveformColors`), where blue
   is calm and red is strong.
@@ -129,8 +129,8 @@ the map without going through that gate.
 - `SectionHeader(title)` — the small primary-tinted header above a settings/menu
   group. Use it for every section instead of re-styling a `Text`.
 
-Map foundations live in `lib/shared/map/` (`BaseMap` in `base_map.dart`,
-`map_style.dart` with `MapColors`/`MapPalette`, `map_tile_cache.dart`); see
+Map foundations live in `lib/shared/map/` (`BaseMap` in `base/base_map.dart`,
+`base/map_style.dart` with `MapColors`/`MapPalette`, `tiles/map_tile_cache.dart`); see
 `api.md` for the tile/radar endpoints.
 
 ## Icons

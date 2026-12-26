@@ -2,19 +2,15 @@
 library;
 
 import 'package:dpip/core/diagnostics/debug_dump.dart';
-import 'package:dpip/core/diagnostics/diagnostics_report.dart';
+import 'package:dpip/core/diagnostics/diagnostics_section.dart';
 import 'package:dpip/core/diagnostics/dump_uploader.dart';
 import 'package:dpip/core/logging/log.dart';
-import 'package:dpip/core/network/etag_cache_store.dart';
-import 'package:dpip/core/network/network_usage_store.dart';
-import 'package:dpip/core/notifications/notification_service.dart';
-import 'package:dpip/core/platform/background_location.dart';
-import 'package:dpip/core/storage/app_database.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/widgets/dump_link_dialog.dart';
-import 'package:dpip/shared/widgets/dump_upload_dialog.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/shared/diagnostics/diagnostics_collector.dart';
+import 'package:dpip/shared/widgets/share/dump_link_dialog.dart';
+import 'package:dpip/shared/widgets/share/dump_upload_dialog.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
@@ -35,13 +31,7 @@ Future<bool> runDiagnosticsDump(BuildContext context) async {
   final includeSensitive = await showDumpUploadDialog(context);
   if (includeSensitive == null || !context.mounted) return false;
   final uploader = context.read<DumpUploader>();
-  final collector = DiagnosticsCollector(
-    notifications: context.read<NotificationService>(),
-    database: context.read<AppDatabase>(),
-    backgroundLocation: context.read<BackgroundLocationService>(),
-    etagCache: context.read<EtagCacheStore?>(),
-    networkUsage: context.read<NetworkUsageStore?>(),
-  );
+  final collector = diagnosticsCollectorOf(context);
 
   void fail() => messenger
     ..hideCurrentSnackBar()

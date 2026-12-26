@@ -3,19 +3,19 @@
 /// leaves the grant the user just changed invisible.
 library;
 
-import 'package:dpip/core/settings/locale_config.dart';
 import 'package:awesome_notifications/awesome_notifications_platform_interface.dart';
 import 'package:dpip/core/geo/location_service.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/core/permissions/permission_health.dart';
-import 'package:dpip/core/platform/live_activity_authorization.dart';
+import 'package:dpip/core/platform/live_activity/live_activity_authorization.dart';
+import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/settings/presentation/pages/permissions_page.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 const Size _tall = Size(400, 2400);

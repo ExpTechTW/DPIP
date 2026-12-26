@@ -2,7 +2,7 @@
 library;
 
 import 'package:dpip/core/network/api_client.dart';
-import 'package:dpip/core/network/api_region.dart';
+import 'package:dpip/core/network/region/api_region.dart';
 import 'package:dpip/features/weather/data/meteor_snapshot_api.dart';
 
 /// Weather station directory + observation snapshots — **API v5**

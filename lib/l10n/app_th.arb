@@ -138,7 +138,6 @@
   "@meshtasticChannelFailed": {
     "description": "The radio rejected the channel write"
   },
-  "locationBannerFix": "เปิดการตั้งค่า",
   "mapLegendExpand": "คำอธิบาย",
   "monitorIntensityRanking": "อันดับความรุนแรงตามพื้นที่",
   "eewNone": "ขณะนี้ไม่มีการเตือนแผ่นดินไหวล่วงหน้า",
@@ -256,7 +255,6 @@
   "trendRange7d": "7 วัน",
   "typhoonWarningAreas": "พื้นที่: {areas}",
   "rainIntervalSection": "ช่วงเวลา",
-  "notifyTitle": "การแจ้งเตือน",
   "meshtasticTxPower": "กำลัง TX",
   "@radarTownOutlineHint": {
     "description": "Hint under the township-border toggle in the radar overlay menu."
@@ -587,7 +585,6 @@
   "onboardingPermBackgroundDesc": "อนุญาต \"ทุกครั้ง\" เพื่อให้การเตือนภัยยังส่งถึงคุณได้แม้ปิดแอป",
   "mapTimelineForecast": "พยากรณ์",
   "restroomTypeLabel": "ประเภท",
-  "navEarthquake": "แผ่นดินไหว",
   "typhoonOverlayStormL10Tooltip": "สนามลมระดับ 10 + รัศมีเฉลี่ย (เหลือง)",
   "moonPhaseWaxingGibbous": "จันทร์นูนข้างขึ้น",
   "reportDetailTitle": "รายงานแผ่นดินไหว",
@@ -882,7 +879,6 @@
   "mapNavRadar": "เรดาร์",
   "mapLayerSatelliteCloudClear": "ปลอดโปร่ง",
   "eewSummary": "ขนาด {magnitude} · ความลึก {depth} กม.",
-  "locationBannerPermission": "ยังไม่ได้อนุญาตสิทธิ์ตำแหน่งที่ตั้ง — ไม่สามารถส่งการเตือนภัยเฉพาะพื้นที่ของคุณได้",
   "typhoonOverlayWeatherNoneTooltip": "ไม่มีพื้นหลังเรดาร์หรืออินฟราเรด",
   "radarCountyOutlineHint": "วาดทับภาพเอคโค",
   "windForecastCountyOutlineHint": "วาดทับบนสนามลม",
@@ -1023,13 +1019,11 @@
   "displaySettings": "การแสดงผล",
   "restroomGradePoor": "ต่ำกว่ามาตรฐาน",
   "restroomCategoryTourist": "แหล่งท่องเที่ยว",
-  "locationBannerServiceOff": "บริการระบุตำแหน่งถูกปิด — ไม่สามารถส่งการเตือนภัยเฉพาะพื้นที่ของคุณได้",
   "mapLayerStyleTooltip": "สไตล์สี",
   "lightningLegendCg": "เมฆสู่พื้น · {minutes} นาที",
   "skyTimeAuto": "อัตโนมัติ",
   "appLogs": "บันทึกแอป",
   "feedConnecting": "กำลังเชื่อมต่อ…",
-  "notifyBannerDisabled": "ปิดการแจ้งเตือนอยู่ — คุณจะไม่ได้รับการเตือนภัยพิบัติ",
   "@meshtasticNoNodes": {
     "description": "Empty node list"
   },
@@ -1056,7 +1050,6 @@
   "moreVersionStable": "เวอร์ชันเต็ม",
   "moreVersionNotes": "อัปเดตนี้",
   "moreVersionNotesHighlightsSubtitle": "สิ่งที่เปลี่ยนไปในเวอร์ชันนี้",
-  "releaseHighlightsSeeNotes": "ดูบันทึกทั้งหมด",
   "releaseHighlightsTitle": "{train} สรุปสำคัญ",
   "releaseHighlightsTabNormal": "สำหรับผู้ใช้",
   "releaseHighlightsTabAdvanced": "เจาะลึก",
@@ -1669,10 +1662,6 @@
   "@almanacLunar": {
     "description": "The lunisolar date"
   },
-  "almanacYear": "ปีนักษัตร",
-  "@almanacYear": {
-    "description": "The sexagenary year and its zodiac animal"
-  },
   "almanacMonthLength": "ความยาวเดือน",
   "@almanacMonthLength": {
     "description": "Whether this lunar month has 29 or 30 days"
@@ -2158,15 +2147,6 @@
   "locationTrackLocalOnly": "เก็บไว้ในโทรศัพท์เครื่องนี้เท่านั้นและจะไม่ถูกอัปโหลด หากถอนการติดตั้งแอปหรือล้างข้อมูลแอป ข้อมูลจะหายไป",
   "locationTrackEmpty": "ยังไม่มีเส้นทาง",
   "locationTrackEmptyBody": "เมื่ออนุญาตตำแหน่งในเบื้องหลังแล้ว โทรศัพท์เครื่องนี้จะบันทึกเส้นทางการเดินทางโดยอัตโนมัติ",
-  "locationTrackStorage": "พื้นที่จัดเก็บ",
-  "locationTrackStored": "จัดเก็บแล้ว {count} จุด · {size}",
-  "locationTrackOldest": "จุดเก่าที่สุด: {date}",
-  "locationTrackLatest": "จุดล่าสุด: {time}",
-  "locationTrackCapacity": "เก็บได้สูงสุด 50 MB หรือประมาณ 3 ล้านจุดขึ้นไป หากบันทึกวันละ 100–300 จุดตามปกติ จะเก็บได้ราวหลายสิบปี เมื่อเต็มแล้วจุดที่เก่าที่สุดจะถูกลบก่อน",
-  "locationTrackGapNote": "จุดที่ห่างกันเกิน {hours} ชั่วโมงจะไม่ถูกลากเส้นเชื่อม",
-  "locationTrackClear": "ล้างเส้นทาง",
-  "locationTrackClearConfirm": "เส้นทางทั้งหมดที่บันทึกไว้ในโทรศัพท์เครื่องนี้จะถูกลบ และไม่สามารถกู้คืนได้",
-  "locationTrackCleared": "ล้างเส้นทางแล้ว",
   "locationTrackLegendNewer": "ใหม่กว่า",
   "locationTrackLegendOlder": "เก่ากว่า",
   "locationTrackLegendLatest": "ตำแหน่งล่าสุด",

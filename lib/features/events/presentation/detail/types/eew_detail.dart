@@ -7,7 +7,7 @@ import 'package:dpip/features/events/presentation/detail/event_type_detail.dart'
 import 'package:dpip/features/events/presentation/widgets/event_fact_chip.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/seismic/intensity_colors.dart';
-import 'package:dpip/shared/widgets/intensity_badge.dart';
+import 'package:dpip/shared/widgets/intensity/intensity_badge.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The detail of earthquake.eew and earthquake.eew.alert.

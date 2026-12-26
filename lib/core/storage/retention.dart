@@ -23,7 +23,7 @@ import 'dart:async';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/logging/log_store.dart';
 import 'package:dpip/core/meshtastic/data/mesh_store.dart';
-import 'package:dpip/core/network/etag_cache_store.dart';
+import 'package:dpip/core/network/cache/etag_cache_store.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
 
 /// How often retention runs while the app is alive.

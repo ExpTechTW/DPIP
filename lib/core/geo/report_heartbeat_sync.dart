@@ -5,9 +5,9 @@ import 'dart:async';
 
 import 'package:dpip/core/geo/location_mode.dart';
 import 'package:dpip/core/geo/location_service.dart' show GpsFix;
-import 'package:dpip/core/geo/town.dart';
+import 'package:dpip/core/geo/town/town.dart';
 import 'package:dpip/core/logging/log.dart';
-import 'package:dpip/core/platform/background_location.dart';
+import 'package:dpip/core/platform/background/background_location.dart';
 
 /// Hands the native report heartbeat the push token and, while a township is
 /// pinned by hand, the point reported for it — and clears that point on the

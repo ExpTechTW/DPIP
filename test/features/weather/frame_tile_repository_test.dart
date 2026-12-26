@@ -2,11 +2,11 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:dpip/core/network/api_client.dart';
-import 'package:dpip/core/network/region_selection.dart';
+import 'package:dpip/core/network/region/region_selection.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/weather/data/frame_tile_api.dart';
 import 'package:dpip/features/weather/data/frame_tile_repository.dart';
-import 'package:dpip/shared/map/map_tile_warmer.dart';
+import 'package:dpip/shared/map/tiles/map_tile_warmer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Adapter implements HttpClientAdapter {

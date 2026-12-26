@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:dpip/core/network/api_paths.dart';
-import 'package:dpip/core/network/api_region.dart';
+import 'package:dpip/core/network/region/api_region.dart';
 import 'package:dpip/features/ai_chat/data/dpip_mcp_tool_host.dart';
 import 'package:dpip/features/ai_chat/domain/ai_failure.dart';
 import 'package:flutter_test/flutter_test.dart';

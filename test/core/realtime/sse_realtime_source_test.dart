@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:typed_data';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
-import 'package:dpip/core/network/sse_client.dart';
-import 'package:dpip/core/network/sse_event.dart';
+import 'package:dpip/core/network/sse/sse_client.dart';
+import 'package:dpip/core/network/sse/sse_event.dart';
 import 'package:dpip/core/realtime/elapsed.dart';
 import 'package:dpip/core/realtime/sse_realtime_source.dart';
 import 'package:flutter_test/flutter_test.dart';

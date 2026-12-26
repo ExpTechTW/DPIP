@@ -4,7 +4,7 @@ library;
 
 import 'package:dpip/features/release_highlights/data/release_highlight_repository.dart';
 import 'package:dpip/features/release_highlights/domain/release_highlight.dart';
-import 'package:dpip/features/release_highlights/presentation/widgets/highlight_card.dart';
+import 'package:dpip/features/release_highlights/presentation/widgets/highlight_slides/highlight_slide_parts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

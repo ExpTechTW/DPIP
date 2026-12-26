@@ -29,21 +29,21 @@ library;
 
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/models/lat_lng.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/realtime/realtime_notifier.dart';
 import 'package:dpip/core/realtime/realtime_state.dart';
 import 'package:dpip/core/settings/region_store.dart';
-import 'package:dpip/features/earthquake/domain/eew.dart';
-import 'package:dpip/features/earthquake/domain/eew_priority.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew_priority.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/map/base_map.dart';
-import 'package:dpip/shared/map/map_camera_handoff.dart';
+import 'package:dpip/shared/map/base/base_map.dart';
+import 'package:dpip/shared/map/camera/map_camera_handoff.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
-import 'package:dpip/shared/widgets/eew_feed_down_notice.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/shared/widgets/eew/eew_feed_down_notice.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class HomeMonitorBanner extends StatelessWidget {

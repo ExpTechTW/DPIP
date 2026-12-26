@@ -13,16 +13,19 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:astro/astro.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/a11y/color_vision.dart';
-import 'package:dpip/core/astro/solar_terms.dart';
-import 'package:dpip/core/astro/sun_ephemeris.dart';
-import 'package:dpip/core/astro/sun_events.dart';
+import 'package:dpip/core/format.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/data/presentation/observer_place.dart';
 import 'package:dpip/features/data/presentation/widgets/astro_card.dart';
+import 'package:dpip/features/data/presentation/widgets/day_hour_labels.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/shared/astro/astro_labels.dart';
+import 'package:dpip/shared/astro/sun_day_curve.dart';
+import 'package:dpip/shared/astro/taipei_day.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,27 +37,7 @@ class SunPage extends StatelessWidget {
   const SunPage({super.key});
 
   // Numeric formats only, so no `intl` locale symbol data is needed.
-  static final DateFormat _clock = DateFormat('HH:mm');
   static final DateFormat _dayMonth = DateFormat('M/d');
-
-  static const List<String> _compass16 = [
-    'N',
-    'NNE',
-    'NE',
-    'ENE',
-    'E',
-    'ESE',
-    'SE',
-    'SSE',
-    'S',
-    'SSW',
-    'SW',
-    'WSW',
-    'W',
-    'WNW',
-    'NW',
-    'NNW',
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -64,11 +47,7 @@ class SunPage extends StatelessWidget {
     final town = observerTown(context);
     final now = AppTime.utc;
     final today = AppTime.taipei(now);
-    final dayStart = DateTime.utc(
-      today.year,
-      today.month,
-      today.day,
-    ).subtract(_taiwanOffset);
+    final dayStart = taipeiDayStart(now);
 
     final events = town == null
         ? null
@@ -92,8 +71,9 @@ class SunPage extends StatelessWidget {
     final (nextTerm, nextTermAt) = SolarTerms.upcoming(now);
     final terms = SolarTerms.ofYear(today.year, offset: _taiwanOffset);
 
-    String at(DateTime? utc) =>
-        utc == null ? l10n.moonNoEvent : _clock.format(AppTime.taipei(utc));
+    String at(DateTime? utc) => utc == null
+        ? l10n.moonNoEvent
+        : clockFormat.format(AppTime.taipei(utc));
 
     final dividerColor = colors.outlineVariant.withValues(
       alpha: isDark ? 0.32 : 0.45,
@@ -112,7 +92,7 @@ class SunPage extends StatelessWidget {
               altitudesDeg: hourlyAltitudes,
               nowHourFraction: today.hour + today.minute / 60.0,
               nowAltitudeDeg: sunLook.altitude * 180 / math.pi,
-              azimuthLabel: _compass16[sunLook.compassIndex],
+              azimuthLabel: compassPoints[sunLook.compassIndex],
               altitudeLabel: l10n.planetAltitude,
             ),
           ],
@@ -238,7 +218,7 @@ class SunPage extends StatelessWidget {
                     name: solarTermName(l10n, term),
                     stamp:
                         '${_dayMonth.format(AppTime.taipei(instant))} '
-                        '${_clock.format(AppTime.taipei(instant))}',
+                        '${clockFormat.format(AppTime.taipei(instant))}',
                     isMajor: term.isMajor,
                     isNext: term == nextTerm,
                   ),
@@ -334,25 +314,7 @@ class _SolarArcHero extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.xs + 2),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (final tick in const [
-                '00:00',
-                '06:00',
-                '12:00',
-                '18:00',
-                '24:00',
-              ])
-                Text(
-                  tick,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-            ],
-          ),
+          buildDayHourLabels(theme),
         ],
       ),
     );
@@ -382,103 +344,27 @@ class _SunPathPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (altitudesDeg.length < 2 || size.width <= 0 || size.height <= 0) return;
 
-    var minAlt = -45.0;
-    var maxAlt = 45.0;
-    for (final a in altitudesDeg) {
-      if (a < minAlt) minAlt = a;
-      if (a > maxAlt) maxAlt = a;
-    }
-    const padTop = 12.0;
-    const padBot = 10.0;
-    final usableH = size.height - padTop - padBot;
-    final span = math.max(20.0, maxAlt - minAlt);
-
-    double yFor(double deg) =>
-        padTop + (1 - ((deg - minAlt) / span).clamp(0.0, 1.0)) * usableH;
-
-    final horizonY = yFor(0);
-    final twilightY = yFor(-6);
-
-    // Subtle twilight band (0° to -6°).
-    canvas.drawRect(
-      Rect.fromLTRB(0, horizonY, size.width, twilightY),
-      Paint()..color = sunColor.withValues(alpha: 0.08),
-    );
-
-    final stepX = size.width / (altitudesDeg.length - 1);
-    final pts = [
-      for (var i = 0; i < altitudesDeg.length; i++)
-        Offset(i * stepX, yFor(altitudesDeg[i])),
-    ];
-    final path = _catmullRomPath(pts);
-
-    // Above-horizon sunlit dome.
-    canvas.save();
-    canvas.clipRect(Rect.fromLTWH(0, 0, size.width, horizonY));
-    final dome = Path.from(path)
-      ..lineTo(size.width, horizonY)
-      ..lineTo(0, horizonY)
-      ..close();
-    canvas.drawPath(
-      dome,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            sunColor.withValues(alpha: 0.34),
-            sunColor.withValues(alpha: 0.04),
-          ],
-        ).createShader(Rect.fromLTWH(0, 0, size.width, horizonY)),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = sunColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.restore();
-
-    // Below-horizon track.
-    canvas.save();
-    canvas.clipRect(
-      Rect.fromLTWH(0, horizonY, size.width, size.height - horizonY),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = nightColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.restore();
-
-    // Dashed horizon line.
-    final dashPaint = Paint()
-      ..color = horizonColor
-      ..strokeWidth = 1.0;
-    for (var x = 0.0; x < size.width; x += 9.0) {
-      canvas.drawLine(
-        Offset(x, horizonY),
-        Offset(math.min(x + 5.0, size.width), horizonY),
-        dashPaint,
-      );
-    }
+    final curve =
+        SunDayCurve(altitudesDeg, size: size, padTop: 12.0, padBottom: 10.0)
+          ..paint(
+            canvas,
+            sunColor: sunColor,
+            nightColor: nightColor,
+            horizonColor: horizonColor,
+            sunStroke: 2.4,
+            nightStroke: 1.6,
+          );
 
     // Live solar marker orb.
-    final nowX = (nowHourFraction.clamp(0.0, 24.0) / 24.0) * size.width;
-    final nowY = yFor(nowAltitudeDeg);
+    final now = curve.pointAt(nowHourFraction, nowAltitudeDeg);
     final activeColor = nowAltitudeDeg >= 0 ? sunColor : nightColor;
     canvas.drawCircle(
-      Offset(nowX, nowY),
+      now,
       10,
       Paint()..color = activeColor.withValues(alpha: 0.24),
     );
-    canvas.drawCircle(Offset(nowX, nowY), 5.2, Paint()..color = activeColor);
-    canvas.drawCircle(Offset(nowX, nowY), 2.3, Paint()..color = orbCenter);
+    canvas.drawCircle(now, 5.2, Paint()..color = activeColor);
+    canvas.drawCircle(now, 2.3, Paint()..color = orbCenter);
   }
 
   @override
@@ -489,26 +375,6 @@ class _SunPathPainter extends CustomPainter {
       old.sunColor != sunColor ||
       old.nightColor != nightColor ||
       old.horizonColor != horizonColor;
-
-  static Path _catmullRomPath(List<Offset> pts) {
-    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
-    for (var i = 0; i < pts.length - 1; i++) {
-      final p0 = i == 0 ? pts[i] : pts[i - 1];
-      final p1 = pts[i];
-      final p2 = pts[i + 1];
-      final p3 = i + 2 < pts.length ? pts[i + 2] : pts[i + 1];
-      final cp1 = Offset(
-        p1.dx + (p2.dx - p0.dx) / 6,
-        p1.dy + (p2.dy - p0.dy) / 6,
-      );
-      final cp2 = Offset(
-        p2.dx - (p3.dx - p1.dx) / 6,
-        p2.dy - (p3.dy - p1.dy) / 6,
-      );
-      path.cubicTo(cp1.dx, cp1.dy, cp2.dx, cp2.dy, p2.dx, p2.dy);
-    }
-    return path;
-  }
 }
 
 class _TermRow extends StatelessWidget {
@@ -583,31 +449,3 @@ class _TermRow extends StatelessWidget {
     );
   }
 }
-
-/// The localised name of a solar term.
-String solarTermName(AppLocalizations l10n, SolarTerm term) => switch (term) {
-  SolarTerm.vernalEquinox => l10n.solarTermVernalEquinox,
-  SolarTerm.pureBrightness => l10n.solarTermPureBrightness,
-  SolarTerm.grainRain => l10n.solarTermGrainRain,
-  SolarTerm.startOfSummer => l10n.solarTermStartOfSummer,
-  SolarTerm.grainFull => l10n.solarTermGrainFull,
-  SolarTerm.grainInEar => l10n.solarTermGrainInEar,
-  SolarTerm.summerSolstice => l10n.solarTermSummerSolstice,
-  SolarTerm.minorHeat => l10n.solarTermMinorHeat,
-  SolarTerm.majorHeat => l10n.solarTermMajorHeat,
-  SolarTerm.startOfAutumn => l10n.solarTermStartOfAutumn,
-  SolarTerm.endOfHeat => l10n.solarTermEndOfHeat,
-  SolarTerm.whiteDew => l10n.solarTermWhiteDew,
-  SolarTerm.autumnalEquinox => l10n.solarTermAutumnalEquinox,
-  SolarTerm.coldDew => l10n.solarTermColdDew,
-  SolarTerm.frostDescent => l10n.solarTermFrostDescent,
-  SolarTerm.startOfWinter => l10n.solarTermStartOfWinter,
-  SolarTerm.minorSnow => l10n.solarTermMinorSnow,
-  SolarTerm.majorSnow => l10n.solarTermMajorSnow,
-  SolarTerm.winterSolstice => l10n.solarTermWinterSolstice,
-  SolarTerm.minorCold => l10n.solarTermMinorCold,
-  SolarTerm.majorCold => l10n.solarTermMajorCold,
-  SolarTerm.startOfSpring => l10n.solarTermStartOfSpring,
-  SolarTerm.rainWater => l10n.solarTermRainWater,
-  SolarTerm.awakeningOfInsects => l10n.solarTermAwakeningOfInsects,
-};

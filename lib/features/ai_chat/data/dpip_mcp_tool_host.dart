@@ -17,8 +17,8 @@ import 'package:dio/dio.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/api_paths.dart';
-import 'package:dpip/core/network/api_region.dart';
-import 'package:dpip/core/network/sse_client.dart';
+import 'package:dpip/core/network/region/api_region.dart';
+import 'package:dpip/core/network/sse/sse_client.dart';
 import 'package:dpip/features/ai_chat/domain/ai_failure.dart';
 import 'package:dpip/features/ai_chat/domain/tool_host.dart';
 

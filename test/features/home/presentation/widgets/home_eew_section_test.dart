@@ -1,15 +1,11 @@
-import 'package:dpip/core/settings/locale_config.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
-import 'package:dpip/features/home/presentation/home_weather_palette.dart';
-
 import 'dart:async';
 
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/location_status.dart';
-import 'package:dpip/core/geo/town.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/realtime/clock.dart';
 import 'package:dpip/core/realtime/elapsed.dart';
@@ -20,18 +16,21 @@ import 'package:dpip/core/realtime/realtime_source.dart';
 import 'package:dpip/core/realtime/server_clock.dart';
 import 'package:dpip/core/realtime/server_time_source.dart';
 import 'package:dpip/core/realtime/ticker.dart';
-import 'package:dpip/core/settings/settings_store.dart';
+import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/region_store.dart';
-import 'package:dpip/features/earthquake/domain/eew.dart';
-import 'package:dpip/features/earthquake/domain/seismic_travel_time.dart';
+import 'package:dpip/core/settings/settings_store.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew.dart';
+import 'package:dpip/features/earthquake/domain/eew/seismic_travel_time.dart';
+import 'package:dpip/features/home/presentation/home_weather_palette.dart';
 import 'package:dpip/features/home/presentation/widgets/home_eew_section.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 class _FakeClock implements Clock {
   _FakeClock(this.current);

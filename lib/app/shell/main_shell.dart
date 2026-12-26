@@ -2,25 +2,25 @@ import 'dart:async';
 
 import 'package:dpip/core/diagnostics/prerelease_diagnostics.dart';
 import 'package:dpip/core/diagnostics/startup_report.dart';
-import 'package:dpip/core/settings/default_map_layer_controller.dart';
-import 'package:dpip/features/home/presentation/home_chrome.dart';
-import 'package:dpip/features/home/presentation/home_sheet_extent.dart';
-import 'package:dpip/features/home/presentation/home_reset_signal.dart';
-import 'package:dpip/features/changelog/presentation/widgets/update_prompt.dart';
 import 'package:dpip/core/meshtastic/mesh_unread.dart';
-import 'package:dpip/core/network/endpoint_health.dart';
-import 'package:dpip/core/network/status_page_monitor.dart';
+import 'package:dpip/core/network/region/endpoint_health.dart';
+import 'package:dpip/core/network/region/status_page_monitor.dart';
 import 'package:dpip/core/permissions/permission_health.dart';
+import 'package:dpip/core/settings/default_map_layer_controller.dart';
+import 'package:dpip/features/changelog/presentation/widgets/update_prompt.dart';
+import 'package:dpip/features/home/presentation/home_chrome.dart';
+import 'package:dpip/features/home/presentation/home_reset_signal.dart';
+import 'package:dpip/features/home/presentation/home_sheet_extent.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/map/base_map.dart';
-import 'package:dpip/shared/map/default_map_layer_ui.dart';
-import 'package:dpip/shared/map/map_camera_handoff.dart';
-import 'package:dpip/shared/map/map_immersive.dart';
-import 'package:dpip/shared/map/map_trace.dart';
+import 'package:dpip/shared/map/base/base_map.dart';
+import 'package:dpip/shared/map/base/map_trace.dart';
+import 'package:dpip/shared/map/camera/map_camera_handoff.dart';
+import 'package:dpip/shared/map/layers/default_map_layer_ui.dart';
+import 'package:dpip/shared/map/scaffold/map_immersive.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// The app's persistent bottom-navigation shell.

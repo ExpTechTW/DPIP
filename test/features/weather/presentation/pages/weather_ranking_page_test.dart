@@ -3,30 +3,30 @@
 /// the user cannot open.
 library;
 
-import 'package:dpip/core/settings/locale_config.dart';
-
 import 'dart:async';
 
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
-import 'package:dpip/features/weather/domain/meteor_rain_repository.dart';
-import 'package:dpip/features/weather/domain/meteor_weather_repository.dart';
-import 'package:dpip/features/weather/domain/rain_snapshot.dart';
-import 'package:dpip/features/weather/domain/rain_trend.dart';
-import 'package:dpip/features/weather/domain/weather_forecast.dart';
-import 'package:dpip/features/weather/domain/weather_realtime.dart';
-import 'package:dpip/features/weather/domain/weather_snapshot.dart';
-import 'package:dpip/features/weather/domain/weather_station.dart';
-import 'package:dpip/features/weather/domain/weather_trend.dart';
-import 'package:dpip/features/weather/domain/weather_ranking.dart';
+import 'package:dpip/core/settings/locale_config.dart';
+import 'package:dpip/features/weather/domain/forecast/weather_forecast.dart';
+import 'package:dpip/features/weather/domain/observation/meteor_weather_repository.dart';
+import 'package:dpip/features/weather/domain/observation/weather_ranking.dart';
+import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';
+import 'package:dpip/features/weather/domain/observation/weather_snapshot.dart';
+import 'package:dpip/features/weather/domain/observation/weather_station.dart';
+import 'package:dpip/features/weather/domain/observation/weather_trend.dart';
+import 'package:dpip/features/weather/domain/rain/meteor_rain_repository.dart';
+import 'package:dpip/features/weather/domain/rain/rain_snapshot.dart';
+import 'package:dpip/features/weather/domain/rain/rain_trend.dart';
 import 'package:dpip/features/weather/presentation/pages/weather_ranking_page.dart';
 import 'package:dpip/features/weather/presentation/widgets/ranking_time_sheet.dart';
+import 'package:dpip/features/weather/presentation/widgets/weather_ranking/weather_ranking_tab.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/map/map_station_handoff.dart';
+import 'package:dpip/shared/map/camera/map_station_handoff.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 const Size _tall = Size(900, 1600);

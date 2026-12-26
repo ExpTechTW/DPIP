@@ -1,5 +1,5 @@
 import 'package:dpip/core/geo/location_mode.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/location/presentation/pages/location_mode_page.dart';

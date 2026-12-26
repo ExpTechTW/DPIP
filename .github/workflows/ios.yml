@@ -62,6 +62,7 @@ jobs:
               - 'tool/dev/verify_report_picture_package.sh'
               - 'assets/**'
               - 'lib/**'
+              - 'packages/**'
               - 'pubspec.yaml'
               - 'pubspec.lock'
               - 'mise.toml'

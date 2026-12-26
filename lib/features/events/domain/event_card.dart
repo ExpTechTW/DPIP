@@ -9,13 +9,8 @@ library;
 
 import 'dart:collection';
 
-import 'package:dpip/core/logging/log.dart';
+import 'package:dpip/features/events/domain/event_card_json.dart';
 import 'package:dpip/features/events/domain/event_hazard.dart';
-
-/// The `expires` value, 9999-12-31T23:59:59Z in epoch milliseconds, that
-/// marks a card whose end time is not known yet — a tsunami warning until it
-/// is lifted.
-const int kEventExpiresOpenMs = 253402300799000;
 
 /// Which report of its card a report is.
 enum EventReportKind {
@@ -60,7 +55,7 @@ final class EventOriginal {
   /// The original text in [json]; null unless it is an object with string
   /// `title` and `subtitle`.
   static EventOriginal? _tryParse(Object? json) {
-    final object = _asObject(json);
+    final object = eventObject(json);
     if (object == null) return null;
     final title = object['title'];
     final subtitle = object['subtitle'];
@@ -95,10 +90,10 @@ final class EventCard {
     required this.hasPolygon,
   }) : requestedLang = requestedLang ?? lang;
 
-  EventCard._read(_Reader r)
+  EventCard._read(EventFieldReader r)
     : id = r.id(),
       serial = r.integer('serial'),
-      kind = EventReportKind.fromWire(r.optional('kind', _asString)),
+      kind = EventReportKind.fromWire(r.optional('kind', eventString)),
       type = r.string('type'),
       hazard = EventHazard.fromCode(r.hazardCode),
       hazardCode = r.hazardCode,
@@ -111,7 +106,7 @@ final class EventCard {
       send = r.time('send'),
       expires = r.expiry.at,
       expiresOpen = r.expiry.open,
-      hasPolygon = r.optional('hasPolygon', _asBool) ?? false;
+      hasPolygon = r.optional('hasPolygon', eventBool) ?? false;
 
   /// The card id, shared by all of its reports.
   final int id;
@@ -199,7 +194,12 @@ final class EventCard {
   /// [requestedLang] is the language the list was asked for; [untranslated]
   /// compares the card's own `lang` against it.
   static EventCard? tryParse(Object? json, {String? requestedLang}) =>
-      _parse(json, 'card', EventCard._read, requestedLang: requestedLang);
+      parseEventObject(
+        json,
+        'card',
+        EventCard._read,
+        requestedLang: requestedLang,
+      );
 }
 
 /// One report of a card's detail.
@@ -230,9 +230,9 @@ final class EventReport extends EventCard {
 
   EventReport._read(super.r)
     : area = r.area(),
-      addition = r.optional('addition', _asObject),
-      description = r.optional('description', _asString),
-      polygon = r.optional('polygon', _asObject),
+      addition = r.optional('addition', eventObject),
+      description = r.optional('description', eventString),
+      polygon = r.optional('polygon', eventObject),
       original = r.optional('original', EventOriginal._tryParse),
       super._read();
 
@@ -253,7 +253,12 @@ final class EventReport extends EventCard {
   /// The report in [json]; null, with a warning logged, when it is not an
   /// object or lacks a field it cannot be shown without. Never throws.
   static EventReport? tryParse(Object? json, {String? requestedLang}) =>
-      _parse(json, 'report', EventReport._read, requestedLang: requestedLang);
+      parseEventObject(
+        json,
+        'report',
+        EventReport._read,
+        requestedLang: requestedLang,
+      );
 }
 
 /// A report's ordering within its card. Some serials repeat.
@@ -306,14 +311,14 @@ final class EventCardList {
   /// The list in [json]. Throws [FormatException] when the body is not a list
   /// response; a card that cannot be read is left out.
   static EventCardList fromJson(Object? json, {bool realtime = false}) {
-    final (lang, items) = _envelope(json, 'list');
+    final (lang, items) = readEventEnvelope(json, 'list');
     final cards = <EventCard>[];
     final cancelledIds = <int>{};
     final deadlines = <EventDeadline>[];
     final unreadableUpdates = <EventUpdate>[];
     var incomplete = false;
     for (final item in items) {
-      final row = _asObject(item);
+      final row = eventObject(item);
       final title = row?['title'];
       // An update can announce a lift in the title alone. A missing
       // subtitle must not leave the opposite headline on Home. Keep the
@@ -339,7 +344,7 @@ final class EventCardList {
       }
       incomplete = true;
       if (!realtime || row == null) continue;
-      final id = _cardId(row['id']);
+      final id = eventCardId(row['id']);
       if (id == null) continue;
       if (row['kind'] == 'cancel') {
         cancelledIds.add(id);
@@ -351,7 +356,7 @@ final class EventCardList {
       if (deadline != null) deadlines.add(deadline);
       // Either side can be missing the event type. If even the deadline
       // is missing, let Home check the ID against its previous headline.
-      final type = _asString(row['type'])?.trim() ?? '';
+      final type = eventString(row['type'])?.trim() ?? '';
       final needsNewText = eventCanEndByUpdate(
         type,
         open: deadline != null && deadline.expires == null,
@@ -386,10 +391,10 @@ final class EventCardList {
   }
 
   static EventRevision? _revision(Map<String, dynamic> row) {
-    final serial = _asInt(row['serial']);
-    final send = _asInt(row['send']);
+    final serial = eventInt(row['serial']);
+    final send = eventInt(row['send']);
     if (serial == null || send == null) return null;
-    final sentAt = _utc(send);
+    final sentAt = eventInstant(send);
     return sentAt == null ? null : (serial: serial, send: sentAt);
   }
 
@@ -398,7 +403,7 @@ final class EventCardList {
     int id,
     EventRevision revision,
   ) {
-    final end = _expiry(row['expires']);
+    final end = eventExpiry(row['expires']);
     if (end == null) return null;
     return (
       id: id,
@@ -428,7 +433,7 @@ final class EventCardDetail {
   /// detail response or none of its reports can be read; a report that cannot
   /// be read is left out.
   static EventCardDetail fromJson(Object? json) {
-    final (lang, items) = _envelope(json, 'detail');
+    final (lang, items) = readEventEnvelope(json, 'detail');
     final reports = [
       for (final item in items)
         ?EventReport.tryParse(item, requestedLang: lang),
@@ -448,200 +453,3 @@ final class EventCardDetail {
     );
   }
 }
-
-/// The `lang` and `cards` of a list or detail body.
-(String, List<Object?>) _envelope(Object? json, String what) {
-  final object = _asObject(json);
-  if (object == null) {
-    throw FormatException('App API v2 $what: the body is not a JSON object');
-  }
-  final lang = object['lang'];
-  if (lang is! String) {
-    throw FormatException(
-      'App API v2 $what: "lang" is missing or not a string',
-    );
-  }
-  final cards = object['cards'];
-  if (cards is! List<Object?>) {
-    throw FormatException('App API v2 $what: "cards" is missing or not a list');
-  }
-  return (lang, cards);
-}
-
-/// Reads one card or report with [read], logging what was dropped or ignored.
-T? _parse<T>(
-  Object? json,
-  String what,
-  T Function(_Reader) read, {
-  String? requestedLang,
-}) {
-  final object = _asObject(json);
-  if (object == null) {
-    Log.warning('events v2: dropped a $what that is not a JSON object');
-    return null;
-  }
-  final reader = _Reader(object, requestedLang);
-  try {
-    final value = read(reader);
-    if (reader.ignored.isNotEmpty) {
-      Log.warning(
-        'events v2: $what ${object['id']} — ignored malformed '
-        '${reader.ignored.join(', ')}',
-      );
-    }
-    return value;
-  } on _MissingField catch (missing) {
-    Log.warning(
-      'events v2: dropped $what ${object['id']} — "${missing.field}" is '
-      'missing or malformed',
-    );
-    return null;
-  }
-}
-
-/// A required field that is absent or of the wrong shape. Thrown and caught
-/// within [_parse] only.
-final class _MissingField implements Exception {
-  const _MissingField(this.field);
-
-  final String field;
-}
-
-/// Field access over one card or report object.
-///
-/// A required field throws [_MissingField] when absent or of the wrong shape.
-/// An optional one reads as null when absent, and also when of the wrong
-/// shape, in which case its name is added to [ignored].
-final class _Reader {
-  _Reader(this._json, this.requestedLang);
-
-  /// The language the body was asked for; null when parsed on its own.
-  final String? requestedLang;
-
-  final Map<String, dynamic> _json;
-
-  /// Optional fields that were present but of the wrong shape.
-  final List<String> ignored = [];
-
-  /// A JSON number, or a decimal string such as `"1001"`.
-  int id() => _cardId(_json['id']) ?? (throw const _MissingField('id'));
-
-  int integer(String key) => _asInt(_json[key]) ?? (throw _MissingField(key));
-
-  String string(String key) =>
-      _asString(_json[key]) ?? (throw _MissingField(key));
-
-  DateTime time(String key) => _utc(integer(key)) ?? (throw _MissingField(key));
-
-  T? optional<T>(String key, T? Function(Object?) parse) {
-    final raw = _json[key];
-    if (raw == null) return null;
-    final value = parse(raw);
-    if (value == null) ignored.add(key);
-    return value;
-  }
-
-  late final String hazardCode = optional('hazard', _asString) ?? '';
-
-  /// The end time, and whether it is the open-ended marker.
-  late final _Expiry expiry =
-      optional('expires', _expiry) ?? (at: null, open: false);
-
-  /// The township codes, keeping only the elements that are integers.
-  List<int> area() {
-    final raw = _json['area'];
-    if (raw == null) return const [];
-    if (raw is! List<Object?>) {
-      ignored.add('area');
-      return const [];
-    }
-    final codes = [for (final element in raw) ?_asInt(element)];
-    if (codes.length != raw.length) ignored.add('area');
-    return List.unmodifiable(codes);
-  }
-}
-
-typedef _Expiry = ({DateTime? at, bool open});
-
-/// Both intact cards and damaged rows need the same deadline. Only numeric
-/// wire values carry sentinel meanings. Null here means an invalid field.
-_Expiry? _expiry(Object? value) {
-  if (value is String) {
-    final at = _fixedOffsetExpiry(value);
-    return at == null ? null : (at: at, open: false);
-  }
-  final ms = _asInt(value);
-  if (ms == null) return null;
-  if (ms == 0) return (at: null, open: false);
-  if (ms == kEventExpiresOpenMs) return (at: null, open: true);
-  final at = _utc(ms);
-  return at == null ? null : (at: at, open: false);
-}
-
-final _expiryPattern = RegExp(
-  r'^([0-9]{4})-([0-9]{2})-([0-9]{2}) ([0-9]{2}):([0-9]{2}):([0-9]{2}) UTC\+8$',
-);
-
-DateTime? _fixedOffsetExpiry(String value) {
-  final match = _expiryPattern.firstMatch(value);
-  if (match == null) return null;
-  int field(int index) => int.parse(match[index]!);
-  final year = field(1);
-  final month = field(2);
-  final day = field(3);
-  final hour = field(4);
-  final minute = field(5);
-  final second = field(6);
-  // DateTime normalizes overflow (e.g. February 30). Check every component
-  // before shifting the Taipei wall clock, without entering the device zone.
-  final wall = DateTime.utc(year, month, day, hour, minute, second);
-  if (year == 0 ||
-      wall.year != year ||
-      wall.month != month ||
-      wall.day != day ||
-      wall.hour != hour ||
-      wall.minute != minute ||
-      wall.second != second) {
-    return null;
-  }
-  return wall.subtract(const Duration(hours: 8));
-}
-
-final RegExp _decimal = RegExp(r'^-?[0-9]+$');
-
-int? _cardId(Object? value) => switch (value) {
-  final String text when _decimal.hasMatch(text) => int.tryParse(text),
-  _ => _asInt(value),
-};
-
-/// The widest instant [DateTime] can hold, in epoch milliseconds.
-const int _maxEpochMs = 8640000000000000;
-
-/// The largest integer a double holds exactly, 2^53.
-const double _maxExactDouble = 9007199254740992;
-
-/// [value] as an int: an int, or a double holding a whole number exactly.
-int? _asInt(Object? value) => switch (value) {
-  final int whole => whole,
-  final double number
-      when number.abs() <= _maxExactDouble &&
-          number == number.truncateToDouble() =>
-    number.toInt(),
-  _ => null,
-};
-
-String? _asString(Object? value) => value is String ? value : null;
-
-bool? _asBool(Object? value) => value is bool ? value : null;
-
-/// [value] as a JSON object, the same instance when it already is one.
-Map<String, dynamic>? _asObject(Object? value) => switch (value) {
-  final Map<String, dynamic> object => object,
-  final Map<Object?, Object?> map when map.keys.every((key) => key is String) =>
-    Map<String, dynamic>.from(map),
-  _ => null,
-};
-
-DateTime? _utc(int ms) => ms < -_maxEpochMs || ms > _maxEpochMs
-    ? null
-    : DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);

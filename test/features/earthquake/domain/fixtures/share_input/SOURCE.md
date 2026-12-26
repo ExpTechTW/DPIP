@@ -21,4 +21,4 @@
 
 在專案根目錄重放來源樣本。測試用本機 HTTP 替身，通過正式的區域選擇、ETag 快取及 repository。
 
-`tool/dev/test.sh test/features/earthquake/data/earthquake_report_source_test.dart`
+`tool/dev/test.sh test/features/earthquake/domain/report/earthquake_report_source_test.dart`

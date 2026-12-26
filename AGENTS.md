@@ -137,8 +137,8 @@ tool/dev/coverage.sh
 
 It runs the test suite with coverage and writes `coverage/lcov.info`, plus
 `coverage/html/` where `genhtml` is installed (`brew install lcov`). Every
-library in `lib/` is counted, including the ones no test imports; leaving those
-out used to make the total read higher than the truth.
+library in `lib/` and `packages/` is counted, including the ones no test
+imports; leaving those out used to make the total read higher than the truth.
 
 Generated code is left out by the standard `// coverage:ignore-file` comment,
 which `flutter test` itself honours, so every way of measuring leaves out the
@@ -246,7 +246,7 @@ the widget extension — so a change under `ios/` is unverified until its `iOS`
 check goes green, whatever `ci.yml` says about the Dart side.
 
 Safety-critical seismic maths is pinned by golden tests
-(`test/features/earthquake/eew_estimator_test.dart`). If you change the EEW
+(`test/features/earthquake/domain/eew/eew_estimator_test.dart`). If you change the EEW
 estimator, update those goldens deliberately.
 
 ## Versions

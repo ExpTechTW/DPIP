@@ -92,7 +92,7 @@ case: supplying the entry date as the observation date made the expected
 observation count zero; rendering a second warning with the same catalog
 label made the warning count two. The fixture was restored after each run.
 
-The [Phase 2B mapping](PHASE_2B.md) traces the app-hosted assertions to their
+The [Phase 2B mapping](../../archive/docs/widget_accessibility_migration.md) traces the app-hosted assertions to their
 replacement coverage. Phase 1's observation-removed, warning-removed and
 out-of-bounds controls remain in the original PoC evidence (`remove-time`,
 `remove-warning-real` and `move-time-bounded` logs and result bundles).

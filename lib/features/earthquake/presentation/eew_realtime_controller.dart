@@ -1,7 +1,7 @@
 import 'package:dpip/core/realtime/realtime_notifier.dart';
 import 'package:dpip/core/realtime/realtime_state.dart';
-import 'package:dpip/features/earthquake/domain/eew.dart';
-import 'package:dpip/features/earthquake/domain/eew_priority.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew_priority.dart';
 
 /// Provider-facing view of the live EEW feed: a distinct [ChangeNotifier] type
 /// widgets can `watch`, with EEW-specific getters over the realtime state.

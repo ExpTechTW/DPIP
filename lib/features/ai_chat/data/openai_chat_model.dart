@@ -10,7 +10,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:dpip/core/network/api_client.dart';
-import 'package:dpip/core/network/sse_client.dart';
+import 'package:dpip/core/network/sse/sse_client.dart';
 import 'package:dpip/features/ai_chat/data/ai_http.dart';
 import 'package:dpip/features/ai_chat/data/think_filter.dart';
 import 'package:dpip/features/ai_chat/domain/ai_connection.dart';

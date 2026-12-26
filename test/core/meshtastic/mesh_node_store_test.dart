@@ -1,13 +1,13 @@
 import 'package:dpip/core/meshtastic/data/mesh_store.dart';
-import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
+import 'package:dpip/core/meshtastic/domain/mesh_node.dart';
 import 'package:dpip/core/meshtastic/mesh_node_store.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite_async/sqlite_async.dart';
 
-import 'fake_mesh_service.dart';
 import '../storage/memory_db.dart';
+import 'fake_mesh_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -211,7 +211,7 @@ final class JmaIntensityCalculator {
     const invN = 1.0 / _nPad;
     for (var i = 1; i <= _nPadHalf; i++) {
       final freq = i / (_nPad * dt);
-      _filters[i] = _combined(freq) * invN;
+      _filters[i] = filterGain(freq) * invN;
     }
   }
 
@@ -240,7 +240,8 @@ final class JmaIntensityCalculator {
 
   static double _period(double f) => f == 0.0 ? 0.0 : 1.0 / math.sqrt(f);
 
-  static double _combined(double f) =>
+  /// Gain of the JMA frequency-weighting filter at [f] Hz.
+  static double filterGain(double f) =>
       f == 0.0 ? 0.0 : _lowCut(f) * _highCut(f) * _period(f);
 
   void _bitReverse() {

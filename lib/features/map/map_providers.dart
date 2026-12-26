@@ -1,7 +1,7 @@
 /// Provider wiring for the map tab.
 library;
 
-import 'package:dpip/shared/map/map_immersive.dart';
+import 'package:dpip/shared/map/scaffold/map_immersive.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 

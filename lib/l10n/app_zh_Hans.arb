@@ -138,7 +138,6 @@
   "@meshtasticChannelFailed": {
     "description": "The radio rejected the channel write"
   },
-  "locationBannerFix": "打开设置",
   "mapLegendExpand": "图例",
   "monitorIntensityRanking": "各地震度排行",
   "eewNone": "当前没有地震预警",
@@ -256,7 +255,6 @@
   "trendRange7d": "7 天",
   "typhoonWarningAreas": "警戒区域：{areas}",
   "rainIntervalSection": "统计时间",
-  "notifyTitle": "通知",
   "meshtasticTxPower": "发射功率",
   "@radarTownOutlineHint": {
     "description": "Hint under the township-border toggle in the radar overlay menu."
@@ -587,7 +585,6 @@
   "onboardingPermBackgroundDesc": "选择“始终允许”，关闭应用后也能向你推送本地预警。",
   "mapTimelineForecast": "预报",
   "restroomTypeLabel": "厕所类型",
-  "navEarthquake": "地震",
   "typhoonOverlayStormL10Tooltip": "十级风风场 + 平均圆（黄）",
   "moonPhaseWaxingGibbous": "盈凸月",
   "reportDetailTitle": "地震报告",
@@ -882,7 +879,6 @@
   "mapNavRadar": "雷达",
   "mapLayerSatelliteCloudClear": "晴空",
   "eewSummary": "震级 {magnitude}·深度 {depth} 公里",
-  "locationBannerPermission": "尚未授予定位权限，无法向你所在的区域推送本地预警。",
   "typhoonOverlayWeatherNoneTooltip": "不显示雷达或红外线底图",
   "radarCountyOutlineHint": "画在回波之上",
   "windForecastCountyOutlineHint": "绘制于风场之上",
@@ -1023,13 +1019,11 @@
   "displaySettings": "显示设置",
   "restroomGradePoor": "不合格",
   "restroomCategoryTourist": "观光地区及风景区",
-  "locationBannerServiceOff": "定位服务已关闭，无法向你所在的区域推送本地预警。",
   "mapLayerStyleTooltip": "显示样式",
   "lightningLegendCg": "对地 · {minutes} 分钟内",
   "skyTimeAuto": "自动",
   "appLogs": "应用日志",
   "feedConnecting": "连接中…",
-  "notifyBannerDisabled": "通知已关闭,将收不到灾害警报。",
   "@meshtasticNoNodes": {
     "description": "Empty node list"
   },
@@ -1056,7 +1050,6 @@
   "moreVersionStable": "正式版",
   "moreVersionNotes": "本次更新",
   "moreVersionNotesHighlightsSubtitle": "这个版本做了哪些改变",
-  "releaseHighlightsSeeNotes": "查看完整更新日志",
   "releaseHighlightsTitle": "{train} 重点整理",
   "releaseHighlightsTabNormal": "做了哪些改变",
   "releaseHighlightsTabAdvanced": "深入技术",
@@ -1669,10 +1662,6 @@
   "@almanacLunar": {
     "description": "The lunisolar date"
   },
-  "almanacYear": "岁次",
-  "@almanacYear": {
-    "description": "The sexagenary year and its zodiac animal"
-  },
   "almanacMonthLength": "月大小",
   "@almanacMonthLength": {
     "description": "Whether this lunar month has 29 or 30 days"
@@ -2158,15 +2147,6 @@
   "locationTrackLocalOnly": "只存在这部手机上，不会上传。卸载 App 或清除 App 数据后就会消失。",
   "locationTrackEmpty": "还没有轨迹",
   "locationTrackEmptyBody": "允许后台定位后，这部手机会自动记录移动轨迹。",
-  "locationTrackStorage": "存储空间",
-  "locationTrackStored": "已存储 {count} 个点 · {size}",
-  "locationTrackOldest": "最早一点：{date}",
-  "locationTrackLatest": "最新一点：{time}",
-  "locationTrackCapacity": "最多保留 50 MB，约可存 300 万个点以上；按一般每天 100–300 个点估算，大约是数十年的记录。存满后会先删除最旧的点。",
-  "locationTrackGapNote": "相隔超过 {hours} 小时的点不会连线。",
-  "locationTrackClear": "清除轨迹",
-  "locationTrackClearConfirm": "这部手机上记录的所有轨迹都会被删除，且无法恢复。",
-  "locationTrackCleared": "已清除轨迹",
   "locationTrackLegendNewer": "较新",
   "locationTrackLegendOlder": "较旧",
   "locationTrackLegendLatest": "最新位置",

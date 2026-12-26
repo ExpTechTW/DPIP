@@ -1,27 +1,26 @@
 import 'dart:async';
 
 import 'package:dpip/core/geo/location_service.dart';
-import 'package:dpip/core/geo/town_boundaries.dart';
+import 'package:dpip/core/geo/town/town_boundaries.dart';
 import 'package:dpip/core/logging/log.dart';
-import 'package:dpip/core/platform/touch_passthrough.dart';
+import 'package:dpip/core/platform/touch/touch_passthrough.dart';
 import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/features/home/presentation/home_reset_signal.dart';
 import 'package:dpip/features/home/presentation/home_sheet_extent.dart';
 import 'package:dpip/features/home/presentation/pages/home_page.dart';
+import 'package:dpip/features/home/presentation/widgets/home_map_backdrop_frame.dart';
+import 'package:dpip/features/home/presentation/widgets/home_map_backdrop_layers.dart';
 import 'package:dpip/features/home/presentation/widgets/home_monitor_banner.dart';
-import 'package:dpip/shared/map/admin_outline.dart';
-import 'package:dpip/features/weather/domain/radar_repository.dart';
-import 'package:dpip/shared/map/base_map.dart';
-import 'package:dpip/shared/map/camera_fit.dart';
-import 'package:dpip/shared/map/map_cache.dart';
-import 'package:dpip/shared/map/map_camera_handoff.dart';
-import 'package:dpip/shared/map/map_style.dart';
-import 'package:dpip/shared/map/raster_frame_source.dart';
-import 'package:dpip/shared/widgets/region_bar.dart';
+import 'package:dpip/features/weather/domain/imagery/radar_repository.dart';
+import 'package:dpip/shared/map/base/base_map.dart';
+import 'package:dpip/shared/map/camera/camera_fit.dart';
+import 'package:dpip/shared/map/camera/map_camera_handoff.dart';
+import 'package:dpip/shared/map/tiles/map_cache.dart';
+import 'package:dpip/shared/widgets/region/region_bar.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
-import 'package:material_ui/material_ui.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Live map backdrop for the home page — a display-only [BaseMap] framed on the
@@ -44,18 +43,6 @@ import 'package:provider/provider.dart';
 /// mutations run through one serial queue and are guarded by a style **epoch** and
 /// per-concern **generations**; every add is idempotent (tolerant remove-then-add)
 /// so a reload race or a partial failure re-syncs on the next apply instead of
-/// Which administrative borders the home backdrop draws for [code].
-///
-/// The county frame is always there — it is how a reader places what they are
-/// looking at. The township mesh only joins it once a township is the subject:
-/// the nationwide view is framed far enough out that 368 outlines collapse into
-/// a grey wash over the echo, where the coarse frame is the only boundary still
-/// carrying information.
-List<AdminBoundary> backdropBoundaries(String? code) => [
-  if (code != null) AdminBoundary.town,
-  AdminBoundary.county,
-];
-
 /// wedging.
 class HomeMapBackdrop extends StatefulWidget {
   const HomeMapBackdrop({super.key, this.occluded = false});
@@ -126,73 +113,6 @@ class HomeMapBackdrop extends StatefulWidget {
 
 class _HomeMapBackdropState extends State<HomeMapBackdrop>
     with WidgetsBindingObserver {
-  static const String _selectedLineLayer = 'home-selected-line';
-  static const String _radarSource = 'home-radar-src';
-  static const String _radarLayer = 'home-radar-lyr';
-  static const double _radarOpacity = 0.85;
-
-  /// Finds the lowest layer belonging to MapLibre Android's native location
-  /// puck in the *live* style, or null if it isn't there.
-  ///
-  /// Android and iOS need opposite handling here, and this one query gives
-  /// both the right answer without a platform branch:
-  ///
-  /// - **Android**: the puck is not an overlay drawn above the map — it is
-  ///   itself a handful of runtime style layers (ids like
-  ///   `mapbox-location-shadow-layer`, `…-foreground-layer`, …), so it does
-  ///   not automatically stay above whatever this backdrop adds afterward.
-  ///   Hardcoding one of those names is fragile: the SDK picks between a
-  ///   legacy multi-layer renderer and a newer single "location-indicator"
-  ///   layer internally, not through anything this plugin's Dart API
-  ///   exposes, so a name that matches today's build can silently stop
-  ///   matching after an SDK bump. Querying the live stack for whichever id
-  ///   actually contains "location" survives that. [style.getLayers()][1] —
-  ///   what `getLayerIds()` wraps — orders bottom to top, so the first match
-  ///   is the bottom of the puck's own layer group; anchoring
-  ///   [_addSelectedLayers] below *that* keeps it under every sub-layer the
-  ///   puck is made of, however many there are.
-  /// - **iOS**: this fork's `MapLibreMapController.swift` just flips
-  ///   `MLNMapView.showsUserLocation` — the puck is a native
-  ///   `MLNUserLocationAnnotationView`, composited over the rendered map by
-  ///   the SDK itself, never a style layer. No id here will ever contain
-  ///   "location", so this correctly returns null and [_addSelectedLayers]
-  ///   falls back to the plain top-of-stack add — which is already right on
-  ///   iOS, since nothing in the style's layer order can cover an annotation
-  ///   that isn't part of that stack in the first place.
-  ///
-  /// [1]: MapLibre Android's `Style.getLayers()`.
-  Future<String?> _locationPuckLayerId(MapLibreMapController controller) async {
-    try {
-      final ids = await controller.getLayerIds();
-      for (final id in ids) {
-        if (id is String && id.toLowerCase().contains('location')) return id;
-      }
-      Log.debug('Home map: no location layer found in $ids');
-    } catch (e, st) {
-      Log.handle(e, st, 'Home map: getLayerIds failed');
-    }
-    return null;
-  }
-
-  /// How far the selected township's bounds are pushed outward before fitting —
-  /// a fraction of the box's span added to every side — so it frames with
-  /// surrounding context instead of edge-to-edge. Fitting the (expanded) bounds
-  /// keeps the zoom device-independent (MapLibre derives it from the box and the
-  /// viewport). Raise for a looser frame.
-  static const double _frameExpansion = 0.5;
-
-  /// Margin (logical px) kept around the framed box inside the visible map band
-  /// between the top chrome and the resting sheet. Tighter than
-  /// [boundsFitCamera]'s 24 px default because the taller resting sheet already
-  /// narrows the band.
-  static const double _fitPadding = 12;
-
-  /// Half-width (degrees) of the GPS-centred frame for 所在地 — the current
-  /// fix sits at the centre of a small span that [_frameExpansion] then pushes
-  /// out. ~0.05° ≈ 5.5 km, township scale: the point is to show *where the
-  /// user is*, not to frame the whole township like a saved area does.
-  static const double _gpsSpan = 0.05;
-
   MapLibreMapController? _controller;
   bool _styleReady = false;
   RegionStore? _regions;
@@ -381,17 +301,9 @@ class _HomeMapBackdropState extends State<HomeMapBackdrop>
       bounds = boundaries.boundsFor(effective);
     }
 
-    LatLngBounds frame;
-    if (gpsCentred && fix != null) {
-      frame = _latLngBounds([
-        fix.lng - _gpsSpan,
-        fix.lat - _gpsSpan,
-        fix.lng + _gpsSpan,
-        fix.lat + _gpsSpan,
-      ]);
-    } else {
-      frame = _latLngBounds(bounds);
-    }
+    final frame = gpsCentred && fix != null
+        ? backdropGpsFrame(fix)
+        : backdropFrame(bounds);
 
     // Normalise the fit box: a degenerate/non-finite township box would make
     // MapLibre's native camera fit abort the app (see camera_fit.dart).
@@ -407,82 +319,17 @@ class _HomeMapBackdropState extends State<HomeMapBackdrop>
     final bottomInset = size.height * HomeSheetExtent.rest;
     _queue(() async {
       if (!mounted || gen != _selectionGen || styleEpoch != _styleEpoch) return;
-      await _restackOverlays(controller, code: effective);
-      // Frame the box in the band above the resting sheet — computed in Dart
-      // (boundsFitCamera) and applied as a plain centre+zoom, so a degenerate or
-      // not-yet-laid-out viewport can't abort the app the way MapLibre's native
-      // bounds-fit (newLatLngBounds) does.
-      final fit = boundsFitCamera(
+      await restackBackdropOverlays(controller, code: effective);
+      await moveBackdropCamera(
+        controller,
         box,
         viewport: size,
         topInset: topInset,
         bottomInset: bottomInset,
-        padding: _fitPadding,
       );
-      if (fit != null) {
-        await controller.moveCamera(
-          CameraUpdate.newLatLngZoom(fit.target, fit.zoom),
-        );
-      }
       _appliedCode = effective;
       _appliedCodeEpoch = styleEpoch;
     });
-  }
-
-  /// Re-adds everything that belongs **above** the echo, bottom-up.
-  ///
-  /// The radar layer is swapped on every refresh (remove-then-add), which lands
-  /// it back on top of the style — so these cannot simply be added once. Each
-  /// step removes its own copy first, making the whole thing idempotent and
-  /// safe to run from either trigger.
-  ///
-  /// The township mesh is drawn only when a township is the subject. The
-  /// whole-island framing is far enough out that 368 outlines collapse into a
-  /// grey wash over the echo, and there the county frame is the only boundary
-  /// carrying information.
-  Future<void> _restackOverlays(
-    MapLibreMapController controller, {
-    required String? code,
-  }) async {
-    // The subject the frame is drawn for. Callers pass the *effective* code
-    // (GPS-aware): a deliberate `null` (GPS lost, or the nationwide view) must
-    // reach the outline layers unchanged — falling back to a stale code here
-    // would re-draw the previous township's mesh and purple frame. A radar
-    // refresh has no selection context, so it passes the last applied one.
-    final wanted = backdropBoundaries(code);
-    // Bottom-up, so a later add lands above an earlier one: the coarse county
-    // frame should win where the two run together along a coastline.
-    for (final boundary in [AdminBoundary.town, AdminBoundary.county]) {
-      await AdminOutline.remove(controller, boundary);
-      if (wanted.contains(boundary)) {
-        await AdminOutline.add(controller, boundary);
-      }
-    }
-    // The selection is the point of the backdrop — always last, always on top.
-    await _addSelectedLayers(controller, _filterFor(_townCode(code)));
-  }
-
-  /// (Re)adds the purple selection outline on the vector `town` layer (filtered
-  /// by `CODE`), left on top so it sits above the radar/borders. Outline only —
-  /// no fill, so the township's radar/base stays visible inside it. Idempotent:
-  /// any prior copy is removed first, so a reload race or partial failure can't
-  /// wedge the highlight.
-  Future<void> _addSelectedLayers(
-    MapLibreMapController controller,
-    List<Object> filter,
-  ) async {
-    await _removeLayerQuietly(controller, _selectedLineLayer);
-    final belowLayerId = await _locationPuckLayerId(controller);
-    await controller.addLineLayer(
-      'exptech',
-      _selectedLineLayer,
-      // Not `const`: [selectedColor] follows the colour-vision setting.
-      LineLayerProperties(lineColor: selectedColor, lineWidth: 2.5),
-      sourceLayer: 'town',
-      filter: filter,
-      enableInteraction: false,
-      belowLayerId: belowLayerId,
-    );
   }
 
   /// Fetches the newest radar frame and swaps it in, then restacks the
@@ -505,80 +352,13 @@ class _HomeMapBackdropState extends State<HomeMapBackdrop>
 
     _queue(() async {
       if (!mounted || gen != _radarGen || styleEpoch != _styleEpoch) return;
-      await _removeLayerQuietly(controller, _radarLayer);
-      await _removeSourceQuietly(controller, _radarSource);
-      await controller.addSource(
-        _radarSource,
-        rasterFrameSourceProperties(radar, latest),
-      );
-      await controller.addRasterLayer(
-        _radarSource,
-        _radarLayer,
-        const RasterLayerProperties(rasterOpacity: _radarOpacity),
-        // On top of the base style's own borders, as on the radar map: those
-        // are hairlines tuned for a bare basemap and they wash out under the
-        // echo. [_restackOverlays] puts a legible set back over it. Anchored
-        // under the township names so a place name is never buried under the
-        // echo — the labels stay the top-most text (see [AdminOutline]).
-        belowLayerId: townLabelLayerId,
-      );
+      await showBackdropRadar(controller, radar, latest);
       // Re-stack the admin frame + selection over the fresh echo, keeping the
       // subject that was last applied (a radar refresh has no selection context).
-      await _restackOverlays(controller, code: _appliedCode);
+      await restackBackdropOverlays(controller, code: _appliedCode);
       _radarFrameOnMap = latest;
       _radarFrameEpoch = styleEpoch;
     });
-  }
-
-  /// Removes [layerId] if present, tolerating a "not found" — so re-adding after
-  /// a style reload or a partial failure is idempotent.
-  Future<void> _removeLayerQuietly(
-    MapLibreMapController controller,
-    String layerId,
-  ) async {
-    try {
-      await controller.removeLayer(layerId);
-    } catch (_) {
-      // Expected when the layer isn't on the map (fresh style / first add).
-    }
-  }
-
-  Future<void> _removeSourceQuietly(
-    MapLibreMapController controller,
-    String sourceId,
-  ) async {
-    try {
-      await controller.removeSource(sourceId);
-    } catch (_) {
-      // Expected when the source isn't on the map (fresh style / first add).
-    }
-  }
-
-  /// The selected township as an int, or null for the nationwide view.
-  static int? _townCode(String? code) =>
-      code == null ? null : int.tryParse(code);
-
-  /// A `CODE` equality filter — the impossible `-1` matches nothing, hiding the
-  /// selection layers for the nationwide view.
-  List<Object> _filterFor(int? code) => <Object>[
-    '==',
-    <Object>['get', 'CODE'],
-    code ?? -1,
-  ];
-
-  /// The bounds to frame — the selected township (pushed outward by
-  /// [_frameExpansion] for breathing room), or the whole island (already
-  /// framed with margin) for the nationwide view.
-  LatLngBounds _latLngBounds(List<double>? bounds) {
-    if (bounds == null) return BaseMap.taiwanBounds;
-    final minLng = bounds[0], minLat = bounds[1], maxLng = bounds[2];
-    final maxLat = bounds[3];
-    final dLng = (maxLng - minLng) * _frameExpansion;
-    final dLat = (maxLat - minLat) * _frameExpansion;
-    return LatLngBounds(
-      southwest: LatLng(minLat - dLat, minLng - dLng),
-      northeast: LatLng(maxLat + dLat, maxLng + dLng),
-    );
   }
 
   /// Appends [op] to the serial controller-op chain, logging any failure — a

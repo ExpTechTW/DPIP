@@ -6,22 +6,21 @@ import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/region_store.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
 import 'package:dpip/features/home/presentation/home_weather_palette.dart';
+import 'package:dpip/features/home/presentation/weather_sky_host.dart';
 import 'package:dpip/features/home/presentation/widgets/home_active_events_section.dart';
 import 'package:dpip/features/home/presentation/widgets/home_eew_section.dart';
 import 'package:dpip/features/home/presentation/widgets/home_forecast_section.dart';
 import 'package:dpip/features/home/presentation/widgets/home_rain_trend_section.dart';
 import 'package:dpip/features/home/presentation/widgets/home_sheet_header.dart';
 import 'package:dpip/features/home/presentation/widgets/home_weather_detail_grid.dart';
-import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
-import 'package:dpip/features/home/presentation/widgets/weather_sky/rain_on_card.dart';
-import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_lut_cache.dart';
+import 'package:dpip/features/weather/domain/rain/rain_hour_trend.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 /// How far the sheet's list has scrolled away from its hero, and the one
 /// answer to whether the sheet counts as scrolled.
@@ -474,6 +473,7 @@ class HomeContent extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   RainOnCard(
+                                    host: weatherSkyHost,
                                     // Text and icons, not a solid card face — a
                                     // flat top-edge collision would pool water in
                                     // every gap between glyphs. Silhouette
@@ -537,6 +537,7 @@ class HomeContent extends StatelessWidget {
                                       // pulled up, and rains on the card like the
                                       // trend card does.
                                       RainOnCard(
+                                        host: weatherSkyHost,
                                         intensity: _cardRain(weatherMode),
                                         opacity: rainOpacity,
                                         active: rainActive,

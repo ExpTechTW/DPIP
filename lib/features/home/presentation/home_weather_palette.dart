@@ -1,7 +1,7 @@
 import 'package:dpip/app/theme/app_glass.dart';
 import 'package:dpip/core/a11y/color_vision.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 /// Sky-adaptive visual tokens for the expanded Home weather dashboard only.
 ///

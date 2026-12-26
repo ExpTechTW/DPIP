@@ -25,7 +25,7 @@ library;
 
 import 'dart:async';
 
-import 'package:dpip/core/notifications/notify_report_registration.dart';
+import 'package:dpip/core/notifications/push/notify_report_registration.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 
 /// Sends one report; throws a `DioException` on a non-2xx answer.

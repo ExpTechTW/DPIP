@@ -2,7 +2,7 @@
 library;
 
 import 'package:dpip/core/network/api_client.dart';
-import 'package:dpip/core/network/api_region.dart';
+import 'package:dpip/core/network/region/api_region.dart';
 import 'package:dpip/features/typhoon/domain/typhoon_kind.dart';
 
 /// CWA typhoon datasets (005/002/003/001) — **API v5**

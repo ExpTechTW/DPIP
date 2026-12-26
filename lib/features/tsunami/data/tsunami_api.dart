@@ -3,7 +3,7 @@ library;
 
 import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/api_paths.dart';
-import 'package:dpip/core/network/api_region.dart';
+import 'package:dpip/core/network/region/api_region.dart';
 
 /// `/api/v1/cwa/tsunami` — the bulletin index, and `/…/{id}` for one bulletin.
 ///

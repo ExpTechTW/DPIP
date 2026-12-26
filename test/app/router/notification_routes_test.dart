@@ -1,8 +1,8 @@
 import 'package:dpip/app/router/notification_routes.dart';
-import 'package:dpip/core/notifications/notification_channels.dart';
-import 'package:dpip/core/notifications/notification_tap.dart';
-import 'package:dpip/features/map/presentation/layers/rts_layer.dart';
-import 'package:dpip/features/map/presentation/layers/tsunami_layer.dart';
+import 'package:dpip/core/notifications/channels/notification_channels.dart';
+import 'package:dpip/core/notifications/push/notification_tap.dart';
+import 'package:dpip/features/map/presentation/monitor/rts_layer.dart';
+import 'package:dpip/features/map/presentation/tsunami/tsunami_layer.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:flutter_test/flutter_test.dart';
 

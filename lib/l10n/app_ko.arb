@@ -138,7 +138,6 @@
   "@meshtasticChannelFailed": {
     "description": "The radio rejected the channel write"
   },
-  "locationBannerFix": "설정 열기",
   "mapLegendExpand": "범례",
   "monitorIntensityRanking": "지역별 진도 순위",
   "eewNone": "현재 지진 조기경보가 없습니다",
@@ -256,7 +255,6 @@
   "trendRange7d": "7일",
   "typhoonWarningAreas": "대상 지역: {areas}",
   "rainIntervalSection": "집계 시간",
-  "notifyTitle": "알림",
   "meshtasticTxPower": "TX 전력",
   "@radarTownOutlineHint": {
     "description": "Hint under the township-border toggle in the radar overlay menu."
@@ -587,7 +585,6 @@
   "onboardingPermBackgroundDesc": "“항상 허용”을 선택하면 앱이 종료된 상태에서도 위치 맞춤 경보를 받을 수 있습니다.",
   "mapTimelineForecast": "예보",
   "restroomTypeLabel": "유형",
-  "navEarthquake": "지진",
   "typhoonOverlayStormL10Tooltip": "레벨 10 바람장 + 평균 반경(노란색)",
   "moonPhaseWaxingGibbous": "상현망월",
   "reportDetailTitle": "지진 보고서",
@@ -882,7 +879,6 @@
   "mapNavRadar": "레이더",
   "mapLayerSatelliteCloudClear": "맑음",
   "eewSummary": "규모 {magnitude} · 깊이 {depth} km",
-  "locationBannerPermission": "위치 권한이 꺼져 있어 지역 맞춤 경보를 받을 수 없습니다.",
   "typhoonOverlayWeatherNoneTooltip": "레이더 또는 적외선 배경 없음",
   "radarCountyOutlineHint": "에코 위에 표시",
   "windForecastCountyOutlineHint": "바람장 위에 표시",
@@ -1023,13 +1019,11 @@
   "displaySettings": "화면",
   "restroomGradePoor": "불합격",
   "restroomCategoryTourist": "관광 지역·경치 구역",
-  "locationBannerServiceOff": "위치 서비스가 꺼져 있어 지역 맞춤 경보를 받을 수 없습니다.",
   "mapLayerStyleTooltip": "색상 스타일",
   "lightningLegendCg": "대지로 · {minutes}분 이내",
   "skyTimeAuto": "자동",
   "appLogs": "앱 로그",
   "feedConnecting": "연결 중…",
-  "notifyBannerDisabled": "알림이 꺼져 있어 재난 경보를 받을 수 없습니다.",
   "@meshtasticNoNodes": {
     "description": "Empty node list"
   },
@@ -1056,7 +1050,6 @@
   "moreVersionStable": "정식 버전",
   "moreVersionNotes": "이번 업데이트",
   "moreVersionNotesHighlightsSubtitle": "이번 버전의 변경 사항",
-  "releaseHighlightsSeeNotes": "전체 릴리스 노트",
   "releaseHighlightsTitle": "{train} 주요 내용",
   "releaseHighlightsTabNormal": "변경된 점",
   "releaseHighlightsTabAdvanced": "기술 세부",
@@ -1669,10 +1662,6 @@
   "@almanacLunar": {
     "description": "The lunisolar date"
   },
-  "almanacYear": "세차",
-  "@almanacYear": {
-    "description": "The sexagenary year and its zodiac animal"
-  },
   "almanacMonthLength": "월 대소",
   "@almanacMonthLength": {
     "description": "Whether this lunar month has 29 or 30 days"
@@ -2158,15 +2147,6 @@
   "locationTrackLocalOnly": "이 기기에만 저장되며 업로드되지 않습니다. 앱을 삭제하거나 앱 데이터를 지우면 사라집니다.",
   "locationTrackEmpty": "아직 이동 경로가 없습니다",
   "locationTrackEmptyBody": "백그라운드 위치를 허용하면 이 기기의 이동 경로가 자동으로 기록됩니다.",
-  "locationTrackStorage": "저장 공간",
-  "locationTrackStored": "저장된 지점 {count}개 · {size}",
-  "locationTrackOldest": "가장 오래된 지점: {date}",
-  "locationTrackLatest": "가장 최근 지점: {time}",
-  "locationTrackCapacity": "최대 50MB까지 보관하며, 약 300만 개 이상의 지점을 저장할 수 있습니다. 하루 100~300개 정도라면 대략 수십 년 분량입니다. 가득 차면 가장 오래된 지점부터 삭제됩니다.",
-  "locationTrackGapNote": "{hours}시간 넘게 떨어진 지점은 선으로 잇지 않습니다.",
-  "locationTrackClear": "이동 경로 지우기",
-  "locationTrackClearConfirm": "이 기기에 기록된 모든 이동 경로가 삭제되며 되돌릴 수 없습니다.",
-  "locationTrackCleared": "이동 경로를 지웠습니다",
   "locationTrackLegendNewer": "최근",
   "locationTrackLegendOlder": "이전",
   "locationTrackLegendLatest": "마지막 위치",

@@ -11,6 +11,7 @@ import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/meshtastic/domain/dpip_mesh.dart';
 import 'package:dpip/core/meshtastic/domain/dpip_mesh_gateway.dart';
+import 'package:dpip/core/meshtastic/domain/mesh_packet.dart';
 import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
 
 class DpipMeshGatewayImpl implements DpipMeshGateway {

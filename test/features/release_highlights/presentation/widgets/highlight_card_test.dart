@@ -4,7 +4,10 @@ library;
 
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/features/release_highlights/domain/release_highlight.dart';
-import 'package:dpip/features/release_highlights/presentation/widgets/highlight_card.dart';
+import 'package:dpip/features/release_highlights/presentation/widgets/highlight_slides/highlight_slide_parts.dart';
+import 'package:dpip/features/release_highlights/presentation/widgets/highlight_slides/overview_cover_slide.dart';
+import 'package:dpip/features/release_highlights/presentation/widgets/highlight_slides/overview_slide.dart';
+import 'package:dpip/features/release_highlights/presentation/widgets/highlight_slides/tech_slide.dart';
 import 'package:dpip/features/release_highlights/presentation/widgets/highlight_visuals.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';

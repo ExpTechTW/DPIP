@@ -79,7 +79,13 @@ class Repo {
   /// What the last run handed `flutter test --coverage`.
   List<String> get lastTargets {
     final words = _log.readAsLinesSync().last.split(' ');
-    return words.sublist(words.indexOf('--coverage') + 1);
+    return words.sublist(words.indexOf('--coverage-package') + 2);
+  }
+
+  /// The pattern of package names the last run counted.
+  RegExp get lastPackages {
+    final words = _log.readAsLinesSync().last.split(' ');
+    return RegExp(words[words.indexOf('--coverage-package') + 1]);
   }
 
   /// Adds empty test files, and anything else, at [paths].
@@ -127,6 +133,27 @@ void main() {
       isNot(contains('a_part.dart')),
       reason: '`part of` cannot be imported',
     );
+  });
+
+  test('the packages in packages/ are counted with the app', () {
+    final repo = Repo.create()
+      ..add([
+        'packages/sky/pubspec.yaml',
+        'packages/sky/lib/sky.dart',
+        'packages/sky/lib/src/haze.dart',
+      ]);
+
+    final result = repo.run();
+
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+    final all = File(
+      '${repo.dir.path}/.dart_tool/dpip_coverage/all_libraries_test.dart',
+    ).readAsStringSync();
+    expect(all, contains("import 'package:sky/sky.dart' as l"));
+    expect(all, contains("import 'package:sky/src/haze.dart' as l"));
+    expect(repo.lastPackages.hasMatch('dpip'), isTrue);
+    expect(repo.lastPackages.hasMatch('sky'), isTrue);
+    expect(repo.lastPackages.hasMatch('skyline'), isFalse);
   });
 
   test('--if-changed skips an unchanged tree and reruns after an edit', () {

@@ -6,9 +6,9 @@ import 'dart:convert';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/network/api_paths.dart';
+import 'package:dpip/features/ai_chat/presentation/widgets/copy_with_toast.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 
 class McpUrlCard extends StatelessWidget {
   const McpUrlCard({super.key});
@@ -51,12 +51,20 @@ class McpUrlCard extends StatelessWidget {
               runSpacing: AppSpacing.sm,
               children: [
                 OutlinedButton.icon(
-                  onPressed: () => _copy(context, ApiPaths.mcpPublicUrl),
+                  onPressed: () => copyWithToast(
+                    context,
+                    ApiPaths.mcpPublicUrl,
+                    message: l10n.aiMcpCopied,
+                  ),
                   icon: const Icon(Icons.content_copy_outlined),
                   label: Text(l10n.aiMcpCopyUrl),
                 ),
                 OutlinedButton.icon(
-                  onPressed: () => _copy(context, configExample),
+                  onPressed: () => copyWithToast(
+                    context,
+                    configExample,
+                    message: l10n.aiMcpCopied,
+                  ),
                   icon: const Icon(Icons.data_object_outlined),
                   label: Text(l10n.aiMcpCopyConfig),
                 ),
@@ -66,15 +74,5 @@ class McpUrlCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  static Future<void> _copy(BuildContext context, String text) async {
-    await Clipboard.setData(ClipboardData(text: text));
-    if (!context.mounted) return;
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).aiMcpCopied)),
-      );
   }
 }

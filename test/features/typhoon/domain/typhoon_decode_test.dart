@@ -2,7 +2,7 @@
 /// panel. An empty string used to render as a name.
 library;
 
-import 'package:dpip/features/map/presentation/layers/typhoon_storm_band.dart';
+import 'package:dpip/features/map/presentation/typhoon/typhoon_storm_band.dart';
 import 'package:dpip/features/typhoon/domain/typhoon_decode.dart';
 import 'package:flutter_test/flutter_test.dart';
 

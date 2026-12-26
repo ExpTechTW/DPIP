@@ -4,11 +4,11 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/api_paths.dart';
-import 'package:dpip/core/network/api_region.dart';
-import 'package:dpip/core/network/endpoint_health.dart';
-import 'package:dpip/core/network/region_selection.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:dpip/core/network/region/api_region.dart';
+import 'package:dpip/core/network/region/endpoint_health.dart';
+import 'package:dpip/core/network/region/region_selection.dart';
 import 'package:dpip/core/settings/settings_store.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 /// A dio adapter that records the hosts it is asked to fetch and returns a
 /// scripted response per call, so failover behaviour is observable without a

@@ -10,7 +10,8 @@ import 'package:flutter/foundation.dart';
 /// Holds the user's saved layer order (layer ids) and category order (category
 /// names), persisted across launches and shared by every map surface. Each
 /// surface resolves them against its own layer set / the current category set —
-/// see `orderedLayers` / `orderedCategories` in `shared/map/map_layer_order.dart`.
+/// see `orderedLayers` / `orderedCategories` in
+/// `shared/map/layers/map_layer_order.dart`.
 class MapLayerOrderController extends ChangeNotifier {
   MapLayerOrderController(this._settings)
     : _order = _settings.getStringList(SettingKeys.mapLayerOrder) ?? const [],

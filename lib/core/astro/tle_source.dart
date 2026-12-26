@@ -1,6 +1,6 @@
 /// Where element sets come from, and how they stay fresh.
 ///
-/// Split from the propagator on purpose. `satellite.dart` is pure Dart with no
+/// Split from the propagator on purpose. `package:astro` is pure Dart with no
 /// Flutter dependency — it can be unit-tested against the published SGP4
 /// vectors and run in an isolate — while *which* elements to use is a
 /// data-freshness problem and lives here.
@@ -25,7 +25,7 @@
 /// bandwidth an ETag would have saved is not worth having.
 library;
 
-import 'package:dpip/core/astro/satellite.dart';
+import 'package:astro/astro.dart';
 import 'package:dpip/core/astro/tle_store.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
@@ -47,11 +47,6 @@ const Duration tleRefreshInterval = Duration(hours: 48);
 /// host directly is exactly what the networking rule forbids. When the backend
 /// mirrors the feed, this becomes one `ApiClient.get`.
 typedef TleFetcher = Future<String> Function();
-
-/// A supply of two-line element sets.
-abstract interface class TleSource {
-  Future<List<TleSet>> load();
-}
 
 /// The snapshot shipped with the app — the floor everything else falls back to.
 class BundledTleSource implements TleSource {

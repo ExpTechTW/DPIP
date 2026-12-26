@@ -3,32 +3,31 @@
 /// until someone retries — a blank map would look like "nothing happening".
 library;
 
-import 'package:dpip/core/settings/locale_config.dart';
-
 import 'dart:async';
 import 'dart:math' show Point;
 
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
-import 'package:dpip/core/geo/town_directory.dart';
-import 'package:dpip/core/network/region_selection.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
+import 'package:dpip/core/network/region/region_selection.dart';
+import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/map_layer_order_controller.dart';
 import 'package:dpip/core/settings/map_layer_visibility_controller.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/map/map_camera_handoff.dart';
-import 'package:dpip/shared/map/map_immersive.dart';
-import 'package:dpip/shared/map/map_layer.dart';
-import 'package:dpip/shared/map/map_scaffold.dart';
-import 'package:dpip/shared/map/map_station_handoff.dart';
-import 'package:dpip/shared/map/map_tile_cache.dart';
+import 'package:dpip/shared/map/camera/map_camera_handoff.dart';
+import 'package:dpip/shared/map/camera/map_station_handoff.dart';
+import 'package:dpip/shared/map/layers/map_layer.dart';
+import 'package:dpip/shared/map/scaffold/map_immersive.dart';
+import 'package:dpip/shared/map/scaffold/map_scaffold.dart';
+import 'package:dpip/shared/map/tiles/map_tile_cache.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Completes the platform view and answers every other native call with an

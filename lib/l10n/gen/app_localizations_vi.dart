@@ -348,9 +348,6 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get locationBannerFix => 'Mở cài đặt';
-
-  @override
   String get mapLegendExpand => 'Chú giải';
 
   @override
@@ -594,9 +591,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get rainIntervalSection => 'Khoảng thời gian';
-
-  @override
-  String get notifyTitle => 'Thông báo';
 
   @override
   String get meshtasticTxPower => 'Công suất TX';
@@ -1367,9 +1361,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get restroomTypeLabel => 'Loại';
 
   @override
-  String get navEarthquake => 'Động đất';
-
-  @override
   String get typhoonOverlayStormL10Tooltip =>
       'Trường gió cấp 10 + bán kính trung bình (vàng)';
 
@@ -1934,10 +1925,6 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get locationBannerPermission =>
-      'Chưa cấp quyền vị trí — cảnh báo khu vực không thể nhắm đúng vùng của bạn.';
-
-  @override
   String get typhoonOverlayWeatherNoneTooltip =>
       'Không có lớp nền radar hoặc hồng ngoại';
 
@@ -2242,10 +2229,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get restroomCategoryTourist => 'Khu du lịch thắng cảnh';
 
   @override
-  String get locationBannerServiceOff =>
-      'Dịch vụ vị trí đang tắt — cảnh báo khu vực không thể nhắm đúng vùng của bạn.';
-
-  @override
   String get mapLayerStyleTooltip => 'Kiểu màu';
 
   @override
@@ -2261,10 +2244,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get feedConnecting => 'Đang kết nối…';
-
-  @override
-  String get notifyBannerDisabled =>
-      'Thông báo đã tắt — bạn sẽ không nhận được cảnh báo thiên tai.';
 
   @override
   String get weatherHumidity => 'Độ ẩm';
@@ -2368,9 +2347,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get releaseHighlightsDone => 'Xong';
-
-  @override
-  String get releaseHighlightsSeeNotes => 'Xem ghi chú đầy đủ';
 
   @override
   String get moreVersionNotesEmpty =>
@@ -3035,9 +3011,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get almanacLunar => 'Âm lịch';
-
-  @override
-  String get almanacYear => 'Can chi';
 
   @override
   String get almanacMonthLength => 'Độ dài tháng';
@@ -3754,43 +3727,6 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get locationTrackEmptyBody =>
       'Khi bạn cho phép vị trí chạy nền, điện thoại này sẽ tự động ghi lại lộ trình di chuyển.';
-
-  @override
-  String get locationTrackStorage => 'Bộ nhớ';
-
-  @override
-  String locationTrackStored(String count, String size) {
-    return 'Đã lưu $count điểm · $size';
-  }
-
-  @override
-  String locationTrackOldest(String date) {
-    return 'Điểm cũ nhất: $date';
-  }
-
-  @override
-  String locationTrackLatest(String time) {
-    return 'Điểm mới nhất: $time';
-  }
-
-  @override
-  String get locationTrackCapacity =>
-      'Lưu tối đa 50 MB, tức khoảng 3 triệu điểm trở lên. Với mức thông thường 100–300 điểm mỗi ngày, con số này tương đương vài chục năm. Khi đầy, các điểm cũ nhất sẽ bị xóa trước.';
-
-  @override
-  String locationTrackGapNote(int hours) {
-    return 'Các điểm cách nhau hơn $hours giờ sẽ không được nối bằng đường.';
-  }
-
-  @override
-  String get locationTrackClear => 'Xóa lộ trình';
-
-  @override
-  String get locationTrackClearConfirm =>
-      'Toàn bộ lộ trình được ghi trên điện thoại này sẽ bị xóa và không thể hoàn tác.';
-
-  @override
-  String get locationTrackCleared => 'Đã xóa lộ trình';
 
   @override
   String get locationTrackLegendNewer => 'Mới hơn';

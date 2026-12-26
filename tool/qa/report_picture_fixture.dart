@@ -1,10 +1,11 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_report_snapshot.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_share_input.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_share_input_v3.dart';
+import 'package:dpip/features/earthquake/domain/report/earthquake_report_snapshot.dart';
+import 'package:dpip/features/earthquake/domain/share/earthquake_share_input_v3.dart';
 import 'package:flutter/foundation.dart';
+
+import 'earthquake_share_input_v2.dart';
 
 final class ReportPictureFixtures {
   ReportPictureFixtures._(this.snapshot, this.stationCount);

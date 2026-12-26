@@ -4,7 +4,7 @@ import Foundation
 /// Writes what the EEW Live Activity widget reads from the App Group: the
 /// packed S-wave table and the observer (`EEWLiveActivityStore`), and reads
 /// the observer back exactly as the widget will. The Dart side is
-/// `lib/core/platform/eew_live_activity_data.dart`; it decides what and when,
+/// `lib/core/platform/live_activity/eew_live_activity_data.dart`; it decides what and when,
 /// this only stores.
 public final class EEWLiveActivityDataPlugin: NSObject, FlutterPlugin {
     private let writeQueue = DispatchQueue(label: "com.exptech.dpip.eew-live-activity-data")

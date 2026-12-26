@@ -6,14 +6,13 @@ library;
 
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
-import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/features/ai_chat/presentation/ai_chat_controller.dart';
 import 'package:dpip/features/ai_chat/presentation/ai_texts.dart';
+import 'package:dpip/features/ai_chat/presentation/widgets/copy_with_toast.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
+import 'package:dpip/shared/navigation/open_external_link.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:material_ui/material_ui.dart';
 
 class QuestionBubble extends StatelessWidget {
   const QuestionBubble({super.key, required this.text});
@@ -35,7 +34,11 @@ class QuestionBubble extends StatelessWidget {
           borderRadius: AppRadius.medium,
           child: InkWell(
             borderRadius: AppRadius.medium,
-            onLongPress: () => copyWithToast(context, text),
+            onLongPress: () => copyWithToast(
+              context,
+              text,
+              message: AppLocalizations.of(context).aiChatCopied,
+            ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.md,
@@ -91,7 +94,7 @@ class AnswerView extends StatelessWidget {
         if (text.isNotEmpty)
           GestureDetector(
             onLongPress: answer.done
-                ? () => copyWithToast(context, text)
+                ? () => copyWithToast(context, text, message: l10n.aiChatCopied)
                 : null,
             child: MarkdownBody(
               data: text,
@@ -232,11 +235,7 @@ class AnswerView extends StatelessWidget {
     if (uri == null || !(uri.scheme == 'https' || uri.scheme == 'http')) {
       return;
     }
-    try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (error, stackTrace) {
-      Log.handle(error, stackTrace, 'ai chat: opening a link');
-    }
+    await openExternalLinkQuietly(href, failureLog: 'ai chat: opening a link');
   }
 
   /// Model output never fetches an image: whatever it names is shown as its
@@ -394,14 +393,4 @@ class _FailureBox extends StatelessWidget {
       ),
     );
   }
-}
-
-Future<void> copyWithToast(BuildContext context, String text) async {
-  await Clipboard.setData(ClipboardData(text: text));
-  if (!context.mounted) return;
-  ScaffoldMessenger.maybeOf(context)
-    ?..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).aiChatCopied)),
-    );
 }

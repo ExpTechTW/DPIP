@@ -6,8 +6,8 @@ import 'dart:typed_data';
 
 import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/api_paths.dart';
-import 'package:dpip/core/network/api_region.dart';
 import 'package:dpip/core/network/meteor_decode.dart';
+import 'package:dpip/core/network/region/api_region.dart';
 
 /// Tile endpoints for one v2 raster overlay.
 ///

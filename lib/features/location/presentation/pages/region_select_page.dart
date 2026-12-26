@@ -2,17 +2,16 @@
 /// cities and townships, then the full city list to drill into.
 library;
 
-import 'package:dpip/app/theme/app_spacing.dart';
-import 'package:dpip/core/geo/place_search.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/place_search.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/settings/region_store.dart';
+import 'package:dpip/features/location/presentation/widgets/place_search_field.dart';
 import 'package:dpip/features/location/presentation/widgets/region_town_tile.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
-import 'package:dpip/shared/widgets/empty_view.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// The city level of the region picker, with a search on top.
@@ -98,41 +97,16 @@ class _RegionSelectPageState extends State<RegionSelectPage> {
       ),
     );
 
-    // Slivers built on demand: a one-character query such as `區` names well
-    // over a hundred townships, and this rebuilds on every keystroke.
     return Scaffold(
       appBar: AppBar(title: Text(l10n.regionSelectTitle)),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.md,
-                AppSpacing.sm,
-              ),
-              child: TextField(
-                controller: _searchController,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: l10n.regionSearchHint,
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: !searching
-                      ? null
-                      : IconButton(
-                          icon: const Icon(Icons.clear),
-                          tooltip: l10n.commonClose,
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() {});
-                          },
-                        ),
-                  isDense: true,
-                  border: const OutlineInputBorder(),
-                ),
-                onChanged: (_) => setState(() {}),
-              ),
+            child: PlaceSearchField(
+              controller: _searchController,
+              hintText: l10n.regionSearchHint,
+              searching: searching,
+              onChanged: () => setState(() {}),
             ),
           ),
           SliverToBoxAdapter(
@@ -140,35 +114,20 @@ class _RegionSelectPageState extends State<RegionSelectPage> {
               l10n.regionSelectCount(savedCodes.length, RegionStore.maxSaved),
             ),
           ),
-          if (cities.isEmpty && towns.isEmpty)
-            SliverToBoxAdapter(
-              child: EmptyView(
-                icon: Icons.search_off,
-                message: l10n.regionSearchEmpty,
-              ),
-            )
-          else ...[
-            SliverList.builder(
-              itemCount: cities.length,
-              itemBuilder: (context, i) => cityTile(cities[i]),
+          ...placeSearchSlivers(
+            l10n,
+            cities: cities,
+            towns: towns,
+            cityTile: cityTile,
+            townTile: (town) => RegionTownTile(
+              town: town,
+              store: store,
+              savedCodes: savedCodes,
+              replaceCode: effectiveReplaceCode,
+              returnToMore: effectiveReturnToMore,
+              showCity: true,
             ),
-            if (towns.isNotEmpty) ...[
-              SliverToBoxAdapter(
-                child: SectionHeader(l10n.regionSearchTownsHeader),
-              ),
-              SliverList.builder(
-                itemCount: towns.length,
-                itemBuilder: (context, i) => RegionTownTile(
-                  town: towns[i],
-                  store: store,
-                  savedCodes: savedCodes,
-                  replaceCode: effectiveReplaceCode,
-                  returnToMore: effectiveReturnToMore,
-                  showCity: true,
-                ),
-              ),
-            ],
-          ],
+          ),
         ],
       ),
     );

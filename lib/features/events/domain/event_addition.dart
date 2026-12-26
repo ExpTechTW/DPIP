@@ -7,6 +7,7 @@
 /// a station, a wave height or a time reads the same everywhere it appears.
 library;
 
+import 'package:dpip/core/format.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 
 /// [v] when it is a JSON object.
@@ -88,6 +89,5 @@ String eventClock(int ms) {
   final t = AppTime.taipei(
     DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true),
   );
-  return '${t.hour.toString().padLeft(2, '0')}:'
-      '${t.minute.toString().padLeft(2, '0')}';
+  return clockFormat.format(t);
 }

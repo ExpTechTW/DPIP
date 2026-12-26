@@ -8,7 +8,7 @@
 /// order below; the categories' order is [ExperimentalCategory]'s.
 library;
 
-import 'package:dpip/core/platform/device_sensors.dart';
+import 'package:dpip/core/platform/device/device_sensors.dart';
 import 'package:dpip/features/settings/presentation/experimental/backdrop_options.dart';
 import 'package:dpip/features/settings/presentation/experimental/experimental_option.dart';
 import 'package:dpip/features/settings/presentation/experimental/meshtastic_option.dart';

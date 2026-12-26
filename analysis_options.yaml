@@ -10,6 +10,8 @@ analyzer:
   exclude:
     # Read-only snapshot of the pre-rewrite app, kept for reference only.
     - legacy/**
+    # Files no longer used, see archive/README.md.
+    - archive/**
     # Build output, incl. SPM-checked-out dependency sources.
     - build/**
     # Generated code (freezed / json_serializable / l10n).

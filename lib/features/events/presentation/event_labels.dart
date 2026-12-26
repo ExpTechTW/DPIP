@@ -2,6 +2,7 @@
 /// each report, and when it was sent.
 library;
 
+import 'package:dpip/core/format.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
@@ -129,7 +130,7 @@ String eventTimeLabel(
       taipei.year == today.year &&
       taipei.month == today.month &&
       taipei.day == today.day;
-  final clock = _clockFormat.format(taipei);
+  final clock = clockFormat.format(taipei);
   if (sameDay) return clock;
   final day = _dayFormats.putIfAbsent(locale, () => DateFormat.Md(locale));
   return '${day.format(taipei)} $clock';
@@ -138,17 +139,15 @@ String eventTimeLabel(
 /// [instant] as Taipei wall-clock `HH:mm`, for a row under a heading that
 /// already names its day.
 String eventClockLabel(DateTime instant) =>
-    _clockFormat.format(AppTime.taipei(instant));
+    clockFormat.format(AppTime.taipei(instant));
 
 /// [instant] in Taipei wall time with the year, for a field that names one
 /// exact moment (a report's end time on the detail page).
 String eventDateTimeLabel(DateTime instant, {required String locale}) {
   final taipei = AppTime.taipei(instant);
   final day = _fullDayFormats.putIfAbsent(locale, () => DateFormat.yMd(locale));
-  return '${day.format(taipei)} ${_clockFormat.format(taipei)}';
+  return '${day.format(taipei)} ${clockFormat.format(taipei)}';
 }
-
-final DateFormat _clockFormat = DateFormat('HH:mm');
 
 /// One [DateFormat] per locale: building one is not cheap and a scrolling
 /// list formats a time on every row.

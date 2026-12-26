@@ -22,33 +22,33 @@ library;
 
 import 'dart:async';
 
-import 'package:dpip/shared/widgets/second_ticker.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/geo/location_service.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/models/lat_lng.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/realtime/realtime_notifier.dart';
 import 'package:dpip/core/realtime/realtime_state.dart';
 import 'package:dpip/core/settings/region_store.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew_local_estimate.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew_priority.dart';
+import 'package:dpip/features/earthquake/domain/eew/seismic_travel_time.dart';
 import 'package:dpip/features/home/presentation/home_weather_palette.dart';
-import 'package:dpip/features/earthquake/domain/eew.dart';
-import 'package:dpip/features/earthquake/domain/eew_local_estimate.dart';
-import 'package:dpip/features/earthquake/domain/eew_priority.dart';
-import 'package:dpip/shared/seismic/intensity.dart';
-import 'package:dpip/features/earthquake/domain/seismic_travel_time.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
+import 'package:dpip/shared/seismic/intensity.dart';
 import 'package:dpip/shared/seismic/intensity_colors.dart';
-import 'package:dpip/shared/widgets/eew_cancelled_notice.dart';
-import 'package:dpip/shared/widgets/eew_estimate_tile.dart';
-import 'package:dpip/shared/widgets/eew_feed_down_notice.dart';
-import 'package:dpip/shared/widgets/intensity_badge.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/shared/widgets/async/second_ticker.dart';
+import 'package:dpip/shared/widgets/eew/eew_cancelled_notice.dart';
+import 'package:dpip/shared/widgets/eew/eew_estimate_tile.dart';
+import 'package:dpip/shared/widgets/eew/eew_feed_down_notice.dart';
+import 'package:dpip/shared/widgets/intensity/intensity_badge.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 /// A live EEW alert block: a small header row and the primary alert's card.
 /// Tapping the card opens the full earthquake monitor ([AppRoutes.eew]).
@@ -324,30 +324,10 @@ class _EewAlertCardState extends State<_EewAlertCard> with SecondTicker {
               const EewCancelledNotice(),
             ] else if (estimate != null) ...[
               const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  Expanded(
-                    child: EewEstimateTile(
-                      label: l10n.eewLocalIntensity,
-                      value: Intensity.label(estimate.scale),
-                      background: IntensityColors.discrete(estimate.scale),
-                      foreground: IntensityColors.onDiscrete(estimate.scale),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: EewEstimateTile(
-                      label: l10n.eewSWave,
-                      value: arrived
-                          ? l10n.eewArrived
-                          : l10n.eewCountdown(
-                              countdown?.secondsLeftAt(now) ?? 0,
-                            ),
-                      background: EewEstimateTile.alertRed(),
-                      foreground: Colors.white,
-                    ),
-                  ),
-                ],
+              EewEstimateTiles(
+                scale: estimate.scale,
+                arrived: arrived,
+                secondsLeft: countdown?.secondsLeftAt(now) ?? 0,
               ),
             ],
           ],

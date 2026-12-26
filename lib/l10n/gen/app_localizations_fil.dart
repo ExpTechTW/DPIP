@@ -350,9 +350,6 @@ class AppLocalizationsFil extends AppLocalizations {
   }
 
   @override
-  String get locationBannerFix => 'Buksan ang mga setting';
-
-  @override
   String get mapLegendExpand => 'Alamat';
 
   @override
@@ -598,9 +595,6 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get rainIntervalSection => 'Window ng oras';
-
-  @override
-  String get notifyTitle => 'Mga Notipikasyon';
 
   @override
   String get meshtasticTxPower => 'TX power';
@@ -1381,9 +1375,6 @@ class AppLocalizationsFil extends AppLocalizations {
   String get restroomTypeLabel => 'Uri';
 
   @override
-  String get navEarthquake => 'Lindol';
-
-  @override
   String get typhoonOverlayStormL10Tooltip =>
       'Larangan ng hangin sa antas 10 + average circle (dilaw)';
 
@@ -1949,10 +1940,6 @@ class AppLocalizationsFil extends AppLocalizations {
   }
 
   @override
-  String get locationBannerPermission =>
-      'Naka-off ang pahintulot sa lokasyon — hindi matutukoy ng mga lokal na alerto ang iyong lugar.';
-
-  @override
   String get typhoonOverlayWeatherNoneTooltip =>
       'Walang radar o infrared underlay';
 
@@ -2259,10 +2246,6 @@ class AppLocalizationsFil extends AppLocalizations {
   String get restroomCategoryTourist => 'Lugar para sa turista';
 
   @override
-  String get locationBannerServiceOff =>
-      'Naka-off ang mga serbisyo ng lokasyon — hindi matutukoy ng mga lokal na alerto ang iyong lugar.';
-
-  @override
   String get mapLayerStyleTooltip => 'Estilo ng kulay';
 
   @override
@@ -2278,10 +2261,6 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get feedConnecting => 'Kumokonekta…';
-
-  @override
-  String get notifyBannerDisabled =>
-      'Naka-off ang mga notification — hindi ka makakatanggap ng mga alerto sa sakuna.';
 
   @override
   String get weatherHumidity => 'Halumigmig';
@@ -2387,9 +2366,6 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get releaseHighlightsDone => 'Tapos na';
-
-  @override
-  String get releaseHighlightsSeeNotes => 'Buong tala ng release';
 
   @override
   String get moreVersionNotesEmpty => 'Walang changelog para sa build na ito';
@@ -3053,9 +3029,6 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get almanacLunar => 'Lunisolar';
-
-  @override
-  String get almanacYear => 'Taon';
 
   @override
   String get almanacMonthLength => 'Haba ng buwan';
@@ -3775,43 +3748,6 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get locationTrackEmptyBody =>
       'Kapag pinayagan ang lokasyon sa background, kusang itatala ng teleponong ito ang mga dinaraanan nito.';
-
-  @override
-  String get locationTrackStorage => 'Storage';
-
-  @override
-  String locationTrackStored(String count, String size) {
-    return '$count na punto ang naka-store · $size';
-  }
-
-  @override
-  String locationTrackOldest(String date) {
-    return 'Pinakalumang punto: $date';
-  }
-
-  @override
-  String locationTrackLatest(String time) {
-    return 'Pinakabagong punto: $time';
-  }
-
-  @override
-  String get locationTrackCapacity =>
-      'Hanggang 50 MB ang itinatabi — humigit-kumulang 3 milyong punto o higit pa. Sa karaniwang 100–300 punto bawat araw, katumbas ito ng ilang dekada. Kapag puno na, ang pinakalumang mga punto ang unang buburahin.';
-
-  @override
-  String locationTrackGapNote(int hours) {
-    return 'Hindi pinagdudugtong ng linya ang mga puntong mahigit $hours oras ang pagitan.';
-  }
-
-  @override
-  String get locationTrackClear => 'I-clear ang ruta';
-
-  @override
-  String get locationTrackClearConfirm =>
-      'Mabubura ang lahat ng rutang naitala sa teleponong ito. Hindi na ito maibabalik.';
-
-  @override
-  String get locationTrackCleared => 'Na-clear na ang ruta';
 
   @override
   String get locationTrackLegendNewer => 'Mas bago';

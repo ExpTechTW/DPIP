@@ -9,8 +9,6 @@
 /// `Asia/Taipei` and a report filed at 23:00 local belongs to that day.
 library;
 
-import 'package:dpip/core/settings/locale_config.dart';
-
 import 'dart:async';
 
 import 'package:dpip/core/error/failure.dart';
@@ -20,21 +18,22 @@ import 'package:dpip/core/realtime/clock.dart';
 import 'package:dpip/core/realtime/elapsed.dart';
 import 'package:dpip/core/realtime/server_clock.dart';
 import 'package:dpip/core/realtime/server_time_source.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_report.dart';
-import 'package:dpip/features/earthquake/domain/partial_earthquake_report.dart';
-import 'package:dpip/features/earthquake/domain/report_list_query.dart';
-import 'package:dpip/features/earthquake/domain/report_repository.dart';
+import 'package:dpip/core/settings/locale_config.dart';
+import 'package:dpip/features/earthquake/domain/report/earthquake_report.dart';
+import 'package:dpip/features/earthquake/domain/report/partial_earthquake_report.dart';
+import 'package:dpip/features/earthquake/domain/report/report_list_query.dart';
+import 'package:dpip/features/earthquake/domain/report/report_repository.dart';
 import 'package:dpip/features/earthquake/presentation/pages/report_list_page.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
-import 'package:dpip/shared/widgets/empty_view.dart';
-import 'package:dpip/shared/widgets/error_view.dart';
-import 'package:dpip/shared/widgets/freshness_banner.dart';
-import 'package:dpip/shared/widgets/loading_view.dart';
+import 'package:dpip/shared/widgets/async/empty_view.dart';
+import 'package:dpip/shared/widgets/async/error_view.dart';
+import 'package:dpip/shared/widgets/async/freshness_banner.dart';
+import 'package:dpip/shared/widgets/async/loading_view.dart';
 import 'package:dpip/shared/widgets/day_header.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// 2026-03-10 14:00 Taipei.

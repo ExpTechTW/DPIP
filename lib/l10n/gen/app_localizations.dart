@@ -3,8 +3,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 
 import 'app_localizations_en.dart';
 import 'app_localizations_fil.dart';
@@ -729,12 +729,6 @@ abstract class AppLocalizations {
   /// **'{temp}°C'**
   String homeForecastAxisTemp(String temp);
 
-  /// Action on the location banner to open system settings
-  ///
-  /// In en, this message translates to:
-  /// **'Open settings'**
-  String get locationBannerFix;
-
   /// Collapsed map-legend chip label / tooltip — tap to expand
   ///
   /// In en, this message translates to:
@@ -1190,12 +1184,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Time window'**
   String get rainIntervalSection;
-
-  /// Title of the notification-settings page
-  ///
-  /// In en, this message translates to:
-  /// **'Notifications'**
-  String get notifyTitle;
 
   /// Transmit power
   ///
@@ -2565,12 +2553,6 @@ abstract class AppLocalizations {
   /// **'Type'**
   String get restroomTypeLabel;
 
-  /// Earthquake report catalogue title (entry under the Data hub)
-  ///
-  /// In en, this message translates to:
-  /// **'Earthquake'**
-  String get navEarthquake;
-
   /// Tooltip for the L10 storm-band radio row
   ///
   /// In en, this message translates to:
@@ -3621,12 +3603,6 @@ abstract class AppLocalizations {
   /// **'M{magnitude} · depth {depth} km'**
   String eewSummary(String magnitude, String depth);
 
-  /// Banner when location permission is denied
-  ///
-  /// In en, this message translates to:
-  /// **'Location permission is off — local alerts can\'t target your area.'**
-  String get locationBannerPermission;
-
   /// Tooltip for clearing the weather underlay
   ///
   /// In en, this message translates to:
@@ -4167,12 +4143,6 @@ abstract class AppLocalizations {
   /// **'Tourist'**
   String get restroomCategoryTourist;
 
-  /// Banner when the OS location toggle is off
-  ///
-  /// In en, this message translates to:
-  /// **'Location services are off — local alerts can\'t target your area.'**
-  String get locationBannerServiceOff;
-
   /// Tooltip of the colour-style chip beside the layer switcher
   ///
   /// In en, this message translates to:
@@ -4202,12 +4172,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connecting…'**
   String get feedConnecting;
-
-  /// App-wide banner shown when notification permission is disabled
-  ///
-  /// In en, this message translates to:
-  /// **'Notifications are off — you won\'t receive disaster alerts.'**
-  String get notifyBannerDisabled;
 
   /// Label for the humidity metric in the home weather header
   ///
@@ -4388,12 +4352,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get releaseHighlightsDone;
-
-  /// No description provided for @releaseHighlightsSeeNotes.
-  ///
-  /// In en, this message translates to:
-  /// **'Full release notes'**
-  String get releaseHighlightsSeeNotes;
 
   /// No description provided for @moreVersionNotesEmpty.
   ///
@@ -5679,12 +5637,6 @@ abstract class AppLocalizations {
   /// **'Lunisolar'**
   String get almanacLunar;
 
-  /// The sexagenary year and its zodiac animal
-  ///
-  /// In en, this message translates to:
-  /// **'Year'**
-  String get almanacYear;
-
   /// Whether this lunar month has 29 or 30 days
   ///
   /// In en, this message translates to:
@@ -6956,60 +6908,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Once background location is allowed, this phone records where it goes on its own.'**
   String get locationTrackEmptyBody;
-
-  /// Section header above what the movement history takes on disk
-  ///
-  /// In en, this message translates to:
-  /// **'Storage'**
-  String get locationTrackStorage;
-
-  /// Total recorded points and the file size on disk
-  ///
-  /// In en, this message translates to:
-  /// **'{count} points stored · {size}'**
-  String locationTrackStored(String count, String size);
-
-  /// Date of the oldest point still stored
-  ///
-  /// In en, this message translates to:
-  /// **'Oldest point: {date}'**
-  String locationTrackOldest(String date);
-
-  /// Date and time of the newest recorded point
-  ///
-  /// In en, this message translates to:
-  /// **'Latest point: {time}'**
-  String locationTrackLatest(String time);
-
-  /// Approximate capacity of the 50 MB budget (about 14 bytes a point, ~3.7 million points) and oldest-first eviction; keep it approximate
-  ///
-  /// In en, this message translates to:
-  /// **'Up to 50 MB is kept — roughly 3 million points or more. At a typical 100–300 points a day, that is on the order of decades. When it is full, the oldest points are removed first.'**
-  String get locationTrackCapacity;
-
-  /// Explains why the line breaks: fixes further apart in time than this are not joined
-  ///
-  /// In en, this message translates to:
-  /// **'Points more than {hours} hours apart are not joined by a line.'**
-  String locationTrackGapNote(int hours);
-
-  /// Button and dialog title: delete the whole on-device movement history
-  ///
-  /// In en, this message translates to:
-  /// **'Clear track'**
-  String get locationTrackClear;
-
-  /// Confirmation dialog body: deleting the movement history cannot be undone
-  ///
-  /// In en, this message translates to:
-  /// **'Every point recorded on this phone will be deleted. This cannot be undone.'**
-  String get locationTrackClearConfirm;
-
-  /// Snackbar after the movement history was deleted
-  ///
-  /// In en, this message translates to:
-  /// **'Track cleared'**
-  String get locationTrackCleared;
 
   /// Map legend row: the solid (newer) end of the track's age ramp
   ///

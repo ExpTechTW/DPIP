@@ -6,28 +6,24 @@
 /// no composer anywhere: triage happens on Discord, this is a window.
 library;
 
-import 'dart:typed_data';
-
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/features/bug_tracker/bug_tracker_counter.dart';
 import 'package:dpip/features/bug_tracker/domain/bug_repository.dart';
 import 'package:dpip/features/bug_tracker/domain/bug_thread.dart';
+import 'package:dpip/features/bug_tracker/presentation/open_bug_discord.dart';
+import 'package:dpip/features/bug_tracker/presentation/widgets/bug_author_avatar.dart';
 import 'package:dpip/features/bug_tracker/presentation/widgets/bug_avatar_image.dart';
 import 'package:dpip/features/bug_tracker/presentation/widgets/bug_tag_badge.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
-import 'package:dpip/shared/widgets/async_view.dart';
-import 'package:dpip/shared/widgets/empty_view.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/shared/widgets/async/async_view.dart';
+import 'package:dpip/shared/widgets/async/empty_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
-
-/// Fetches one avatar through the shared ETag/gzip Dio stack.
-typedef AvatarFetch = Future<Uint8List?> Function(String url);
 
 /// The two sort modes the tracker offers.
 enum BugSort {
@@ -103,8 +99,7 @@ class _BugListPageState extends State<BugListPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final repo = widget.repository ?? context.read<BugRepository>();
-    Future<Uint8List?> avatarFor(String url) =>
-        repo.avatar(url).then((result) => result.valueOrNull);
+    final avatarFor = bugAvatarFetcher(repo);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.moreBugReports)),
       body: Column(
@@ -244,8 +239,6 @@ class _BugListPageState extends State<BugListPage> {
 class _DiscordReportButton extends StatelessWidget {
   const _DiscordReportButton();
 
-  static const String _url = 'https://exptech.com.tw/dc';
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -256,24 +249,7 @@ class _DiscordReportButton extends StatelessWidget {
       borderRadius: AppRadius.large,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () async {
-          final failed = l10n.moreLinkOpenFailed;
-          try {
-            final ok = await launchUrl(
-              Uri.parse(_url),
-              mode: LaunchMode.externalApplication,
-            );
-            if (!ok && context.mounted) {
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(SnackBar(content: Text(failed)));
-            }
-          } catch (_) {
-            if (context.mounted) {
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(SnackBar(content: Text(failed)));
-            }
-          }
-        },
+        onTap: () => openBugDiscord(context),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
@@ -362,7 +338,7 @@ class _ThreadCard extends StatelessWidget {
   const _ThreadCard({required this.thread, required this.avatarFor});
 
   final BugThread thread;
-  final AvatarFetch avatarFor;
+  final BugAvatarFetch avatarFor;
 
   static final DateFormat _date = DateFormat('yyyy/MM/dd');
 
@@ -396,13 +372,7 @@ class _ThreadCard extends StatelessWidget {
               ),
               if (thread.tags.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.xs),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    for (final tag in thread.tags) BugTagBadge(tag: tag),
-                  ],
-                ),
+                BugTagBadges(tags: thread.tags),
               ],
               const SizedBox(height: AppSpacing.xs),
               Text(
@@ -417,19 +387,11 @@ class _ThreadCard extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               Row(
                 children: [
-                  CircleAvatar(
+                  BugAuthorAvatar(
+                    url: thread.authorAvatar,
+                    fetch: avatarFor,
                     radius: 9,
-                    // 部分作者的 id 不在 users 目錄（已刪除帳號等）——解析出
-                    // 空 URL，此時顯示人形佔位而非對空 URI 發請求。
-                    backgroundImage: thread.authorAvatar.isEmpty
-                        ? null
-                        : BugAvatarImage(thread.authorAvatar, avatarFor),
-                    onBackgroundImageError: thread.authorAvatar.isEmpty
-                        ? null
-                        : (_, _) {},
-                    child: thread.authorAvatar.isEmpty
-                        ? const Icon(Icons.person_outline, size: 10)
-                        : null,
+                    placeholderSize: 10,
                   ),
                   const SizedBox(width: AppSpacing.xs + 2),
                   Expanded(

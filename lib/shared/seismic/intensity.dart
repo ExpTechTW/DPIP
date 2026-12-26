@@ -26,9 +26,6 @@ abstract final class Intensity {
     return 9; // 7
   }
 
-  /// Discrete CWA intensity (0–9) directly from [pga] (gal).
-  static int scaleFromPga(double pga) => toScale(fromPga(pga));
-
   /// Human-readable label for a discrete **新制** CWA [level] (0–9).
   static String label(int level) => switch (level) {
     5 => '5⁻',
