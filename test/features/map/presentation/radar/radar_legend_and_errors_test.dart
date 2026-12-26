@@ -5,7 +5,7 @@ library;
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/settings/locale_config.dart';
-import 'package:dpip/features/map/presentation/layers/lightning_strike_overlay.dart';
+import 'package:dpip/features/map/presentation/lightning/lightning_strike_overlay.dart';
 import 'package:dpip/features/map/presentation/radar/radar_overlay_menu.dart';
 import 'package:dpip/features/weather/domain/imagery/radar_repository.dart';
 import 'package:dpip/features/weather/domain/lightning/lightning_snapshot.dart';

@@ -1,6 +1,6 @@
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/features/map/presentation/satellite/satellite_layer.dart';
-import 'package:dpip/features/map/presentation/widgets/satellite_style_menu.dart';
+import 'package:dpip/features/map/presentation/satellite/satellite_style_menu.dart';
 import 'package:dpip/features/weather/domain/imagery/satellite_channel.dart';
 import 'package:dpip/features/weather/domain/imagery/satellite_repository.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';

@@ -8,7 +8,7 @@ import 'package:dpip/core/a11y/color_vision.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/settings/map_reference_outline_controller.dart';
 import 'package:dpip/features/map/presentation/common/admin_outline_chrome.dart';
-import 'package:dpip/features/map/presentation/widgets/forecast_overlay_menu.dart';
+import 'package:dpip/features/map/presentation/wind/forecast_overlay_menu.dart';
 import 'package:dpip/features/map/presentation/wind/wind_particle_native.dart';
 import 'package:dpip/features/weather/domain/wind/wind_field.dart';
 import 'package:dpip/features/weather/domain/wind/wind_forecast_model.dart';

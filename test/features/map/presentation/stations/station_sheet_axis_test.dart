@@ -1,4 +1,5 @@
-import 'package:dpip/features/map/presentation/widgets/station_sheet.dart';
+import 'package:dpip/features/map/presentation/stations/sheet/rain_trend_chart.dart';
+import 'package:dpip/features/map/presentation/stations/sheet/trend_axes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The ticks an axis would show for a data range, using the same snapping the

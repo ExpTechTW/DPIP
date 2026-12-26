@@ -6,7 +6,7 @@ import 'package:dpip/core/settings/map_reference_outline_controller.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/map/presentation/common/admin_outline_chrome.dart';
-import 'package:dpip/features/map/presentation/layers/lightning_strike_overlay.dart';
+import 'package:dpip/features/map/presentation/lightning/lightning_strike_overlay.dart';
 import 'package:dpip/features/map/presentation/radar/radar_overlay_menu.dart';
 import 'package:dpip/features/map/presentation/radar/radar_scan_range.dart';
 import 'package:dpip/features/map/presentation/radar/scan_range_overlay_chrome.dart';

@@ -12,7 +12,7 @@ import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/a11y/color_vision.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/geo_math.dart';
-import 'package:dpip/features/map/presentation/widgets/station_sheet.dart';
+import 'package:dpip/features/map/presentation/stations/station_sheet.dart';
 import 'package:dpip/features/weather/domain/observation/station_value_repository.dart';
 import 'package:dpip/features/weather/domain/observation/weather_station.dart';
 import 'package:dpip/shared/color_hex.dart';

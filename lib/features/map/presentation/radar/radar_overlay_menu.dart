@@ -2,7 +2,7 @@
 library;
 
 import 'package:dpip/features/map/presentation/radar/radar_layer.dart';
-import 'package:dpip/features/map/presentation/widgets/scan_range_overlay_menu.dart';
+import 'package:dpip/features/map/presentation/radar/scan_range_overlay_menu.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/widgets/map/map_chip_button.dart';
 import 'package:dpip/shared/widgets/map/map_menu_toggle_row.dart';
