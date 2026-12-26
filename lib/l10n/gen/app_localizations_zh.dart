@@ -3910,10 +3910,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get waveformMore => '用 QuakeNeko 查看更多';
 
   @override
-  String get waveformMoreSubtitle =>
-      'ExpTech 的免費開源電腦軟體：全部分量與頻段、震相挑選、地震定位。支援 macOS、Windows、Linux。';
-
-  @override
   String get waveformTrace => '波形';
 
   @override
@@ -8595,10 +8591,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get waveformMore => '用 QuakeNeko 查看更多';
-
-  @override
-  String get waveformMoreSubtitle =>
-      'ExpTech 的免费开源电脑软件：全部分量与频段、震相拾取、地震定位。支持 macOS、Windows、Linux。';
 
   @override
   String get waveformTrace => '波形';
@@ -13285,10 +13277,6 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get waveformMore => '用 QuakeNeko 查看更多';
 
   @override
-  String get waveformMoreSubtitle =>
-      'ExpTech 的免費開源電腦軟件：全部分量與頻段、震相挑選、地震定位。支援 macOS、Windows、Linux。';
-
-  @override
   String get waveformTrace => '波形';
 
   @override
@@ -17971,10 +17959,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get waveformMore => '用 QuakeNeko 查看更多';
-
-  @override
-  String get waveformMoreSubtitle =>
-      'ExpTech 的免費開源電腦軟體：全部分量與頻段、震相挑選、地震定位。支援 macOS、Windows、Linux。';
 
   @override
   String get waveformTrace => '波形';

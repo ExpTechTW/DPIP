@@ -366,7 +366,8 @@ feed that is `stale`/`offline` must never be presented as current.
 
 `features/waveform` is the last five minutes of the stations around Taiwan,
 shown by the map's `waveform` layer (頻譜圖): each station as a dot, the chosen
-one's waveform and spectrogram in the sheet. What is shown is fixed: vertical
+one's spectrogram or waveform in the sheet, which is no higher than the one
+plot needs so that the stations stay in view. What is shown is fixed: vertical
 ground velocity, band-passed to 1–10 Hz (`WaveformController.band`), each
 station by its fastest such channel. Whoever wants more is sent to QuakeNeko,
 the desktop app. The Data tab and a calm monitor lead there. It is on neither

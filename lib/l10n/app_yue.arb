@@ -2234,7 +2234,6 @@
   "waveformSite": "{code, select, YOJ{與那國島} ISG{石垣島} JMJ2{宮古島} JOW{沖繩} HKPS{香港} other{{code}}}",
   "waveformOperator": "{network, select, ET{ExpTech Studio} TW{中央研究院地球科學研究所 (IESAS)} IU{U.S. Geological Survey (USGS)} JP{気象庁 (JMA)} PS{東京大学地震研究所 (ERI)} HK{香港天文台 (HKO)} other{{network}}}",
   "waveformMore": "用 QuakeNeko 睇更多",
-  "waveformMoreSubtitle": "ExpTech 嘅免費開源電腦軟件：睇晒所有分量同頻段、揀震相、地震定位。支援 macOS、Windows、Linux。",
   "waveformTrace": "波形",
   "waveformSpectrogram": "頻譜圖",
   "waveformQuiet": "弱",

@@ -4035,10 +4035,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waveformMore => 'See more with QuakeNeko';
 
   @override
-  String get waveformMoreSubtitle =>
-      'ExpTech\'s free, open-source desktop app: every component and band, phase picking and earthquake location. For macOS, Windows and Linux.';
-
-  @override
   String get waveformTrace => 'Waveform';
 
   @override

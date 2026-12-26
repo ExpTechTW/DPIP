@@ -3911,10 +3911,6 @@ class AppLocalizationsYue extends AppLocalizations {
   String get waveformMore => '用 QuakeNeko 睇更多';
 
   @override
-  String get waveformMoreSubtitle =>
-      'ExpTech 嘅免費開源電腦軟件：睇晒所有分量同頻段、揀震相、地震定位。支援 macOS、Windows、Linux。';
-
-  @override
   String get waveformTrace => '波形';
 
   @override

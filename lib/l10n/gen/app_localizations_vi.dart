@@ -4043,10 +4043,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get waveformMore => 'Xem thêm với QuakeNeko';
 
   @override
-  String get waveformMoreSubtitle =>
-      'Ứng dụng máy tính miễn phí, mã nguồn mở của ExpTech: mọi thành phần và dải tần, chọn pha và định vị động đất. Dành cho macOS, Windows và Linux.';
-
-  @override
   String get waveformTrace => 'Dạng sóng';
 
   @override

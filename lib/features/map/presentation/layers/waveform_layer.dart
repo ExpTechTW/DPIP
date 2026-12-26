@@ -83,7 +83,7 @@ class WaveformMapLayer with MapLayerDefaults implements MapLayer {
   bool get usesTimeline => false;
 
   @override
-  double get bottomChromeFraction => WaveformSheet.restExtent;
+  double get bottomChromeFraction => WaveformSheet.usualExtent;
 
   @override
   Widget buildLegend(BuildContext context) => const WaveformLegend();
