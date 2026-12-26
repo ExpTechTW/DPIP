@@ -10,7 +10,7 @@ import 'package:dpip/features/disaster_map/domain/disaster_map_repository.dart';
 import 'package:dpip/features/disaster_map/domain/restroom_detail.dart';
 import 'package:dpip/features/disaster_map/domain/shelter_detail.dart';
 import 'package:dpip/features/map/presentation/disaster_map/disaster_map_layer.dart';
-import 'package:dpip/features/map/presentation/widgets/dpm_sheet.dart';
+import 'package:dpip/features/map/presentation/disaster_map/dpm_sheet.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

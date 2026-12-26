@@ -25,7 +25,7 @@ import 'package:dpip/features/disaster_map/domain/disaster_map_repository.dart';
 import 'package:dpip/features/disaster_map/domain/restroom_detail.dart';
 import 'package:dpip/features/disaster_map/domain/shelter_detail.dart';
 import 'package:dpip/features/map/presentation/disaster_map/disaster_map_layer.dart';
-import 'package:dpip/features/map/presentation/widgets/disaster_map_overlay_menu.dart';
+import 'package:dpip/features/map/presentation/disaster_map/disaster_map_overlay_menu.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/widgets/map/map_chip_button.dart';
 import 'package:flutter_test/flutter_test.dart';
