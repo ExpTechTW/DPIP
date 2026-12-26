@@ -1,28 +1,23 @@
 # 地震報告分享至 Instagram 限時動態
 
-[PR #731](https://github.com/ExpTechTW/DPIP/pull/731) 接續 [#728](https://github.com/ExpTechTW/DPIP/pull/728)，
-已合併至 main 並通過合併後工程驗證。iPhone 12 已通過快照 `26w52a` 一般版回歸測試。
-當時 Stories 預設關閉。Meta App `1623967455663952` 已切換至 Live Mode。
-先前兩端本機 Release 建置及 production renderer 驗證已通過，歷史結果保留於下方。
+功能由 [PR #728](https://github.com/ExpTechTW/DPIP/pull/728) 與
+[#731](https://github.com/ExpTechTW/DPIP/pull/731) 加入，
+[#762](https://github.com/ExpTechTW/DPIP/pull/762) 為兩端的 `production` 啟用，三者都已合併至 main。
+Meta App `1623967455663952` 已切換至 Live Mode。
 
-## [PR #762](https://github.com/ExpTechTW/DPIP/pull/762) 合併前驗收
+## 驗收狀態（2026-12-23，#762 合併前）
 
-**暫緩合併。** Android 實機仍待驗收，GitHub 尚缺一份核准。完成後仍須團隊明確核准合併。
-
-| 項目 | 複核結果 |
+| 項目 | 結果 |
 | --- | --- |
-| GitHub（`dbc9584b`） | 必要檢查 Android、iOS、build 全數通過，7 筆提交簽章有效，5 則審查討論皆已解決。正式核准 1/2。 |
-| 團隊 AI 程式碼審查 | 開發者確認已通過。GitHub 正式核准數另計。 |
 | iOS 實機 | 開發者確認驗收通過。 |
 | Android 模擬器 | 已使用實際 Instagram App 驗收通過。現代與歷史報告的 9:16 背景和 4:5 可移動貼紙均成功匯入，測試內容已捨棄。 |
-| Android 實機 | **待驗收**。仍須依下方清單驗證實機交接及 URI 生命週期。 |
+| Android 實機 | **待驗收**，這份文件還沒有結果。須依下方清單驗證實機交接及 URI 生命週期。 |
 | Meta 政策與品牌、資料授權與再散布權利 | 開發者確認兩項均已審查通過。 |
 
-上述人工結果依開發者回報記錄，未逐項對應至特定建置或最終分發套件。
-下方保留各時期測試結果與驗收要求。取消獨立的內部 TestFlight 驗收發行，
-改由此 PR 的確切 commit 在本機建置 Release，直接驗收兩端實機。
-不另配 App Store Connect 建置號碼、不上傳商店。下方舊紀錄中的「預設停用」
-和「內部啟用」描述當時的版本。
+人工結果依開發者回報記錄，未逐項對應至特定建置或最終分發套件。
+
+驗收不另發內部 TestFlight：在要驗收的 commit 於本機建置 Release，直接驗收兩端實機，
+不另配 App Store Connect 建置號碼、不上傳商店。
 
 ## 啟用方式
 
@@ -43,7 +38,7 @@ receiver，MainActivity 依 provider 註冊通道。`storyqa` 維持停用。
 ## 本機 Release 建置與安裝前檢查
 
 只用既有開發簽署。以下指令從 repo 根目錄執行，僅建置及查核。
-先保留共用輸出路徑中的既有候選，記錄 PR SHA、套件雜湊、簽章和裝置版本。
+先保留共用輸出路徑中的既有候選，記錄 commit SHA、套件雜湊、簽章和裝置版本。
 **安裝、覆蓋、移除或清除資料都要另取得該裝置和操作的明確核准。**
 無法確認安裝來源、簽章、資料保留或回復路徑時停止。
 
@@ -184,30 +179,10 @@ adb -s '<authorized serial>' shell dumpsys package com.exptech.dpip | grep versi
 | Android | 模擬器 | PASS | PASS |
 
 兩端均成功將素材匯入 Instagram 限時動態編輯器。PASS 的範圍是上述環境的編輯器匯入。
-iOS 人工回報未提供機型、OS、Instagram 版本或簽署憑證。Android 人工結果的環境為
-模擬器，既有 Android 模擬器封裝記錄見下表。公開發布所需的 Meta 發布、App Review
-及 Business Verification 適用性仍待確認。
+iOS 人工回報未提供機型、OS、Instagram 版本或簽署憑證。公開發布所需的 Meta 發布、
+App Review 及 Business Verification 適用性當時仍待確認。
 
-## 2026-12-01 既有本機驗證結果
-
-| 驗證 | 結果 |
-| --- | --- |
-| Flutter 與 repo 閘門 | `tool/check.sh` 全數通過，Flutter 5,102 通過、55 跳過。分享面板 57 項單獨通過，包含 Android 準備階段關閉面板與停用版既有動作。 |
-| Renderer ABI | 重新執行 `tool/dev/test_report_picture.sh`，56 項通過。 |
-| iOS 原生 | iOS 27.2 模擬器上的完整 RunnerTests 為 525 通過、5 跳過，包含 6 項 Stories 測試。 |
-| Android 原生 | 13 項 Stories Robolectric 測試與 `tool/dev/lint_android.sh` 通過。涵蓋暫存檔、逾時、授權範圍、重啟復原、容量、清理例外與 Activity 失效。 |
-| Android 模擬器 | Android 17／API 37、Instagram 457.0.0.55.73。以 Debug 憑證簽署的內部 Release APK，在真實 Instagram 編輯器看到 9:16 背景與 4:5 貼紙。兩次使用同一張現代地震報告，從編輯器捨棄測試內容。換回預設停用的 Release APK 後，分享面板顯示複製、儲存及分享。 |
-| 建置模式 | iOS 的 Xcode 設定與 Dart defines，以及 Android 的合併 manifest，在兩種狀態下皆核對 Debug、Profile、Release。預設版停用，內部版啟用。 |
-| iOS 最終封存 | 內部及預設版的無簽署 arm64 archive 均保留 11 個動態匯出，且連結查核指向已驗證的 production 靜態庫。兩份最終 Info.plist 的啟用值符合各自設定，均含 `instagram-stories` 查詢宣告。 |
-| Android 最終封裝 | 內部及預設 APK、預設 AAB 的 arm64-v8a／x86_64 renderer 各有 11 個動態匯出。APK、AAB、universal APK 與 split APK 通過 repo 的內容及 16 KiB 對齊檢查。內部 APK 的 provider 限定私有 `cache/instagram-stories/`，預設 APK 的 provider 為 disabled。 |
-| 簽署與實機（當時狀態） | iOS 封存為無簽署，Android 模擬器使用 Debug 憑證。原本待補的實機與一般帳號證據，以本頁人工驗收及發布閘門更新為準。 |
-
-本機記錄位於 `build/instagram-stories-validation/`。設定矩陣見
-`ios-configuration-matrix.log` 和 `android-configuration-matrix.log`，封裝證據見
-`ios-*-abi.log`、`android-*-abi.log` 和 `android-elf-exports.log`，
-模擬器匯入畫面見 `android-story-background.png` 和 `android-story-sticker.png`。
-
-## PR 2 Android 素材期限
+## Android 素材期限
 
 - 每份 PNG 的五分鐘期限由 `SystemClock.elapsedRealtime()` 計算，包含深度休眠。
   待交接 token、provider 開檔、程序重啟掃描、寫入前回收和排程清理都採用此期限。
@@ -236,9 +211,9 @@ iOS 人工回報未提供機型、OS、Instagram 版本或簽署憑證。Android
   [ContentProvider](https://developer.android.com/reference/android/content/ContentProvider)
   [Intent URI 授權](https://developer.android.com/reference/android/content/Intent#FLAG_GRANT_READ_URI_PERMISSION)
 
-## PR 2 重新驗證
+## 2026-12-02 整合後本機驗證
 
-### 2026-12-02 整合後本機驗證
+當時 Stories 預設停用，表中的「一般版」「內部版」指那時的兩種建置。
 
 | 驗證 | 結果 |
 | --- | --- |
@@ -251,8 +226,8 @@ iOS 人工回報未提供機型、OS、Instagram 版本或簽署憑證。Android
 
 Robolectric 使用本機的程序及授權替身。正式簽署的 DPIP 與 Instagram 在實機上
 的延遲讀取、DPIP 程序死亡後的新開檔、裝置重開機與期限到達仍在發布驗收範圍。
-GitHub 的 Android workflow 目前只接收以 `main` 為目標的 PR，本堆疊 PR 先保留
-本機 Android 證據。
+GitHub 的 Android workflow 只接收以 `main` 為目標的 PR，疊在其他分支上的 PR 沒有
+Android CI，要自己在本機驗證。
 
 ## 最後工程複核
 
@@ -322,11 +297,10 @@ token。原始 PNG 由主 actor 寫入剪貼簿，並由該 actor 開啟 Instagr
 - [AOSP PendingIntentController](https://android.googlesource.com/platform/frameworks/base/+/master/services/core/java/com/android/server/am/PendingIntentController.java)
 - [AOSP AlarmManagerService](https://android.googlesource.com/platform/frameworks/base/+/4896c9224b21cbf882474abcff6ad5c6981d2db0/apex/jobscheduler/service/java/com/android/server/alarm/AlarmManagerService.java)
 
-## 合併與發佈閘門
+## 發佈閘門
 
 | 判定 | 條件與負責人 |
 | --- | --- |
-| 啟用 PR 暫緩合併 | 最新 commit 的 CI、審查與下列實機、政策、授權驗收皆通過，並取得團隊明確核准。合併至 main 可能產生公開快照。 |
 | 實機驗收 | **行動 QA** 完成上列清單，記錄兩端一般帳號結果。Android 另驗程序重啟、深度休眠、重開機、強制停止、套件更新、到期拒讀與容量回收。iOS 另驗剪貼簿隔離、舊版預查及 iOS 27+ 開啟回饋。需要改動裝置狀態的項目先取得個別授權。 |
 | Meta 政策與品牌 | **Meta App 管理員與品牌負責人** 釐清 [Developer Policies](https://developers.facebook.com/devpolicy/) §2.6(a) 對 PNG 內 DPIP 標誌與字標的限制、§2.6(b) 歸屬標示條款適用性。保留現有品牌及相機圖示。核對平台識別碼、適用的 Android Key Hash、App Review、Business Verification 與資產使用權。Live Mode 和匯入成功均不足以解除此項。 |
 | 資料授權 | **資料與授權負責人** 確認 ExpTech 資料、中央氣象署歷史地震資料及行政區底圖的來源、版本、授權、標示要求，以及獨立 PNG 對外分享與再散布權限。 |

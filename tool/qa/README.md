@@ -5,6 +5,9 @@
 核准 manifest、原生檔案和資產雜湊。開發或發行只需 DPIP checkout 與各平台既有
 工具鏈。QA variant 是本機 Debug 專用，使用獨立函式庫及 App ID。
 
+分享至 Instagram 限時動態的建置、驗收與發佈條件見
+[instagram_stories.md](instagram_stories.md)。
+
 ## 從一般地震報告詳情頁操作
 
 ```sh
@@ -115,6 +118,7 @@ PNG 可供預覽及匯出，使用離線報告 fixture，未包含網路或面�
 ## 離線煙霧測試與矩陣
 
 ```sh
+tool/dev/qa_report_picture.sh "$device_id" --smoke
 tool/dev/qa_report_picture.sh "$ios_device_id" --smoke-4x5
 tool/dev/qa_report_picture.sh "$ios_device_id" --smoke-story
 tool/dev/qa_report_picture.sh "$android_device_id" --smoke-4x5
@@ -124,7 +128,7 @@ tool/dev/qa_report_picture.sh "$device_id" --smoke-story --qa
 tool/dev/qa_report_picture.sh "$device_id" --smoke-matrix --qa
 ```
 
-煙霧測試驗證 v3 臺東與美濃樣本、支援的版型、原生符號及遮罩，以及工作 isolate 排隊、原生錯誤、重試與釋放。
+`--smoke` 測 16:9。煙霧測試驗證 v3 臺東與美濃樣本、支援的版型、原生符號及遮罩，以及工作 isolate 排隊、原生錯誤、重試與釋放。
 矩陣另逐幅解碼十四張圖，記錄尺寸、SHA-256、產圖耗時及程序 RSS。兩個工具 target
 只用於 QA。在 iOS 的 App 沙盒 `Documents/report-picture-matrix`，或 Android 的
 `run-as com.exptech.dpip`（production）或
