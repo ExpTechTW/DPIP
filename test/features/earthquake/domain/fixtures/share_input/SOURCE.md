@@ -1,6 +1,7 @@
 # ExpTech 地震報告來源樣本
 
 兩份檔案是 2026-11-22 從 ExpTech Core v2 取得的原始 HTTP 本文，保留數字寫法及 UTF-8 原始位元組。
+解碼後與 eq-report-pic `b135d02bd1ba5103cd3d116a951b1b63a710a312` 的既有封存樣本相符。
 資料來源為中央氣象署、ExpTech Studio。 [ExpTech 地震報告 API](https://exptech.dev/docs/api/earthquake/report/)
 
 | 檔案 | 報告 | 原始本文 SHA-256 |
@@ -15,8 +16,10 @@
 [氣象署公開報告](https://scweb.cwa.gov.tw/zh-tw/earthquake/details/2026042211152439)
 [內政部縣市代碼](https://data.gov.tw/dataset/17341)
 
-美濃樣本保留 Core v2 的震度序碼 9，氣象署原報告使用舊制 7 級。歷史轉換過程及此快照的
-縣市與測站代碼對照仍待查核。
+美濃樣本保留 Core v2 的震度序碼 9，氣象署原報告使用舊制 7 級。v3 依
+`dpip:core-v2:cwa-legacy:v1` 將 9 轉為 7，見
+[ARCHITECTURE.md](../../../../../../ARCHITECTURE.md#earthquake-report-source-evidence)。
+此快照的縣市與測站代碼對照仍待查核。
 [氣象署美濃原報告](https://scweb.cwa.gov.tw/zh-tw/earthquake/details/2016020603572666006)
 
 在專案根目錄重放來源樣本。測試用本機 HTTP 替身，通過正式的區域選擇、ETag 快取及 repository。

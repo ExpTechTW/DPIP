@@ -37,6 +37,22 @@ in all four forecast states.
 The selected localization bundle and SwiftUI Locale drive the widget strings
 and time formatting. The system UI language is not switched.
 
+### Earthquake early warning (Live Activity)
+
+Debug builds of the fixture can show the Live Activity views instead of the
+weather widget. `DPIP_FIXTURE_LANGUAGE` and `DPIP_FIXTURE_DARK` apply to
+`DPIP_FIXTURE_EEW_STATE`.
+
+| Variable | Values |
+| --- | --- |
+| `DPIP_FIXTURE_EEW_STATE` | A report scenario: `cancelled`, `unavailable`, `countdown`, `long-countdown`, `arrived`, `unknown`, `zero`, `estimated`, `live`, `no-source`, `missing-magnitude`, `missing-depth`, `epicenter`, `low-confidence`, `low-confidence-shorter-serial`, `assumed-source`, `usable-confidence`, `normal`, `emergency`, `final`. Takes precedence over `DPIP_FIXTURE_EEW_EPICENTER`. |
+| `DPIP_FIXTURE_EEW_CARPLAY` | `1` adds the CarPlay sizes to a state |
+| `DPIP_FIXTURE_EEW_WIDE` | `1` draws the lock screen 390 pt wide instead of 320 pt |
+| `DPIP_FIXTURE_EEW_EPICENTER` | `1` (epicenter accessibility cases), `widths` (one epicenter at several widths), or a case name of `EEWEpicenterPreview` in `ios/Shared/EEWActivityViews.swift` |
+
+`EEWEpicenterUITests` drives these; `MediumWeatherUITests` drives the weather
+variables above.
+
 ### Small weather observations
 
 `DPIP_FIXTURE_SMALL_OBSERVATION` selects the current weather scenario for
@@ -85,14 +101,5 @@ forecast glyphs in the screenshots independently of the element frames.
 The fixture does not establish how SpringBoard hosts the widget or how
 VoiceOver speaks it; verify those on a simulator separately.
 
-### Earlier verification
-
-Phase 2A checked two temporary fixture-only mutations on the English stale
-case: supplying the entry date as the observation date made the expected
-observation count zero; rendering a second warning with the same catalog
-label made the warning count two. The fixture was restored after each run.
-
-The [Phase 2B mapping](PHASE_2B.md) traces the app-hosted assertions to their
-replacement coverage. Phase 1's observation-removed, warning-removed and
-out-of-bounds controls remain in the original PoC evidence (`remove-time`,
-`remove-warning-real` and `move-time-bounded` logs and result bundles).
+Which test checks what for the Medium widget, and why accessibility is checked
+here instead of in `RunnerTests`, is in [PHASE_2B.md](PHASE_2B.md).
