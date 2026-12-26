@@ -10,8 +10,8 @@ library;
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// A map point to hand to an external map app.
@@ -88,10 +88,6 @@ Future<bool> callPhoneNumber(String phone) {
     mode: LaunchMode.externalApplication,
   );
 }
-
-/// One-tap open in the platform's home map app.
-Future<bool> openInDefaultMapApp(MapLaunchTarget target) =>
-    openInMapApp(MapApp.ofPlatform(), target);
 
 /// Bottom sheet letting the user pick a map app (or copy the coordinates) for
 /// [target]. The platform's home app is listed first and marked 預設. Returns

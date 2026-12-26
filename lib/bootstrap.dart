@@ -101,13 +101,13 @@ import 'package:dpip/features/typhoon/typhoon_providers.dart';
 import 'package:dpip/features/waveform/waveform_providers.dart';
 import 'package:dpip/features/weather/weather_providers.dart';
 import 'package:dpip/firebase_options.dart';
-import 'package:dpip/shared/map/map_tile_cache.dart';
 import 'package:dpip/shared/map/tiles/basemap_seeder.dart';
 import 'package:dpip/shared/map/tiles/map_connectivity.dart';
+import 'package:dpip/shared/map/tiles/map_tile_cache.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kDebugMode, kReleaseMode;
 import 'package:flutter/foundation.dart'
     show LicenseEntry, LicenseEntryWithLineBreaks, LicenseRegistry;
-import 'package:flutter/foundation.dart' show kDebugMode, kReleaseMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite_async/sqlite_async.dart';

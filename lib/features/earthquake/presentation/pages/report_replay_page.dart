@@ -61,11 +61,12 @@ import 'package:dpip/shared/map/base/map_style.dart'
 import 'package:dpip/shared/map/base/map_town_labels.dart';
 import 'package:dpip/shared/map/camera/camera_fit.dart';
 import 'package:dpip/shared/map/geo_circle.dart';
-import 'package:dpip/shared/map/map_gsi_overlay.dart';
+import 'package:dpip/shared/map/layers/gsi/gsi_overlay_controller.dart';
 import 'package:dpip/shared/map/scaffold/map_immersive.dart';
 import 'package:dpip/shared/map/scaffold/map_immersive_chrome.dart';
 import 'package:dpip/shared/map/scaffold/monitor_map_stack.dart';
 import 'package:dpip/shared/map/wavefront_cadence.dart';
+import 'package:dpip/shared/map/wavefront_ring.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
 import 'package:dpip/shared/seismic/intensity.dart';
 import 'package:dpip/shared/seismic/intensity_colors.dart';

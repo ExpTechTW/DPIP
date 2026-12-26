@@ -4,7 +4,7 @@ import 'package:dpip/core/settings/map_layer_visibility_controller.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/map/layers/map_layer.dart';
-import 'package:dpip/shared/map/map_layer_switcher.dart';
+import 'package:dpip/shared/map/layers/map_layer_switcher.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';

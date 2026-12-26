@@ -15,7 +15,7 @@ import 'package:dpip/shared/map/base/admin_outline.dart';
 import 'package:dpip/shared/map/base/map_style.dart'
     show outlineLayerId, townLabelLayerId;
 import 'package:dpip/shared/map/layers/raster_frame_source.dart';
-import 'package:dpip/shared/map/layers/raster_timeline_layer.dart';
+import 'package:dpip/shared/map/layers/raster_timeline/raster_frame_paint.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../raster_timeline_harness.dart';
@@ -341,7 +341,7 @@ void main() {
 
     expect(
       controller.opacityOf('radar-lyr-${frames[4].id}'),
-      '${RasterTimelineLayer.preloadOpacity}',
+      '${RasterFramePaint.preloadOpacity}',
       reason:
           'at exactly 0 MapLibre never requests the tiles, and the settle '
           'waited out its whole readiness timeout for nothing',

@@ -4,6 +4,7 @@ import 'package:dpip/app/theme/app_motion.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/a11y/color_vision.dart';
+import 'package:dpip/core/format.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/map/base/map_trace.dart';
@@ -260,8 +261,7 @@ class MapTimelineScrubPauseNotice extends StatelessWidget {
 }
 
 class _MapTimelineState extends State<MapTimeline> {
-  static final DateFormat _time = DateFormat('HH:mm');
-  // Numeric so no locale symbol data is needed (as with [_time]).
+  // Numeric so no locale symbol data is needed (as with [clockFormat]).
   static final DateFormat _date = DateFormat('yyyy/MM/dd');
   // The data-time line: the model run's issue time, `8/11 14:00`.
   static final DateFormat _data = DateFormat('M/d HH:mm');
@@ -285,7 +285,7 @@ class _MapTimelineState extends State<MapTimeline> {
   List<String> _rangeLabels = const [];
 
   void _cacheLabels() {
-    final format = widget.timeFormat ?? _time;
+    final format = widget.timeFormat ?? clockFormat;
     final period = widget.framePeriod;
     // A frame's [DateTime] may be minted in UTC (server timestamps, moon
     // instants) or in local time — either way it expresses the same instant,
@@ -301,7 +301,7 @@ class _MapTimelineState extends State<MapTimeline> {
       times.add(start);
       dates.add(_date.format(local));
       if (period != null) {
-        rangeLabels.add('$start – ${_time.format(local.add(period))}');
+        rangeLabels.add('$start – ${clockFormat.format(local.add(period))}');
       }
     }
     _times = times;

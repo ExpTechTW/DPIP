@@ -6,7 +6,8 @@ library;
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/network/region/api_region.dart';
 import 'package:dpip/shared/map/base/map_style.dart';
-import 'package:dpip/shared/map/map_gsi_overlay.dart';
+import 'package:dpip/shared/map/layers/gsi/gsi_overlay_controller.dart';
+import 'package:dpip/shared/map/layers/map_gsi_overlay.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart' show Brightness;
 

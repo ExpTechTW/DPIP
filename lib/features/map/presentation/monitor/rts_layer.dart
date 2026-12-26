@@ -32,6 +32,7 @@ import 'package:dpip/shared/map/geo_circle.dart';
 import 'package:dpip/shared/map/layers/map_layer.dart';
 import 'package:dpip/shared/map/scaffold/monitor_map_stack.dart';
 import 'package:dpip/shared/map/wavefront_cadence.dart';
+import 'package:dpip/shared/map/wavefront_ring.dart';
 import 'package:dpip/shared/seismic/intensity_circle_renderer.dart';
 import 'package:dpip/shared/seismic/intensity_colors.dart';
 import 'package:dpip/shared/seismic/intensity_icon_renderer.dart';

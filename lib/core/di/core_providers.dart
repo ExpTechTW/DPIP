@@ -44,7 +44,7 @@ import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/core/settings/theme_controller.dart';
 import 'package:dpip/core/speech/speech_service.dart';
 import 'package:dpip/core/storage/app_database.dart';
-import 'package:dpip/shared/map/map_tile_cache.dart';
+import 'package:dpip/shared/map/tiles/map_tile_cache.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 

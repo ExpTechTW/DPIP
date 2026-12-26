@@ -1,5 +1,6 @@
 import 'package:dpip/core/platform/device/render_tier.dart';
 import 'package:dpip/shared/map/wavefront_cadence.dart';
+import 'package:dpip/shared/map/wavefront_ring.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

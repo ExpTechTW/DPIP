@@ -8,7 +8,7 @@ import 'package:dpip/core/network/region/tile_hosts.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/weather/data/frame_tile_api.dart';
 import 'package:dpip/shared/map/layers/map_layer.dart';
-import 'package:dpip/shared/map/layers/raster_timeline_layer.dart';
+import 'package:dpip/shared/map/layers/raster_timeline/frame_series.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A Dio adapter that records requested URLs and answers a fixed JSON body.

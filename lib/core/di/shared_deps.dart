@@ -41,7 +41,7 @@ import 'package:dpip/core/settings/release_highlights_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/core/settings/theme_controller.dart';
 import 'package:dpip/core/storage/app_database.dart';
-import 'package:dpip/shared/map/map_tile_cache.dart';
+import 'package:dpip/shared/map/tiles/map_tile_cache.dart';
 import 'package:dpip/shared/map/tiles/map_tile_warmer.dart';
 
 /// The shared infrastructure every feature module builds on, assembled once in

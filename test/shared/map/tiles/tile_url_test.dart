@@ -3,8 +3,8 @@
 library;
 
 import 'package:dpip/core/network/cache/etag_cache_policy.dart';
-import 'package:dpip/shared/map/map_tile_cache.dart';
 import 'package:dpip/shared/map/tiles/map_tile_warmer.dart';
+import 'package:dpip/shared/map/tiles/tile_store_rows.dart';
 import 'package:dpip/shared/map/tiles/tile_url.dart';
 import 'package:dpip/shared/map/tiles/xyz_tiles.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -128,11 +128,7 @@ void main() {
   group('tile gate memo', () {
     test('agrees with the direct parse for every URL shape', () {
       for (final url in _urls) {
-        expect(
-          MapTileCache.isTileUrl(url),
-          MapTileCache.parseIsTile(url),
-          reason: url,
-        );
+        expect(isStorableTileUrl(url), parseStorableTileUrl(url), reason: url);
       }
     });
 

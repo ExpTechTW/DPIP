@@ -6,7 +6,7 @@ import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/features/weather/domain/imagery/radar_repository.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/map/layers/map_layer.dart';
-import 'package:dpip/shared/map/map_tile_cache.dart';
+import 'package:dpip/shared/map/tiles/map_tile_cache.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
