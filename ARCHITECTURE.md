@@ -7,6 +7,16 @@ concerns live in exactly one place.
 ## Top-level layout
 
 ```
+lib/                       # the app
+packages/                  # what can be kept apart from the app (below)
+test/                      # mirrors lib/; test/packages/<name>/ tests a package
+tool/                      # every workflow: dev/, check/, gen/, qa/, release/
+native/                    # the eq-report-pic library's inputs and artifacts
+third_party/               # patched copies of other people's packages
+archive/                   # out of use, kept to look things up; nothing builds it
+```
+
+```
 lib/
 ├── main.dart              # entry point → bootstrap()
 ├── bootstrap.dart         # init platform services (Firebase, prefs, SNTP, DI) then runApp
@@ -16,36 +26,87 @@ lib/
 │   ├── shell/             # bottom-nav shell (StatefulShellRoute)
 │   └── theme/             # Material 3 tokens (spacing/radius/motion/colour/glass)
 ├── core/                  # cross-cutting, feature-agnostic building blocks
+│   ├── a11y/              # colour-vision filter
+│   ├── astro/             # loads the star catalogue and satellite elements
+│   ├── build/, version/   # demo flags; the build this is
 │   ├── di/                # SharedDeps assembly + coreProviders (provider wiring)
+│   ├── diagnostics/       # debug dump, startup report, prerelease crash reports
 │   ├── error/             # Result + Failure hierarchy
-│   ├── geo/               # location services, township directory/boundaries
+│   ├── geo/               # location services
+│   │   ├── town/          #   township directory, boundaries, search
+│   │   └── track/         #   the device's movement history
 │   ├── logging/           # the Log facade
 │   ├── meshtastic/        # LoRa mesh: BLE transport, link keeper, DPIP data plane
 │   ├── models/            # shared value types (LatLng, …)
-│   ├── network/           # ApiClient + ApiTier + ApiPaths, region failover,
-│   │                      # SSE, ETag cache, meteor delta decode
+│   ├── network/           # ApiClient + ApiPaths, meteor delta decode, usage
+│   │   ├── cache/         #   ETag cache, its policy, stale-if-error
+│   │   ├── region/        #   ApiTier, region choice and health, tile hosts
+│   │   └── sse/           #   the shared event stream
 │   ├── notifications/     # FCM/APNs + awesome channels, tap routing seam
-│   ├── platform/          # native-first device_info / compass / battery / tier /
-│   │                      # gallery image saver
+│   │   ├── channels/      #   the Android channels, their sounds and volumes
+│   │   ├── live_update/   #   the EEW countdown card on Android
+│   │   └── push/          #   tokens, pushed content, taps
+│   ├── permissions/       # what is granted, and the way to the system settings
+│   ├── platform/          # native-first: background/ device/ home_widget/
+│   │                      # image/ live_activity/ touch/ + secret store, links
 │   ├── realtime/          # polling spine (channel/state/clock/staleness/SSE)
 │   ├── settings/          # typed Prefs facade + persisted/ephemeral controllers
-│   ├── storage/           # SQLite stores (ETag cache, network usage)
+│   ├── speech/            # text to speech
+│   ├── storage/           # the app database, retention, stores without a feature
 │   └── weather/           # weather-condition / icon mapping
 ├── features/              # one folder per feature, each self-contained
-│   │                      # changelog · disaster_map · earthquake · events ·
-│   │                      # home · location · log · map · meshtastic · more ·
-│   │                      # notification · onboarding · settings · sponsor ·
+│   │                      # ai_chat · bug_tracker · changelog · data ·
+│   │                      # disaster_map · earthquake · events · home ·
+│   │                      # location · log · map · meshtastic · more ·
+│   │                      # notification · onboarding · release_highlights ·
+│   │                      # seismometer · settings · sponsor · tsunami ·
 │   │                      # typhoon · waveform · weather
 │   └── <feature>/
 │       ├── data/          # datasources, repository impls, JSON→model mapping
 │       ├── domain/        # @freezed entities, repository interfaces (pure Dart)
 │       └── presentation/  # pages/, widgets/, controllers (state)
 └── shared/                # reused across ≥2 features
-    ├── map/               # the reusable MapLibre surface (BaseMap, layers, timeline)
+    ├── astro/, charts/    # what the sky pages and the home cards both draw
+    ├── map/               # the reusable MapLibre surface: base/ camera/
+    │                      # layers/ scaffold/ tiles/
     ├── navigation/        # AppRoutes (route names/paths)
-    ├── seismic/           # intensity/report colour scales
-    └── widgets/           # AsyncView/RealtimeView, region bar, …
+    ├── seismic/           # intensity/report colour scales, report picture
+    └── widgets/           # async/ eew/ intensity/ map/ permission/ region/
+                           # share/ sheet/
 ```
+
+A layer of a feature that holds several subjects has a folder for each:
+`earthquake/domain/{eew,live_update,report,rts,share}`,
+`weather/domain/{forecast,observation,rain,…}`, and one folder per map layer in
+`map/presentation/`, with the layer, its sheet and its legend together.
+
+A file that grew parts of its own keeps its name and its place, and the parts go
+in a folder beside it named after the subject: `report_replay_page.dart` and
+`report_replay/`, `raster_timeline_layer.dart` and `raster_timeline/`. The file
+that callers import stays where it was.
+
+### Packages
+
+Code that can be kept apart from DPIP is a path package under `packages/`. The
+header of its `pubspec.yaml` says what it is, and it imports nothing of the app:
+the clock, the log and the settings it needs are passed in.
+
+| Package | What it is | Flutter |
+|---|---|---|
+| `astro` | Positions of the sun, moon, planets, stars and satellites, and what follows from them | no |
+| `ml_intensity` | Reads and runs the TREM ground-shaking model | no |
+| `seedlink` | SeedLink client, miniSEED decoder, waveform and spectrogram widgets | `widgets.dart` only |
+| `weather_sky` | The animated sky, its shaders and textures, and the rain on the cards | yes |
+| `dpip_engine_channels` | Puts the app's Android channels on every engine | plugin |
+
+Their tests are in the app's `test/packages/<name>/`, because that is the suite
+CI runs, and `tool/dev/coverage.sh` counts their lines with the app's.
+
+`weather_sky` defines `WeatherMode` and `SkyTimeMode`, which `core/settings`
+stores, and its `shaders/README.md` explains the sky. The clock, the log and the
+render tier reach it as `weatherSkyHost`
+(`lib/features/home/presentation/weather_sky_host.dart`), the one `SkyHost` every
+sky widget takes, and the ink rule (`skyTakesDarkInk`) as a parameter.
 
 ## Layer rules
 
@@ -243,14 +304,14 @@ to each feature's `*Providers(deps)` aggregate (wired through
 
 never call hosts directly — use the region-aware `ApiClient`
 (`core/network/api_client.dart`) with an `ApiTier` from
-`core/network/api_region.dart` (LB vs Core, exclusive vs multi-active) and
+`core/network/region/api_region.dart` (LB vs Core, exclusive vs multi-active) and
 path constants from `core/network/api_paths.dart`. No DNS-balanced bare
 hosts. See `api.md`. `ApiClient` fails over to the next region **only** on
 transient/server faults (connection drop, timeout, 5xx) and logs each
 failover; a 4xx or a cancellation throws immediately (it would recur on every
 region). Pass a `CancelToken` to abort a superseded request. SSE streams go
-through `ApiClient.openStream` + `core/network/sse_client.dart`, and every
-live feed shares one connection through `core/network/sse_mux.dart` — never
+through `ApiClient.openStream` + `core/network/sse/sse_client.dart`, and every
+live feed shares one connection through `core/network/sse/sse_mux.dart` — never
 open a second one for a new topic. Fatal and
 handled errors forward to the `CrashSink` set on `Log` — Crashlytics, in a
 prerelease build (see [Logging](#logging)).
@@ -300,7 +361,7 @@ until it has queued its own (`holdDeferred`).
 
 models are `@freezed` value types with generated
 `fromJson`/`toJson` (`@JsonKey` for wire names; `boolishInt`/`intFromBool` for
-0/1 bools) — template: `features/earthquake/domain/eew.dart`. A feature exposes
+0/1 bools) — template: `features/earthquake/domain/eew/eew.dart`. A feature exposes
 a `Repository` **interface in `domain/`** returning `Result<T>`
 (`core/error/result.dart`); the impl lives in `data/`, owns JSON→model mapping,
 and converts transport/decode errors to a typed `Failure`
@@ -311,7 +372,7 @@ changes; add a `fromJson` round-trip test.
 
 A list that is still true when old (past reports, event history) may opt into
 **stale-if-error**: its data source calls `getOrSaved` (an `ApiClient`
-extension in `core/network/stale_if_error.dart`), and when every region host
+extension in `core/network/cache/stale_if_error.dart`), and when every region host
 fails the ETag cache's last body comes back as an `Ok` with `stale` set — why,
 and since when the server last vouched for it. Never for an alert feed, and
 never shown without that marker: `AsyncView` and `FreshnessBanner` render it.
@@ -332,7 +393,7 @@ lives entirely behind the source seam. EEW and RTS stream over **SSE**
 and answers each poll from that buffer — `Ok` while connected, `Err` while
 reconnecting — so the channel/state/staleness are untouched); the `data:`
 payload, once inflated, is the same JSON the GET returned. Both ride **one**
-connection: `SseMux` (`core/network/sse_mux.dart`) opens the shared stream
+connection: `SseMux` (`core/network/sse/sse_mux.dart`) opens the shared stream
 with every registered topic, routes each frame to its topic by event name,
 and hands each source a lease that behaves like a connection of its own — so
 the source's reconnect, silence and lifecycle rules are unchanged. The socket
@@ -439,7 +500,7 @@ is wrong — see [api.md](api.md) for the measurement.
 resume). Read corrected time anywhere via the global `AppTime` facade
 (`AppTime.utc` / `AppTime.utc8`, the fixed-offset Taipei wall clock) — never
 `DateTime.now()` for anything the server timestamps.
-`tool/check/wall_clock.sh` holds every device-clock read in `lib/` to that:
+`tool/check/wall_clock.sh` holds every device-clock read in `lib/` and `packages/` to that:
 each one carries `// wall-clock: <reason>`, on its line or in the comment
 directly above, saying why device time is right there — a store that only
 compares its own stamps, an OS stamp aged by the clock that made it, the clock
@@ -574,7 +635,7 @@ nothing in it for the app — data-only `{"type":"ping"}` at normal priority on
 Android, `content-available` alone at priority 5 on iOS — so that APNs and FCM
 report the tokens of uninstalled apps dead. The app answers it with nothing:
 no notification, no Live Update or Live Activity, no request, no write.
-`isPingPush` (`core/notifications/ping_push.dart`) drops it at the top of
+`isPingPush` (`core/notifications/push/ping_push.dart`) drops it at the top of
 `onPushData` and `onFcmSilentData`, on either engine. On iOS it never gets
 that far: `PingPushGate` (`ios/Runner/PingPush.swift`) is registered ahead of
 every pub plugin and answers it `.noData` before awesome_notifications_fcm can
@@ -848,7 +909,7 @@ application-support, outside that split because Dart does not own it: the
 native background-location path writes it (`LocationTrackStore` on both
 platforms, every background fix, delta-encoded, 50 MB with oldest-first
 eviction) and Dart only reads it, through a read-only connection
-(`core/geo/location_track.dart`). **It never leaves the device.** Nothing
+(`core/geo/track/location_track.dart`). **It never leaves the device.** Nothing
 uploads a position from it — a diagnostics dump the user sends carries only
 its fix count and size — it is excluded from backups (iOS
 `isExcludedFromBackup`, Android `allowBackup="false"`), and uninstalling the
