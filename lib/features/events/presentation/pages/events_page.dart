@@ -3,10 +3,10 @@ import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/features/events/presentation/widgets/event_timeline.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
-import 'package:dpip/shared/widgets/empty_view.dart';
-import 'package:dpip/shared/widgets/region_bar.dart';
-import 'package:dpip/shared/widgets/region_pager.dart';
-import 'package:dpip/shared/widgets/region_swipe_area.dart';
+import 'package:dpip/shared/widgets/async/empty_view.dart';
+import 'package:dpip/shared/widgets/region/region_bar.dart';
+import 'package:dpip/shared/widgets/region/region_pager.dart';
+import 'package:dpip/shared/widgets/region/region_swipe_area.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 

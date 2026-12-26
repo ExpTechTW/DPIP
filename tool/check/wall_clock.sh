@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Every read of the device clock in lib/ says why the device clock is right.
+# Every read of the device clock in lib/ and in packages/ says why the device
+# clock is right.
 #
 #     tool/check/wall_clock.sh
 #
@@ -36,6 +37,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 # needs to know whether a `//` sits inside a string, which a grep cannot.
 # Captured, then reported, so the ✗ style matches the other gates.
 violations="$(python3 - <<'PY'
+import glob
 import os
 import re
 
@@ -111,7 +113,9 @@ def justified(lines, index):
     return False
 
 
-for root, dirs, files in os.walk("lib"):
+ROOTS = ["lib", *sorted(glob.glob(os.path.join("packages", "*", "lib")))]
+
+for root, dirs, files in (entry for top in ROOTS for entry in os.walk(top)):
     dirs.sort()
     for name in sorted(files):
         path = os.path.join(root, name)
@@ -145,4 +149,4 @@ EOF
   exit 1
 fi
 
-echo "wall clock OK — every DateTime.now() in lib/ says why."
+echo "wall clock OK — every DateTime.now() in lib/ and packages/ says why."

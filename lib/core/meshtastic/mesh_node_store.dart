@@ -17,6 +17,7 @@ import 'dart:math' as math;
 import 'package:dpip/core/geo/geo_math.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/meshtastic/data/mesh_store.dart';
+import 'package:dpip/core/meshtastic/domain/mesh_node.dart';
 import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
@@ -241,20 +242,22 @@ class MeshNodeStore extends ChangeNotifier {
   /// time, so the sort is over a list that is already nearly at the cap.
   void _evictBeyondCap() {
     if (_nodes.length <= maxNodes) return;
-    final ordered = _nodes.values.toList()
-      ..sort((a, b) {
-        final aHeard = a.lastHeard, bHeard = b.lastHeard;
-        // Never heard sorts last: it is the least evidence of anything.
-        if (aHeard == null && bHeard == null) return 0;
-        if (aHeard == null) return 1;
-        if (bHeard == null) return -1;
-        return bHeard.compareTo(aHeard);
-      });
-    for (final node in ordered.skip(maxNodes)) {
+    for (final node in _mostRecentlyHeard().skip(maxNodes)) {
       _nodes.remove(node.num);
       _history.remove(node.num);
     }
   }
+
+  /// Every node, the most recently heard first.
+  List<MeshNode> _mostRecentlyHeard() => _nodes.values.toList()
+    ..sort((a, b) {
+      final aHeard = a.lastHeard, bHeard = b.lastHeard;
+      // Never heard sorts last: it is the least evidence of anything.
+      if (aHeard == null && bHeard == null) return 0;
+      if (aHeard == null) return 1;
+      if (bHeard == null) return -1;
+      return bHeard.compareTo(aHeard);
+    });
 
   /// Keeps a node's recent telemetry so the sheet can draw trends.
   ///
@@ -396,16 +399,8 @@ class MeshNodeStore extends ChangeNotifier {
     if (store == null) return;
     // Keep the most recently heard when trimming: an old node is the one the
     // mesh has already forgotten.
-    final ordered = _nodes.values.toList()
-      ..sort((a, b) {
-        final aHeard = a.lastHeard, bHeard = b.lastHeard;
-        if (aHeard == null && bHeard == null) return 0;
-        if (aHeard == null) return 1;
-        if (bHeard == null) return -1;
-        return bHeard.compareTo(aHeard);
-      });
     await store.writeNodes([
-      for (final node in ordered.take(maxNodes)) _toRow(node),
+      for (final node in _mostRecentlyHeard().take(maxNodes)) _toRow(node),
     ]);
   }
 

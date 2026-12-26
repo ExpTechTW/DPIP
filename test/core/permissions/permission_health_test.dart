@@ -6,13 +6,13 @@
 library;
 
 import 'package:dpip/core/geo/location_service.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/core/permissions/permission_health.dart';
-import 'package:dpip/core/platform/background_execution.dart';
-import 'package:dpip/core/platform/battery_optimization.dart';
-import 'package:dpip/core/platform/live_activity_authorization.dart';
-import 'package:dpip/core/platform/unused_app_restrictions.dart';
+import 'package:dpip/core/platform/background/background_execution.dart';
+import 'package:dpip/core/platform/background/battery_optimization.dart';
+import 'package:dpip/core/platform/background/unused_app_restrictions.dart';
+import 'package:dpip/core/platform/live_activity/live_activity_authorization.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';

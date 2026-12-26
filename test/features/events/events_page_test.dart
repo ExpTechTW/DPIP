@@ -1,17 +1,17 @@
-import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
-import 'package:dpip/core/geo/town.dart';
-import 'package:dpip/core/geo/town_directory.dart';
-import 'package:dpip/core/settings/settings_store.dart';
+import 'package:dpip/core/geo/town/town.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
+import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/region_store.dart';
+import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
 import 'package:dpip/features/events/presentation/pages/events_page.dart';
 import 'package:dpip/features/events/presentation/widgets/event_timeline.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Records which areas the page actually asked for, so a fallback to the

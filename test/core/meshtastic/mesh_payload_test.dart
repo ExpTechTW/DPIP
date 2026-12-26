@@ -7,7 +7,7 @@
 /// undo, because by then the only copy of the bytes was gone.
 library;
 
-import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
+import 'package:dpip/core/meshtastic/domain/mesh_packet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

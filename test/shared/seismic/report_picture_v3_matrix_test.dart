@@ -3,8 +3,8 @@ import 'dart:ffi';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_report_snapshot.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_share_input_v3.dart';
+import 'package:dpip/features/earthquake/domain/report/earthquake_report_snapshot.dart';
+import 'package:dpip/features/earthquake/domain/share/earthquake_share_input_v3.dart';
 import 'package:dpip/shared/seismic/report_picture/eq_report_pic_bindings.dart';
 import 'package:flutter_test/flutter_test.dart';
 

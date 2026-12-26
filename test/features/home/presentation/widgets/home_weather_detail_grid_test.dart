@@ -1,24 +1,25 @@
 import 'package:dpip/core/error/result.dart';
-import 'package:dpip/core/geo/town.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
 import 'package:dpip/features/home/presentation/widgets/home_weather_detail_grid.dart';
-import 'package:dpip/features/weather/domain/meteor_weather_repository.dart';
-import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
-import 'package:dpip/features/weather/domain/rain_hour_trend_repository.dart';
-import 'package:dpip/features/weather/domain/weather_forecast.dart';
-import 'package:dpip/features/weather/domain/weather_realtime.dart';
-import 'package:dpip/features/weather/domain/weather_trend.dart';
+import 'package:dpip/features/home/presentation/widgets/weather_detail/weather_readings.dart';
+import 'package:dpip/features/weather/domain/forecast/weather_forecast.dart';
+import 'package:dpip/features/weather/domain/observation/meteor_weather_repository.dart';
+import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';
+import 'package:dpip/features/weather/domain/observation/weather_trend.dart';
+import 'package:dpip/features/weather/domain/rain/rain_hour_trend.dart';
+import 'package:dpip/features/weather/domain/rain/rain_hour_trend_repository.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/map/map_station_handoff.dart';
+import 'package:dpip/shared/map/camera/map_station_handoff.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 class _FakeWeatherRepository implements MeteorWeatherRepository {
   _FakeWeatherRepository({
@@ -181,66 +182,66 @@ Widget _wrap({
 }
 
 void main() {
-  group('HomeWeatherDetailGrid.dewPointCelsius', () {
+  group('HomeWeatherReadings.dewPointCelsius', () {
     test('returns accurate Magnus dew point and guards invalid inputs', () {
-      expect(HomeWeatherDetailGrid.dewPointCelsius(null, 60), isNull);
-      expect(HomeWeatherDetailGrid.dewPointCelsius(25, null), isNull);
-      expect(HomeWeatherDetailGrid.dewPointCelsius(25, 0), isNull);
+      expect(HomeWeatherReadings.dewPointCelsius(null, 60), isNull);
+      expect(HomeWeatherReadings.dewPointCelsius(25, null), isNull);
+      expect(HomeWeatherReadings.dewPointCelsius(25, 0), isNull);
 
       // At 100% RH, dew point equals dry-bulb temperature.
       expect(
-        HomeWeatherDetailGrid.dewPointCelsius(20.0, 100),
+        HomeWeatherReadings.dewPointCelsius(20.0, 100),
         closeTo(20.0, 0.01),
       );
       // 27.8°C at 63% RH → ~20.1°C.
       expect(
-        HomeWeatherDetailGrid.dewPointCelsius(27.8, 63),
+        HomeWeatherReadings.dewPointCelsius(27.8, 63),
         closeTo(20.11, 0.05),
       );
     });
   });
 
-  group('HomeWeatherDetailGrid.parseWindBearingDegrees', () {
+  group('HomeWeatherReadings.parseWindBearingDegrees', () {
     test('parses English, Chinese, and numeric wind directions', () {
-      expect(HomeWeatherDetailGrid.parseWindBearingDegrees(null), isNull);
-      expect(HomeWeatherDetailGrid.parseWindBearingDegrees('—'), isNull);
-      expect(HomeWeatherDetailGrid.parseWindBearingDegrees('N'), 0);
-      expect(HomeWeatherDetailGrid.parseWindBearingDegrees('ne'), 45);
-      expect(HomeWeatherDetailGrid.parseWindBearingDegrees('SSW'), 202.5);
-      expect(HomeWeatherDetailGrid.parseWindBearingDegrees('東南'), 135);
-      expect(HomeWeatherDetailGrid.parseWindBearingDegrees('偏東風'), 90);
-      expect(HomeWeatherDetailGrid.parseWindBearingDegrees('南南西'), 202.5);
-      expect(HomeWeatherDetailGrid.parseWindBearingDegrees('东北'), 45);
-      expect(HomeWeatherDetailGrid.parseWindBearingDegrees('270°'), 270);
-      expect(HomeWeatherDetailGrid.parseWindBearingDegrees('-90'), 270);
+      expect(HomeWeatherReadings.parseWindBearingDegrees(null), isNull);
+      expect(HomeWeatherReadings.parseWindBearingDegrees('—'), isNull);
+      expect(HomeWeatherReadings.parseWindBearingDegrees('N'), 0);
+      expect(HomeWeatherReadings.parseWindBearingDegrees('ne'), 45);
+      expect(HomeWeatherReadings.parseWindBearingDegrees('SSW'), 202.5);
+      expect(HomeWeatherReadings.parseWindBearingDegrees('東南'), 135);
+      expect(HomeWeatherReadings.parseWindBearingDegrees('偏東風'), 90);
+      expect(HomeWeatherReadings.parseWindBearingDegrees('南南西'), 202.5);
+      expect(HomeWeatherReadings.parseWindBearingDegrees('东北'), 45);
+      expect(HomeWeatherReadings.parseWindBearingDegrees('270°'), 270);
+      expect(HomeWeatherReadings.parseWindBearingDegrees('-90'), 270);
     });
   });
 
   group('ISA pressure & CWA sentinel helpers', () {
     test('computes altitude-adjusted ISA reference pressure', () {
       expect(
-        HomeWeatherDetailGrid.standardPressureHpa(0),
+        HomeWeatherReadings.standardPressureHpa(0),
         closeTo(1013.25, 0.05),
       );
       // Alishan (~2413 m) ≈ 755.3 hPa; Yushan (~3845 m) ≈ 628.8 hPa.
       expect(
-        HomeWeatherDetailGrid.standardPressureHpa(2413.4),
+        HomeWeatherReadings.standardPressureHpa(2413.4),
         closeTo(755.3, 0.5),
       );
       expect(
-        HomeWeatherDetailGrid.standardPressureHpa(3844.8),
+        HomeWeatherReadings.standardPressureHpa(3844.8),
         closeTo(628.8, 0.5),
       );
     });
 
     test('filters CWA missing and faulty sensor sentinels', () {
-      expect(HomeWeatherDetailGrid.cleanSensorText(null), isNull);
-      expect(HomeWeatherDetailGrid.cleanSensorText(''), isNull);
-      expect(HomeWeatherDetailGrid.cleanSensorText('-'), isNull);
-      expect(HomeWeatherDetailGrid.cleanSensorText('無觀測'), isNull);
-      expect(HomeWeatherDetailGrid.cleanSensorText('儀器故障'), isNull);
-      expect(HomeWeatherDetailGrid.cleanSensorText('>30'), '>30');
-      expect(HomeWeatherDetailGrid.cleanSensorText('南南東'), '南南東');
+      expect(HomeWeatherReadings.cleanSensorText(null), isNull);
+      expect(HomeWeatherReadings.cleanSensorText(''), isNull);
+      expect(HomeWeatherReadings.cleanSensorText('-'), isNull);
+      expect(HomeWeatherReadings.cleanSensorText('無觀測'), isNull);
+      expect(HomeWeatherReadings.cleanSensorText('儀器故障'), isNull);
+      expect(HomeWeatherReadings.cleanSensorText('>30'), '>30');
+      expect(HomeWeatherReadings.cleanSensorText('南南東'), '南南東');
     });
   });
 

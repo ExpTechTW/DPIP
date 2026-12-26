@@ -1,22 +1,22 @@
-import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/location_status.dart';
-import 'package:dpip/core/geo/town.dart';
-import 'package:dpip/core/geo/town_directory.dart';
-import 'package:dpip/core/settings/settings_store.dart';
+import 'package:dpip/core/geo/town/town.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
+import 'package:dpip/core/models/lat_lng.dart';
+import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/region_store.dart';
-import 'package:dpip/features/earthquake/domain/eew.dart';
-import 'package:dpip/features/earthquake/domain/seismic_travel_time.dart';
+import 'package:dpip/core/settings/settings_store.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew_local_estimate.dart';
+import 'package:dpip/features/earthquake/domain/eew/seismic_travel_time.dart';
 import 'package:dpip/features/earthquake/presentation/widgets/eew_card.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/seismic/intensity.dart';
 import 'package:dpip/shared/seismic/intensity_colors.dart';
-import 'package:dpip/shared/widgets/eew_estimate_tile.dart';
-import 'package:dpip/shared/widgets/intensity_badge.dart';
-import 'package:dpip/core/models/lat_lng.dart';
-import 'package:dpip/features/earthquake/domain/eew_local_estimate.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/shared/widgets/eew/eew_estimate_tile.dart';
+import 'package:dpip/shared/widgets/intensity/intensity_badge.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// An alert whose origin sits ~30s in the future, so the S-wave countdown is

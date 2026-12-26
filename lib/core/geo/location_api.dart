@@ -1,7 +1,7 @@
 import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/api_paths.dart';
-import 'package:dpip/core/network/api_region.dart';
 import 'package:dpip/core/network/notify_request_lane.dart';
+import 'package:dpip/core/network/region/api_region.dart';
 
 /// Device-location endpoint on the region-aware [ApiClient].
 ///

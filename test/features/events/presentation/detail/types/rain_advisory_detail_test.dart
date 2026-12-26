@@ -6,7 +6,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/presentation/detail/types/rain_advisory_detail.dart';

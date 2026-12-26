@@ -11,7 +11,7 @@ import 'dart:io';
 
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/models/lat_lng.dart';
-import 'package:dpip/core/notifications/live_update/live_update_presentation.dart';
+import 'package:dpip/core/notifications/live_update/live_update_card.dart';
 import 'package:flutter/services.dart';
 
 /// What became of a Live Update, as the native side reports it.

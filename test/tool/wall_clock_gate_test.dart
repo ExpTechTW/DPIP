@@ -157,6 +157,19 @@ final t = 1; // not DateTime.now()
     expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
   });
 
+  test('the packages in packages/ are held to it too', () {
+    final tree = treeWith({
+      'lib/a.dart': '',
+      'packages/sky/lib/src/b.dart': 'final t = DateTime.now();\n',
+    });
+    final result = gate(tree);
+    expect(result.exitCode, 1);
+    expect(
+      '${result.stdout}${result.stderr}',
+      contains('packages/sky/lib/src/b.dart:1:'),
+    );
+  });
+
   test('every offender is listed, not just the first', () {
     final result = check('''
 final a = DateTime.now();

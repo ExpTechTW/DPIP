@@ -7,7 +7,7 @@ import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/logging/crash_sink.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/network/api_client.dart';
-import 'package:dpip/core/platform/image_saver.dart';
+import 'package:dpip/core/platform/image/image_saver.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/features/earthquake/presentation/widgets/cwa_report_image.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';

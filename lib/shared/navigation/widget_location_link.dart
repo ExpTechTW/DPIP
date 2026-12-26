@@ -1,4 +1,4 @@
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:flutter/foundation.dart';
 

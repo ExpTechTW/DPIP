@@ -5,9 +5,8 @@ library;
 import 'package:dpip/app/router/route_gates.dart';
 import 'package:dpip/core/settings/experimental_settings.dart';
 import 'package:dpip/core/settings/settings_store.dart';
-import 'package:dpip/core/settings/sky_time_mode.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 void main() {
   test('fires on a flip of a gated switch and nothing else', () async {

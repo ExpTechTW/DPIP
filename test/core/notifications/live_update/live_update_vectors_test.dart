@@ -6,9 +6,10 @@
 /// `expected` display. The app's own estimate at the location is taken from
 /// the file here (`appEstimateLevel`, `arrival`), so this checks the parsing
 /// and the rules alone; that the estimate itself gives those numbers is
-/// `test/features/earthquake/live_update_local_test.dart`.
+/// `test/features/earthquake/domain/live_update/live_update_local_test.dart`.
 library;
 
+import 'package:dpip/core/notifications/live_update/live_update_card.dart';
 import 'package:dpip/core/notifications/live_update/live_update_payload.dart';
 import 'package:dpip/core/notifications/live_update/live_update_presentation.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';

@@ -1,27 +1,23 @@
+import 'package:astro/astro.dart';
 import 'package:dpip/app/theme/app_glass.dart';
 import 'package:dpip/app/theme/app_motion.dart';
-import 'package:dpip/app/theme/app_radius.dart';
-import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/geo/location_mode.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/region_store.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/core/weather/weather_condition.dart';
 import 'package:dpip/core/weather/weather_icons.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
 import 'package:dpip/features/home/presentation/home_weather_palette.dart';
-import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_lut_cache.dart';
-import 'package:dpip/core/weather/solar_time.dart';
-import 'package:dpip/features/weather/domain/weather_realtime.dart';
+import 'package:dpip/features/home/presentation/widgets/sheet_header/collapsed_header.dart';
+import 'package:dpip/features/home/presentation/widgets/sheet_header/expanded_header.dart';
+import 'package:dpip/features/home/presentation/widgets/sheet_header/header_content.dart';
+import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/map/map_station_handoff.dart';
-import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 /// The header at the top of the home sheet: the selected area name and, for a
 /// township, its current weather — condition icon + temperature on the left,
@@ -84,8 +80,6 @@ class HomeSheetHeader extends StatelessWidget {
   /// card behind it, so this is the one place a wrong light/dark call is most
   /// visible.
   final Color? sky;
-
-  static final DateFormat _clockFormat = DateFormat('HH:mm');
 
   @override
   Widget build(BuildContext context) {
@@ -250,9 +244,6 @@ class _HeaderBodyState extends AnimatedWidgetBaseState<_HeaderBody> {
         ? weatherState.weather
         : null;
     final data = realtime?.data;
-    final temp = data?.temperature;
-    final humidity = data?.humidity;
-    final rain = data?.rain;
     // The condition icon follows the station's code via the shared table; the
     // cloud placeholder only shows before the first reading arrives.
     final weather = data == null
@@ -264,14 +255,6 @@ class _HeaderBodyState extends AnimatedWidgetBaseState<_HeaderBody> {
             isNight: _isNight(AppTime.utc),
           );
     final conditionIcon = weather?.$1 ?? cloudy;
-    // Not `weather?.$2` — that accent is a fixed [ColorScheme] role (amber for
-    // clear, grey for cloudy, …), chosen for the icon on its own without
-    // knowing what backdrop it will sit on. This icon sits directly on the
-    // weather sky next to the temperature, so it has to shift with it exactly
-    // as [foreground] does — a fixed dark accent is invisible against a night
-    // sky's white ink, and a fixed light accent is invisible against a clear
-    // noon sky's dark ink, whichever the semantic colour happened to pick.
-    final conditionAccent = foreground;
 
     // 全國 has no township weather — name only. 所在地 with no township
     // resolved (GPS off, or outside Taiwan): say so instead of a dashed row.
@@ -340,481 +323,24 @@ class _HeaderBodyState extends AnimatedWidgetBaseState<_HeaderBody> {
             shadows: heroShadows,
           )
         : theme.textTheme.titleSmall?.copyWith(color: secondary);
-    final iconSize = expanded ? 18.0 : 36.0;
-    final conditionText = data?.weather.trim();
 
-    if (expanded) {
-      // Top-left editorial alignment keeps the right and centre sky wide open
-      // to admire the live atmosphere, sun, moon, clouds, and precipitation.
-      return SizedBox(
-        width: double.infinity,
-        child: Padding(
-          padding: const EdgeInsets.only(top: AppSpacing.xs),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AnimatedDefaultTextStyle(
-                duration: AppMotion.medium,
-                curve: Curves.easeOutCubic,
-                style: nameStyle ?? const TextStyle(),
-                child: Text(
-                  areaName,
-                  textAlign: TextAlign.start,
-                  style: TextStyle(color: foreground, shadows: heroShadows),
-                ),
-              ),
-              if (manualLocation) ...[
-                const SizedBox(height: AppSpacing.xs),
-                _ManualLocationHint(color: secondary, expanded: true),
-              ],
-              if (realtime case final current?) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  l10n.weatherDataTime(
-                    current.station.name,
-                    HomeSheetHeader._clockFormat.format(
-                      AppTime.taipei(
-                        DateTime.fromMillisecondsSinceEpoch(
-                          current.time * 1000,
-                          isUtc: true,
-                        ),
-                      ),
-                    ),
-                  ),
-                  textAlign: TextAlign.start,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: secondary,
-                    letterSpacing: 0.2,
-                    shadows: heroShadows,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-              if (!nationwide) ...[
-                const SizedBox(height: AppSpacing.md),
-                if (currentUnavailable)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.location_off_outlined,
-                        size: 20,
-                        color: secondary,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Flexible(
-                        child: Text(
-                          l10n.regionCurrentUnavailable,
-                          textAlign: TextAlign.start,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: secondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  )
-                else ...[
-                  // Light-weight editorial temperature numeral, anchored left.
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: temp?.toStringAsFixed(1) ?? '—',
-                            style: tempStyle,
-                          ),
-                          TextSpan(text: '°C', style: unitStyle),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs + 2),
-                  // Compact condition icon + label right beneath temperature.
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      Icon(
-                        conditionIcon,
-                        size: iconSize,
-                        color: conditionAccent,
-                      ),
-                      if (conditionText != null &&
-                          conditionText.isNotEmpty) ...[
-                        const SizedBox(width: AppSpacing.xs + 2),
-                        Flexible(
-                          child: Text(
-                            conditionText,
-                            textAlign: TextAlign.start,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: foreground,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: 0.3,
-                              shadows: heroShadows,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.sm + 2),
-                  // Whisper-clean inline rain & humidity readout — no heavy
-                  // box obscuring the live sky.
-                  Wrap(
-                    alignment: WrapAlignment.start,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: AppSpacing.md,
-                    runSpacing: AppSpacing.xs,
-                    children: [
-                      _HeroInlineStat(
-                        icon: Icons.water_drop_outlined,
-                        label: l10n.weatherPrecipitation,
-                        value: rain == null
-                            ? '—'
-                            : '${rain.toStringAsFixed(1)} mm',
-                        foreground: foreground,
-                        secondary: secondary,
-                        accent: palette.accent,
-                        shadows: heroShadows,
-                      ),
-                      _HeroInlineStat(
-                        icon: Icons.grain_outlined,
-                        label: l10n.weatherHumidity,
-                        value: humidity == null ? '—' : '$humidity%',
-                        foreground: foreground,
-                        secondary: secondary,
-                        accent: palette.accent,
-                        shadows: heroShadows,
-                      ),
-                    ],
-                  ),
-                  if (realtime case final current?) ...[
-                    const SizedBox(height: AppSpacing.xs + 2),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                      onTap: () => _openNearestStationOnMap(context, current),
-                      child: Padding(
-                        padding: const EdgeInsets.only(
-                          right: AppSpacing.xs,
-                          top: AppSpacing.xs,
-                          bottom: AppSpacing.xs,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.map_outlined,
-                              size: 13,
-                              color: foreground,
-                            ),
-                            const SizedBox(width: AppSpacing.xs + 1),
-                            Text(
-                              l10n.homeViewOnMap,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: foreground,
-                                fontWeight: FontWeight.w600,
-                                shadows: heroShadows,
-                              ),
-                            ),
-                            const SizedBox(width: 2),
-                            Icon(
-                              Icons.chevron_right,
-                              size: 14,
-                              color: foreground,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ],
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // The style here eases the name between its two sizes. Its colour
-          // is set on the text itself: left in this style it would be eased a
-          // second time, towards a target that is itself moving, and the name
-          // would trail every other ink in the header.
-          AnimatedDefaultTextStyle(
-            duration: AppMotion.medium,
-            curve: Curves.easeOutCubic,
-            style: nameStyle ?? const TextStyle(),
-            child: Text(areaName, style: TextStyle(color: foreground)),
-          ),
-          if (manualLocation) ...[
-            const SizedBox(height: AppSpacing.xs),
-            _ManualLocationHint(color: secondary, expanded: false),
-          ],
-          if (realtime case final current?) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              l10n.weatherDataTime(
-                current.station.name,
-                HomeSheetHeader._clockFormat.format(
-                  AppTime.taipei(
-                    DateTime.fromMillisecondsSinceEpoch(
-                      current.time * 1000,
-                      isUtc: true,
-                    ),
-                  ),
-                ),
-              ),
-              style: theme.textTheme.labelSmall?.copyWith(color: secondary),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-          if (!nationwide) ...[
-            const SizedBox(height: AppSpacing.md),
-            if (currentUnavailable)
-              Row(
-                children: [
-                  Icon(Icons.location_off_outlined, size: 20, color: secondary),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      l10n.regionCurrentUnavailable,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: secondary,
-                      ),
-                    ),
-                  ),
-                ],
-              )
-            else
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // Left half — condition icon + temperature.
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Icon(
-                          conditionIcon,
-                          size: iconSize,
-                          color: conditionAccent,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Flexible(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: temp?.toStringAsFixed(1) ?? '—',
-                                    style: tempStyle,
-                                  ),
-                                  TextSpan(text: '°C', style: unitStyle),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  // Right half — precipitation and humidity side by side so
-                  // the collapsed weather band stays one row tall.
-                  Expanded(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: _Metric(
-                            label: l10n.weatherPrecipitation,
-                            // A missing reading is a dash, never a fabricated
-                            // 0.0 — "no rain" and "no data" must not match.
-                            value: rain == null
-                                ? '—'
-                                : '${rain.toStringAsFixed(1)} mm',
-                            foreground: foreground,
-                            secondary: secondary,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: _Metric(
-                            label: l10n.weatherHumidity,
-                            value: humidity == null ? '—' : '$humidity%',
-                            foreground: foreground,
-                            secondary: secondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-          ],
-        ],
-      ),
+    final content = HomeHeaderContent(
+      areaName: areaName,
+      nationwide: nationwide,
+      currentUnavailable: currentUnavailable,
+      manualLocation: manualLocation,
+      realtime: realtime,
+      conditionIcon: conditionIcon,
+      foreground: foreground,
+      secondary: secondary,
+      accent: palette.accent,
+      nameStyle: nameStyle,
+      tempStyle: tempStyle,
+      unitStyle: unitStyle,
+      shadows: heroShadows,
     );
-  }
-}
-
-/// One minimal inline stat beneath the top-right hero temperature.
-class _HeroInlineStat extends StatelessWidget {
-  const _HeroInlineStat({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.foreground,
-    required this.secondary,
-    required this.accent,
-    this.shadows,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color foreground;
-  final Color secondary;
-  final Color accent;
-  final List<Shadow>? shadows;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 13, color: accent),
-        const SizedBox(width: AppSpacing.xs),
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: secondary,
-            shadows: shadows,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-        Text(
-          value,
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: foreground,
-            fontWeight: FontWeight.w600,
-            fontFeatures: const [FontFeature.tabularFigures()],
-            shadows: shadows,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// A small label over a prominent value (e.g. "Precipitation" / "0.0 mm").
-class _Metric extends StatelessWidget {
-  const _Metric({
-    required this.label,
-    required this.value,
-    required this.foreground,
-    required this.secondary,
-  });
-
-  final String label;
-  final String value;
-  final Color foreground;
-  final Color secondary;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(color: secondary),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: Text(
-            value,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w600,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Opens the map tab on the temperature layer, focused on [realtime]'s station —
-/// the same nearest station the header's reading came from (resolved against the
-/// township centre / GPS fix by the repository). The one-shot station hand-off
-/// switches the overlay, frames the station, and opens its sheet.
-void _openNearestStationOnMap(BuildContext context, WeatherRealtime realtime) {
-  context.read<MapStationHandoff>().request(
-    layerId: 'temperature',
-    stationId: realtime.id,
-    latitude: realtime.station.latitude,
-    longitude: realtime.station.longitude,
-  );
-  context.goNamed(AppRoutes.map);
-}
-
-/// The line under 所在地's name while it is set by hand: what it is, and that a
-/// tap goes back to the GPS. Drawn in the sheet's own secondary ink, which is
-/// what stays legible over every sky.
-class _ManualLocationHint extends StatelessWidget {
-  const _ManualLocationHint({required this.color, required this.expanded});
-
-  final Color color;
-  final bool expanded;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final style =
-        (expanded ? theme.textTheme.labelLarge : theme.textTheme.labelMedium)
-            ?.copyWith(color: color, fontWeight: FontWeight.w600);
-    return InkWell(
-      onTap: () => context.pushNamed(AppRoutes.locationMode),
-      borderRadius: AppRadius.small,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.edit_location_alt_outlined,
-              size: expanded ? 18 : 16,
-              color: color,
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            Flexible(
-              child: Text(
-                AppLocalizations.of(context).homeManualLocationHint,
-                style: style,
-              ),
-            ),
-            Icon(Icons.chevron_right, size: expanded ? 18 : 16, color: color),
-          ],
-        ),
-      ),
-    );
+    return expanded
+        ? buildExpandedHomeHeader(context, content)
+        : buildCollapsedHomeHeader(context, content);
   }
 }

@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/meshtastic/data/dpip_mesh_gateway_impl.dart';
 import 'package:dpip/core/meshtastic/domain/dpip_mesh.dart';
-import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
+import 'package:dpip/core/meshtastic/domain/mesh_packet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_mesh_service.dart';

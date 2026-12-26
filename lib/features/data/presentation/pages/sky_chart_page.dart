@@ -16,14 +16,10 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:astro/astro.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
-import 'package:dpip/core/astro/astro_time.dart';
-import 'package:dpip/core/astro/deep_sky.dart';
-import 'package:dpip/core/astro/moon_ephemeris.dart';
-import 'package:dpip/core/astro/planet_ephemeris.dart';
-import 'package:dpip/core/astro/sky_position.dart';
-import 'package:dpip/core/astro/star_catalog.dart';
+import 'package:dpip/core/astro/star_catalog_loader.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/data/presentation/observer_place.dart';
 import 'package:dpip/features/data/presentation/pages/planets_page.dart';
@@ -44,7 +40,7 @@ class _SkyChartPageState extends State<SkyChartPage> {
   @override
   void initState() {
     super.initState();
-    StarCatalog.load()
+    loadStarCatalog()
         .then((catalog) {
           if (mounted) setState(() => _catalog = catalog);
         })

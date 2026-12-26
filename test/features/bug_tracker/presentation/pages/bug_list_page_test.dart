@@ -8,23 +8,22 @@
 /// thread must carry both. The assertions below make both observable.
 library;
 
-import 'package:dpip/core/settings/locale_config.dart';
-
 import 'dart:typed_data';
 
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
+import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/features/bug_tracker/bug_tracker_counter.dart';
 import 'package:dpip/features/bug_tracker/domain/bug_repository.dart';
 import 'package:dpip/features/bug_tracker/domain/bug_thread.dart';
 import 'package:dpip/features/bug_tracker/presentation/pages/bug_list_page.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
-import 'package:dpip/shared/widgets/empty_view.dart';
-import 'package:dpip/shared/widgets/error_view.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/shared/widgets/async/empty_view.dart';
+import 'package:dpip/shared/widgets/async/error_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';

@@ -1,4 +1,4 @@
-import 'package:dpip/core/platform/device_sensors.dart';
+import 'package:dpip/core/platform/device/device_sensors.dart';
 import 'package:dpip/core/settings/experimental_settings.dart';
 import 'package:dpip/features/settings/presentation/experimental/experimental_option.dart';
 import 'package:dpip/features/settings/presentation/experimental/experimental_options.dart';

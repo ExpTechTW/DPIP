@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:dpip/core/network/api_client.dart';
-import 'package:dpip/core/network/region_selection.dart';
+import 'package:dpip/core/network/region/region_selection.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/events/data/event_api.dart';
 

@@ -11,10 +11,10 @@ library;
 
 import 'dart:ui' as ui;
 
-import 'package:dpip/shared/fragment_shader_floats.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 const int _size = 128;
 

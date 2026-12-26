@@ -7,68 +7,26 @@ import 'dart:async';
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/location_service.dart';
-import 'package:dpip/core/geo/town.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/logging/log.dart';
-import 'package:dpip/core/network/api_exception.dart';
-import 'package:dpip/core/network/api_region.dart';
-import 'package:dpip/core/network/region_selection.dart';
+import 'package:dpip/core/network/region/api_region.dart';
+import 'package:dpip/core/network/region/region_selection.dart';
 import 'package:dpip/core/realtime/elapsed.dart';
 import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/region_store.dart';
-import 'package:dpip/features/home/presentation/home_weather_cache.dart';
-import 'package:dpip/features/weather/domain/meteor_weather_repository.dart';
-import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
-import 'package:dpip/features/weather/domain/rain_hour_trend_repository.dart';
-import 'package:dpip/features/weather/domain/weather_forecast.dart';
-import 'package:dpip/features/weather/domain/weather_realtime.dart';
-import 'package:dpip/features/weather/domain/weather_trend.dart';
+import 'package:dpip/features/home/presentation/home_weather_feeds.dart';
+import 'package:dpip/features/home/presentation/home_widget_publication.dart';
+import 'package:dpip/features/weather/domain/forecast/weather_forecast.dart';
+import 'package:dpip/features/weather/domain/observation/meteor_weather_repository.dart';
+import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';
+import 'package:dpip/features/weather/domain/observation/weather_trend.dart';
+import 'package:dpip/features/weather/domain/rain/rain_hour_trend.dart';
+import 'package:dpip/features/weather/domain/rain/rain_hour_trend_repository.dart';
 import 'package:dpip/shared/navigation/widget_location_link.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart'
     show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
-
-typedef _ObservationKey = (Town, bool);
-
-typedef RealtimeWeatherLoadedCallback = Future<void> Function(
-  String regionCode,
-  WeatherRealtime weather,
-);
-
-typedef RealtimeWeatherReservation =
-    Future<RealtimeWeatherLoadedCallback?> Function(
-      String source,
-      RealtimeWeatherLoadedCallback publish,
-    );
-
-enum _Purpose { observation, location }
-
-// Only the actual acquisition can reach native ordering. Neither a retained
-// observation nor an earlier subscriber's publication callback can replace it.
-typedef _Offer = ({_Purpose purpose, WeatherRealtime actual, Duration until});
-
-/// One request, including its original ordering reservation. Selection belongs
-/// to the latest subscriber, never to the closure that happened to start HTTP.
-final class _Acquisition {
-  _Acquisition(this.subscriber, this.publish, this.peer);
-
-  // Compare against the same-town sample seen at dispatch even if its TTL
-  // expires during HTTP. Only retiring that source revokes the comparison.
-  WeatherRealtime? peer;
-  final id = Object();
-  int subscriber;
-  RealtimeWeatherLoadedCallback? publish;
-  RealtimeWeatherReservation? reserve;
-  final released = Completer<void>();
-  bool shareable = false;
-  _Offer? offer;
-}
-
-/// The platform could not take delivery (for example, no calibrated time).
-/// Keep the observation visible and retry with a new ticket on the next visit.
-final class WidgetPublicationDeferred implements Exception {
-  const WidgetPublicationDeferred();
-}
 
 /// Fetches nearest-station realtime weather, the township hourly forecast, and
 /// the next-hour rain trend for the home sheet, following the selected
@@ -101,41 +59,13 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
        _core = _servers?.core {
     late final clock = SystemElapsed();
     final now = _elapsed = elapsed ?? () => clock.elapsed;
-    // ExpTech checks realtime every minute, updates the forecast every 15
-    // minutes and samples station trends hourly. Keep the minute-bucket rain
-    // product short too. These are reuse windows, never polling intervals.
-    _observations = HomeWeatherCache(
-      now,
-      _observationTtl,
-      nullMeansAbsent: true,
-    );
-    _forecasts = HomeWeatherCache(
-      now,
-      const Duration(minutes: 5),
-      older: (old, next) => next.updateTime < old.updateTime,
-    );
-    _rain = HomeWeatherCache(
-      now,
-      const Duration(minutes: 1),
-      older: (old, next) =>
-          old.hasSourceTime &&
-          next.hasSourceTime &&
-          next.startSecond < old.startSecond,
-    );
-    _trends = HomeWeatherCache(
-      now,
-      const Duration(minutes: 5),
-      older: (old, next) =>
-          old.times.isNotEmpty &&
-          (next.times.isEmpty || next.times.last < old.times.last),
-    );
+    _feeds = HomeWeatherFeeds(now);
     _binding?.addObserver(this);
     _servers?.addListener(_syncServer);
     _regions.addListener(_sync);
     _sync();
   }
 
-  static const _observationTtl = Duration(minutes: 1);
   late final Duration Function() _elapsed;
   final MeteorWeatherRepository _repository;
   final RainHourTrendRepository _hourTrendRepository;
@@ -148,81 +78,55 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
   final RegionSelection? _servers;
   CoreRegion? _core;
 
-  // Town includes the code and centroid. The Widget source is another input
-  // to observation publication. None of these HTTP requests uses the locale.
-  late final HomeWeatherCache<_ObservationKey, WeatherRealtime?> _observations;
-  late final HomeWeatherCache<String, WeatherForecast> _forecasts;
-  late final HomeWeatherCache<String, RainHourTrend> _rain;
-  // Home requests only range=24h, keyed by resolved station, not township.
-  late final HomeWeatherCache<String, WeatherTrend> _trends;
+  late final HomeWeatherFeeds _feeds;
   Future<void>? _refreshing;
   int? _coldLoad;
-  final _acquisitions = <_ObservationKey, _Acquisition>{};
+  final _publications = WidgetPublicationLedger();
   Timer? _expiry;
   bool _disposed = false;
   bool _needsResume = false;
-  // Keep only operation ids for failed or unclaimed deliveries. A location
-  // confirmation cannot acknowledge a different, undelivered observation.
-  final _unpublished = <(_ObservationKey, _Purpose), Object>{};
-  final _beforeCalibration = <_ObservationKey>{};
+  final _beforeCalibration = <HomeObservationKey>{};
   // A full refresh requests the 24h series after resolving the station. A
   // returning subscriber inherits that obligation, including any station
   // request already joined. Entries only belong to selectable sources.
-  final _stationRefresh = <_ObservationKey, String?>{};
+  final _stationRefresh = <HomeObservationKey, String?>{};
 
   @visibleForTesting
-  int get pendingRequestCount =>
-      _observations.pendingCount +
-      _forecasts.pendingCount +
-      _rain.pendingCount +
-      _trends.pendingCount;
+  int get pendingRequestCount => _feeds.pendingCount;
 
   /// Capture before a Widget publisher waits for clock calibration.
   bool Function() publicationGuard() {
     final generation = _requestGeneration;
     final town = _directory.byCode(areaCode);
     final key = town == null ? null : (town, _wasCurrent);
-    final acquisition = _acquisitions[key];
+    final acquisition = _publications[key];
     final offer = acquisition?.offer;
     return () =>
         generation == _requestGeneration &&
         (offer == null ||
             (key != null &&
-                identical(_acquisitions[key], acquisition) &&
+                _publications.owns(key, acquisition) &&
                 _fresh(key, offer)));
   }
 
   @visibleForTesting
-  int get activeAcquisitionCount => _acquisitions.length;
+  int get activeAcquisitionCount => _publications.activeCount;
 
   @visibleForTesting
-  int get pendingDeliveryCount => _unpublished.length;
+  int get pendingDeliveryCount => _publications.undeliveredCount;
 
-  bool _fresh(_ObservationKey key, _Offer offer) =>
+  bool _fresh(HomeObservationKey key, WidgetOffer offer) =>
       _elapsed() < offer.until &&
-      (offer.purpose == _Purpose.location ||
-          identical(_observations.peek(key), offer.actual));
+      (offer.purpose == WidgetOfferPurpose.location ||
+          identical(_feeds.observations.peek(key), offer.actual));
 
-  void _release(_ObservationKey key, _Acquisition acquisition) {
-    if (identical(_acquisitions[key], acquisition)) _acquisitions.remove(key);
-    if (!acquisition.released.isCompleted) acquisition.released.complete();
-  }
-
-  void _releaseAll() {
-    for (final entry in _acquisitions.entries.toList()) {
-      _release(entry.key, entry.value);
-    }
-  }
-
-  void _forget(_ObservationKey key) {
-    _unpublished.remove((key, _Purpose.observation));
-    _unpublished.remove((key, _Purpose.location));
+  void _forget(HomeObservationKey key) {
+    _publications.forgive(key);
     _beforeCalibration.remove(key);
   }
 
   @visibleForTesting
-  int get cachedEntryCount =>
-      _observations.length + _forecasts.length + _rain.length + _trends.length;
+  int get cachedEntryCount => _feeds.length;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -248,29 +152,24 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
 
   void _invalidate() {
     _requestGeneration++;
-    _releaseAll();
+    _publications.clear();
     _expiry?.cancel();
-    _unpublished.clear();
     _beforeCalibration.clear();
     _stationRefresh.clear();
     _refreshing = null;
-    _observations.clear();
-    _forecasts.clear();
-    _rain.clear();
-    _trends.clear();
+    _feeds.clear();
   }
 
   void _syncServer() {
     if (_core == _servers?.core) return;
     _core = _servers?.core;
-    _releaseAll();
-    _unpublished.clear();
+    _publications.clear();
     _beforeCalibration.clear();
     _stationRefresh.clear();
     // The Core regions collect independent batches. Rain is a separate host.
-    _observations.clear();
-    _forecasts.clear();
-    _trends.clear();
+    _feeds.observations.clear();
+    _feeds.forecasts.clear();
+    _feeds.trends.clear();
     _hasSyncedRegion = false;
     _sync();
   }
@@ -400,24 +299,17 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
     // township products are shared while either source still names the town.
     bool retired(String code) =>
         code != _regions.currentCode && !_regions.savedCodes.contains(code);
-    bool remove(_ObservationKey key) => !hasWidgetPublication
+    bool remove(HomeObservationKey key) => !hasWidgetPublication
         ? retired(key.$1.code)
         : key.$2
         ? key.$1.code != _regions.currentCode
         : !_regions.savedCodes.contains(key.$1.code);
-    _observations.removeWhere(remove);
-    for (final entry in _acquisitions.entries.toList()) {
-      if (remove(entry.key)) {
-        _release(entry.key, entry.value);
-      } else if (remove((entry.key.$1, !entry.key.$2))) {
-        entry.value.peer = null;
-      }
-    }
-    _unpublished.removeWhere((slot, _) => remove(slot.$1));
+    _feeds.observations.removeWhere(remove);
+    _publications.retireWhere(remove);
     _beforeCalibration.removeWhere(remove);
-    _stationRefresh.removeWhere((key, _) => !_observations.pending(key));
-    _forecasts.removeWhere(retired);
-    _rain.removeWhere(retired);
+    _stationRefresh.removeWhere((key, _) => !_feeds.observations.pending(key));
+    _feeds.forecasts.removeWhere(retired);
+    _feeds.rain.removeWhere(retired);
     final code = areaCode;
 
     // A township reading can stay visible in Home across a source change.
@@ -436,8 +328,8 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
       // original publication ticket dies with the selection generation.
       // A cold visit, a pending reservation or a different same-town source
       // needs a new ticket and cannot attach to the old operation.
-      _observations.detachWhere((key) {
-        final acquisition = _acquisitions[key];
+      _feeds.observations.detachWhere((key) {
+        final acquisition = _publications[key];
         if (acquisition == null) return true;
         if (acquisition.shareable &&
             (key.$1.code != code || key.$2 == current)) {
@@ -445,10 +337,10 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
         }
         // Changing Widget source in the same town revokes this HTTP operation.
         // A detour through nationwide must not hide a missed confirmation.
-        if (key.$2 && _observations.peek(key) != null) {
-          _unpublished[(key, _Purpose.location)] = acquisition.id;
+        if (key.$2 && _feeds.observations.peek(key) != null) {
+          _publications.owe(key, WidgetOfferPurpose.location, acquisition.id);
         }
-        _release(key, acquisition);
+        _publications.release(key, acquisition);
         return true;
       });
     }
@@ -503,20 +395,21 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
     final key = (town, hasWidgetPublication && _wasCurrent);
     // Validity and progress are independent. Even a synchronous hit must
     // subscribe to an applicable replacement, including the station series.
-    final observation = _observations.read(key);
+    final observation = _feeds.observations.read(key);
     _setObservation(code, observation);
-    _forecast = _forecasts.read(code);
-    _hourTrend = _rain.read(code);
+    _forecast = _feeds.forecasts.read(code);
+    _hourTrend = _feeds.rain.read(code);
     final forceObservation =
         refresh ||
         refreshObservation ||
-        (!_observations.pending(key) &&
-            (_unpublished.containsKey((key, _Purpose.observation)) ||
-                _unpublished.containsKey((key, _Purpose.location))));
+        (!_feeds.observations.pending(key) && _publications.owes(key));
     final observe =
-        forceObservation || observation == null || _observations.pending(key);
-    final forecast = refresh || _forecast == null || _forecasts.pending(code);
-    final rain = refresh || _hourTrend == null || _rain.pending(code);
+        forceObservation ||
+        observation == null ||
+        _feeds.observations.pending(key);
+    final forecast =
+        refresh || _forecast == null || _feeds.forecasts.pending(code);
+    final rain = refresh || _hourTrend == null || _feeds.rain.pending(code);
     if (!refresh &&
         observation == null &&
         _forecast == null &&
@@ -524,62 +417,30 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
       _coldLoad = generation;
     }
     _loading = observe || forecast || rain;
-    _failure = observe ? null : _observations.failure(key);
-    _forecastFailure = forecast ? null : _forecasts.failure(code);
-    _hourTrendFailure = rain ? null : _rain.failure(code);
+    _failure = observe ? null : _feeds.observations.failure(key);
+    _forecastFailure = forecast ? null : _feeds.forecasts.failure(code);
+    _hourTrendFailure = rain ? null : _feeds.rain.failure(code);
     _expiry?.cancel();
     notifyListeners();
     if (generation != _requestGeneration) return;
 
     final work = <Future<void>>[];
     if (forecast) {
-      work.add(
-        _forecasts
-            .fetch(
-              code,
-              () => _request(() => _repository.forecast(code)),
-              validate: (value) =>
-                  value.updateTime < 0 || value.updateTime > 253402300799999
-                  ? const DecodeFailure('Invalid forecast time')
-                  : null,
-              refresh: refresh,
-            )
-            .then((result) {
-              if (generation != _requestGeneration) return;
-              _forecastFailure = _problem(result);
-              _forecast = _forecasts.read(code);
-              _watchExpiry(key);
-              notifyListeners();
-            }),
-      );
+      work.add(_loadForecast(generation, key, refresh: refresh));
     }
     if (generation != _requestGeneration) return;
     if (rain) {
-      work.add(
-        _rain
-            .fetch(
-              code,
-              () => _request(() => _hourTrendRepository.hourTrend(code)),
-              refresh: refresh,
-            )
-            .then((result) {
-              if (generation != _requestGeneration) return;
-              _hourTrendFailure = _problem(result);
-              _hourTrend = _rain.read(code);
-              _watchExpiry(key);
-              notifyListeners();
-            }),
-      );
+      work.add(_loadRain(generation, key, refresh: refresh));
     }
     if (generation != _requestGeneration) return;
     if (observe) {
       final station = observation?.id;
-      final joining = station != null && _trends.pending(station);
+      final joining = station != null && _feeds.trends.pending(station);
       if (joining) _followStation(generation, key, refresh: false);
       if (generation != _requestGeneration) return;
       if (refresh || (joining && _stationRefresh.containsKey(key))) {
         _stationRefresh[key] = joining ? station : null;
-      } else if (forceObservation || !_observations.pending(key)) {
+      } else if (forceObservation || !_feeds.observations.pending(key)) {
         _stationRefresh.remove(key);
       }
       work.add(
@@ -604,26 +465,52 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  // The repositories normally fold transport and decode exceptions into Err.
-  // Attach a handler at dispatch, even if another product or reservation stalls
-  // and this generation is abandoned before its caller can await it.
-  Future<Result<T>> _request<T>(Future<Result<T>> Function() send) async {
-    try {
-      return await send();
-    } catch (error, stack) {
-      Log.handle(error, stack, 'Home weather request');
-      return Err(mapException(error));
-    }
+  Future<void> _loadForecast(
+    int generation,
+    HomeObservationKey key, {
+    required bool refresh,
+  }) {
+    final code = key.$1.code;
+    return _feeds.forecasts
+        .fetch(
+          code,
+          () => guardWeatherRequest(() => _repository.forecast(code)),
+          validate: checkForecastTime,
+          refresh: refresh,
+        )
+        .then((result) {
+          if (generation != _requestGeneration) return;
+          _forecastFailure = weatherProblem(result);
+          _forecast = _feeds.forecasts.read(code);
+          _watchExpiry(key);
+          notifyListeners();
+        });
   }
 
-  Failure? _problem<T>(Result<T> result) => switch (result) {
-    Err(:final failure) => failure,
-    Ok(:final stale) => stale?.failure,
-  };
+  Future<void> _loadRain(
+    int generation,
+    HomeObservationKey key, {
+    required bool refresh,
+  }) {
+    final code = key.$1.code;
+    return _feeds.rain
+        .fetch(
+          code,
+          () => guardWeatherRequest(() => _hourTrendRepository.hourTrend(code)),
+          refresh: refresh,
+        )
+        .then((result) {
+          if (generation != _requestGeneration) return;
+          _hourTrendFailure = weatherProblem(result);
+          _hourTrend = _feeds.rain.read(code);
+          _watchExpiry(key);
+          notifyListeners();
+        });
+  }
 
   Future<void> _loadObservation(
     int generation,
-    _ObservationKey key,
+    HomeObservationKey key,
     bool force,
     bool refresh,
     String? joinedStation,
@@ -631,51 +518,29 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
     final (town, current) = key;
     final code = town.code;
     final other = (town, !current);
-    final previous = _observations.peek(key);
-    void retirePeer() {
-      _observations.removeWhere((candidate) => candidate == other);
-      _forget(other);
-      final retired = _acquisitions[other];
-      if (retired != null) _release(other, retired);
-    }
+    final previous = _feeds.observations.peek(key);
 
-    final active = _acquisitions[key];
-    final joining = !force && active != null && _observations.pending(key);
+    final active = _publications[key];
+    final joining =
+        !force && active != null && _feeds.observations.pending(key);
     final acquisition = joining
         ? active
-        : _Acquisition(generation, onRealtimeLoaded, _observations.peek(other));
+        : WidgetAcquisition(
+            generation,
+            onRealtimeLoaded,
+            _feeds.observations.peek(other),
+          );
     if (!joining) {
-      if (active != null) _release(key, active);
-      _acquisitions[key] = acquisition;
+      if (active != null) _publications.release(key, active);
+      _publications[key] = acquisition;
     }
     acquisition.subscriber = generation;
 
-    void offer(
-      _Purpose purpose,
-      WeatherRealtime actual,
-      _ObservationKey reference,
-    ) {
-      if (onRealtimeLoaded == null) return;
-      if (purpose == _Purpose.observation) {
-        _unpublished.remove((key, _Purpose.location));
-      }
-      _unpublished[(key, purpose)] = acquisition.id;
-      acquisition.offer = (
-        purpose: purpose,
-        actual: actual,
-        // Expiry during admission or calibration cancels the offer. If the
-        // display already expired during HTTP, the new direct fix can still
-        // confirm location for one reuse window without reviving Home data.
-        until:
-            _observations.expiresAt(reference) ?? _elapsed() + _observationTtl,
-      );
-    }
-
     Future<GpsFix?>? gps;
     var provisional = false;
-    final result = await _observations.fetch(
+    final result = await _feeds.observations.fetch(
       key,
-      () => _request(() async {
+      () => guardWeatherRequest(() async {
         final reserve = acquisition.reserve = _reservationForRequest?.call(
           acquisition.released.future,
         );
@@ -698,9 +563,8 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
       refresh: force,
       validate: (value) {
         if (value == null) return null;
-        if (value.time <= 0 || value.time > 253402300799) {
-          return const DecodeFailure('Invalid weather observation time');
-        }
+        final invalid = checkObservationTime(value);
+        if (invalid != null) return invalid;
         // A repeated provisional batch (including a 304) remains repairable.
         // A lagging clock alone cannot disqualify a newly observed timestamp.
         final now = calibratedNow?.call();
@@ -721,14 +585,22 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
           if (prior.time <= value.time || (suspect && value.time <= latest)) {
             continue;
           }
-          if (current) offer(_Purpose.location, value, source);
+          if (current) {
+            _offer(
+              key,
+              acquisition,
+              WidgetOfferPurpose.location,
+              value,
+              source,
+            );
+          }
           return const UnexpectedFailure('Regressing station observation');
         }
         return null;
       },
       onAbsent: () {
         _forget(key);
-        retirePeer();
+        _retire(other);
       },
       onAccepted: (value) {
         if (value == null) return;
@@ -738,23 +610,23 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
           _beforeCalibration.remove(key);
         }
         final peer = acquisition.peer;
-        if (peer != null && peer != value) retirePeer();
-        offer(_Purpose.observation, value, key);
+        if (peer != null && peer != value) _retire(other);
+        _offer(key, acquisition, WidgetOfferPurpose.observation, value, key);
       },
     );
 
     // The cache has already classified the response under its ownership
     // check. Only the final subscriber can spend or relinquish the order.
     if (acquisition.subscriber != generation) return;
-    if (!identical(_acquisitions[key], acquisition)) return;
+    if (!_publications.owns(key, acquisition)) return;
     _stationRefresh.remove(key);
     if (generation != _requestGeneration) {
-      _release(key, acquisition);
+      _publications.release(key, acquisition);
       return;
     }
     final candidate = acquisition.offer;
     if (candidate == null || acquisition.publish == null) {
-      _release(key, acquisition);
+      _publications.release(key, acquisition);
     } else {
       unawaited(
         _publish(
@@ -763,16 +635,16 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
           acquisition,
           candidate,
           handoff: joining,
-        ).whenComplete(() => _release(key, acquisition)),
+        ).whenComplete(() => _publications.release(key, acquisition)),
       );
     }
     // A reservation or publisher can synchronously change the selection.
     if (generation != _requestGeneration) return;
-    _failure = _problem(result);
-    final value = _observations.read(key);
+    _failure = weatherProblem(result);
+    final value = _feeds.observations.read(key);
     _setObservation(code, value);
     if (value != null) {
-      if (_failure == null) unawaited(_logRealtime(code, gps, value));
+      if (_failure == null) unawaited(logHomeObservation(code, gps, value));
       if (joinedStation != value.id) {
         _followStation(generation, key, refresh: refresh && _failure == null);
       }
@@ -780,6 +652,38 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
     if (generation != _requestGeneration) return;
     _watchExpiry(key);
     notifyListeners();
+  }
+
+  /// Drops all that is kept for [key]: its observation, what the Widget is owed
+  /// from it, and its request.
+  void _retire(HomeObservationKey key) {
+    _feeds.observations.removeWhere((candidate) => candidate == key);
+    _forget(key);
+    final retired = _publications[key];
+    if (retired != null) _publications.release(key, retired);
+  }
+
+  /// Offers [actual] to the Widget from [acquisition], for as long as the
+  /// observation of [reference] stays valid.
+  void _offer(
+    HomeObservationKey key,
+    WidgetAcquisition acquisition,
+    WidgetOfferPurpose purpose,
+    WeatherRealtime actual,
+    HomeObservationKey reference,
+  ) {
+    if (onRealtimeLoaded == null) return;
+    _publications.owe(key, purpose, acquisition.id);
+    acquisition.offer = (
+      purpose: purpose,
+      actual: actual,
+      // Expiry during admission or calibration cancels the offer. If the
+      // display already expired during HTTP, the new direct fix can still
+      // confirm location for one reuse window without reviving Home data.
+      until:
+          _feeds.observations.expiresAt(reference) ??
+          _elapsed() + HomeWeatherFeeds.observationTtl,
+    );
   }
 
   Future<GpsFix?> _debugFix() async {
@@ -792,7 +696,7 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<RealtimeWeatherLoadedCallback?> _reserve(
-    _ObservationKey key,
+    HomeObservationKey key,
     RealtimeWeatherReservation reserve,
     RealtimeWeatherLoadedCallback publish, {
     int? beforeRequest,
@@ -817,14 +721,14 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _publish(
     int generation,
-    _ObservationKey key,
-    _Acquisition acquisition,
-    _Offer offer, {
+    HomeObservationKey key,
+    WidgetAcquisition acquisition,
+    WidgetOffer offer, {
     required bool handoff,
   }) async {
     bool ownsSelection() =>
         generation == _requestGeneration &&
-        identical(_acquisitions[key], acquisition) &&
+        _publications.owns(key, acquisition) &&
         _directory.byCode(areaCode) == key.$1 &&
         (_regions.selected is CurrentArea) == key.$2 &&
         _fresh(key, offer);
@@ -839,10 +743,7 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
     }
     try {
       await callback(key.$1.code, offer.actual);
-      final slot = (key, offer.purpose);
-      if (identical(_unpublished[slot], acquisition.id)) {
-        _unpublished.remove(slot);
-      }
+      _publications.settle(key, offer.purpose, acquisition.id);
     } on WidgetPublicationDeferred {
       // Keep only the obligation to fetch again on the next visit.
     } catch (error, stack) {
@@ -853,19 +754,19 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
   void _setObservation(String? code, WeatherRealtime? value) {
     _weather = value;
     _weatherCode = value == null ? null : code;
-    _stationTrend = value == null ? null : _trends.read(value.id);
-    _trendFailure = value == null ? null : _trends.failure(value.id);
+    _stationTrend = value == null ? null : _feeds.trends.read(value.id);
+    _trendFailure = value == null ? null : _feeds.trends.failure(value.id);
     _stationTrendCode = _stationTrend == null ? null : code;
   }
 
   void _followStation(
     int generation,
-    _ObservationKey key, {
+    HomeObservationKey key, {
     required bool refresh,
   }) {
     final id = _weather?.id;
     if (id == null ||
-        !refresh && _stationTrend != null && !_trends.pending(id)) {
+        !refresh && _stationTrend != null && !_feeds.trends.pending(id)) {
       return;
     }
     unawaited(_loadStationTrend(generation, key, id));
@@ -874,37 +775,21 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
   /// Keep the 24h trend off the critical path. A station may lack a trend.
   Future<void> _loadStationTrend(
     int generation,
-    _ObservationKey key,
+    HomeObservationKey key,
     String stationId,
   ) async {
-    final result = await _trends.fetch(
+    final result = await _feeds.trends.fetch(
       stationId,
-      () => _request(() async {
-        final Result<WeatherTrend> result;
-        try {
-          result = await _repository.trend(stationId, range: '24h');
-        } on UnimplementedError {
-          return const Err(NoDataFailure('Station trend unavailable'));
-        } on NoSuchMethodError {
-          return const Err(NoDataFailure('Station trend unavailable'));
-        }
-        final trend = result.valueOrNull;
-        if (trend != null && (trend.id != stationId || trend.range != '24h')) {
-          return const Err(DecodeFailure('Unexpected station or trend range'));
-        }
-        if (trend != null &&
-            trend.times.any((time) => time < 0 || time > 253402300799)) {
-          return const Err(DecodeFailure('Invalid station trend time'));
-        }
-        return result;
-      }),
+      () => guardWeatherRequest(
+        () => requestStationTrend(_repository, stationId),
+      ),
       // The station may only become known after a Widget destination
       // resolves. Its ongoing 24h request already revalidates this feed.
       refresh: false,
     );
     if (generation != _requestGeneration || _weather?.id != stationId) return;
-    _trendFailure = _problem(result);
-    final next = _trends.read(stationId);
+    _trendFailure = weatherProblem(result);
+    final next = _feeds.trends.read(stationId);
     final changed = _stationTrend != next;
     _stationTrend = next;
     _stationTrendCode = next == null ? null : key.$1.code;
@@ -914,7 +799,7 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
 
   // TTLs are reuse windows, not polling intervals. While revalidating or
   // showing a retained value after failure, wake only at the next deadline.
-  bool _watchExpiry(_ObservationKey key) {
+  bool _watchExpiry(HomeObservationKey key) {
     _expiry?.cancel();
     var expired = false;
     final code = key.$1.code;
@@ -929,21 +814,25 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
 
-    if (_weather != null && (_observations.pending(key) || _failure != null)) {
-      watch(_observations.remaining(key), () => _setObservation(null, null));
+    if (_weather != null &&
+        (_feeds.observations.pending(key) || _failure != null)) {
+      watch(
+        _feeds.observations.remaining(key),
+        () => _setObservation(null, null),
+      );
     }
     if (_forecast != null &&
-        (_forecasts.pending(code) || _forecastFailure != null)) {
-      watch(_forecasts.remaining(code), () => _forecast = null);
+        (_feeds.forecasts.pending(code) || _forecastFailure != null)) {
+      watch(_feeds.forecasts.remaining(code), () => _forecast = null);
     }
     if (_hourTrend != null &&
-        (_rain.pending(code) || _hourTrendFailure != null)) {
-      watch(_rain.remaining(code), () => _hourTrend = null);
+        (_feeds.rain.pending(code) || _hourTrendFailure != null)) {
+      watch(_feeds.rain.remaining(code), () => _hourTrend = null);
     }
     if (station != null &&
         _stationTrend != null &&
-        (_trendFailure != null || _trends.pending(station))) {
-      watch(_trends.remaining(station), () {
+        (_trendFailure != null || _feeds.trends.pending(station))) {
+      watch(_feeds.trends.remaining(station), () {
         _stationTrend = null;
         _stationTrendCode = null;
       });
@@ -955,31 +844,6 @@ class HomeWeatherController extends ChangeNotifier with WidgetsBindingObserver {
       });
     }
     return expired;
-  }
-
-  /// Debug line: the GPS fix (3 decimals) plus the nearest-station realtime
-  /// result the fetch resolved, for verifying what the device saw. The fix may
-  /// still be inside its (up to 10s) timeout window — it only annotates the
-  /// log, so it's awaited here, after the sheet has already updated.
-  Future<void> _logRealtime(
-    String code,
-    Future<GpsFix?>? gpsFuture,
-    WeatherRealtime value,
-  ) async {
-    final gps = await gpsFuture;
-    final coords = gps == null
-        ? 'no-fix'
-        : '${gps.lat.toStringAsFixed(3)},${gps.lng.toStringAsFixed(3)}';
-    final data = value.data;
-    Log.debug(
-      // l10n-ignore: debug log line, not user-facing display text
-      '所在地 code=$code gps=$coords → '
-      '${value.station.name}(${value.station.distance.toStringAsFixed(1)} km) '
-      'weather=${data.weather}(${data.weatherCode}) '
-      'temp=${data.temperature?.toStringAsFixed(1)}°C '
-      'rain=${data.rain?.toStringAsFixed(1)} mm '
-      'wind=${data.wind.speed?.toStringAsFixed(1)} m/s',
-    );
   }
 
   @override

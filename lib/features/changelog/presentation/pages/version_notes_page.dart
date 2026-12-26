@@ -11,9 +11,9 @@ library;
 
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
-import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/version/app_build.dart';
+import 'package:dpip/features/changelog/domain/build_release.dart';
 import 'package:dpip/features/changelog/domain/changelog_repository.dart';
 import 'package:dpip/features/changelog/domain/release_note.dart';
 import 'package:dpip/features/changelog/domain/update_check.dart';
@@ -21,47 +21,28 @@ import 'package:dpip/features/changelog/presentation/widgets/release_contributor
 import 'package:dpip/features/changelog/presentation/widgets/release_note_markdown.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
+import 'package:dpip/shared/navigation/open_external_link.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
-import 'package:dpip/shared/widgets/async_view.dart';
-import 'package:dpip/shared/widgets/empty_view.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/shared/widgets/async/async_view.dart';
+import 'package:dpip/shared/widgets/async/empty_view.dart';
+import 'package:dpip/shared/widgets/release_chip.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// One release note — the one that names this build.
 class VersionNotesPage extends StatelessWidget {
   const VersionNotesPage({super.key});
-
-  static const Color _stableColor = Color(0xFF2E7D32);
-  static const Color _snapshotColor = Color(0xFFEF6C00);
-
-  /// Whether a release answers for the running [label]. Mirrors the changelog
-  /// page's match (tag or name, `v` stripped) so both pages agree on which
-  /// entry is "current" without sharing state.
-  static bool _isCurrent(ReleaseNote note, String label) {
-    final tag = note.tagName.replaceFirst(_vPrefix, '');
-    final name = note.name.replaceFirst(_vPrefix, '');
-    return tag == label || name == label;
-  }
-
-  /// Compiled once — `_isCurrent` runs per fetched note on every build, and
-  /// every inline `RegExp(...)` compiles a fresh pattern.
-  static final RegExp _vPrefix = RegExp(r'^v');
-
-  /// A release label is a plain `major.minor`; compiled once for the same
-  /// reason as [_vPrefix].
-  static final RegExp _releaseLabel = RegExp(r'^\d+\.\d+$');
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final repo = context.read<ChangelogRepository>();
     final label = AppBuild.label;
-    final stable = _releaseLabel.hasMatch(label);
-    final typeColor = stable ? _stableColor : _snapshotColor;
+    final stable = isReleaseLabel(label);
+    final typeColor = stable ? ReleaseChip.stable : ReleaseChip.snapshot;
     final refresh = RefreshSignal();
     return Scaffold(
       appBar: AppBar(title: Text(l10n.moreVersionNotes)),
@@ -78,13 +59,7 @@ class VersionNotesPage extends StatelessWidget {
           // snapshot newer than the fetched page) falls back to the newest
           // note — same rule the version card's avatars use, so the page is
           // never bare once any note has been fetched.
-          final note =
-              notes.where((n) => _isCurrent(n, label)).firstOrNull ??
-              (notes.isEmpty
-                  ? null
-                  : notes.reduce(
-                      (a, b) => a.publishedAt.isAfter(b.publishedAt) ? a : b,
-                    ));
+          final note = releaseForBuild(notes, label);
           if (note == null) {
             return EmptyView(
               icon: Icons.question_mark_outlined,
@@ -136,15 +111,12 @@ class _Header extends StatelessWidget {
   final ReleaseNote note;
   final bool isStable;
 
-  static const Color _stableColor = Color(0xFF2E7D32);
-  static const Color _snapshotColor = Color(0xFFEF6C00);
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final typeColor = isStable ? _stableColor : _snapshotColor;
+    final typeColor = isStable ? ReleaseChip.stable : ReleaseChip.snapshot;
     final title = note.name.isEmpty ? note.tagName : note.name;
     final date = DateFormat.yMMMd(
       intlDateLocale(Localizations.localeOf(context)),
@@ -175,26 +147,11 @@ class _Header extends StatelessWidget {
                 letterSpacing: -0.3,
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: 2,
-              ),
-              decoration: BoxDecoration(
-                color: typeColor.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                border: Border.all(color: typeColor.withValues(alpha: 0.45)),
-              ),
-              child: Text(
-                isStable
-                    ? l10n.changelogTypeStable
-                    : l10n.changelogTypePrerelease,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: typeColor,
-                  letterSpacing: 0.2,
-                ),
-              ),
+            ReleaseChip(
+              label: isStable
+                  ? l10n.changelogTypeStable
+                  : l10n.changelogTypePrerelease,
+              color: typeColor,
             ),
           ],
         ),
@@ -323,7 +280,10 @@ class _Body extends StatelessWidget {
                 // what failed.
                 imageBuilder: platformTagIcon,
                 builders: releaseNoteBuilders(colors),
-                onTapLink: (text, href, title) => _openLink(href),
+                onTapLink: (text, href, title) => openExternalLinkQuietly(
+                  href,
+                  failureLog: 'version notes link failed: $href',
+                ),
               ),
             ),
             if (contributorsFromBody(body).isNotEmpty) ...[
@@ -338,16 +298,5 @@ class _Body extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _openLink(String? href) async {
-    if (href == null || href.isEmpty) return;
-    final uri = Uri.tryParse(href);
-    if (uri == null) return;
-    try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (error, stackTrace) {
-      Log.handle(error, stackTrace, 'version notes link failed: $href');
-    }
   }
 }

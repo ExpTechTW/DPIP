@@ -2,7 +2,7 @@ import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
 import 'package:dpip/features/events/presentation/widgets/event_card_tile.dart';
-import 'package:dpip/shared/widgets/async_view.dart';
+import 'package:dpip/shared/widgets/async/async_view.dart';
 import 'package:dpip/shared/widgets/day_header.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';

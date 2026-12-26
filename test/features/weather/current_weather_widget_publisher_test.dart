@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:dpip/core/error/result.dart';
-import 'package:dpip/core/platform/widget_snapshot_writer.dart';
+import 'package:dpip/core/platform/home_widget/widget_snapshot_writer.dart';
 import 'package:dpip/features/weather/data/current_weather_widget_publisher.dart';
-import 'package:dpip/features/weather/domain/current_weather_widget_snapshot.dart';
+import 'package:dpip/features/weather/domain/home_widget/current_weather_widget_snapshot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final class FakeWidgetSnapshotWriter implements WidgetSnapshotWriter {

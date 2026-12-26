@@ -349,9 +349,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get locationBannerFix => 'Open settings';
-
-  @override
   String get mapLegendExpand => 'Legend';
 
   @override
@@ -596,9 +593,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rainIntervalSection => 'Time window';
-
-  @override
-  String get notifyTitle => 'Notifications';
 
   @override
   String get meshtasticTxPower => 'TX power';
@@ -1367,9 +1361,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restroomTypeLabel => 'Type';
 
   @override
-  String get navEarthquake => 'Earthquake';
-
-  @override
   String get typhoonOverlayStormL10Tooltip =>
       'Level-10 wind field + average circle (yellow)';
 
@@ -1934,10 +1925,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get locationBannerPermission =>
-      'Location permission is off — local alerts can\'t target your area.';
-
-  @override
   String get typhoonOverlayWeatherNoneTooltip =>
       'No radar or infrared underlay';
 
@@ -2242,10 +2229,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restroomCategoryTourist => 'Tourist';
 
   @override
-  String get locationBannerServiceOff =>
-      'Location services are off — local alerts can\'t target your area.';
-
-  @override
   String get mapLayerStyleTooltip => 'Colour style';
 
   @override
@@ -2261,10 +2244,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get feedConnecting => 'Connecting…';
-
-  @override
-  String get notifyBannerDisabled =>
-      'Notifications are off — you won\'t receive disaster alerts.';
 
   @override
   String get weatherHumidity => 'Humidity';
@@ -2368,9 +2347,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get releaseHighlightsDone => 'Done';
-
-  @override
-  String get releaseHighlightsSeeNotes => 'Full release notes';
 
   @override
   String get moreVersionNotesEmpty => 'No changelog for this build';
@@ -3034,9 +3010,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get almanacLunar => 'Lunisolar';
-
-  @override
-  String get almanacYear => 'Year';
 
   @override
   String get almanacMonthLength => 'Month length';
@@ -3746,43 +3719,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get locationTrackEmptyBody =>
       'Once background location is allowed, this phone records where it goes on its own.';
-
-  @override
-  String get locationTrackStorage => 'Storage';
-
-  @override
-  String locationTrackStored(String count, String size) {
-    return '$count points stored · $size';
-  }
-
-  @override
-  String locationTrackOldest(String date) {
-    return 'Oldest point: $date';
-  }
-
-  @override
-  String locationTrackLatest(String time) {
-    return 'Latest point: $time';
-  }
-
-  @override
-  String get locationTrackCapacity =>
-      'Up to 50 MB is kept — roughly 3 million points or more. At a typical 100–300 points a day, that is on the order of decades. When it is full, the oldest points are removed first.';
-
-  @override
-  String locationTrackGapNote(int hours) {
-    return 'Points more than $hours hours apart are not joined by a line.';
-  }
-
-  @override
-  String get locationTrackClear => 'Clear track';
-
-  @override
-  String get locationTrackClearConfirm =>
-      'Every point recorded on this phone will be deleted. This cannot be undone.';
-
-  @override
-  String get locationTrackCleared => 'Track cleared';
 
   @override
   String get locationTrackLegendNewer => 'Newer';

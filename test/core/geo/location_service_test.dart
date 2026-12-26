@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/geo/location_status.dart';
-import 'package:dpip/core/geo/town_boundaries.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town_boundaries.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/logging/crash_sink.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/permissions/permission_outcome.dart';

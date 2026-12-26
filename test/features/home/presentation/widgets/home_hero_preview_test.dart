@@ -1,35 +1,34 @@
 @Tags(['preview'])
 library;
 
-import 'package:dpip/core/settings/locale_config.dart';
-
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
-import 'package:dpip/core/geo/town.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/realtime/realtime_notifier.dart';
 import 'package:dpip/core/realtime/realtime_state.dart';
-import 'package:dpip/core/settings/settings_store.dart';
+import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/region_store.dart';
-import 'package:dpip/features/earthquake/domain/eew.dart';
+import 'package:dpip/core/settings/settings_store.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
 import 'package:dpip/features/home/presentation/home_active_events_controller.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
 import 'package:dpip/features/home/presentation/widgets/home_content.dart';
-import 'package:dpip/features/weather/domain/meteor_weather_repository.dart';
-import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
-import 'package:dpip/features/weather/domain/rain_hour_trend_repository.dart';
-import 'package:dpip/features/weather/domain/weather_forecast.dart';
-import 'package:dpip/features/weather/domain/weather_realtime.dart';
+import 'package:dpip/features/weather/domain/forecast/weather_forecast.dart';
+import 'package:dpip/features/weather/domain/observation/meteor_weather_repository.dart';
+import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';
+import 'package:dpip/features/weather/domain/rain/rain_hour_trend.dart';
+import 'package:dpip/features/weather/domain/rain/rain_hour_trend_repository.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Renders the hero block ([HomeContent] flush, on a located township) at a

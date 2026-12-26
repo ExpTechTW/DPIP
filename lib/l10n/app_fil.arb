@@ -138,7 +138,6 @@
   "@meshtasticChannelFailed": {
     "description": "The radio rejected the channel write"
   },
-  "locationBannerFix": "Buksan ang mga setting",
   "mapLegendExpand": "Alamat",
   "monitorIntensityRanking": "Ranggo ng intensity",
   "eewNone": "Walang aktibong maagang babala sa lindol",
@@ -256,7 +255,6 @@
   "trendRange7d": "7 araw",
   "typhoonWarningAreas": "Mga lugar: {areas}",
   "rainIntervalSection": "Window ng oras",
-  "notifyTitle": "Mga Notipikasyon",
   "meshtasticTxPower": "TX power",
   "@radarTownOutlineHint": {
     "description": "Hint under the township-border toggle in the radar overlay menu."
@@ -587,7 +585,6 @@
   "onboardingPermBackgroundDesc": "Payagan ang \"Always\" para patuloy kang matukoy ng mga alerto kahit sarado ang app.",
   "mapTimelineForecast": "Pagtaya",
   "restroomTypeLabel": "Uri",
-  "navEarthquake": "Lindol",
   "typhoonOverlayStormL10Tooltip": "Larangan ng hangin sa antas 10 + average circle (dilaw)",
   "moonPhaseWaxingGibbous": "Lumalaking bilog",
   "reportDetailTitle": "Ulat ng Lindol",
@@ -882,7 +879,6 @@
   "mapNavRadar": "Radar",
   "mapLayerSatelliteCloudClear": "Maaliwalas",
   "eewSummary": "M{magnitude} · lalim {depth} km",
-  "locationBannerPermission": "Naka-off ang pahintulot sa lokasyon — hindi matutukoy ng mga lokal na alerto ang iyong lugar.",
   "typhoonOverlayWeatherNoneTooltip": "Walang radar o infrared underlay",
   "radarCountyOutlineHint": "Iginuguhit sa ibabaw ng echo",
   "windForecastCountyOutlineHint": "Iginuhit sa itaas ng patlang ng hangin",
@@ -1023,13 +1019,11 @@
   "displaySettings": "Pagpapakita",
   "restroomGradePoor": "Mas mababa sa pamantayan",
   "restroomCategoryTourist": "Lugar para sa turista",
-  "locationBannerServiceOff": "Naka-off ang mga serbisyo ng lokasyon — hindi matutukoy ng mga lokal na alerto ang iyong lugar.",
   "mapLayerStyleTooltip": "Estilo ng kulay",
   "lightningLegendCg": "Ulap–lupa · {minutes} min",
   "skyTimeAuto": "Awtomatiko",
   "appLogs": "Mga log ng app",
   "feedConnecting": "Kumokonekta…",
-  "notifyBannerDisabled": "Naka-off ang mga notification — hindi ka makakatanggap ng mga alerto sa sakuna.",
   "@meshtasticNoNodes": {
     "description": "Empty node list"
   },
@@ -1056,7 +1050,6 @@
   "moreVersionStable": "Pormal na bersyon",
   "moreVersionNotes": "Update na ito",
   "moreVersionNotesHighlightsSubtitle": "Ano ang nagbago sa bersyon na ito",
-  "releaseHighlightsSeeNotes": "Buong tala ng release",
   "releaseHighlightsTitle": "{train} buod",
   "releaseHighlightsTabNormal": "Para sa mga user",
   "releaseHighlightsTabAdvanced": "Mas malalim",
@@ -1669,10 +1662,6 @@
   "@almanacLunar": {
     "description": "The lunisolar date"
   },
-  "almanacYear": "Taon",
-  "@almanacYear": {
-    "description": "The sexagenary year and its zodiac animal"
-  },
   "almanacMonthLength": "Haba ng buwan",
   "@almanacMonthLength": {
     "description": "Whether this lunar month has 29 or 30 days"
@@ -2158,15 +2147,6 @@
   "locationTrackLocalOnly": "Nakaimbak lang sa teleponong ito at hindi kailanman ina-upload. Mabubura ito kapag in-uninstall ang app o binura ang data nito.",
   "locationTrackEmpty": "Wala pang ruta",
   "locationTrackEmptyBody": "Kapag pinayagan ang lokasyon sa background, kusang itatala ng teleponong ito ang mga dinaraanan nito.",
-  "locationTrackStorage": "Storage",
-  "locationTrackStored": "{count} na punto ang naka-store · {size}",
-  "locationTrackOldest": "Pinakalumang punto: {date}",
-  "locationTrackLatest": "Pinakabagong punto: {time}",
-  "locationTrackCapacity": "Hanggang 50 MB ang itinatabi — humigit-kumulang 3 milyong punto o higit pa. Sa karaniwang 100–300 punto bawat araw, katumbas ito ng ilang dekada. Kapag puno na, ang pinakalumang mga punto ang unang buburahin.",
-  "locationTrackGapNote": "Hindi pinagdudugtong ng linya ang mga puntong mahigit {hours} oras ang pagitan.",
-  "locationTrackClear": "I-clear ang ruta",
-  "locationTrackClearConfirm": "Mabubura ang lahat ng rutang naitala sa teleponong ito. Hindi na ito maibabalik.",
-  "locationTrackCleared": "Na-clear na ang ruta",
   "locationTrackLegendNewer": "Mas bago",
   "locationTrackLegendOlder": "Mas luma",
   "locationTrackLegendLatest": "Pinakabagong lokasyon",

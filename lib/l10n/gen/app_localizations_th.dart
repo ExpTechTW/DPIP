@@ -348,9 +348,6 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get locationBannerFix => 'เปิดการตั้งค่า';
-
-  @override
   String get mapLegendExpand => 'คำอธิบาย';
 
   @override
@@ -594,9 +591,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get rainIntervalSection => 'ช่วงเวลา';
-
-  @override
-  String get notifyTitle => 'การแจ้งเตือน';
 
   @override
   String get meshtasticTxPower => 'กำลัง TX';
@@ -1362,9 +1356,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get restroomTypeLabel => 'ประเภท';
 
   @override
-  String get navEarthquake => 'แผ่นดินไหว';
-
-  @override
   String get typhoonOverlayStormL10Tooltip =>
       'สนามลมระดับ 10 + รัศมีเฉลี่ย (เหลือง)';
 
@@ -1927,10 +1918,6 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get locationBannerPermission =>
-      'ยังไม่ได้อนุญาตสิทธิ์ตำแหน่งที่ตั้ง — ไม่สามารถส่งการเตือนภัยเฉพาะพื้นที่ของคุณได้';
-
-  @override
   String get typhoonOverlayWeatherNoneTooltip =>
       'ไม่มีพื้นหลังเรดาร์หรืออินฟราเรด';
 
@@ -2233,10 +2220,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get restroomCategoryTourist => 'แหล่งท่องเที่ยว';
 
   @override
-  String get locationBannerServiceOff =>
-      'บริการระบุตำแหน่งถูกปิด — ไม่สามารถส่งการเตือนภัยเฉพาะพื้นที่ของคุณได้';
-
-  @override
   String get mapLayerStyleTooltip => 'สไตล์สี';
 
   @override
@@ -2252,10 +2235,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get feedConnecting => 'กำลังเชื่อมต่อ…';
-
-  @override
-  String get notifyBannerDisabled =>
-      'ปิดการแจ้งเตือนอยู่ — คุณจะไม่ได้รับการเตือนภัยพิบัติ';
 
   @override
   String get weatherHumidity => 'ความชื้น';
@@ -2358,9 +2337,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get releaseHighlightsDone => 'เสร็จสิ้น';
-
-  @override
-  String get releaseHighlightsSeeNotes => 'ดูบันทึกทั้งหมด';
 
   @override
   String get moreVersionNotesEmpty => 'ไม่พบประวัติการอัปเดตสำหรับบิลด์นี้';
@@ -3024,9 +3000,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get almanacLunar => 'จันทรคติ';
-
-  @override
-  String get almanacYear => 'ปีนักษัตร';
 
   @override
   String get almanacMonthLength => 'ความยาวเดือน';
@@ -3739,43 +3712,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get locationTrackEmptyBody =>
       'เมื่ออนุญาตตำแหน่งในเบื้องหลังแล้ว โทรศัพท์เครื่องนี้จะบันทึกเส้นทางการเดินทางโดยอัตโนมัติ';
-
-  @override
-  String get locationTrackStorage => 'พื้นที่จัดเก็บ';
-
-  @override
-  String locationTrackStored(String count, String size) {
-    return 'จัดเก็บแล้ว $count จุด · $size';
-  }
-
-  @override
-  String locationTrackOldest(String date) {
-    return 'จุดเก่าที่สุด: $date';
-  }
-
-  @override
-  String locationTrackLatest(String time) {
-    return 'จุดล่าสุด: $time';
-  }
-
-  @override
-  String get locationTrackCapacity =>
-      'เก็บได้สูงสุด 50 MB หรือประมาณ 3 ล้านจุดขึ้นไป หากบันทึกวันละ 100–300 จุดตามปกติ จะเก็บได้ราวหลายสิบปี เมื่อเต็มแล้วจุดที่เก่าที่สุดจะถูกลบก่อน';
-
-  @override
-  String locationTrackGapNote(int hours) {
-    return 'จุดที่ห่างกันเกิน $hours ชั่วโมงจะไม่ถูกลากเส้นเชื่อม';
-  }
-
-  @override
-  String get locationTrackClear => 'ล้างเส้นทาง';
-
-  @override
-  String get locationTrackClearConfirm =>
-      'เส้นทางทั้งหมดที่บันทึกไว้ในโทรศัพท์เครื่องนี้จะถูกลบ และไม่สามารถกู้คืนได้';
-
-  @override
-  String get locationTrackCleared => 'ล้างเส้นทางแล้ว';
 
   @override
   String get locationTrackLegendNewer => 'ใหม่กว่า';

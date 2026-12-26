@@ -1,23 +1,21 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'dart:ui' show lerpDouble;
+import 'dart:ui' as ui;
 
 import 'package:dpip/app/theme/app_glass.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/features/home/presentation/home_chrome.dart';
 import 'package:dpip/features/home/presentation/home_sheet_extent.dart';
-import 'package:dpip/core/settings/sky_time_mode.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
+import 'package:dpip/features/home/presentation/weather_sky_host.dart';
 import 'package:dpip/features/home/presentation/widgets/home_content.dart';
-import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_lut_cache.dart';
-import 'package:dpip/features/home/presentation/widgets/weather_sky/weather_sky_background.dart';
 import 'package:dpip/shared/widgets/frosted_surface.dart'
     show cachedBlurFilter, mapChromeBlursBackdrop;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:material_ui/material_ui.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 /// The draggable home sheet: a frosted panel over the map that reveals an
 /// animated weather backdrop as it expands to full.
@@ -700,6 +698,8 @@ class _SheetSkyState extends State<_SheetSky> {
     final sky = ValueListenableBuilder<bool>(
       valueListenable: _live,
       builder: (context, live, _) => WeatherSkyBackground(
+        host: weatherSkyHost,
+        takesDarkInk: skyTakesDarkInk,
         mode: widget.mode,
         rainIntensity: widget.rainIntensity,
         snowIntensity: widget.snowIntensity,

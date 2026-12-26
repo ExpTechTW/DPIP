@@ -13,7 +13,7 @@
 
 > 沒有 `lib/api/` 巨石檔：每個端點在其所屬 feature 的 `data/`（基礎設施則在
 > `core/`）裡，各自建成一個輕薄的 datasource，並帶著自己的 `ApiTier`
-> （`core/network/api_region.dart`）；路徑字串集中於
+> （`core/network/region/api_region.dart`）；路徑字串集中於
 > `core/network/api_paths.dart`（與 `EtagInterceptor` 共用，不會漂移）。
 >
 > **第一欄一律寫成 `類別.方法`。** 只寫方法名的版本曾經整段對不上程式碼 ——

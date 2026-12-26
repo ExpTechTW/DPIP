@@ -3,10 +3,10 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:dpip/core/error/result.dart';
-import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/network/api_client.dart';
-import 'package:dpip/core/platform/image_saver.dart';
-import 'package:dpip/features/earthquake/domain/earthquake_report.dart';
+import 'package:dpip/core/platform/image/image_saver.dart';
+import 'package:dpip/core/settings/locale_config.dart';
+import 'package:dpip/features/earthquake/domain/report/earthquake_report.dart';
 import 'package:dpip/features/earthquake/presentation/widgets/cwa_isoseismal_entry.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -117,11 +117,17 @@ void main() {
 
 Future<void> _settleImages(WidgetTester tester) async {
   // Predecoding uses the engine, which cannot finish on the fake test clock.
+  // How long it takes depends on the machine, and the loading animation runs
+  // until then, so real time passes until nothing moves any more.
   await tester.pump();
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 100)),
-  );
-  await tester.pumpAndSettle();
+  for (var tries = 0; tries < 100; tries++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    if (!tester.binding.hasScheduledFrame) return;
+  }
+  fail('the contour images are still loading');
 }
 
 Widget _app(

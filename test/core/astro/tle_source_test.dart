@@ -8,7 +8,7 @@
 /// anyway.
 library;
 
-import 'package:dpip/core/astro/satellite.dart';
+import 'package:astro/astro.dart';
 import 'package:dpip/core/astro/tle_source.dart';
 import 'package:dpip/core/astro/tle_store.dart';
 import 'package:flutter_test/flutter_test.dart';

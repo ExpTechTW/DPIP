@@ -18,6 +18,7 @@ import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/features/events/data/event_api.dart';
 import 'package:dpip/features/events/data/event_repository_impl.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
+import 'package:dpip/features/events/domain/event_card_json.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'event_feed_fixture.dart';

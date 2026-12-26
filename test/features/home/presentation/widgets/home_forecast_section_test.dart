@@ -12,6 +12,9 @@ library;
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:dpip/core/error/failure.dart';
+import 'package:dpip/core/error/result.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/realtime/clock.dart';
 import 'package:dpip/core/realtime/elapsed.dart';
@@ -19,24 +22,22 @@ import 'package:dpip/core/realtime/server_clock.dart';
 import 'package:dpip/core/realtime/server_time_source.dart';
 import 'package:dpip/core/settings/display_settings.dart';
 import 'package:dpip/core/settings/locale_config.dart';
-import 'package:dpip/core/error/failure.dart';
-import 'package:dpip/core/error/result.dart';
-import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
+import 'package:dpip/features/home/presentation/widgets/forecast/forecast_hour_strip.dart';
 import 'package:dpip/features/home/presentation/widgets/home_forecast_section.dart';
-import 'package:dpip/features/weather/domain/meteor_weather_repository.dart';
-import 'package:dpip/features/weather/domain/rain_hour_trend.dart';
-import 'package:dpip/features/weather/domain/rain_hour_trend_repository.dart';
-import 'package:dpip/features/weather/domain/weather_forecast.dart';
-import 'package:dpip/features/weather/domain/weather_realtime.dart';
-import 'package:dpip/features/weather/domain/weather_snapshot.dart';
-import 'package:dpip/features/weather/domain/weather_station.dart';
-import 'package:dpip/features/weather/domain/weather_trend.dart';
+import 'package:dpip/features/weather/domain/forecast/weather_forecast.dart';
+import 'package:dpip/features/weather/domain/observation/meteor_weather_repository.dart';
+import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';
+import 'package:dpip/features/weather/domain/observation/weather_snapshot.dart';
+import 'package:dpip/features/weather/domain/observation/weather_station.dart';
+import 'package:dpip/features/weather/domain/observation/weather_trend.dart';
+import 'package:dpip/features/weather/domain/rain/rain_hour_trend.dart';
+import 'package:dpip/features/weather/domain/rain/rain_hour_trend_repository.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 const _code = '6300100';
@@ -502,9 +503,9 @@ void main() {
     final inks = <Color?>{};
     var framesThatBuiltChips = 0;
     for (var frame = 0; frame <= frames; frame++) {
-      final before = HomeForecastSection.debugChipBuilds;
+      final before = ForecastHourStrip.debugChipBuilds;
       await tester.pumpWidget(at(frame / frames));
-      if (HomeForecastSection.debugChipBuilds != before) {
+      if (ForecastHourStrip.debugChipBuilds != before) {
         framesThatBuiltChips++;
       }
       inks.add(ink());
@@ -521,11 +522,11 @@ void main() {
     await tester.pumpWidget(at(0.26));
     final inkBefore = ink();
     final plateBefore = plate();
-    final buildsBefore = HomeForecastSection.debugChipBuilds;
+    final buildsBefore = ForecastHourStrip.debugChipBuilds;
     await tester.pumpWidget(at(0.30));
     expect(plate(), isNot(plateBefore));
     expect(ink(), inkBefore);
-    expect(HomeForecastSection.debugChipBuilds, buildsBefore);
+    expect(ForecastHourStrip.debugChipBuilds, buildsBefore);
   });
 
   testWidgets('growing the card builds no chip', (tester) async {
@@ -540,7 +541,7 @@ void main() {
     await tester.pumpWidget(at(0));
     await tester.pumpAndSettle();
     final collapsed = tester.getSize(find.byType(HomeForecastSection)).height;
-    final before = HomeForecastSection.debugChipBuilds;
+    final before = ForecastHourStrip.debugChipBuilds;
 
     const frames = 30;
     for (var frame = 0; frame <= frames; frame++) {
@@ -553,15 +554,15 @@ void main() {
       tester.getSize(find.byType(HomeForecastSection)).height,
       greaterThan(collapsed),
     );
-    expect(HomeForecastSection.debugChipBuilds, before);
+    expect(ForecastHourStrip.debugChipBuilds, before);
   });
 
   testWidgets('only the chips near the viewport are built', (tester) async {
     final controller = _dayController(tester);
-    final before = HomeForecastSection.debugChipBuilds;
+    final before = ForecastHourStrip.debugChipBuilds;
     await tester.pumpWidget(_card(controller));
     await tester.pumpAndSettle();
-    final built = HomeForecastSection.debugChipBuilds - before;
+    final built = ForecastHourStrip.debugChipBuilds - before;
 
     expect(controller.forecast?.forecast, hasLength(24));
     expect(built, greaterThan(0));
@@ -675,10 +676,10 @@ void main() {
     expect(position.pixels, scrolled);
 
     // The other thing that rebuilds the strip: its ink taking a step.
-    final builds = HomeForecastSection.debugChipBuilds;
+    final builds = ForecastHourStrip.debugChipBuilds;
     await tester.pumpWidget(at(0.5));
     await tester.pumpAndSettle();
-    expect(HomeForecastSection.debugChipBuilds, greaterThan(builds));
+    expect(ForecastHourStrip.debugChipBuilds, greaterThan(builds));
     expect(washed(), [8]);
     expect(_stripPosition(tester), same(position));
     expect(position.pixels, scrolled);

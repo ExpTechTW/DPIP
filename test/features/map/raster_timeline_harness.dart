@@ -6,14 +6,14 @@ import 'dart:math' show Point;
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/settings/map_reference_outline_controller.dart';
 import 'package:dpip/core/settings/settings_store.dart';
-import 'package:dpip/features/map/presentation/layers/radar_layer.dart';
-import 'package:dpip/features/weather/domain/lightning_snapshot.dart';
-import 'package:dpip/features/weather/domain/meteor_lightning_repository.dart';
-import 'package:dpip/features/weather/domain/meteor_weather_repository.dart';
-import 'package:dpip/features/weather/domain/radar_repository.dart';
-import 'package:dpip/features/weather/domain/weather_snapshot.dart';
-import 'package:dpip/features/weather/domain/weather_station.dart';
-import 'package:dpip/shared/map/map_style.dart'
+import 'package:dpip/features/map/presentation/radar/radar_layer.dart';
+import 'package:dpip/features/weather/domain/imagery/radar_repository.dart';
+import 'package:dpip/features/weather/domain/lightning/lightning_snapshot.dart';
+import 'package:dpip/features/weather/domain/lightning/meteor_lightning_repository.dart';
+import 'package:dpip/features/weather/domain/observation/meteor_weather_repository.dart';
+import 'package:dpip/features/weather/domain/observation/weather_snapshot.dart';
+import 'package:dpip/features/weather/domain/observation/weather_station.dart';
+import 'package:dpip/shared/map/base/map_style.dart'
     show
         countyFillLayerId,
         landLayerId,
@@ -21,7 +21,7 @@ import 'package:dpip/shared/map/map_style.dart'
         townFillLayerId,
         townLabelLayerId,
         townOutlineLayerId;
-import 'package:dpip/shared/map/raster_frame_source.dart';
+import 'package:dpip/shared/map/layers/raster_frame_source.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
 /// A fresh, in-memory-backed [MapReferenceOutlineController] — every raster

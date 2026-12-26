@@ -11,20 +11,18 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:astro/astro.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/a11y/color_vision.dart';
-import 'package:dpip/core/astro/planet_ephemeris.dart';
-import 'package:dpip/core/astro/sky_position.dart';
+import 'package:dpip/core/format.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/data/presentation/observer_place.dart';
 import 'package:dpip/features/data/presentation/widgets/astro_card.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/shared/astro/taipei_day.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-
-const Duration _taiwanOffset = Duration(hours: 8);
 
 /// Below this elongation a planet is lost in twilight whatever its magnitude.
 const double _glareElongation = 15;
@@ -32,19 +30,12 @@ const double _glareElongation = 15;
 class PlanetsPage extends StatelessWidget {
   const PlanetsPage({super.key});
 
-  static final DateFormat _clock = DateFormat('HH:mm');
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final town = observerTown(context);
     final now = AppTime.utc;
-    final today = AppTime.taipei(now);
-    final dayStart = DateTime.utc(
-      today.year,
-      today.month,
-      today.day,
-    ).subtract(_taiwanOffset);
+    final dayStart = taipeiDayStart(now);
 
     final observer = town == null
         ? null
@@ -97,7 +88,7 @@ class PlanetsPage extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: AppSpacing.md),
               child: AstroCard(
                 padding: const EdgeInsets.all(AppSpacing.lg),
-                child: _PlanetTile(entry: entry, clock: _clock),
+                child: _PlanetTile(entry: entry),
               ),
             ),
         ],
@@ -133,10 +124,9 @@ class _Entry {
 }
 
 class _PlanetTile extends StatelessWidget {
-  const _PlanetTile({required this.entry, required this.clock});
+  const _PlanetTile({required this.entry});
 
   final _Entry entry;
-  final DateFormat clock;
 
   @override
   Widget build(BuildContext context) {
@@ -158,7 +148,7 @@ class _PlanetTile extends StatelessWidget {
         : colors.onSurfaceVariant;
 
     String time(DateTime? at) =>
-        at == null ? l10n.moonNoEvent : clock.format(AppTime.taipei(at));
+        at == null ? l10n.moonNoEvent : clockFormat.format(AppTime.taipei(at));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

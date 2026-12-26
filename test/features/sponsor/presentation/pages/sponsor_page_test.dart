@@ -7,21 +7,20 @@
 /// store does, rather than only checking that a price rendered.
 library;
 
-import 'package:dpip/core/settings/locale_config.dart';
-
 import 'dart:async';
 
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
+import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/features/sponsor/domain/sponsor_product.dart';
 import 'package:dpip/features/sponsor/domain/sponsor_purchase.dart';
 import 'package:dpip/features/sponsor/domain/sponsor_repository.dart';
 import 'package:dpip/features/sponsor/presentation/pages/sponsor_page.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/widgets/error_view.dart';
-import 'package:dpip/shared/widgets/loading_view.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dpip/shared/widgets/async/error_view.dart';
+import 'package:dpip/shared/widgets/async/loading_view.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 const _monthly = SponsorProduct(

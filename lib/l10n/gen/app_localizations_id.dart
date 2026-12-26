@@ -348,9 +348,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get locationBannerFix => 'Buka pengaturan';
-
-  @override
   String get mapLegendExpand => 'Legenda';
 
   @override
@@ -596,9 +593,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get rainIntervalSection => 'Jendela waktu';
-
-  @override
-  String get notifyTitle => 'Notifikasi';
 
   @override
   String get meshtasticTxPower => 'Daya TX';
@@ -1369,9 +1363,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get restroomTypeLabel => 'Jenis';
 
   @override
-  String get navEarthquake => 'Gempa Bumi';
-
-  @override
   String get typhoonOverlayStormL10Tooltip =>
       'Medan angin level 10 + lingkaran rata-rata (kuning)';
 
@@ -1935,10 +1926,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get locationBannerPermission =>
-      'Izin lokasi mati — peringatan lokal tidak dapat menargetkan wilayah Anda.';
-
-  @override
   String get typhoonOverlayWeatherNoneTooltip =>
       'Tanpa lapisan bawah radar atau inframerah';
 
@@ -2245,10 +2232,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get restroomCategoryTourist => 'Kawasan wisata';
 
   @override
-  String get locationBannerServiceOff =>
-      'Layanan lokasi mati — peringatan lokal tidak dapat menargetkan wilayah Anda.';
-
-  @override
   String get mapLayerStyleTooltip => 'Gaya warna';
 
   @override
@@ -2264,10 +2247,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get feedConnecting => 'Menghubungkan…';
-
-  @override
-  String get notifyBannerDisabled =>
-      'Notifikasi mati — Anda tidak akan menerima peringatan bencana.';
 
   @override
   String get weatherHumidity => 'Kelembapan';
@@ -2371,9 +2350,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get releaseHighlightsDone => 'Selesai';
-
-  @override
-  String get releaseHighlightsSeeNotes => 'Catatan rilis lengkap';
 
   @override
   String get moreVersionNotesEmpty => 'Tidak ada changelog untuk build ini';
@@ -3038,9 +3014,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get almanacLunar => 'Lunisolar';
-
-  @override
-  String get almanacYear => 'Tahun';
 
   @override
   String get almanacMonthLength => 'Panjang bulan';
@@ -3759,43 +3732,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get locationTrackEmptyBody =>
       'Setelah lokasi latar belakang diizinkan, ponsel ini akan mencatat perjalanannya secara otomatis.';
-
-  @override
-  String get locationTrackStorage => 'Penyimpanan';
-
-  @override
-  String locationTrackStored(String count, String size) {
-    return '$count titik tersimpan · $size';
-  }
-
-  @override
-  String locationTrackOldest(String date) {
-    return 'Titik terlama: $date';
-  }
-
-  @override
-  String locationTrackLatest(String time) {
-    return 'Titik terbaru: $time';
-  }
-
-  @override
-  String get locationTrackCapacity =>
-      'Disimpan hingga 50 MB — sekitar 3 juta titik atau lebih. Dengan rata-rata 100–300 titik per hari, itu setara dengan puluhan tahun. Jika penuh, titik terlama dihapus lebih dulu.';
-
-  @override
-  String locationTrackGapNote(int hours) {
-    return 'Titik yang berjarak lebih dari $hours jam tidak dihubungkan dengan garis.';
-  }
-
-  @override
-  String get locationTrackClear => 'Hapus jejak';
-
-  @override
-  String get locationTrackClearConfirm =>
-      'Semua jejak yang tercatat di ponsel ini akan dihapus dan tidak dapat dibatalkan.';
-
-  @override
-  String get locationTrackCleared => 'Jejak dihapus';
 
   @override
   String get locationTrackLegendNewer => 'Lebih baru';

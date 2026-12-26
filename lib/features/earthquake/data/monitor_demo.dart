@@ -22,12 +22,12 @@ import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/models/lat_lng.dart';
 import 'package:dpip/core/realtime/realtime_source.dart';
-import 'package:dpip/features/earthquake/domain/eew.dart';
-import 'package:dpip/features/earthquake/domain/eew_estimator.dart';
-import 'package:dpip/features/earthquake/domain/report_repository.dart';
-import 'package:dpip/features/earthquake/domain/rts.dart';
-import 'package:dpip/features/earthquake/domain/seismic_station.dart';
-import 'package:dpip/features/earthquake/domain/trem_station_repository.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew_estimator.dart';
+import 'package:dpip/features/earthquake/domain/report/report_repository.dart';
+import 'package:dpip/features/earthquake/domain/rts/rts.dart';
+import 'package:dpip/features/earthquake/domain/rts/seismic_station.dart';
+import 'package:dpip/features/earthquake/domain/rts/trem_station_repository.dart';
 import 'package:dpip/shared/seismic/intensity.dart';
 
 /// The parameters of the demo event, read from the newest catalogue row.

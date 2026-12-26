@@ -6,10 +6,10 @@ import 'dart:async';
 import 'package:dpip/core/geo/location_service.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
-import 'package:dpip/core/platform/background_execution.dart';
-import 'package:dpip/core/platform/battery_optimization.dart';
-import 'package:dpip/core/platform/live_activity_authorization.dart';
-import 'package:dpip/core/platform/unused_app_restrictions.dart';
+import 'package:dpip/core/platform/background/background_execution.dart';
+import 'package:dpip/core/platform/background/battery_optimization.dart';
+import 'package:dpip/core/platform/background/unused_app_restrictions.dart';
+import 'package:dpip/core/platform/live_activity/live_activity_authorization.dart';
 import 'package:flutter/widgets.dart';
 
 /// One app-wide answer to "can a disaster alert still reach this user?", so the
@@ -118,9 +118,7 @@ class PermissionHealth extends ChangeNotifier with WidgetsBindingObserver {
       !_keptActive ||
       !_batteryExempt;
 
-  bool get notificationsAllowed => _notify;
   bool get locationGranted => _foreground;
-  bool get backgroundLocationGranted => _background;
 
   /// Whether the OS will run background work at all — see the class doc.
   bool get backgroundExecutionAllowed => _execute;

@@ -3,8 +3,8 @@ import 'dart:convert';
 
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
-import 'package:dpip/core/geo/town_directory.dart';
-import 'package:dpip/core/platform/widget_snapshot_writer.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
+import 'package:dpip/core/platform/home_widget/widget_snapshot_writer.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/realtime/clock.dart';
 import 'package:dpip/core/realtime/elapsed.dart';
@@ -14,7 +14,7 @@ import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/weather/current_weather_widget_coordinator.dart';
 import 'package:dpip/features/weather/data/current_weather_widget_publisher.dart';
-import 'package:dpip/features/weather/domain/weather_realtime.dart';
+import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

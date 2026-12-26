@@ -35,4 +35,15 @@ void main() {
     expect(trimTrailingZero(25.44, digits: 1), '25.4');
     expect(trimTrailingZero(25.46, digits: 1), '25.5');
   });
+
+  test('a clock reads the fields of the value, padded to two digits', () {
+    final utc = DateTime.utc(2026, 3, 1, 4, 5, 6);
+    expect(clockFormat.format(utc), '04:05');
+    expect(clockSecondsFormat.format(utc), '04:05:06');
+    expect(clockFormat.format(DateTime(2026, 3, 1)), '00:00');
+    expect(
+      clockSecondsFormat.format(DateTime(2026, 3, 1, 23, 59, 59)),
+      '23:59:59',
+    );
+  });
 }

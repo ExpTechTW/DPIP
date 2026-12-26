@@ -14,7 +14,7 @@ import 'package:dio/dio.dart';
 import 'package:dpip/core/diagnostics/crash_reporting.dart';
 import 'package:dpip/core/diagnostics/prerelease_diagnostics.dart';
 import 'package:dpip/core/logging/log.dart';
-import 'package:dpip/core/platform/device_info.dart';
+import 'package:dpip/core/platform/device/device_info.dart';
 import 'package:dpip/core/platform/install_source.dart';
 import 'package:dpip/core/version/app_build.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -29,12 +29,12 @@ import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/models/lat_lng.dart';
-import 'package:dpip/features/earthquake/data/seismic_travel_time_source.dart';
-import 'package:dpip/features/earthquake/domain/eew.dart';
-import 'package:dpip/features/earthquake/domain/eew_local_estimate.dart';
-import 'package:dpip/features/earthquake/domain/seismic_travel_time.dart';
+import 'package:dpip/features/earthquake/data/eew/seismic_travel_time_source.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew.dart';
+import 'package:dpip/features/earthquake/domain/eew/eew_local_estimate.dart';
+import 'package:dpip/features/earthquake/domain/eew/seismic_travel_time.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const String vectorsPath = 'test/fixtures/live_activity/payload_vectors.json';

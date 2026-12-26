@@ -18,7 +18,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:dpip/core/network/api_client.dart';
 import 'package:dpip/core/network/notify_request_lane.dart';
-import 'package:dpip/core/network/region_selection.dart';
+import 'package:dpip/core/network/region/region_selection.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/notification/data/notify_api.dart';
 import 'package:flutter_test/flutter_test.dart';

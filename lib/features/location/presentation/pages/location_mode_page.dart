@@ -4,11 +4,12 @@ library;
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/geo/location_mode.dart';
-import 'package:dpip/core/geo/town.dart';
+import 'package:dpip/core/geo/town/town.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/shared/location/switch_to_auto_location.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// The location source: automatic (the GPS, the default) or one township set by
@@ -42,7 +43,9 @@ class LocationModePage extends StatelessWidget {
             groupValue: manual != null,
             onChanged: (wantManual) {
               if (wantManual == null || wantManual == (manual != null)) return;
-              wantManual ? _chooseManual(context) : _switchToAuto(context);
+              wantManual
+                  ? _chooseManual(context)
+                  : switchToAutoLocation(context);
             },
             child: Column(
               children: [
@@ -98,15 +101,6 @@ class LocationModePage extends StatelessWidget {
     final town = await context.pushNamed<Town>(AppRoutes.locationModeTown);
     if (town != null) await mode.setManual(town);
   }
-
-  static Future<void> _switchToAuto(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final message = AppLocalizations.of(context).locationModeSwitchedToAuto;
-    await context.read<LocationMode>().setAuto();
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
 }
 
 /// What a township set by hand means, and the way back to automatic.
@@ -159,7 +153,7 @@ class _ManualBanner extends StatelessWidget {
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: FilledButton.icon(
-                  onPressed: () => LocationModePage._switchToAuto(context),
+                  onPressed: () => switchToAutoLocation(context),
                   icon: const Icon(Icons.gps_fixed),
                   label: Text(l10n.locationModeSwitchToAuto),
                 ),

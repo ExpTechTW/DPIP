@@ -1,7 +1,7 @@
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/realtime/realtime_notifier.dart';
 import 'package:dpip/core/realtime/realtime_state.dart';
-import 'package:dpip/features/earthquake/domain/rts.dart';
+import 'package:dpip/features/earthquake/domain/rts/rts.dart';
 
 /// Provider-facing view of the live RTS feed: a distinct [ChangeNotifier] type
 /// widgets can `watch`, with RTS-specific getters over the realtime state.

@@ -7,8 +7,6 @@
 /// is a failure that only shows up on the day it matters.
 library;
 
-import 'package:dpip/core/settings/locale_config.dart';
-
 import 'dart:typed_data';
 
 import 'package:dpip/app/theme/app_gold.dart';
@@ -16,33 +14,35 @@ import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/location_mode.dart';
 import 'package:dpip/core/geo/location_service.dart';
-import 'package:dpip/core/geo/town.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/meshtastic/mesh_unread.dart';
-import 'package:dpip/core/network/endpoint_health.dart';
-import 'package:dpip/core/network/status_page_monitor.dart';
+import 'package:dpip/core/network/region/endpoint_health.dart';
+import 'package:dpip/core/network/region/status_page_monitor.dart';
 import 'package:dpip/core/notifications/notification_service.dart';
 import 'package:dpip/core/permissions/permission_health.dart';
 import 'package:dpip/core/settings/default_map_layer_controller.dart';
 import 'package:dpip/core/settings/eew_cwa_only_settings.dart';
 import 'package:dpip/core/settings/eew_spoken_announcement_settings.dart';
 import 'package:dpip/core/settings/experimental_settings.dart';
+import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/core/version/app_build.dart';
 import 'package:dpip/features/bug_tracker/bug_tracker_counter.dart';
+import 'package:dpip/features/bug_tracker/data/bug_repository_impl.dart';
 import 'package:dpip/features/bug_tracker/domain/bug_repository.dart';
 import 'package:dpip/features/bug_tracker/domain/bug_thread.dart';
-import 'package:dpip/features/bug_tracker/data/bug_repository_impl.dart';
 import 'package:dpip/features/changelog/domain/changelog_repository.dart';
 import 'package:dpip/features/changelog/domain/release_note.dart';
 import 'package:dpip/features/more/domain/developer_note.dart';
 import 'package:dpip/features/more/presentation/pages/more_page.dart';
+import 'package:dpip/features/more/presentation/widgets/hero/server_status_card.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';

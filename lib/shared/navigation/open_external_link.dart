@@ -23,3 +23,22 @@ Future<void> openExternalLink(BuildContext context, String url) async {
     messenger.showSnackBar(SnackBar(content: Text(failed)));
   }
 }
+
+/// Opens [href] in the browser and says nothing when that fails: the failure
+/// is only logged, as [failureLog].
+///
+/// For a link inside a text. Does nothing without an address, or with one that
+/// is not a URL.
+Future<void> openExternalLinkQuietly(
+  String? href, {
+  required String failureLog,
+}) async {
+  if (href == null || href.isEmpty) return;
+  final uri = Uri.tryParse(href);
+  if (uri == null) return;
+  try {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (error, stackTrace) {
+    Log.handle(error, stackTrace, failureLog);
+  }
+}

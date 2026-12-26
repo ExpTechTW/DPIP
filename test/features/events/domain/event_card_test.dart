@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dpip/features/events/domain/event_card.dart';
+import 'package:dpip/features/events/domain/event_card_json.dart';
 import 'package:dpip/features/events/domain/event_hazard.dart';
 import 'package:flutter_test/flutter_test.dart';
 

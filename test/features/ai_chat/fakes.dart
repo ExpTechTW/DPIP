@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:dpip/core/network/api_client.dart';
-import 'package:dpip/core/network/api_region.dart';
+import 'package:dpip/core/network/region/api_region.dart';
 import 'package:dpip/core/platform/secret_store.dart';
 import 'package:dpip/features/ai_chat/domain/ai_failure.dart';
 import 'package:dpip/features/ai_chat/domain/chat_message.dart';

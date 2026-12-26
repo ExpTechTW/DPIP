@@ -10,10 +10,12 @@ library;
 import 'dart:io';
 
 import 'package:awesome_notifications/awesome_notifications.dart';
-import 'package:dpip/core/notifications/notification_channels.dart';
+import 'package:dpip/core/notifications/channels/alert_category.dart';
+import 'package:dpip/core/notifications/channels/notification_channels.dart';
+import 'package:dpip/core/notifications/channels/plain_channels.dart';
 import 'package:dpip/core/notifications/notification_samples.dart';
-import 'package:dpip/core/notifications/notification_service.dart';
-import 'package:dpip/core/notifications/plain_channels.dart';
+import 'package:dpip/core/notifications/push/push_content.dart';
+import 'package:dpip/core/notifications/test_notification_content.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

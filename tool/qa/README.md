@@ -33,7 +33,7 @@ tool/dev/run_report_sharing.sh android qa "$android_device_id" "$rust_checkout" 
 UI 的修改入口在
 [earthquake_share_sheet.dart](../../lib/features/earthquake/presentation/widgets/earthquake_share_sheet.dart)
 的 `EarthquakeShareSheet` 和
-[report_detail_page.dart](../../lib/features/earthquake/presentation/pages/report_detail_page.dart)
+[report_detail_map.dart](../../lib/features/earthquake/presentation/pages/report_detail/report_detail_map.dart)
 的 `_openShare`。調整介面文案時編輯 `lib/l10n/app_*.arb`，執行
 `tool/dev/l10n.sh` 後再 Hot Reload。
 

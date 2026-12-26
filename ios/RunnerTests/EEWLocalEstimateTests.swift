@@ -16,7 +16,7 @@ final class EEWLocalEstimateTests: XCTestCase {
 
     /// The Swift packing of the bundled JSON is byte-identical to the Dart
     /// `SWaveTableCodec`'s: the same size and the same SHA-256 that
-    /// test/features/earthquake/data/s_wave_table_codec_test.dart pins.
+    /// test/features/earthquake/data/eew/s_wave_table_codec_test.dart pins.
     func testPackedTableMatchesTheDartCodec() throws {
         let bytes = try Self.packedBundledTable()
         XCTAssertEqual(bytes.count, 131_432)

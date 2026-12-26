@@ -1,8 +1,8 @@
 import 'package:dpip/app/theme/app_theme.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/home/presentation/home_weather_palette.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 /// WCAG contrast ratio of [ink] blended over opaque [ground].
 double _contrast(Color ink, Color ground) {

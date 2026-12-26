@@ -28,9 +28,13 @@ lib/core/storage/ml_model_store.dart
 lib/core/storage/trem_station_store.dart
 lib/core/astro/tle_store.dart
 lib/core/meshtastic/data/mesh_store.dart
-lib/core/network/etag_cache_store.dart
+lib/core/meshtastic/data/mesh_store_schema.dart
+lib/core/network/cache/etag_byte_budget.dart
+lib/core/network/cache/etag_cache_schema.dart
+lib/core/network/cache/etag_touch_buffer.dart
+lib/core/network/cache/etag_cache_store.dart
 lib/core/network/network_usage_store.dart
-lib/core/geo/location_track.dart'
+lib/core/geo/track/location_track.dart'
 
 fail=0
 while IFS= read -r file; do

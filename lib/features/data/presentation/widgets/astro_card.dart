@@ -68,29 +68,12 @@ class AstroReadings extends StatelessWidget {
                   alpha: isDark ? 0.32 : 0.45,
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.md,
-              ),
-              child: Row(
-                children: [
-                  _AstroIconChip(icon: icon),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Text(label, style: theme.textTheme.bodyMedium),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    value,
-                    textAlign: TextAlign.end,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
-              ),
+            _buildReadingRow(
+              theme,
+              icon: icon,
+              label: label,
+              value: value,
+              valueAlign: TextAlign.end,
             ),
           ],
         ],
@@ -117,31 +100,46 @@ class AstroSpan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      child: Row(
-        children: [
-          _AstroIconChip(icon: icon),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            // l10n-ignore: an en dash between two already-localised times
-            '$from – $to',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
-      ),
+    return _buildReadingRow(
+      Theme.of(context),
+      icon: icon,
+      label: label,
+      // l10n-ignore: an en dash between two already-localised times
+      value: '$from – $to',
     );
   }
 }
+
+/// Icon, label and [value] on one line, the way every row of a card is laid
+/// out.
+Widget _buildReadingRow(
+  ThemeData theme, {
+  required IconData icon,
+  required String label,
+  required String value,
+  TextAlign? valueAlign,
+}) => Padding(
+  padding: const EdgeInsets.symmetric(
+    horizontal: AppSpacing.lg,
+    vertical: AppSpacing.md,
+  ),
+  child: Row(
+    children: [
+      _AstroIconChip(icon: icon),
+      const SizedBox(width: AppSpacing.md),
+      Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+      const SizedBox(width: AppSpacing.sm),
+      Text(
+        value,
+        textAlign: valueAlign,
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w600,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    ],
+  ),
+);
 
 class _AstroIconChip extends StatelessWidget {
   const _AstroIconChip({required this.icon});

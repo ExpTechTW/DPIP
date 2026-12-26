@@ -14,7 +14,7 @@ library;
 
 import 'package:dpip/core/astro/tle_store.dart';
 import 'package:dpip/core/meshtastic/data/mesh_store.dart';
-import 'package:dpip/core/network/etag_cache_store.dart';
+import 'package:dpip/core/network/cache/etag_cache_store.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';

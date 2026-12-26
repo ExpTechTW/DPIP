@@ -1,0 +1,15 @@
+# Astronomy: positions of the sun, moon, planets, stars and satellites, and
+# what follows from them (rise and set, phases, eclipses, tides, the lunisolar
+# calendar, tonight's sky).
+#
+# Pure Dart. It reads no file, no clock and no network: times and data are
+# passed in. The star catalogue and the satellite elements are DPIP's assets,
+# loaded in `lib/core/astro/`. Its tests are in the app's
+# `test/packages/astro/`, because that is the suite CI runs.
+name: astro
+description: Positions of the sun, moon, planets, stars and satellites, and what follows from them.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.0

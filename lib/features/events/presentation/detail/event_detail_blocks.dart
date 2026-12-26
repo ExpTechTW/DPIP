@@ -1,7 +1,7 @@
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
-import 'package:dpip/core/geo/town.dart';
-import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/geo/town/town.dart';
+import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/features/events/domain/event_facts.dart';
 import 'package:dpip/features/events/presentation/widgets/event_fact_chip.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';

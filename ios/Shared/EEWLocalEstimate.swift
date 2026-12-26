@@ -94,7 +94,7 @@ enum EEWLocalShaking {
 }
 
 /// The S-wave column of the CWA travel-time table, as the app packs it
-/// (`lib/features/earthquake/data/s_wave_table_codec.dart` documents the
+/// (`lib/features/earthquake/data/eew/s_wave_table_codec.dart` documents the
 /// layout; keep the two in step). Memory-mapped: a lookup reads the depth row
 /// it needs, never the whole table.
 struct EEWSWaveTable {
