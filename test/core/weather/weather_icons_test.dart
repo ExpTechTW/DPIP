@@ -18,12 +18,12 @@ library;
 
 import 'dart:ui' as ui;
 
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/core/weather/weather_condition.dart';
 import 'package:dpip/core/weather/weather_icons.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 /// Paints [icon] at 64 px on a transparent ground and returns its pixels.
 Future<ui.Image> _render(IconData icon) async {

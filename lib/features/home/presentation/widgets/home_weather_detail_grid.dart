@@ -13,7 +13,6 @@ import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/realtime/app_time.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
 import 'package:dpip/features/home/presentation/home_weather_palette.dart';
 import 'package:dpip/features/weather/domain/forecast/weather_forecast.dart';
@@ -26,6 +25,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 /// Dense Page 2 Bento dashboard rendered below the Home sheet's hero and
 /// active-events cards when expanded on a township.

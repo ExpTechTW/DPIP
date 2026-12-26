@@ -3,14 +3,14 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:dpip/features/home/presentation/weather_sky_host.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/realtime/app_time.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
+import 'package:weather_sky/weather_sky.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
 import 'package:dpip/features/home/presentation/home_weather_palette.dart';
-import 'package:dpip/features/home/presentation/widgets/weather_sky/rain_on_card.dart';
 import 'package:dpip/features/weather/domain/rain/rain_hour_trend.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/widgets/async/loading_view.dart';
@@ -162,6 +162,7 @@ class HomeRainTrendSection extends StatelessWidget {
     }
 
     return RainOnCard(
+      host: weatherSkyHost,
       intensity: rain,
       // The backdrop reveal is the scene alpha: the effect fades in with the
       // sky and runs at full strength once the sheet is up.

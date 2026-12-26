@@ -6,11 +6,11 @@ WHY THIS FILE EXISTS
 The sprites this replaces were decoded out of the reference engine and are the reference vendor's
 copyrighted artwork. Everything here is synthesised from a PRNG: no reference
 pixel is read, traced, re-encoded or fitted to at any point. The only thing
-borrowed is the *texture contract* — the byte layout `shaders/cloud/clouds.frag`
+borrowed is the *texture contract* — the byte layout `clouds.frag`
 reads — which is an interface, not artwork.
 
-TEXTURE CONTRACT (see `shaders/cloud/clouds.frag`)
---------------------------------------------------
+TEXTURE CONTRACT (see `packages/weather_sky/shaders/cloud/clouds.frag`)
+-----------------------------------------------------------------------
 512 x 576 RGBA, two stacked 512 x 288 halves.
 
     top half     RGB = normal * 0.5 + 0.5, A = 255
@@ -1524,7 +1524,7 @@ SLOT_ARCHETYPE = (0, 1, 2, 3, 8, 9, 10, 11, 4, 5, 6, 7)
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--out", default="assets/weather/clouds")
+    ap.add_argument("--out", default="packages/weather_sky/assets/clouds")
     ap.add_argument("--count", type=int, default=12)
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--start", type=int, default=0)

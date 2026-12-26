@@ -1,0 +1,46 @@
+# The animated weather sky: an atmosphere baked into lookup tables, lit cloud
+# sprites, the night sky, rain, snow, fog, dust, lightning and a rainbow; and
+# the rain that lands on the cards in front of it. The shaders and textures it
+# draws with are here too, and `shaders/README.md` says how it all works.
+#
+# Nothing in here knows about DPIP: the clock, the error log and the strength of
+# the device come in as one `SkyHost`, and the colour of a card and the rule for
+# ink on the sky as parameters. Its tests are in the app's
+# `test/packages/weather_sky/`, because that is the suite CI runs, and the
+# textures are made by the app's `tool/gen/`.
+name: weather_sky
+description: An animated weather sky, and the rain on the cards in front of it.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  # Sunrise and sunset, which the day's keyframes are stretched between.
+  astro:
+    path: ../astro
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.0
+
+flutter:
+  shaders:
+    - shaders/sky/transmittance.frag
+    - shaders/sky/sky_lut.frag
+    - shaders/sky/sky_view.frag
+    - shaders/cloud/clouds.frag
+    - shaders/weather/sun_flare.frag
+    - shaders/weather/galaxy.frag
+    - shaders/weather/night.frag
+    - shaders/weather/night_field.frag
+    - shaders/weather/rain_on_glass.frag
+    - shaders/weather/lightning.frag
+    - shaders/weather/rainbow.frag
+    - shaders/weather/card_film.frag
+    - shaders/weather/fog.frag
+    - shaders/weather/sand.frag
+  assets:
+    - assets/clouds/
+    - assets/particles/
+    - assets/sky/

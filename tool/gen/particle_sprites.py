@@ -4,7 +4,7 @@
 Both are DPIP's own artwork, generated rather than extracted: drawn to the
 same *character* as the originals without being the same picture.
 
-Outputs, both into `assets/weather/particles/`:
+Outputs, both into `packages/weather_sky/assets/particles/`:
 
     rain_drop.webp        128x68  4 width variants of a motion-blurred streak
     snow_flake.webp        40x40  a soft out-of-focus flake
@@ -137,7 +137,7 @@ def snow_flake(seed=7):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="assets/weather/particles")
+    ap.add_argument("--out", default="packages/weather_sky/assets/particles")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 

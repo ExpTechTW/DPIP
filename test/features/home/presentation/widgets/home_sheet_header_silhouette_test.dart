@@ -24,10 +24,8 @@ import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/home/presentation/home_weather_controller.dart';
 import 'package:dpip/features/home/presentation/widgets/home_sheet_header.dart';
-import 'package:dpip/features/home/presentation/widgets/weather_sky/card_splash_field.dart';
 import 'package:dpip/features/weather/domain/forecast/weather_forecast.dart';
 import 'package:dpip/features/weather/domain/observation/meteor_weather_repository.dart';
 import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';
@@ -38,6 +36,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 class _FakeWeatherRepository implements MeteorWeatherRepository {
   @override

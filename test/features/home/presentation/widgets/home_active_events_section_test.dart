@@ -17,7 +17,6 @@ import 'package:dpip/core/realtime/server_time_source.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/events/data/event_repository_impl.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/domain/event_hazard.dart';
@@ -31,6 +30,7 @@ import 'package:dpip/shared/widgets/async/loading_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 import '../../../events/data/event_feed_fixture.dart';
 import '../../../events/presentation/event_card_fixtures.dart';

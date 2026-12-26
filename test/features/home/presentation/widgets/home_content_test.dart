@@ -31,7 +31,6 @@ import 'package:dpip/features/home/presentation/widgets/home_forecast_section.da
 import 'package:dpip/features/home/presentation/widgets/home_rain_trend_section.dart';
 import 'package:dpip/features/home/presentation/widgets/home_sheet_header.dart';
 import 'package:dpip/features/home/presentation/widgets/home_weather_detail_grid.dart';
-import 'package:dpip/features/home/presentation/widgets/weather_sky/rain_on_card.dart';
 import 'package:dpip/features/weather/domain/forecast/weather_forecast.dart';
 import 'package:dpip/features/weather/domain/observation/meteor_weather_repository.dart';
 import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';
@@ -42,6 +41,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 import '../../../events/presentation/event_card_fixtures.dart';
 

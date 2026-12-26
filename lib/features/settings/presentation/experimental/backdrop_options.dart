@@ -9,13 +9,12 @@ library;
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/experimental_settings.dart';
-import 'package:dpip/core/settings/sky_time_mode.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/core/weather/weather_condition.dart';
 import 'package:dpip/core/weather/weather_icons.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 /// Forces the weather the backdrop animates, or leaves it on Auto.
 class WeatherModeOption extends StatelessWidget {

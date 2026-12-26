@@ -7,7 +7,7 @@ The other two are one-dimensional lookup curves that a lens-flare shader
 indexes by radius; those are *functions*, so they are reproduced as functions,
 fitted to the optics they describe rather than copied sample by sample.
 
-Outputs, all into `assets/weather/sky/`:
+Outputs, all into `packages/weather_sky/assets/sky/`:
 
     starmap.webp      2048x1024  equirectangular night sky
     sun_rays.webp       512x512  radial ray fan for the sun's flare
@@ -207,7 +207,7 @@ def annulus():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="assets/weather/sky")
+    ap.add_argument("--out", default="packages/weather_sky/assets/sky")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 

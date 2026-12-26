@@ -31,7 +31,6 @@ import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/realtime/realtime_notifier.dart';
 import 'package:dpip/core/realtime/realtime_state.dart';
 import 'package:dpip/core/settings/region_store.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew_local_estimate.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew_priority.dart';
@@ -49,6 +48,7 @@ import 'package:dpip/shared/widgets/intensity/intensity_badge.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 /// A live EEW alert block: a small header row and the primary alert's card.
 /// Tapping the card opens the full earthquake monitor ([AppRoutes.eew]).

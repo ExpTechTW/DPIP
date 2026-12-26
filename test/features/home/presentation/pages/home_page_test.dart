@@ -24,8 +24,6 @@ import 'package:dpip/core/settings/home_area.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
-import 'package:dpip/core/settings/sky_time_mode.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew.dart';
 import 'package:dpip/features/earthquake/domain/eew/seismic_travel_time.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
@@ -39,7 +37,6 @@ import 'package:dpip/features/home/presentation/pages/home_page.dart';
 import 'package:dpip/features/home/presentation/widgets/home_active_events_section.dart';
 import 'package:dpip/features/home/presentation/widgets/home_map_backdrop.dart';
 import 'package:dpip/features/home/presentation/widgets/home_sheet.dart';
-import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_lut_cache.dart';
 import 'package:dpip/features/weather/domain/forecast/weather_forecast.dart';
 import 'package:dpip/features/weather/domain/imagery/radar_repository.dart';
 import 'package:dpip/features/weather/domain/observation/meteor_weather_repository.dart';
@@ -63,6 +60,7 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 import '../../../events/presentation/event_card_fixtures.dart';
 

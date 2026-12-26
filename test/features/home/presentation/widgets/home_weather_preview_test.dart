@@ -24,8 +24,6 @@ import 'package:dpip/core/realtime/ticker.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
-import 'package:dpip/core/settings/sky_time_mode.dart';
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/earthquake/domain/eew/eew.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
@@ -36,7 +34,6 @@ import 'package:dpip/features/home/presentation/widgets/home_content.dart';
 import 'package:dpip/features/home/presentation/widgets/home_rain_trend_section.dart';
 import 'package:dpip/features/home/presentation/widgets/home_sheet.dart';
 import 'package:dpip/features/home/presentation/widgets/home_sheet_header.dart';
-import 'package:dpip/features/home/presentation/widgets/weather_sky/sky_lut_cache.dart';
 import 'package:dpip/features/weather/domain/forecast/weather_forecast.dart';
 import 'package:dpip/features/weather/domain/observation/meteor_weather_repository.dart';
 import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';
@@ -49,6 +46,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 /// Renders the real home sheet — [HomeSheet]: the sky, what the sheet lays
 /// over it, and the dashboard — once per scene, at a real device size, so a

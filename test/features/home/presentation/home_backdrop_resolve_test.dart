@@ -1,7 +1,7 @@
-import 'package:dpip/core/settings/weather_mode.dart';
 import 'package:dpip/features/home/presentation/pages/home_page.dart';
 import 'package:dpip/features/weather/domain/observation/weather_realtime.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:weather_sky/weather_sky.dart';
 
 /// `resolveBackdrop` — the home sheet's backdrop inputs must follow the live
 /// CWB code under `auto`, and switch to a pure forced look when the
