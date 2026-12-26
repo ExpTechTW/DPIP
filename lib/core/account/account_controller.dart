@@ -72,8 +72,9 @@ class AccountController extends ChangeNotifier {
         _account = session.account;
       } else {
         // Restored onto another phone: settings travel in a backup, the token
-        // does not.
+        // does not. Or saved in a form this version cannot read.
         await _settings.remove(SettingKeys.accountSignedIn);
+        if (saved != null) await _deleteSession();
       }
     } else if (saved != null) {
       // The Keychain outlives the app on iOS, the settings do not. Whoever
@@ -126,7 +127,16 @@ class AccountController extends ChangeNotifier {
   }
 
   Future<void> _complete(SignInRequest request, Uri callback) async {
-    final answer = callback.queryParameters;
+    final Map<String, String> answer;
+    try {
+      answer = callback.queryParameters;
+    } on FormatException {
+      // `%FF` is a valid URL but not text, and any app can send one.
+      throw const AccountException(
+        AccountFailure.rejected,
+        'unreadable callback',
+      );
+    }
     if (answer['state'] != request.state) {
       throw const AccountException(
         AccountFailure.rejected,
