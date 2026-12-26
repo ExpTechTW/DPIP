@@ -10,6 +10,7 @@
 /// the moment the setting flips.
 library;
 
+import 'package:dpip/core/account/account_controller.dart';
 import 'package:dpip/core/platform/device_sensors.dart';
 import 'package:dpip/core/settings/experimental_settings.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
@@ -46,6 +47,12 @@ String? meshtasticRedirect(BuildContext context, GoRouterState state) =>
     context.read<ExperimentalSettings>().meshtasticEnabled
     ? null
     : state.namedLocation(AppRoutes.more);
+
+/// The account page opens only in a build that offers signing in. Otherwise a
+/// link to it lands on More, where the entry would be. A build never changes
+/// its answer, so nothing has to re-check this one.
+String? accountRedirect(BuildContext context, GoRouterState state) =>
+    accountSignInOffered ? null : state.namedLocation(AppRoutes.more);
 
 /// Fires when a switch a gate reads flips (the seismometer's or the mesh's), so
 /// the router re-runs its redirects. bootstrap points it at the app's

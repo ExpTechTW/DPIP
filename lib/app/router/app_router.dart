@@ -479,6 +479,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.accountPath,
       name: AppRoutes.account,
+      redirect: accountRedirect,
       pageBuilder: (_, state) =>
           MaterialPage<void>(key: state.pageKey, child: const AccountPage()),
     ),
