@@ -36,6 +36,7 @@ class MainActivity : FlutterActivity() {
     private var pendingTrackFilePick: ((String?) -> Unit)? = null
     private var instagramStoriesChannel: MethodChannel? = null
     private var instagramStories: InstagramStoriesChannel? = null
+    private var webAuth: WebAuthChannel? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         // The maplibre_gl fork's HttpRequestImpl class-init calls
@@ -51,6 +52,18 @@ class MainActivity : FlutterActivity() {
         pendingWidgetHome = savedInstanceState == null &&
             intent?.action == WidgetRenderer.ACTION_OPEN_HOME
         super.onCreate(savedInstanceState)
+        // The same guard: a recreation re-delivers a callback already used.
+        if (savedInstanceState == null) webAuth?.onNewIntent(intent)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        webAuth?.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        webAuth?.onResume()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -58,6 +71,7 @@ class MainActivity : FlutterActivity() {
         if (intent.action == WidgetRenderer.ACTION_OPEN_HOME) {
             deliverWidgetHome()
         }
+        webAuth?.onNewIntent(intent)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -98,6 +112,12 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(messenger, SecretStoreChannel.NAME)
             .setMethodCallHandler(SecretStoreChannel(applicationContext))
+
+        // Activity-scoped: the sign-in page opens above this activity, and its
+        // answer comes back as this activity's intent.
+        webAuth = WebAuthChannel(this).also {
+            MethodChannel(messenger, WebAuthChannel.NAME).setMethodCallHandler(it)
+        }
 
         // Activity-scoped: the keep-awake window flag belongs to this window.
         MethodChannel(messenger, ScreenWakeChannel.NAME)
@@ -174,6 +194,7 @@ class MainActivity : FlutterActivity() {
         instagramStoriesChannel = null
         instagramStories?.detach()
         instagramStories = null
+        webAuth = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

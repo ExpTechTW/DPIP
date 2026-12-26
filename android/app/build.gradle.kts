@@ -355,6 +355,9 @@ dependencies {
     // geolocator / maplibre_gl; this promotes it to the app's compile
     // classpath. Keep ≥ maplibre_gl's pin (21.3.0).
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    // Custom Tabs, for the ExpTech sign-in page (WebAuthChannel). Already in
+    // the APK through url_launcher_android; keep it at that plugin's version.
+    implementation("androidx.browser:browser:1.9.0")
     // PackageManagerCompat.getUnusedAppRestrictionsStatus / IntentCompat's
     // manage-unused-app-restrictions intent, for UnusedAppRestrictionsChannel.
     // Already in the APK transitively through the Flutter embedding, but a
