@@ -6,6 +6,7 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dpip/core/geo/track/track_timeline_entry.dart';
 import 'package:dpip/core/geo/town/town.dart';
 import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/geo/track/location_track.dart';

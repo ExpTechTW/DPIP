@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dpip/core/geo/track/location_track.dart';
 import 'package:dpip/core/geo/track/track_timeline.dart';
+import 'package:dpip/core/geo/track/track_timeline_entry.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'location_track_fixture.dart';

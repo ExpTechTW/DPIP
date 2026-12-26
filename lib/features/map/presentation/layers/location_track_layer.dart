@@ -21,6 +21,7 @@ import 'package:dpip/core/geo/track/location_track.dart';
 import 'package:dpip/core/geo/track/track_csv.dart';
 import 'package:dpip/core/geo/track/track_digest.dart';
 import 'package:dpip/core/geo/track/track_timeline.dart';
+import 'package:dpip/core/geo/track/track_timeline_entry.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/platform/background/background_location.dart';
 import 'package:dpip/core/realtime/app_time.dart';
