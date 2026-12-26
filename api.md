@@ -419,6 +419,22 @@ Android 的 `BgLocationStore.kt`），主機寫死 `api.core-tnn1`。
 
 後端的完整規格在 notify-server-go 的 `docs/LIVE_ACTIVITY.md` §12。
 
+### ExpTech 帳號（OAuth 2）—— `manager.exptech.com.tw`
+
+| 類別.方法 | 路徑 | 說明 |
+|---|---|---|
+| `AccountAuthApi.signInPage` | `GET /api/v1/oauth2/authorize` | 在系統瀏覽器開啟，不是 App 發的請求 |
+| `AccountAuthApi.exchange` | `POST /api/v1/oauth2/token` | 授權碼加 PKCE verifier 換 token |
+| `AccountAuthApi.account` | `GET /api/v1/oauth2/userinfo` | `{sub, email}`；token 失效回 `401` |
+| `AccountAuthApi.revoke` | `POST /api/v1/oauth2/revoke` | 登出時作廢 token，已經不存在也回 `200` |
+
+- **client**：`client_id=dpip`、public（沒有 secret）、redirect URI `com.exptech.dpip://oauth/callback`，不要求任何 scope。
+- **不走 `ApiTier`**：只有一台，沒有第二區可以換。用 `ApiClient.streamAbsolute` 發，所以不會進 ETag 快取
+  （回應裡是 token 或 email），也固定送 `Accept-Encoding: identity`。server 要看這個 header 才會回沒壓縮的 JSON；
+  舊版 server 一律回 zstd，App 讀不了。
+- **token 不會過期**，只有登出或使用者在網頁刪除會讓它失效。每個帳號有數量上限，滿了回 `403 too_many_tokens`。
+- 流程與保存規則見 [ARCHITECTURE.md § Account](ARCHITECTURE.md#account)。
+
 ### 舊 server `api-1`（逐步淘汰中）
 
 App 沒有端點在 `legacyApi` 上。`api-1` 的每一條回應 `x-served-by` 都是
