@@ -1,5 +1,5 @@
 import 'package:dpip/shared/map/layers/map_layer.dart';
-import 'package:dpip/shared/map/layers/raster_timeline_layer.dart';
+import 'package:dpip/shared/map/layers/raster_timeline/frame_series.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _now = DateTime(2026, 8, 11, 11, 0);

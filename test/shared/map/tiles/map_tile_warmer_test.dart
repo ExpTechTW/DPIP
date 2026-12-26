@@ -6,8 +6,9 @@ import 'package:dpip/core/network/cache/etag_cache_store.dart';
 import 'package:dpip/core/network/region/api_region.dart';
 import 'package:dpip/core/network/region/region_selection.dart';
 import 'package:dpip/core/settings/settings_store.dart';
-import 'package:dpip/shared/map/map_tile_cache.dart';
+import 'package:dpip/shared/map/tiles/map_tile_cache.dart';
 import 'package:dpip/shared/map/tiles/map_tile_warmer.dart';
+import 'package:dpip/shared/map/tiles/tile_memory_mirror.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../core/storage/memory_db.dart';

@@ -194,6 +194,17 @@ String get monitorDotStroke => '#9E9E9E'.vision;
 String monitorBadgeIcon(int level, {required bool dark}) =>
     dark ? 'circle-$level-dark' : 'circle-$level';
 
+/// [monitorBadgeIcon] for each level 0–9, by level.
+List<String> monitorBadgeIcons({required bool dark}) =>
+    dark ? _darkBadgeIcons : _lightBadgeIcons;
+
+final List<String> _lightBadgeIcons = List.unmodifiable([
+  for (var level = 0; level < 10; level++) monitorBadgeIcon(level, dark: false),
+]);
+final List<String> _darkBadgeIcons = List.unmodifiable([
+  for (var level = 0; level < 10; level++) monitorBadgeIcon(level, dark: true),
+]);
+
 /// The full station-dot style at [opacity] — passed whole (not a partial
 /// update), since `setLayerProperties` resets any property left null.
 ///

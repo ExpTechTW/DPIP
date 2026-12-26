@@ -37,7 +37,7 @@ import 'package:dpip/shared/map/base/map_image_density.dart';
 import 'package:dpip/shared/map/base/map_style.dart';
 import 'package:dpip/shared/map/base/map_town_labels.dart';
 import 'package:dpip/shared/map/camera/camera_fit.dart';
-import 'package:dpip/shared/map/map_gsi_overlay.dart';
+import 'package:dpip/shared/map/layers/gsi/gsi_overlay_controller.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:dpip/shared/seismic/intensity.dart';
 import 'package:dpip/shared/seismic/intensity_colors.dart';

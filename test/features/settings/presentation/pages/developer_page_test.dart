@@ -17,7 +17,7 @@ import 'package:dpip/core/settings/experimental_settings.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/core/storage/app_database.dart';
 import 'package:dpip/features/settings/presentation/pages/developer_page.dart';
-import 'package:dpip/shared/map/map_tile_cache.dart';
+import 'package:dpip/shared/map/tiles/map_tile_cache.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 
 import '../../../../core/storage/memory_db.dart';

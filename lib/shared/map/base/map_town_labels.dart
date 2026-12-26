@@ -9,7 +9,8 @@ library;
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/map/base/map_style.dart';
 import 'package:dpip/shared/map/base/map_terrain_toggle.dart';
-import 'package:dpip/shared/map/map_gsi_overlay.dart';
+import 'package:dpip/shared/map/layers/gsi/gsi_overlay_controller.dart';
+import 'package:dpip/shared/map/layers/gsi/gsi_overlay_controls.dart';
 import 'package:dpip/shared/widgets/map/map_chip_button.dart';
 import 'package:dpip/shared/widgets/map/map_menu_toggle_row.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
@@ -87,6 +88,67 @@ class MapBasemapControlRows extends StatelessWidget {
   }
 }
 
+/// The settings dropdown a map layer hangs beside the layer switcher: the chip
+/// that opens it, the shared map section, then the layer's own rows.
+///
+/// The map section stays first in every settings list; OSM is the common
+/// action and should never be buried below a layer-specific filter.
+class MapOverlayMenu extends StatelessWidget {
+  const MapOverlayMenu({
+    super.key,
+    this.icon = Icons.tune,
+    required this.tooltip,
+    required this.active,
+    required this.showTownLabels,
+    required this.onShowTownLabelsChanged,
+    required this.showTerrain,
+    required this.onShowTerrainChanged,
+    this.children = const [],
+  });
+
+  /// The chip's glyph.
+  final IconData icon;
+  final String tooltip;
+
+  /// Whether anything in the menu differs from the defaults (see
+  /// [MapChipButton.active]).
+  final bool active;
+
+  final ValueListenable<bool> showTownLabels;
+  final ValueChanged<bool> onShowTownLabelsChanged;
+  final ValueListenable<bool> showTerrain;
+  final ValueChanged<bool> onShowTerrainChanged;
+
+  /// The layer's own sections, under the map section.
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => MenuAnchor(
+    alignmentOffset: const Offset(0, 4),
+    animated: true,
+    style: MapChipButton.menuStyle(context),
+    builder: (context, controller, _) => MapChipButton(
+      icon: icon,
+      tooltip: tooltip,
+      active: active,
+      onTap: () => controller.isOpen ? controller.close() : controller.open(),
+    ),
+    menuChildren: [
+      MapMenuScrollView(
+        children: [
+          MapBasemapControlRows(
+            showTownLabels: showTownLabels,
+            onShowTownLabelsChanged: onShowTownLabelsChanged,
+            showTerrain: showTerrain,
+            onShowTerrainChanged: onShowTerrainChanged,
+          ),
+          ...children,
+        ],
+      ),
+    ],
+  );
+}
+
 /// Standalone base-map dropdown for layers that ship no other chrome — same
 /// chip affordance as the layer menus, so a map without a tune button still
 /// exposes the map's optional settings (township names + terrain relief). The
@@ -112,32 +174,16 @@ class MapBasemapMenu extends StatelessWidget {
     final gsi = GsiOverlayScope.maybeOf(context);
     return ListenableBuilder(
       listenable: Listenable.merge([showTownLabels, showTerrain, ?gsi]),
-      builder: (context, _) => MenuAnchor(
-        alignmentOffset: const Offset(0, 4),
-        animated: true,
-        style: MapChipButton.menuStyle(context),
-        builder: (context, controller, _) => MapChipButton(
-          icon: Icons.tune,
-          tooltip: l10n.mapSettingsPanel,
-          active:
-              !showTownLabels.value ||
-              !showTerrain.value ||
-              (gsi?.enabled ?? false),
-          onTap: () =>
-              controller.isOpen ? controller.close() : controller.open(),
-        ),
-        menuChildren: [
-          MapMenuScrollView(
-            children: [
-              MapBasemapControlRows(
-                showTownLabels: showTownLabels,
-                onShowTownLabelsChanged: onShowTownLabelsChanged,
-                showTerrain: showTerrain,
-                onShowTerrainChanged: onShowTerrainChanged,
-              ),
-            ],
-          ),
-        ],
+      builder: (context, _) => MapOverlayMenu(
+        tooltip: l10n.mapSettingsPanel,
+        active:
+            !showTownLabels.value ||
+            !showTerrain.value ||
+            (gsi?.enabled ?? false),
+        showTownLabels: showTownLabels,
+        onShowTownLabelsChanged: onShowTownLabelsChanged,
+        showTerrain: showTerrain,
+        onShowTerrainChanged: onShowTerrainChanged,
       ),
     );
   }

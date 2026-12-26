@@ -9,12 +9,12 @@ import 'package:dpip/core/network/region/api_region.dart';
 import 'package:dpip/core/network/region/region_selection.dart';
 import 'package:dpip/core/platform/device/render_tier.dart';
 import 'package:dpip/shared/map/base/map_frame_cap.dart';
+import 'package:dpip/shared/map/base/map_render_pause.dart';
 import 'package:dpip/shared/map/base/map_style.dart';
 import 'package:dpip/shared/map/base/map_trace.dart';
 import 'package:dpip/shared/map/tiles/map_connectivity.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show PlatformException;
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -193,7 +193,7 @@ class BaseMap extends StatefulWidget {
   ///
   /// A third reason to stop the native render loop, beside "another tab is
   /// selected" and "the app is in the background", and deliberately fed into
-  /// the same switch as those two: one `_renderPaused`, one `setRenderPaused`
+  /// the same switch as those two: one [MapRenderPause], one `setRenderPaused`
   /// per real transition, whichever reasons come and go underneath. A second
   /// mechanism beside it could only ever disagree with it about what the
   /// platform was last told.
@@ -240,8 +240,11 @@ class _BaseMapState extends State<BaseMap> with WidgetsBindingObserver {
   /// this surface lives outside the shell — then it never pauses).
   VisibleTab? _visibleTab;
 
-  /// Last-applied pause state, so [setRenderPaused] fires only on transitions.
-  bool _renderPaused = false;
+  /// The native render loop's switch; [_syncRender] decides when to use it.
+  late final MapRenderPause _render = MapRenderPause(
+    trace: _trace,
+    onResumeFailed: _onResumeFailed,
+  );
 
   /// Whether the app itself is in the foreground. Used by platforms whose
   /// native render lifecycle is safe to drive from Dart.
@@ -346,7 +349,7 @@ class _BaseMapState extends State<BaseMap> with WidgetsBindingObserver {
   /// app leaving the foreground, or its own page, can hide it.
   ///
   /// The controller may not exist yet — the state is kept and applied when the
-  /// platform view reports in ([_onMapCreated]), so `_renderPaused` only records
+  /// platform view reports in ([_onMapCreated]), so [_render] only records
   /// states that actually reached the platform.
   void _syncRender() {
     final onScreen = _visibleTab?.isOnScreen(widget.tabIndex) ?? true;
@@ -357,69 +360,24 @@ class _BaseMapState extends State<BaseMap> with WidgetsBindingObserver {
           'render-sync selected=${_visibleTab?.value} '
           'shellOnTop=${_visibleTab?.shellOnTop} onScreen=$onScreen '
           'foreground=$_foreground occluded=${widget.occluded} '
-          'desiredPause=$pause appliedPause=$_renderPaused '
+          'desiredPause=$pause appliedPause=${_render.applied} '
           'controller=${mapTraceObject(controller)}',
     );
-    if (controller == null || pause == _renderPaused) return;
-    _renderPaused = pause;
-    final started = Stopwatch()..start();
-    unawaited(
-      controller
-          .setRenderPaused(pause)
-          .then(
-            (_) => _trace(
-              () =>
-                  'render-sync native-complete pause=$pause '
-                  'dt=${started.elapsedMilliseconds}ms',
-            ),
-          )
-          .catchError((Object error, StackTrace stackTrace) {
-            _trace(
-              () =>
-                  'render-sync native-error pause=$pause '
-                  'dt=${started.elapsedMilliseconds}ms error=$error',
-            );
-            if (_isDetachedSurface(error)) return;
-            Log.handle(error, stackTrace, 'map render pause');
-            if (!pause &&
-                mounted &&
-                identical(controller, _controller) &&
-                _isOnScreen &&
-                widget.recreateOnReturn &&
-                defaultTargetPlatform == TargetPlatform.iOS) {
-              _trace(() => 'native-resume failed; recreating native view');
-              _recreateNativeView(trigger: 'native-resume-failed');
-            }
-          }),
-    );
+    if (controller == null) return;
+    _render.apply(controller, pause: pause);
   }
 
-  /// Whether a failed resume merely means the native view is not in the view
-  /// hierarchy — in which case it is not a stuck renderer and there is nothing
-  /// to recover.
-  ///
-  /// The fork's watchdog resolves `map#resume` only once MapLibre confirms a
-  /// rendered frame, and reports `window: false` when the `MLNMapView` has no
-  /// window. Such a view *cannot* draw, so "no frame" describes where the
-  /// surface is, not the state of its renderer.
-  ///
-  /// It happens on the ordinary way out of a nested route. `MainShell` pops a
-  /// page when its tab is left, but go_router freezes an inactive branch's exit
-  /// transition, so the page is still mounted — detached — when the user
-  /// returns and the shell resumes every surface the branch owns. Treating that
-  /// as a fault used to throw the platform view away and rebuild it (a style
-  /// reload and every layer remounted) for a map already on its way off screen,
-  /// and log an exception the user could do nothing about.
-  bool _isDetachedSurface(Object error) {
-    if (error is! PlatformException || error.code != 'map_resume_timeout') {
-      return false;
+  /// A resume that never drew: replaces the native view where that is known to
+  /// help, if this surface still wants the one that failed.
+  void _onResumeFailed(MapLibreMapController controller) {
+    if (mounted &&
+        identical(controller, _controller) &&
+        _isOnScreen &&
+        widget.recreateOnReturn &&
+        defaultTargetPlatform == TargetPlatform.iOS) {
+      _trace(() => 'native-resume failed; recreating native view');
+      _recreateNativeView(trigger: 'native-resume-failed');
     }
-    final details = error.details;
-    final detached = details is Map && details['window'] == false;
-    if (detached) {
-      _trace(() => 'render-sync resume ignored: surface is not in a window');
-    }
-    return detached;
   }
 
   void _onTabChanged() {
@@ -437,7 +395,7 @@ class _BaseMapState extends State<BaseMap> with WidgetsBindingObserver {
       (_visibleTab?.isOnScreen(widget.tabIndex) ?? true);
 
   /// Applies the ordinary render lifecycle. A failed verified iOS resume falls
-  /// back to [_recreateNativeView] from [_syncRender].
+  /// back to [_recreateNativeView] from [_onResumeFailed].
   void _syncVisibility({required String trigger}) {
     final onScreen = _isOnScreen;
     final returned = onScreen && !_wasOnScreen;
@@ -457,7 +415,7 @@ class _BaseMapState extends State<BaseMap> with WidgetsBindingObserver {
     widget.onMapInvalidated?.call(controller);
     MapConnectivity.instance.detach(controller);
     _controller = null;
-    _renderPaused = false;
+    _render.reset();
     _readinessRetries = 0;
     _readinessTimer?.cancel();
     setState(() => _mountAttempt++);

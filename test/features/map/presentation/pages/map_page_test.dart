@@ -51,8 +51,8 @@ import 'package:dpip/features/weather/domain/wind/wind_forecast_repository.dart'
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/map/camera/map_camera_handoff.dart';
 import 'package:dpip/shared/map/camera/map_station_handoff.dart';
-import 'package:dpip/shared/map/map_tile_cache.dart';
 import 'package:dpip/shared/map/scaffold/map_immersive.dart';
+import 'package:dpip/shared/map/tiles/map_tile_cache.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';

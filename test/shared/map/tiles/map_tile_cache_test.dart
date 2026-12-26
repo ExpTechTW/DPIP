@@ -10,7 +10,7 @@ import 'package:dpip/core/network/cache/etag_cache_policy.dart';
 import 'package:dpip/core/network/cache/etag_cache_store.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
 import 'package:dpip/features/weather/data/frame_tile_repository.dart';
-import 'package:dpip/shared/map/map_tile_cache.dart';
+import 'package:dpip/shared/map/tiles/map_tile_cache.dart';
 import 'package:dpip/shared/map/tiles/map_tile_warmer.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -27,7 +27,7 @@ import 'package:dpip/features/settings/presentation/widgets/network_usage_chart.
 import 'package:dpip/features/settings/presentation/widgets/storage_breakdown.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/diagnostics/diagnostics_collector.dart';
-import 'package:dpip/shared/map/map_tile_cache.dart';
+import 'package:dpip/shared/map/tiles/map_tile_cache.dart';
 import 'package:dpip/shared/widgets/async/loading_view.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
 import 'package:flutter/foundation.dart';
