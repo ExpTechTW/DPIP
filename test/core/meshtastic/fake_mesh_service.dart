@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
+import 'package:dpip/core/meshtastic/domain/mesh_node.dart';
+import 'package:dpip/core/meshtastic/domain/mesh_packet.dart';
+import 'package:dpip/core/meshtastic/domain/mesh_radio.dart';
 import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
 
 /// A [MeshtasticService] the tests drive by hand: streams they pump, results

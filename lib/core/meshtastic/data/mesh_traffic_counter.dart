@@ -1,10 +1,10 @@
-/// The packet counters behind [MeshtasticService.traffic].
+/// The packet counters behind `MeshtasticService.traffic`.
 ///
 /// Its own class so the accounting can be tested without a radio, and so the
 /// transport has exactly one place that decides what counts as traffic.
 library;
 
-import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
+import 'package:dpip/core/meshtastic/domain/mesh_radio.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 
 class MeshTrafficCounter {

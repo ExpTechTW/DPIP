@@ -30,7 +30,8 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
+import 'package:dpip/core/meshtastic/domain/mesh_packet.dart';
+import 'package:dpip/core/meshtastic/domain/mesh_radio.dart';
 
 /// Which DPIP feed a packet carries. The numbers are **wire codes** — they are
 /// the protocol, so never renumber one; retire it and add a new code.
@@ -183,6 +184,6 @@ abstract final class DpipMeshChannel {
   /// wrong region transmits on frequencies its neighbours never hear.
   static const String region = 'TW';
 
-  /// What [MeshtasticService.ensureChannel] provisions.
+  /// What `MeshtasticService.ensureChannel` provisions.
   static const MeshChannelSpec spec = MeshChannelSpec(name: name, psk: psk);
 }

@@ -5,6 +5,7 @@ library;
 
 import 'dart:math' show Point;
 
+import 'package:dpip/core/meshtastic/domain/mesh_node.dart';
 import 'package:dpip/core/meshtastic/domain/meshtastic_service.dart';
 import 'package:dpip/core/meshtastic/mesh_node_store.dart';
 import 'package:dpip/core/settings/locale_config.dart';
