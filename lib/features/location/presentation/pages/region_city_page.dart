@@ -2,11 +2,11 @@
 /// toggleable as a saved Home region (up to [RegionStore.maxSaved]).
 library;
 
-import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/geo/town/place_search.dart';
 import 'package:dpip/core/geo/town/town.dart';
 import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/settings/region_store.dart';
+import 'package:dpip/features/location/presentation/widgets/place_search_field.dart';
 import 'package:dpip/features/location/presentation/widgets/region_town_tile.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/widgets/async/empty_view.dart';
@@ -99,34 +99,11 @@ class _RegionCityPageState extends State<RegionCityPage> {
       appBar: AppBar(title: Text(widget.city)),
       body: ListView(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.sm,
-              AppSpacing.md,
-              AppSpacing.sm,
-            ),
-            child: TextField(
-              controller: _searchController,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: l10n.regionSearchTownHint,
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: needle.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.clear),
-                        tooltip: l10n.commonClose,
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {});
-                        },
-                      ),
-                isDense: true,
-                border: const OutlineInputBorder(),
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
+          PlaceSearchField(
+            controller: _searchController,
+            hintText: l10n.regionSearchTownHint,
+            searching: needle.isNotEmpty,
+            onChanged: () => setState(() {}),
           ),
           SectionHeader(
             l10n.regionSelectCount(savedCodes.length, RegionStore.maxSaved),
