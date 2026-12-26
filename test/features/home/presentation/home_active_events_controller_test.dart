@@ -12,6 +12,7 @@ import 'package:dpip/core/realtime/server_clock.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/features/events/domain/event_card.dart';
+import 'package:dpip/features/events/domain/event_card_json.dart';
 import 'package:dpip/features/events/domain/event_hazard.dart';
 import 'package:dpip/features/events/domain/event_repository.dart';
 import 'package:dpip/features/home/presentation/home_active_event_snapshot.dart';
