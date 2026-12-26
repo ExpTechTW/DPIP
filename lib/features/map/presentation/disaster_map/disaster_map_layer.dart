@@ -4,7 +4,6 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ui' as ui;
 
 import 'package:dpip/core/a11y/color_vision.dart';
 import 'package:dpip/core/error/result.dart';
@@ -14,8 +13,11 @@ import 'package:dpip/features/disaster_map/domain/disaster_map_repository.dart';
 import 'package:dpip/features/disaster_map/domain/dpm_tile_contract.dart';
 import 'package:dpip/features/disaster_map/domain/restroom_detail.dart';
 import 'package:dpip/features/disaster_map/domain/shelter_detail.dart';
-import 'package:dpip/features/map/presentation/widgets/disaster_map_overlay_menu.dart';
-import 'package:dpip/features/map/presentation/widgets/dpm_sheet.dart';
+import 'package:dpip/features/map/presentation/disaster_map/disaster_map_overlay_menu.dart';
+import 'package:dpip/features/map/presentation/disaster_map/dpm_marker.dart';
+import 'package:dpip/features/map/presentation/disaster_map/dpm_sheet.dart';
+import 'package:dpip/features/map/presentation/disaster_map/dpm_sub_layer.dart';
+import 'package:dpip/features/map/presentation/disaster_map/dpm_tile_features.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/color_hex.dart';
 import 'package:dpip/shared/map/base/map_style.dart';
@@ -31,7 +33,7 @@ import 'package:material_ui/material_ui.dart';
 /// sub-layers (AED / restroom / shelter). Each sub-layer's MVT is added with
 /// [MapLibreMapController.addSource] / [addSymbolLayer] on [render] (baking
 /// into the base style JSON was a silent no-op / race on style reload) — the
-/// marker is a colour-badged icon baked to a PNG via [_renderMarker], one per
+/// marker is a colour-badged icon baked to a PNG via [DpmMarkerImages], one per
 /// sub-layer (restroom: one per `type` code, see [restroomTypeColors]),
 /// registered with [MapLibreMapController.addImage]. A tap that
 /// hits several overlapping markers zooms in to spread them apart instead of
@@ -90,7 +92,7 @@ class DisasterMapLayer with MapLayerDefaults implements MapLayer {
   // The badge palette, colour-vision corrected at the definition. Getters
   // rather than `static const`, because the transform is not a compile-time
   // constant. Every marker on this layer is *baked by us* from these hexes
-  // ([_renderMarker]) — nothing here is server-rendered raster — so they
+  // ([DpmMarkerImages]) — nothing here is server-rendered raster — so they
   // correct like the rest of the app. The legend reads the very same strings
   // (`sub.color` / this map) through `colorFromHexRgb`, which is why the badge
   // and its key can't drift: they are one already-transformed value converted,
@@ -134,14 +136,7 @@ class DisasterMapLayer with MapLayerDefaults implements MapLayer {
   /// [onMapTap] still handles the rarer case of a few markers touching).
   static const double _pointsMinZoom = 4;
 
-  /// Rendered marker PNGs, keyed by image id, cached — a badge never changes.
-  // Baked bitmaps carry the corrected colours painted into them, so they
-  // must be re-baked when the setting moves — see [VisionCache].
-  final Map<String, Uint8List> _markerImages = {};
-  ColorVision? _markerVision;
-
-  static String _markerImageId(String subId, {int? type}) =>
-      type == null ? 'dpm-marker-$subId' : 'dpm-marker-$subId-$type';
+  final DpmMarkerImages _markers = DpmMarkerImages();
 
   /// Localized label for a DPM [id] (`aed` / `restroom` / `shelter`).
   static String layerLabel(AppLocalizations l10n, String id) => switch (id) {
@@ -237,53 +232,6 @@ class DisasterMapLayer with MapLayerDefaults implements MapLayer {
     }
   }
 
-  /// MapLibre filter expression for [sub] from its [DpmSubLayerBase.filters];
-  /// `null` when the sub-layer isn't filterable (AED).
-  ///
-  /// Nothing selected = no constraint, so the previous filter (if any) must
-  /// be replaced by one matching every feature — the impossible value
-  /// (`type2 = -1` / `category = ''`), negated. Every comparison is
-  /// **binary** (two operands only): MapLibre's iOS predicate conversion
-  /// crashes on any expression with more than three elements —
-  /// `['in', key, v1, v2, ...]` is misparsed as a collator and the value `v2`
-  /// (an NSNumber) gets a `.count` message it doesn't implement
-  /// (`doesNotRecognizeSelector` → SIGABRT). Multi-value membership is instead
-  /// expressed as an `any` of binary `==` / `in` comparisons, and the two
-  /// restroom dimensions (`type2` × `type`) combine under a binary `all`.
-  List<Object>? _filterExpression(DpmSubLayerBase sub) {
-    final filters = sub.filters.values.toList();
-    if (filters.isEmpty) return null;
-    final isShelter = identical(sub, shelter);
-    final expressions = <Object>[];
-    for (final filter in filters) {
-      final active = filter.values.value;
-      if (active.isEmpty) continue;
-      final key = <Object>['get', filter.property];
-      if (isShelter) {
-        // `category` is a JSON-array string — membership, not equality.
-        expressions.add(<Object>[
-          'any',
-          for (final value in active) <Object>['in', value, key],
-        ]);
-      } else {
-        expressions.add(<Object>[
-          'any',
-          for (final value in active) <Object>['==', key, value],
-        ]);
-      }
-    }
-    if (expressions.isEmpty) {
-      // No chip selected — render everything (see doc above).
-      return <Object>[
-        '!=',
-        <Object>['get', isShelter ? 'category' : 'type2'],
-        isShelter ? '' : -1,
-      ];
-    }
-    if (expressions.length == 1) return expressions.single as List<Object>;
-    return <Object>['all', ...expressions];
-  }
-
   void _applyOverlayFilters() {
     final controller = _controller;
     if (controller == null || !_styleReady) return;
@@ -294,7 +242,10 @@ class DisasterMapLayer with MapLayerDefaults implements MapLayer {
     MapLibreMapController controller,
   ) async {
     for (final sub in subLayers) {
-      final expression = _filterExpression(sub);
+      final expression = dpmFilterExpression(
+        sub,
+        isShelter: identical(sub, shelter),
+      );
       if (expression == null) continue;
       try {
         await controller.setLayerFilter(
@@ -332,27 +283,14 @@ class DisasterMapLayer with MapLayerDefaults implements MapLayer {
         ),
       );
 
-      final markerId = _markerImageId(sub.id);
-      if (_markerVision != AppColorVision.current) {
-        _markerImages.clear();
-        _markerVision = AppColorVision.current;
-      }
-      final bytes = _markerImages[markerId] ??= await _renderMarker(
-        sub.icon,
-        sub.color,
-      );
-      await controller.addImage(markerId, bytes);
-      if (identical(sub, restroom)) {
+      final isRestroom = identical(sub, restroom);
+      await _markers.register(
+        controller,
+        sub,
         // One badge per restroom `type` code — see [restroomTypeColors].
-        for (final entry in restroomTypeColors.entries) {
-          final typeId = _markerImageId(sub.id, type: entry.key);
-          final typeBytes = _markerImages[typeId] ??= await _renderMarker(
-            sub.icon,
-            entry.value,
-          );
-          await controller.addImage(typeId, typeBytes);
-        }
-      }
+        typeColors: isRestroom ? restroomTypeColors : const {},
+      );
+      final markerId = DpmMarkerImages.idOf(sub.id);
 
       // One layer, no filter: the tileset is downsampled server-side, so every
       // feature is real and they are all drawn the same way. Overlap is left
@@ -364,13 +302,13 @@ class DisasterMapLayer with MapLayerDefaults implements MapLayer {
         sub.sourceId,
         sub.pointsLayerId,
         SymbolLayerProperties(
-          iconImage: identical(sub, restroom)
+          iconImage: isRestroom
               ? <Object>[
                   'match',
                   <Object>['get', 'type'],
                   for (final entry in restroomTypeColors.entries) ...[
                     entry.key,
-                    _markerImageId(sub.id, type: entry.key),
+                    DpmMarkerImages.idOf(sub.id, type: entry.key),
                   ],
                   markerId,
                 ]
@@ -398,63 +336,6 @@ class DisasterMapLayer with MapLayerDefaults implements MapLayer {
         // sea still reached onMapTap. Every other layer here is false too.
         enableInteraction: false,
       );
-    }
-  }
-
-  /// Bakes a colour-filled circle badge with a white icon glyph into a PNG —
-  /// MapLibre symbol icons need a raster image, not a widget, and colouring
-  /// only the glyph (leaving the badge fill per sub-layer) needs two-tone
-  /// paint that a single `sdf` recolour can't do, so the whole marker (badge +
-  /// glyph) is drawn once per sub-layer and cached in [_markerImages].
-  Future<Uint8List> _renderMarker(IconData icon, String colorHex) async {
-    const size = 96.0;
-    const center = Offset(size / 2, size / 2);
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-
-    final fill = Paint()
-      ..color = colorFromHexRgb(colorHex) ?? Colors.grey
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(center, size * 0.42, fill);
-
-    final stroke = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size * 0.05;
-    canvas.drawCircle(center, size * 0.42, stroke);
-
-    final textPainter = TextPainter(textDirection: TextDirection.ltr)
-      ..text = TextSpan(
-        text: String.fromCharCode(icon.codePoint),
-        style: TextStyle(
-          fontSize: size * 0.46,
-          fontFamily: icon.fontFamily,
-          package: icon.fontPackage,
-          color: Colors.white,
-        ),
-      )
-      ..layout();
-    try {
-      textPainter.paint(
-        canvas,
-        center - Offset(textPainter.width / 2, textPainter.height / 2),
-      );
-    } finally {
-      textPainter.dispose();
-    }
-
-    final picture = recorder.endRecording();
-    final ui.Image image;
-    try {
-      image = await picture.toImage(size.toInt(), size.toInt());
-    } finally {
-      picture.dispose();
-    }
-    try {
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      return data!.buffer.asUint8List();
-    } finally {
-      image.dispose();
     }
   }
 
@@ -498,7 +379,7 @@ class DisasterMapLayer with MapLayerDefaults implements MapLayer {
         sub.pointsLayerId,
       ], null);
       for (final feature in points) {
-        final id = _featureId(feature);
+        final id = dpmFeatureId(feature);
         if (id == null) continue;
         if (seen.add('${sub.id}:$id')) distinct.add((sub, feature));
       }
@@ -525,15 +406,15 @@ class DisasterMapLayer with MapLayerDefaults implements MapLayer {
   }
 
   Future<void> _selectFeature(DpmSubLayerBase sub, dynamic feature) async {
-    final id = _featureId(feature);
+    final id = dpmFeatureId(feature);
     if (id == null) return;
     for (final s in subLayers) {
       if (s != sub) s.clearSelection();
     }
-    final props = _props(feature);
+    final props = dpmFeatureProperties(feature);
     sub.selectionId.value = id;
     sub.previewName.value = props['name']?.toString();
-    sub.previewPlace.value = _previewPlace(sub, props);
+    sub.previewPlace.value = dpmPreviewPlace(sub, props);
     sub.setDetail(null);
     sub.selectionRevision.value++;
     final result = await _fetchDetail(sub, id);
@@ -541,46 +422,10 @@ class DisasterMapLayer with MapLayerDefaults implements MapLayer {
     result.when(ok: (detail) => sub.setDetail(detail), err: (_) {});
   }
 
-  /// Internal tile feature id: top-level feature id first (restroom puts no
-  /// `id` in its properties), falling back to the property map.
-  static int? _featureId(dynamic feature) {
-    if (feature is Map) {
-      final topLevel = _asInt(feature['id']);
-      if (topLevel != null) return topLevel;
-      final p = feature['properties'];
-      if (p is Map) return _asInt(p['id']);
-    }
-    return null;
-  }
-
-  static String? _previewPlace(
-    DpmSubLayerBase sub,
-    Map<String, dynamic> props,
-  ) {
-    if (sub.id == 'aed') return props['place']?.toString();
-    if (sub.id == 'restroom') return props['address']?.toString();
-    return null;
-  }
-
   Future<Result<Object?>> _fetchDetail(DpmSubLayerBase sub, int id) {
     if (sub == aed) return _repository.aedDetail(id);
     if (sub == restroom) return _repository.restroomDetail(id);
     return _repository.shelterDetail(id);
-  }
-
-  static Map<String, dynamic> _props(dynamic feature) {
-    if (feature is Map) {
-      final p = feature['properties'];
-      if (p is Map) return Map<String, dynamic>.from(p);
-    }
-    return const {};
-  }
-
-  static int? _asInt(Object? value) {
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    if (value is String) return int.tryParse(value);
-    return null;
   }
 
   void _applyOverlayVisibility() {
@@ -624,7 +469,7 @@ class DisasterMapLayer with MapLayerDefaults implements MapLayer {
             if (identical(sub, restroom))
               for (final entry in restroomTypeColors.entries)
                 SymbolLegendItem(
-                  swatch: _DpmSwatch(
+                  swatch: DpmBadgeSwatch(
                     color: colorFromHexRgb(entry.value) ?? Colors.grey,
                     icon: sub.icon,
                     size: 16,
@@ -633,7 +478,7 @@ class DisasterMapLayer with MapLayerDefaults implements MapLayer {
                 )
             else
               SymbolLegendItem(
-                swatch: _DpmSwatch(
+                swatch: DpmBadgeSwatch(
                   color: colorFromHexRgb(sub.color) ?? Colors.grey,
                   icon: sub.icon,
                   size: 16,
@@ -715,118 +560,5 @@ class DisasterMapLayer with MapLayerDefaults implements MapLayer {
     for (final sub in subLayers) {
       sub.clearSelection();
     }
-  }
-}
-
-/// A switchable DPM overlay (aed / restroom / shelter) — its tile source,
-/// points layer, visibility, and tap-selection state.
-abstract class DpmSubLayerBase {
-  DpmSubLayerBase({
-    required this.id,
-    required this.sourceId,
-    required this.pointsLayerId,
-    required this.tileLayer,
-    required this.color,
-    required this.icon,
-    this.filters = const {},
-  });
-
-  /// Tile-layer / route name (`aed`, `restroom`, `shelter`).
-  final String id;
-
-  final String sourceId;
-  final String pointsLayerId;
-
-  /// MVT source-layer name inside the tileset (matches [id]).
-  final String tileLayer;
-
-  /// Marker colour, as a MapLibre hex paint string.
-  final String color;
-
-  /// Leading icon for the overlay menu / legend, and the map marker's glyph.
-  final IconData icon;
-
-  /// Visible — on by default.
-  final ValueNotifier<bool> visible = ValueNotifier(true);
-
-  /// Filter dimensions keyed by tile property, when the sub-layer is
-  /// filterable (restroom `type2` + `type`; shelter `category`; AED none).
-  /// A dimension starts with nothing selected (no constraint); checking a
-  /// chip narrows what renders to those values.
-  final Map<String, DpmFilter> filters;
-
-  final ValueNotifier<int?> selectionId = ValueNotifier<int?>(null);
-  final ValueNotifier<int> selectionRevision = ValueNotifier<int>(0);
-  final ValueNotifier<String?> previewName = ValueNotifier<String?>(null);
-  final ValueNotifier<String?> previewPlace = ValueNotifier<String?>(null);
-
-  /// Typed [detail] slot — set on a successful fetch.
-  void setDetail(Object? detail);
-
-  /// Clears selection + preview + detail.
-  void clearSelection() {
-    selectionId.value = null;
-    previewName.value = null;
-    previewPlace.value = null;
-    setDetail(null);
-  }
-}
-
-/// One filterable dimension of a DPM sub-layer — the tile property it reads
-/// and the values currently allowed to render.
-final class DpmFilter {
-  DpmFilter(this.property);
-
-  /// Tile property this dimension filters on (`type2` / `type` / `category`).
-  final String property;
-
-  /// Values currently allowed to render; empty (the default) = no constraint.
-  final ValueNotifier<Set<Object>> values = ValueNotifier(const <Object>{});
-}
-
-/// [DpmSubLayerBase] with a typed [detail] notifier for the sheet body.
-final class DpmSubLayer<T> extends DpmSubLayerBase {
-  DpmSubLayer({
-    required super.id,
-    required super.sourceId,
-    required super.pointsLayerId,
-    required super.tileLayer,
-    required super.color,
-    required super.icon,
-    super.filters,
-  });
-
-  final ValueNotifier<T?> detail = ValueNotifier<T?>(null);
-
-  @override
-  void setDetail(Object? detail) => this.detail.value = detail as T?;
-}
-
-/// Mirrors the map marker's look — colour badge + white icon glyph — so the
-/// legend reads as the same mark.
-class _DpmSwatch extends StatelessWidget {
-  const _DpmSwatch({
-    required this.color,
-    required this.icon,
-    required this.size,
-  });
-
-  final Color color;
-  final IconData icon;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 1.5),
-      ),
-      child: Icon(icon, size: size * 0.65, color: Colors.white),
-    );
   }
 }
