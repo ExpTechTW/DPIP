@@ -14,6 +14,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
+/// Fetches one avatar through the shared ETag/gzip Dio stack.
+typedef BugAvatarFetch = Future<Uint8List?> Function(String url);
+
 class BugAvatarImage extends ImageProvider<BugAvatarImage> {
   const BugAvatarImage(this.url, this.fetch);
 
@@ -21,7 +24,7 @@ class BugAvatarImage extends ImageProvider<BugAvatarImage> {
   final String url;
 
   /// The shared fetcher: repository `avatar(url)` mapped to raw bytes.
-  final Future<Uint8List?> Function(String url) fetch;
+  final BugAvatarFetch fetch;
 
   @override
   Future<BugAvatarImage> obtainKey(ImageConfiguration configuration) =>
