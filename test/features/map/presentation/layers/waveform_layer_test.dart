@@ -48,7 +48,7 @@ void main() {
   int draws() =>
       map.calls.where((call) => call == 'setGeoJsonSource:$_source').length;
 
-  /// The layer's sheet, which loads the stations and follows one.
+  /// The layer's sheet, which loads the stations and follows them.
   Future<void> open(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -90,15 +90,14 @@ void main() {
     await layer.onMapTap(const LatLng(23.1, 120.1), map);
     await tester.pump(const Duration(milliseconds: 400));
     expect(dots(), {'高雄市': false, '臺南市': true});
-    expect(waveforms.followed?.code, 'TNN1');
     expect(settings.getString(SettingKeys.waveformStation), 'ET.TNN1');
 
     final before = draws();
     await layer.onMapTap(const LatLng(23.4, 120.2), map);
     await layer.onMapTap(const LatLng(24, 121), map);
     await tester.pump(const Duration(milliseconds: 400));
-    expect(waveforms.opened, 2, reason: 'out of reach changes nothing');
-    expect(draws(), before);
+    expect(draws(), before, reason: 'out of reach changes nothing');
+    expect(waveforms.opened, 1);
   });
 
   testWidgets('does not redraw for the trace', (tester) async {

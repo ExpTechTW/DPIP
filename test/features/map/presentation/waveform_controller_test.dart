@@ -134,26 +134,57 @@ void main() {
       });
     });
 
-    test('a choice shows at once and is connected to once it stands', () {
+    test('is one for all the stations', () {
+      _run((world) {
+        world.open();
+        expect(world.waveforms.followed, world.waveforms.list);
+      });
+    });
+
+    test('a choice shows at once, from what is already here', () {
       _run((world) {
         world.open();
         world.waveforms.connect();
         world.send(seconds: 5);
-        for (final station in [
-          world.waveforms.list.last,
-          world.waveforms.list.first,
-          world.waveforms.list.last,
-        ]) {
+        world.send(seconds: 3, station: world.waveforms.list.last);
+
+        var ticks = 0;
+        world.controller.ticks.addListener(() => ticks++);
+        for (var i = 1; i <= 50; i++) {
+          final station = world.waveforms.list[i % 2];
           world.controller.showStation(station);
           expect(world.controller.station, station);
-          expect(world.controller.trace.isEmpty, isTrue);
-          expect(world.controller.status, RealtimeStatus.connecting);
-          world.async.elapse(const Duration(milliseconds: 399));
-          expect(world.waveforms.open, 0);
+          expect(world.controller.trace.endIndex, i.isOdd ? 150 : 250);
+          expect(
+            world.controller.spectrogram.trace,
+            same(world.controller.trace),
+          );
+          expect(world.controller.status, RealtimeStatus.live);
+          expect(ticks, i, reason: 'the plots change at once');
         }
-        world.async.elapse(const Duration(milliseconds: 1));
+        world.settle();
+        expect(world.waveforms.opened, 1);
+      });
+    });
+
+    test('is replaced when a station comes or goes, keeping the others', () {
+      _run((world) {
+        final first = world.waveforms.list.first;
+        world.open();
+        world.waveforms.connect();
+        world.send(seconds: 5);
+        final trace = world.controller.trace;
+        final newest = trace.newest;
+
+        final added = FakeWaveforms.station('NAN1', '南投縣');
+        world.waveforms.answer = Ok([first, added]);
+        world.controller.loadStations();
+        world.settle();
         expect(world.waveforms.opened, 2);
-        expect(world.waveforms.followed?.code, 'TNN1');
+        expect(world.waveforms.followed, [first, added]);
+        expect(world.controller.trace, same(trace));
+        expect(world.waveforms.since(first), newest);
+        expect(world.waveforms.since(added), world.ago(_window));
       });
     });
 
@@ -172,20 +203,22 @@ void main() {
       });
     });
 
-    test('never opens more than twelve a minute, and never keeps a choice '
-        'waiting over ten seconds', () {
+    test('never opens more than twelve a minute, and never waits for one over '
+        'ten seconds', () {
       _run((world) {
         world.open();
         final opened = <Duration>[world.async.elapsed];
-        for (var i = 0; opened.length < 60; i++) {
-          final chosen = world.async.elapsed;
-          world.controller.showStation(world.waveforms.list[1 - i % 2]);
+        while (opened.length < 60) {
+          final back = world.async.elapsed;
+          world.controller
+            ..stop()
+            ..start();
           final before = world.waveforms.opened;
           while (world.waveforms.opened == before) {
             world.async.elapse(const Duration(milliseconds: 100));
           }
           opened.add(world.async.elapsed);
-          expect(opened.last - chosen, lessThanOrEqualTo(_tenSeconds));
+          expect(opened.last - back, lessThanOrEqualTo(_tenSeconds));
         }
         for (final from in opened) {
           final within = opened.where(
@@ -194,7 +227,7 @@ void main() {
           expect(within.length, lessThanOrEqualTo(12));
         }
 
-        // A rest makes the next choice quick again.
+        // A rest makes the next one quick again.
         world.async.elapse(const Duration(minutes: 1));
         world.controller.stop();
         world.controller.start();
@@ -210,7 +243,9 @@ void main() {
           world.waveforms.disconnect();
           world.waveforms.connecting();
         }
-        world.controller.showStation(world.waveforms.list.last);
+        world.controller
+          ..stop()
+          ..start();
         world.async.elapse(const Duration(seconds: 9));
         expect(world.waveforms.opened, 1);
         world.async.elapse(const Duration(seconds: 1));
@@ -222,17 +257,17 @@ void main() {
       _run((world) {
         world.open();
         world.waveforms.closing = Completer<void>();
-        world.controller.showStation(world.waveforms.list.last);
-        world.settle();
-        world.controller.showStation(world.waveforms.list.first);
-        world.settle();
+        for (var i = 0; i < 2; i++) {
+          world.controller
+            ..stop()
+            ..start();
+          world.settle();
+        }
         expect(world.waveforms.opened, 1, reason: 'the first is still closing');
 
         world.waveforms.closing!.complete();
         world.async.flushMicrotasks();
-        // The station passed over on the way never got a connection.
         expect(world.waveforms.opened, 2);
-        expect(world.waveforms.followed?.code, 'KHH1');
         expect(world.waveforms.open, 1);
       });
     });
@@ -255,8 +290,13 @@ void main() {
 
     test('asks for the whole window first, then only for what was missed', () {
       _run((world) {
+        final [first, last] = world.waveforms.list;
+        List<DateTime> since() => [
+          world.waveforms.since(first),
+          world.waveforms.since(last),
+        ];
         world.open();
-        expect(world.waveforms.since(), world.ago(_window));
+        expect(since(), List.filled(2, world.ago(_window)));
 
         world.waveforms.connect();
         world.send(seconds: 30);
@@ -265,16 +305,17 @@ void main() {
         world.async.elapse(const Duration(minutes: 2));
         expect(world.controller.trace.newest, newest, reason: 'stop keeps it');
 
+        // Each from its own end: the other has sent nothing.
         world.controller.start();
         world.settle();
-        expect(world.waveforms.since(), newest);
+        expect(since(), [newest, world.ago(_window)]);
 
         // Longer away than the window is wide: nothing held is of use.
         world.controller.stop();
         world.async.elapse(const Duration(minutes: 6));
         world.controller.start();
         world.settle();
-        expect(world.waveforms.since(), world.ago(_window));
+        expect(since(), List.filled(2, world.ago(_window)));
       });
     });
 
@@ -282,25 +323,10 @@ void main() {
       _run((world) {
         world.open();
         world.waveforms.samples(world.ago(const Duration(hours: -1)), 1);
-        expect(world.waveforms.since(), world.ago(_window));
-      });
-    });
-
-    test('another station starts from an empty trace', () {
-      _run((world) {
-        world.open();
-        world.waveforms.connect();
-        world.send(seconds: 5);
-        expect(world.controller.trace.isEmpty, isFalse);
-
-        var ticks = 0;
-        world.controller.ticks.addListener(() => ticks++);
-        world.controller.showStation(world.waveforms.list.last);
-        expect(world.controller.trace.isEmpty, isTrue);
-        expect(ticks, 1, reason: 'the old trace leaves the plots at once');
-        expect(world.controller.status, RealtimeStatus.connecting);
-        world.settle();
-        expect(world.waveforms.since(), world.ago(_window));
+        expect(
+          world.waveforms.since(world.controller.station!),
+          world.ago(_window),
+        );
       });
     });
 
@@ -381,38 +407,20 @@ void main() {
       });
     });
 
-    test('a silent station dropped by the server is still just silent', () {
+    test('is each station\'s own', () {
       _run((world) {
         world.open();
         world.waveforms.connect();
-        world.async.elapse(const Duration(minutes: 10));
+        world.send(seconds: 2);
+        world.async.elapse(const Duration(seconds: 5));
+        world.controller.showStation(world.waveforms.list.last);
+        expect(world.controller.status, RealtimeStatus.connecting);
+        world.async.elapse(const Duration(seconds: 6));
         expect(world.controller.status, RealtimeStatus.stale);
-
-        final seen = world.watchStatus();
-        for (var i = 0; i < 3; i++) {
-          world.waveforms.disconnect();
-          world.async.elapse(const Duration(seconds: 30));
-          world.waveforms.connecting();
-          world.waveforms.connect();
-          world.async.elapse(const Duration(minutes: 10));
-        }
-        expect(seen, isEmpty);
-        expect(world.controller.trace.isEmpty, isTrue);
-
-        // An attempt that fails as well is a lost connection.
-        world.waveforms.disconnect();
-        world.waveforms.connecting();
-        world.waveforms.disconnect();
-        expect(seen, [RealtimeStatus.offline]);
-
-        world.waveforms.connecting();
-        world.waveforms.connect();
-        world.send(seconds: 1);
-        expect(seen, [
-          RealtimeStatus.offline,
-          RealtimeStatus.connecting,
-          RealtimeStatus.live,
-        ]);
+        world.send(seconds: 2, station: world.waveforms.list.last);
+        expect(world.controller.status, RealtimeStatus.live);
+        world.controller.showStation(world.waveforms.list.first);
+        expect(world.controller.status, RealtimeStatus.stale);
       });
     });
 
@@ -538,13 +546,21 @@ final class _World {
     settle(Duration.zero);
   }
 
-  /// Lets a choice stand long enough to be connected to.
+  /// Lets the layer be back long enough to be connected again.
   void settle([Duration time = const Duration(milliseconds: 400)]) =>
       async.elapse(time);
 
   /// The last [seconds], delivered now.
-  void send({required int seconds}) =>
-      waveforms.samples(ago(Duration(seconds: seconds)), seconds.toDouble());
+  void send({
+    required int seconds,
+    double amplitude = 0,
+    WaveformStation? station,
+  }) => waveforms.samples(
+    ago(Duration(seconds: seconds)),
+    seconds.toDouble(),
+    amplitude: amplitude,
+    station: station,
+  );
 
   /// Every change of status listeners are told of from now on.
   List<RealtimeStatus> watchStatus() {

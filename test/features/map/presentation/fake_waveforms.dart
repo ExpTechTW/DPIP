@@ -3,6 +3,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:dpip/core/error/result.dart';
@@ -59,9 +60,9 @@ final class FakeWaveforms implements WaveformRepository {
   /// Holds up the next close until completed, as a slow socket would.
   Completer<void>? closing;
 
-  /// The station followed last, and its `since`.
-  WaveformStation? followed;
-  late DateTime Function() since;
+  /// The stations followed last, and their `since`.
+  List<WaveformStation> followed = const [];
+  late DateTime Function(WaveformStation station) since;
   late StreamController<WaveformEvent> _events;
 
   static WaveformStation station(
@@ -90,10 +91,10 @@ final class FakeWaveforms implements WaveformRepository {
 
   @override
   Stream<WaveformEvent> follow(
-    WaveformStation station, {
-    required DateTime Function() since,
+    List<WaveformStation> stations, {
+    required DateTime Function(WaveformStation station) since,
   }) {
-    followed = station;
+    followed = stations;
     this.since = since;
     return (_events = StreamController<WaveformEvent>(
       sync: true,
@@ -113,13 +114,26 @@ final class FakeWaveforms implements WaveformRepository {
   void connect() => _events.add(const WaveformConnected());
   void disconnect() => _events.add(const WaveformDisconnected());
 
-  /// [seconds] of 50 Hz samples from [start] on.
-  void samples(DateTime start, double seconds) =>
-      values(start, Float64List((seconds * 50).round()));
+  /// [seconds] of 50 Hz samples from [start] on: a 5 Hz wave this high, or a
+  /// flat line. Of the first station unless said otherwise, like [values].
+  void samples(
+    DateTime start,
+    double seconds, {
+    double amplitude = 0,
+    WaveformStation? station,
+  }) => values(start, [
+    for (var i = 0; i < (seconds * 50).round(); i++)
+      amplitude * math.sin(2 * math.pi * i / 10),
+  ], station: station);
 
   /// [values] at 50 Hz from [start] on.
-  void values(DateTime start, List<double> values) => _events.add(
+  void values(
+    DateTime start,
+    List<double> values, {
+    WaveformStation? station,
+  }) => _events.add(
     WaveformSamples(
+      station: station ?? followed.first,
       start: start,
       sampleRate: 50,
       values: Float64List.fromList(values),

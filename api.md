@@ -503,8 +503,8 @@ ETag 重新驗證。
 
 > **SeedLink 的連線數有上限，而且不可送 `INFO STREAMS` / `INFO STATIONS`。**
 > 中繼站總共只收 300 條連線；每個 IP 同時最多 4 條、每分鐘最多新開 20 條，而同
-> 一個 IP 後面可能是整個家庭或電信商的 NAT。所以只在頁面顯示時連一條，換測站先
-> 關舊的再開新的，並限制重連頻率（見 ARCHITECTURE.md「Station spectrogram」）。
+> 一個 IP 後面可能是整個家庭或電信商的 NAT。所以只在頁面顯示時連一條，一次收全部
+> 測站，換測站不重連，並限制重連頻率（見 ARCHITECTURE.md「Station spectrogram」）。
 > 這兩個 `INFO` 會回傳整份目錄，約 5 MB；測站清單一律用上面的 FDSN 查詢，保持連
 > 線只送 `INFO ID`。完全沒有資料的連線，伺服器每 10 分鐘會切斷一次，那是測站沒
 > 有傳送資料，不是故障。

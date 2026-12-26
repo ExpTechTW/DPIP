@@ -16,7 +16,7 @@ import 'package:seedlink/seedlink.dart';
 /// socket.
 typedef SeedLinkFollow = Stream<SeedLinkEvent> Function(
   List<StreamId> streams, {
-  required DateTime Function() since,
+  required DateTime Function(StreamId stream) since,
 });
 
 class WaveformRepositoryImpl implements WaveformRepository {
@@ -106,32 +106,44 @@ class WaveformRepositoryImpl implements WaveformRepository {
 
   @override
   Stream<WaveformEvent> follow(
-    WaveformStation station, {
-    required DateTime Function() since,
-  }) => _follow([station.id], since: since).map((event) {
-    switch (event) {
-      case SeedLinkConnecting():
-        return const WaveformConnecting();
-      case SeedLinkConnected():
-        Log.info('SeedLink ${station.id}: connected');
-        return const WaveformConnected();
-      case SeedLinkDisconnected(:final failure, :final retryIn):
-        Log.warning(
-          'SeedLink ${station.id}: ${failure.name}, '
-          'next attempt in ${retryIn.inSeconds} s',
-        );
-        return const WaveformDisconnected();
-      case SeedLinkData(:final record):
-        final samples = record.samples;
-        final values = Float64List(samples.length);
-        for (var i = 0; i < values.length; i++) {
-          values[i] = samples[i] / station.countsPerUnit;
-        }
-        return WaveformSamples(
-          start: record.start,
-          sampleRate: record.sampleRate,
-          values: values,
-        );
-    }
-  });
+    List<WaveformStation> stations, {
+    required DateTime Function(WaveformStation station) since,
+  }) {
+    final byId = {for (final station in stations) station.id: station};
+    // Not an `async*`: that would close the connection only once something
+    // more had arrived on it.
+    return _follow([...byId.keys], since: (id) => since(byId[id]!)).expand((
+      event,
+    ) sync* {
+      switch (event) {
+        case SeedLinkConnecting():
+          yield const WaveformConnecting();
+        case SeedLinkConnected():
+          Log.info('SeedLink: connected, ${byId.length} stations');
+          yield const WaveformConnected();
+        case SeedLinkDisconnected(:final failure, :final retryIn):
+          Log.warning(
+            'SeedLink: ${failure.name}, '
+            'next attempt in ${retryIn.inSeconds} s',
+          );
+          yield const WaveformDisconnected();
+        case SeedLinkData(:final record):
+          // The server only sends what it was asked for; what is not of a
+          // station known here could not be scaled.
+          final station = byId[record.id];
+          if (station == null) return;
+          final samples = record.samples;
+          final values = Float64List(samples.length);
+          for (var i = 0; i < values.length; i++) {
+            values[i] = samples[i] / station.countsPerUnit;
+          }
+          yield WaveformSamples(
+            station: station,
+            start: record.start,
+            sampleRate: record.sampleRate,
+            values: values,
+          );
+      }
+    });
+  }
 }
