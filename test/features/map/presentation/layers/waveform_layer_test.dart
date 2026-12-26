@@ -80,7 +80,7 @@ void main() {
     expect(dots(), isEmpty);
 
     await open(tester);
-    expect(dots(), {'高雄市': true, '臺南市': false});
+    expect(dots(), {'高雄市 KHH1': true, '臺南市 TNN1': false});
     expect(layer.bottomChromeFraction, WaveformSheet.usualExtent);
   });
 
@@ -90,7 +90,11 @@ void main() {
     );
     await start(tester);
     await open(tester);
-    expect(dots(), {'高雄市': true, '臺南市': false, 'Ishigaki': false});
+    expect(dots(), {
+      '高雄市 KHH1': true,
+      '臺南市 TNN1': false,
+      'Ishigaki ISG': false,
+    });
   });
 
   testWidgets('a tap shows the nearest station within reach', (tester) async {
@@ -100,7 +104,7 @@ void main() {
     // The camera is at zoom 7, where 44 px are a quarter of a degree.
     await layer.onMapTap(const LatLng(23.1, 120.1), map);
     await tester.pump(const Duration(milliseconds: 400));
-    expect(dots(), {'高雄市': false, '臺南市': true});
+    expect(dots(), {'高雄市 KHH1': false, '臺南市 TNN1': true});
     expect(settings.getString(SettingKeys.waveformStation), 'ET.TNN1');
 
     final before = draws();
@@ -115,7 +119,7 @@ void main() {
       'its station stands out', (tester) async {
     await start(tester);
     await open(tester);
-    expect(levels(), {'高雄市': -1, '臺南市': -1});
+    expect(levels(), {'高雄市 KHH1': -1, '臺南市 TNN1': -1});
 
     waveforms.connect();
     void send(int seconds, double amplitude) => waveforms.samples(
@@ -125,7 +129,7 @@ void main() {
     );
     send(120, 1);
     await tester.pump(const Duration(seconds: 1));
-    expect(levels(), {'高雄市': 0, '臺南市': -1});
+    expect(levels(), {'高雄市 KHH1': 0, '臺南市 TNN1': -1});
 
     // Calm goes on, and the dots stay as they are.
     final before = draws();
@@ -138,14 +142,14 @@ void main() {
     // Thirty times the usual is 30 dB: half of the way from 10 to 50.
     send(4, 31.6);
     await tester.pump(const Duration(seconds: 1));
-    expect(levels()['高雄市'], closeTo(0.5, 0.07));
+    expect(levels()['高雄市 KHH1'], closeTo(0.5, 0.07));
     await tester.pump(const Duration(seconds: 1));
     send(2, 1e5);
     await tester.pump(const Duration(seconds: 1));
-    expect(levels(), {'高雄市': 1, '臺南市': -1});
+    expect(levels(), {'高雄市 KHH1': 1, '臺南市 TNN1': -1});
 
     waveforms.disconnect();
-    expect(levels(), {'高雄市': -1, '臺南市': -1});
+    expect(levels(), {'高雄市 KHH1': -1, '臺南市 TNN1': -1});
   });
 
   testWidgets('the legend names both ends and the hollow dot, in the ramp\'s '
@@ -179,7 +183,7 @@ void main() {
       await open(tester);
       layer.onStyleReset();
       await layer.render(map);
-      expect(dots(), {'高雄市': true, '臺南市': false});
+      expect(dots(), {'高雄市 KHH1': true, '臺南市 TNN1': false});
 
       final before = draws();
       await layer.onMapTap(const LatLng(23, 120.2), map);

@@ -85,7 +85,7 @@ void main() {
       await _pump(tester, waveforms);
       await _load(tester);
 
-      expect(find.text('高雄市'), findsOneWidget);
+      expect(find.text('高雄市 KHH1'), findsOneWidget);
       expect(find.text('ExpTech Studio'), findsOneWidget);
       expect(find.text('Connecting…'), findsOneWidget);
       expect(find.byType(FreshnessBanner), findsNothing);
@@ -171,7 +171,7 @@ void main() {
 
       controller.showStation(waveforms.list.last);
       await tester.pump();
-      expect(find.text('臺南市'), findsOneWidget);
+      expect(find.text('臺南市 TNN1'), findsOneWidget);
       expect(
         tester.widget<WaveformView>(find.byType(WaveformView)).trace,
         same(controller.trace),
@@ -188,7 +188,7 @@ void main() {
         await tester.tap(find.text(plot));
         await tester.pump();
         expect(
-          find.bySemanticsLabel('$plot of 高雄市, last 5 minutes'),
+          find.bySemanticsLabel('$plot of 高雄市 KHH1, last 5 minutes'),
           findsOneWidget,
         );
       }
@@ -260,15 +260,15 @@ void main() {
           inInclusiveRange(end - 24, end),
         );
 
-        await tester.drag(find.text('高雄市'), const Offset(0, -400));
+        await tester.drag(find.text('高雄市 KHH1'), const Offset(0, -400));
         await tester.pumpAndSettle();
         expect(top(), rest);
 
         // Lowered, it still says whose it is, and which plot.
-        await tester.drag(find.text('高雄市'), const Offset(0, 600));
+        await tester.drag(find.text('高雄市 KHH1'), const Offset(0, 600));
         await tester.pumpAndSettle();
         expect(end - top(), inInclusiveRange(40, 70));
-        for (final text in ['高雄市', l10n.waveformTrace]) {
+        for (final text in ['高雄市 KHH1', l10n.waveformTrace]) {
           expect(tester.getBottomLeft(find.text(text)).dy, lessThan(end));
         }
         expect(
@@ -285,7 +285,7 @@ void main() {
       addTearDown(taps.dispose);
       await _pump(tester, FakeWaveforms(), taps: taps);
       await _load(tester);
-      double top() => tester.getTopLeft(find.text('高雄市')).dy;
+      double top() => tester.getTopLeft(find.text('高雄市 KHH1')).dy;
       final rest = top();
       final plot = tester.state(find.byType(SpectrogramView));
 
@@ -293,7 +293,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(top(), rest);
 
-      await tester.drag(find.text('高雄市'), const Offset(0, 600));
+      await tester.drag(find.text('高雄市 KHH1'), const Offset(0, 600));
       await tester.pumpAndSettle();
       expect(top(), greaterThan(rest));
 

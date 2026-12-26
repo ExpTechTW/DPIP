@@ -95,8 +95,7 @@ void main() {
       });
     });
 
-    test('is named by its city, with its code where two share one, and '
-        'outside Taiwan by its place', () {
+    test('is named by its city or place, and its code', () {
       _run((world) {
         world.waveforms.list.addAll([
           FakeWaveforms.station('TNN2', '臺南市'),
@@ -107,7 +106,7 @@ void main() {
         final l10n = lookupAppLocalizations(const Locale('en'));
         expect(
           world.waveforms.list.map((s) => world.controller.nameOf(l10n, s)),
-          ['高雄市', '臺南市 TNN1', '臺南市 TNN2', 'Yonaguni', 'NEW'],
+          ['高雄市 KHH1', '臺南市 TNN1', '臺南市 TNN2', 'Yonaguni YOJ', 'NEW'],
         );
       });
     });

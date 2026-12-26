@@ -128,15 +128,12 @@ final class WaveformController extends ChangeNotifier {
   /// same place in both though they paint one after the other.
   DateTime tickedAt() => _tickedAt;
 
-  /// Where [station] is: its city, with its code where two stations share the
-  /// city, or outside Taiwan the island or place.
+  /// Where [station] is, and its code: its city, or outside Taiwan the island
+  /// or place. Of a place nobody has named, only the code.
   String nameOf(AppLocalizations l10n, WaveformStation station) {
-    final city = station.city;
-    if (city == null) return l10n.waveformSite(station.code);
-    final sharing = (_stations?.valueOrNull ?? const []).where(
-      (s) => s.city == city,
-    );
-    return sharing.length > 1 ? '$city ${station.code}' : city;
+    final code = station.code;
+    final place = station.city ?? l10n.waveformSite(code);
+    return place == code ? code : '$place $code';
   }
 
   /// Loads [stations] and shows the one shown last time, or the first when that
