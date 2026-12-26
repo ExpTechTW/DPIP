@@ -9,7 +9,8 @@ library;
 import 'package:dpip/core/notifications/channels/urgent_notification_settings.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/widgets/permission_checklist.dart';
+import 'package:dpip/shared/widgets/permission/permission_row.dart';
+import 'package:dpip/shared/widgets/permission/urgent_notification_section.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
