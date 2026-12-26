@@ -340,9 +340,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get locationBannerFix => '開啟設定';
-
-  @override
   String get mapLegendExpand => '圖例';
 
   @override
@@ -583,9 +580,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rainIntervalSection => '統計時間';
-
-  @override
-  String get notifyTitle => '通知';
 
   @override
   String get meshtasticTxPower => '發射功率';
@@ -1316,9 +1310,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restroomTypeLabel => '廁所類型';
 
   @override
-  String get navEarthquake => '地震';
-
-  @override
   String get typhoonOverlayStormL10Tooltip => '十級暴風圈＋平均圓（黃色）';
 
   @override
@@ -1868,9 +1859,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get locationBannerPermission => '尚未授權定位,無法針對你的所在地推送警報。';
-
-  @override
   String get typhoonOverlayWeatherNoneTooltip => '不疊雷達或紅外線';
 
   @override
@@ -2166,9 +2154,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restroomCategoryTourist => '觀光地區及風景區';
 
   @override
-  String get locationBannerServiceOff => '定位服務已關閉,無法針對你的所在地推送警報。';
-
-  @override
   String get mapLayerStyleTooltip => '顯示樣式';
 
   @override
@@ -2184,9 +2169,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get feedConnecting => '連線中…';
-
-  @override
-  String get notifyBannerDisabled => '通知已關閉,將收不到災害警報。';
 
   @override
   String get weatherHumidity => '濕度';
@@ -2288,9 +2270,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get releaseHighlightsDone => '完成';
-
-  @override
-  String get releaseHighlightsSeeNotes => '查看完整更新日誌';
 
   @override
   String get moreVersionNotesEmpty => '找不到目前版本的更新日誌';
@@ -2949,9 +2928,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get almanacLunar => '農曆';
-
-  @override
-  String get almanacYear => '歲次';
 
   @override
   String get almanacMonthLength => '月大小';
@@ -3629,42 +3605,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get locationTrackEmptyBody => '允許背景位置後，這支手機會自動記錄移動軌跡。';
-
-  @override
-  String get locationTrackStorage => '儲存空間';
-
-  @override
-  String locationTrackStored(String count, String size) {
-    return '已儲存 $count 個點 · $size';
-  }
-
-  @override
-  String locationTrackOldest(String date) {
-    return '最早一點：$date';
-  }
-
-  @override
-  String locationTrackLatest(String time) {
-    return '最新一點：$time';
-  }
-
-  @override
-  String get locationTrackCapacity =>
-      '最多保留 50 MB，約可存 300 萬個點以上；以一般每天 100–300 個點估算，大約是數十年的紀錄。存滿後會先刪除最舊的點。';
-
-  @override
-  String locationTrackGapNote(int hours) {
-    return '相隔超過 $hours 小時的點不會連線。';
-  }
-
-  @override
-  String get locationTrackClear => '清除軌跡';
-
-  @override
-  String get locationTrackClearConfirm => '這支手機上記錄的所有軌跡都會刪除，而且無法復原。';
-
-  @override
-  String get locationTrackCleared => '已清除軌跡';
 
   @override
   String get locationTrackLegendNewer => '較新';
@@ -5024,9 +4964,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get locationBannerFix => '打开设置';
-
-  @override
   String get mapLegendExpand => '图例';
 
   @override
@@ -5267,9 +5204,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get rainIntervalSection => '统计时间';
-
-  @override
-  String get notifyTitle => '通知';
 
   @override
   String get meshtasticTxPower => '发射功率';
@@ -6000,9 +5934,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get restroomTypeLabel => '厕所类型';
 
   @override
-  String get navEarthquake => '地震';
-
-  @override
   String get typhoonOverlayStormL10Tooltip => '十级风风场 + 平均圆（黄）';
 
   @override
@@ -6552,9 +6483,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get locationBannerPermission => '尚未授予定位权限，无法向你所在的区域推送本地预警。';
-
-  @override
   String get typhoonOverlayWeatherNoneTooltip => '不显示雷达或红外线底图';
 
   @override
@@ -6850,9 +6778,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get restroomCategoryTourist => '观光地区及风景区';
 
   @override
-  String get locationBannerServiceOff => '定位服务已关闭，无法向你所在的区域推送本地预警。';
-
-  @override
   String get mapLayerStyleTooltip => '显示样式';
 
   @override
@@ -6868,9 +6793,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get feedConnecting => '连接中…';
-
-  @override
-  String get notifyBannerDisabled => '通知已关闭,将收不到灾害警报。';
 
   @override
   String get weatherHumidity => '湿度';
@@ -6972,9 +6894,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get releaseHighlightsDone => '完成';
-
-  @override
-  String get releaseHighlightsSeeNotes => '查看完整更新日志';
 
   @override
   String get moreVersionNotesEmpty => '找不到当前版本的更新日志';
@@ -7633,9 +7552,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get almanacLunar => '农历';
-
-  @override
-  String get almanacYear => '岁次';
 
   @override
   String get almanacMonthLength => '月大小';
@@ -8312,42 +8228,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get locationTrackEmptyBody => '允许后台定位后，这部手机会自动记录移动轨迹。';
-
-  @override
-  String get locationTrackStorage => '存储空间';
-
-  @override
-  String locationTrackStored(String count, String size) {
-    return '已存储 $count 个点 · $size';
-  }
-
-  @override
-  String locationTrackOldest(String date) {
-    return '最早一点：$date';
-  }
-
-  @override
-  String locationTrackLatest(String time) {
-    return '最新一点：$time';
-  }
-
-  @override
-  String get locationTrackCapacity =>
-      '最多保留 50 MB，约可存 300 万个点以上；按一般每天 100–300 个点估算，大约是数十年的记录。存满后会先删除最旧的点。';
-
-  @override
-  String locationTrackGapNote(int hours) {
-    return '相隔超过 $hours 小时的点不会连线。';
-  }
-
-  @override
-  String get locationTrackClear => '清除轨迹';
-
-  @override
-  String get locationTrackClearConfirm => '这部手机上记录的所有轨迹都会被删除，且无法恢复。';
-
-  @override
-  String get locationTrackCleared => '已清除轨迹';
 
   @override
   String get locationTrackLegendNewer => '较新';
@@ -9707,9 +9587,6 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   }
 
   @override
-  String get locationBannerFix => '開啟設定';
-
-  @override
   String get mapLegendExpand => '圖例';
 
   @override
@@ -9950,9 +9827,6 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get rainIntervalSection => '統計時間';
-
-  @override
-  String get notifyTitle => '通知';
 
   @override
   String get meshtasticTxPower => '發射功率';
@@ -10683,9 +10557,6 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get restroomTypeLabel => '廁所類型';
 
   @override
-  String get navEarthquake => '地震';
-
-  @override
   String get typhoonOverlayStormL10Tooltip => '十級暴風圈＋平均圓（黃色）';
 
   @override
@@ -11235,9 +11106,6 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   }
 
   @override
-  String get locationBannerPermission => '尚未授權定位,無法針對你的所在地推送警報。';
-
-  @override
   String get typhoonOverlayWeatherNoneTooltip => '不疊雷達或紅外線';
 
   @override
@@ -11533,9 +11401,6 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get restroomCategoryTourist => '觀光地區及風景區';
 
   @override
-  String get locationBannerServiceOff => '定位服務已關閉,無法針對你的所在地推送警報。';
-
-  @override
   String get mapLayerStyleTooltip => '顯示樣式';
 
   @override
@@ -11551,9 +11416,6 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get feedConnecting => '連接中…';
-
-  @override
-  String get notifyBannerDisabled => '通知已關閉,將收不到災害警報。';
 
   @override
   String get weatherHumidity => '濕度';
@@ -11655,9 +11517,6 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get releaseHighlightsDone => '完成';
-
-  @override
-  String get releaseHighlightsSeeNotes => '查看完整更新日誌';
 
   @override
   String get moreVersionNotesEmpty => '找不到目前版本的更新日誌';
@@ -12316,9 +12175,6 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get almanacLunar => '農曆';
-
-  @override
-  String get almanacYear => '歲次';
 
   @override
   String get almanacMonthLength => '月大小';
@@ -12996,42 +12852,6 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get locationTrackEmptyBody => '允許背景位置後，這部手機會自動記錄移動軌跡。';
-
-  @override
-  String get locationTrackStorage => '儲存空間';
-
-  @override
-  String locationTrackStored(String count, String size) {
-    return '已儲存 $count 個點 · $size';
-  }
-
-  @override
-  String locationTrackOldest(String date) {
-    return '最早一點：$date';
-  }
-
-  @override
-  String locationTrackLatest(String time) {
-    return '最新一點：$time';
-  }
-
-  @override
-  String get locationTrackCapacity =>
-      '最多保留 50 MB，約可存 300 萬個點以上；以一般每日 100–300 個點估算，大約是數十年的紀錄。存滿後會先刪除最舊的點。';
-
-  @override
-  String locationTrackGapNote(int hours) {
-    return '相隔超過 $hours 小時的點不會連線。';
-  }
-
-  @override
-  String get locationTrackClear => '清除軌跡';
-
-  @override
-  String get locationTrackClearConfirm => '這部手機上記錄的所有軌跡都會刪除，而且無法復原。';
-
-  @override
-  String get locationTrackCleared => '已清除軌跡';
 
   @override
   String get locationTrackLegendNewer => '較新';
@@ -14391,9 +14211,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get locationBannerFix => '開啟設定';
-
-  @override
   String get mapLegendExpand => '圖例';
 
   @override
@@ -14634,9 +14451,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get rainIntervalSection => '統計時間';
-
-  @override
-  String get notifyTitle => '通知';
 
   @override
   String get meshtasticTxPower => '發射功率';
@@ -15367,9 +15181,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get restroomTypeLabel => '廁所類型';
 
   @override
-  String get navEarthquake => '地震';
-
-  @override
   String get typhoonOverlayStormL10Tooltip => '十級暴風圈＋平均圓（黃色）';
 
   @override
@@ -15919,9 +15730,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get locationBannerPermission => '尚未授權定位,無法針對你的所在地推送警報。';
-
-  @override
   String get typhoonOverlayWeatherNoneTooltip => '不疊雷達或紅外線';
 
   @override
@@ -16217,9 +16025,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get restroomCategoryTourist => '觀光地區及風景區';
 
   @override
-  String get locationBannerServiceOff => '定位服務已關閉,無法針對你的所在地推送警報。';
-
-  @override
   String get mapLayerStyleTooltip => '顯示樣式';
 
   @override
@@ -16235,9 +16040,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get feedConnecting => '連線中…';
-
-  @override
-  String get notifyBannerDisabled => '通知已關閉,將收不到災害警報。';
 
   @override
   String get weatherHumidity => '濕度';
@@ -16339,9 +16141,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get releaseHighlightsDone => '完成';
-
-  @override
-  String get releaseHighlightsSeeNotes => '查看完整更新日誌';
 
   @override
   String get moreVersionNotesEmpty => '找不到目前版本的更新日誌';
@@ -17000,9 +16799,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get almanacLunar => '農曆';
-
-  @override
-  String get almanacYear => '歲次';
 
   @override
   String get almanacMonthLength => '月大小';
@@ -17680,42 +17476,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get locationTrackEmptyBody => '允許背景位置後，這支手機會自動記錄移動軌跡。';
-
-  @override
-  String get locationTrackStorage => '儲存空間';
-
-  @override
-  String locationTrackStored(String count, String size) {
-    return '已儲存 $count 個點 · $size';
-  }
-
-  @override
-  String locationTrackOldest(String date) {
-    return '最早一點：$date';
-  }
-
-  @override
-  String locationTrackLatest(String time) {
-    return '最新一點：$time';
-  }
-
-  @override
-  String get locationTrackCapacity =>
-      '最多保留 50 MB，約可存 300 萬個點以上；以一般每天 100–300 個點估算，大約是數十年的紀錄。存滿後會先刪除最舊的點。';
-
-  @override
-  String locationTrackGapNote(int hours) {
-    return '相隔超過 $hours 小時的點不會連線。';
-  }
-
-  @override
-  String get locationTrackClear => '清除軌跡';
-
-  @override
-  String get locationTrackClearConfirm => '這支手機上記錄的所有軌跡都會刪除，而且無法復原。';
-
-  @override
-  String get locationTrackCleared => '已清除軌跡';
 
   @override
   String get locationTrackLegendNewer => '較新';

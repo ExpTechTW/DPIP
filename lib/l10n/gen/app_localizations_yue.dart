@@ -340,9 +340,6 @@ class AppLocalizationsYue extends AppLocalizations {
   }
 
   @override
-  String get locationBannerFix => '開啟設定';
-
-  @override
   String get mapLegendExpand => '圖例';
 
   @override
@@ -583,9 +580,6 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get rainIntervalSection => '統計時間';
-
-  @override
-  String get notifyTitle => '通知';
 
   @override
   String get meshtasticTxPower => '發射功率';
@@ -1317,9 +1311,6 @@ class AppLocalizationsYue extends AppLocalizations {
   String get restroomTypeLabel => '廁所類型';
 
   @override
-  String get navEarthquake => '地震';
-
-  @override
   String get typhoonOverlayStormL10Tooltip => '十級暴風圈＋平均圓（黃色）';
 
   @override
@@ -1869,9 +1860,6 @@ class AppLocalizationsYue extends AppLocalizations {
   }
 
   @override
-  String get locationBannerPermission => '尚未授權定位,冇辦法針對你嘅所在地推送警報。';
-
-  @override
   String get typhoonOverlayWeatherNoneTooltip => '唔疊雷達或紅外線';
 
   @override
@@ -2167,9 +2155,6 @@ class AppLocalizationsYue extends AppLocalizations {
   String get restroomCategoryTourist => '觀光地區及風景區';
 
   @override
-  String get locationBannerServiceOff => '定位服務已關閉,冇辦法針對你嘅所在地推送警報。';
-
-  @override
   String get mapLayerStyleTooltip => '顯示樣式';
 
   @override
@@ -2185,9 +2170,6 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get feedConnecting => '連接中…';
-
-  @override
-  String get notifyBannerDisabled => '通知已關閉,將收唔到災害警報。';
 
   @override
   String get weatherHumidity => '濕度';
@@ -2289,9 +2271,6 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get releaseHighlightsDone => '完成';
-
-  @override
-  String get releaseHighlightsSeeNotes => '查看完整更新日誌';
 
   @override
   String get moreVersionNotesEmpty => '找唔到而家版本嘅更新日誌';
@@ -2950,9 +2929,6 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get almanacLunar => '農曆';
-
-  @override
-  String get almanacYear => '歲次';
 
   @override
   String get almanacMonthLength => '月大小';
@@ -3630,42 +3606,6 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get locationTrackEmptyBody => '允許背景位置之後，呢部手機會自動記錄移動軌跡。';
-
-  @override
-  String get locationTrackStorage => '儲存空間';
-
-  @override
-  String locationTrackStored(String count, String size) {
-    return '已儲存 $count 個點 · $size';
-  }
-
-  @override
-  String locationTrackOldest(String date) {
-    return '最早一點：$date';
-  }
-
-  @override
-  String locationTrackLatest(String time) {
-    return '最新一點：$time';
-  }
-
-  @override
-  String get locationTrackCapacity =>
-      '最多保留 50 MB，大約可以存 300 萬個點以上；以一般每日 100–300 個點估算，大約係幾十年嘅紀錄。存滿之後會先刪除最舊嘅點。';
-
-  @override
-  String locationTrackGapNote(int hours) {
-    return '相隔超過 $hours 個鐘嘅點唔會連線。';
-  }
-
-  @override
-  String get locationTrackClear => '清除軌跡';
-
-  @override
-  String get locationTrackClearConfirm => '呢部手機記錄嘅所有軌跡都會刪除，而且無法復原。';
-
-  @override
-  String get locationTrackCleared => '已清除軌跡';
 
   @override
   String get locationTrackLegendNewer => '較新';

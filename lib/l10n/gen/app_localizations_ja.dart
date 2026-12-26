@@ -344,9 +344,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get locationBannerFix => '設定を開く';
-
-  @override
   String get mapLegendExpand => '凡例';
 
   @override
@@ -587,9 +584,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get rainIntervalSection => '集計時間';
-
-  @override
-  String get notifyTitle => '通知';
 
   @override
   String get meshtasticTxPower => 'TX 出力';
@@ -1331,9 +1325,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get restroomTypeLabel => '種別';
 
   @override
-  String get navEarthquake => '地震';
-
-  @override
   String get typhoonOverlayStormL10Tooltip => '暴風域 + 平均円（黄）';
 
   @override
@@ -1886,9 +1877,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get locationBannerPermission => '位置情報の許可がオフです。所在地に合わせた警報を配信できません。';
-
-  @override
   String get typhoonOverlayWeatherNoneTooltip => 'レーダー／赤外線なし';
 
   @override
@@ -2185,9 +2173,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get restroomCategoryTourist => '観光地・景勝地';
 
   @override
-  String get locationBannerServiceOff => '位置情報サービスがオフです。所在地に合わせた警報を配信できません。';
-
-  @override
   String get mapLayerStyleTooltip => '色調';
 
   @override
@@ -2203,9 +2188,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get feedConnecting => '接続中…';
-
-  @override
-  String get notifyBannerDisabled => '通知がオフです — 災害警報を受け取れません。';
 
   @override
   String get weatherHumidity => '湿度';
@@ -2307,9 +2289,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get releaseHighlightsDone => '完了';
-
-  @override
-  String get releaseHighlightsSeeNotes => '完全なリリースノート';
 
   @override
   String get moreVersionNotesEmpty => 'このビルドの更新履歴が見つかりません';
@@ -2968,9 +2947,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get almanacLunar => '旧暦';
-
-  @override
-  String get almanacYear => '歳次';
 
   @override
   String get almanacMonthLength => '月の大小';
@@ -3656,43 +3632,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get locationTrackEmptyBody =>
       'バックグラウンドでの位置情報を許可すると、この端末の移動が自動的に記録されます。';
-
-  @override
-  String get locationTrackStorage => 'ストレージ';
-
-  @override
-  String locationTrackStored(String count, String size) {
-    return '保存済み $count 地点 · $size';
-  }
-
-  @override
-  String locationTrackOldest(String date) {
-    return '最も古い地点：$date';
-  }
-
-  @override
-  String locationTrackLatest(String time) {
-    return '最新の地点：$time';
-  }
-
-  @override
-  String get locationTrackCapacity =>
-      '上限は 50 MB で、およそ 300 万地点以上を保存できます。1 日 100〜300 地点の一般的なペースなら、数十年分が目安です。上限に達すると古い地点から削除されます。';
-
-  @override
-  String locationTrackGapNote(int hours) {
-    return '$hours 時間以上離れた地点は線で結びません。';
-  }
-
-  @override
-  String get locationTrackClear => '履歴を消去';
-
-  @override
-  String get locationTrackClearConfirm =>
-      'この端末に記録されたすべての移動履歴が削除されます。元に戻すことはできません。';
-
-  @override
-  String get locationTrackCleared => '履歴を消去しました';
 
   @override
   String get locationTrackLegendNewer => '新しい';
