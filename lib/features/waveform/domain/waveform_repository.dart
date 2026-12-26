@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/features/waveform/domain/waveform_station.dart';
 
-/// What following a station reports, in order.
+/// What following stations reports, in order.
 sealed class WaveformEvent {
   const WaveformEvent();
 }
@@ -16,20 +16,22 @@ final class WaveformConnecting extends WaveformEvent {
   const WaveformConnecting();
 }
 
-/// The connection is up. It says nothing about the station, which may not be
+/// The connection is up. It says nothing about the stations, which may not be
 /// sending.
 final class WaveformConnected extends WaveformEvent {
   const WaveformConnected();
 }
 
-/// Evenly spaced samples, the first taken at [start].
+/// Evenly spaced samples of [station], the first taken at [start].
 final class WaveformSamples extends WaveformEvent {
   const WaveformSamples({
+    required this.station,
     required this.start,
     required this.sampleRate,
     required this.values,
   });
 
+  final WaveformStation station;
   final DateTime start;
 
   /// Samples per second.
@@ -50,13 +52,13 @@ abstract interface class WaveformRepository {
   /// first; an empty list when there are none.
   Future<Result<List<WaveformStation>>> stations();
 
-  /// Follows [station], beginning with what the server still has since
-  /// [since], which is asked again at every connection attempt.
+  /// Follows [stations], each beginning with what the server still has since
+  /// [since], which is asked for each again at every connection attempt.
   ///
-  /// Listening opens a connection and cancelling closes it. The stream does
-  /// not end or fail by itself.
+  /// Listening opens one connection for all of them and cancelling closes it.
+  /// The stream does not end or fail by itself.
   Stream<WaveformEvent> follow(
-    WaveformStation station, {
-    required DateTime Function() since,
+    List<WaveformStation> stations, {
+    required DateTime Function(WaveformStation station) since,
   });
 }

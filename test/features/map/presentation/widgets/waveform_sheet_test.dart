@@ -145,7 +145,7 @@ void main() {
       await _load(tester);
       controller.showStation(waveforms.list.last);
       await tester.pump(_settle);
-      expect(waveforms.followed?.code, 'TNN1');
+      expect(waveforms.opened, 1);
       expect(find.text('臺南市'), findsOneWidget);
       expect(waveforms.open, 1);
     });

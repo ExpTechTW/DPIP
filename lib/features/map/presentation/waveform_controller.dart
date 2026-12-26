@@ -1,4 +1,4 @@
-/// Follows one station and holds what its plots draw.
+/// Follows the stations and holds what is drawn from them.
 library;
 
 import 'dart:async';
@@ -17,17 +17,20 @@ import 'package:seedlink/seedlink.dart';
 
 /// Drives the spectrogram layer: its dots on the map and its sheet.
 ///
+/// One connection carries every station, so another one is shown from what is
+/// already here.
+///
 /// Listeners run when [stations], the station or [status] changes, and when an
 /// empty [trace] gets its first samples. The rest arrive several times a second
-/// and only go into [trace]; the plots repaint on [ticks], once a second,
-/// whatever the station's rate.
+/// and only go into the traces; the plots repaint on [ticks], once a second,
+/// whatever the stations' rates.
 ///
 /// The public relay takes 300 connections in total, 4 per address, and 20 new
 /// ones a minute per address — which a whole household or a mobile carrier's
 /// NAT may share. So a connection is rationed: [start] and [stop] tie it to the
-/// sheet being on screen, there is never a second one, the last is closed before
-/// the next is opened, and [_connectDelay] keeps quick taps from opening one
-/// each. This must not become an always-on feed.
+/// layer being on screen, there is never a second one, the last is closed before
+/// the next is opened, and [_connectDelay] keeps flicking between tabs from
+/// opening one each. This must not become an always-on feed.
 final class WaveformController extends ChangeNotifier {
   WaveformController(this._repository, this._settings, {Elapsed? elapsed})
     : _elapsed = elapsed ?? SystemElapsed();
@@ -47,12 +50,12 @@ final class WaveformController extends ChangeNotifier {
   /// How long a new connection may take to bring what was missed.
   static const Duration _catchUp = Duration(seconds: 10);
 
-  /// How long a choice has to stand before it is connected to.
+  /// How long the layer has to be back on screen before it is connected again.
   static const Duration _settle = Duration(milliseconds: 400);
 
   /// This many connections within a minute are free; after them the next one
-  /// waits until [_spacing] after the last. At most 12 a minute, whatever is
-  /// tapped, and never a longer wait than [_spacing].
+  /// waits until [_spacing] after the last. At most 12 a minute, however often
+  /// the layer comes and goes, and never a longer wait than [_spacing].
   static const int _burst = 6;
   static const Duration _spacing = Duration(seconds: 10);
 
@@ -60,9 +63,8 @@ final class WaveformController extends ChangeNotifier {
   final SettingsStore _settings;
   final Elapsed _elapsed;
 
-  /// The last [span] of [station] and a little more, in µm/s.
-  final TraceWindow trace = TraceWindow(span: _held, band: band);
-  late final Spectrogram spectrogram = Spectrogram(trace);
+  /// What is held of each of [stations].
+  final Map<StreamId, _Feed> _feeds = {};
 
   final _Ticks _ticks = _Ticks();
   DateTime _tickedAt = AppTime.utc;
@@ -96,7 +98,12 @@ final class WaveformController extends ChangeNotifier {
   /// The station shown, or null until [loadStations] has found one.
   WaveformStation? get station => _station;
 
-  /// Whether the trace is current.
+  /// The last [span] of [station] and a little more, in µm/s. There has to be a
+  /// [station].
+  TraceWindow get trace => _feeds[_station!.id]!.trace;
+  Spectrogram get spectrogram => _feeds[_station!.id]!.spectrogram;
+
+  /// Whether [trace] is current.
   ///
   /// Live means a sample no older than the station's are as a rule, never
   /// merely an open connection: a station can go quiet behind one. What the
@@ -106,8 +113,7 @@ final class WaveformController extends ChangeNotifier {
   /// [_catchUp] is over.
   RealtimeStatus get status => _status;
 
-  /// Fires once a second while running, and when the trace is replaced. Never
-  /// while stopped: the spectrogram works on every one, seen or not.
+  /// Fires once a second while running, and when another station is shown.
   Listenable get ticks => _ticks;
 
   /// When [ticks] last fired. Both plots end here, so that a moment is at the
@@ -140,6 +146,7 @@ final class WaveformController extends ChangeNotifier {
     if (_disposed || (_station != null && stations.isEmpty)) return;
     _stations = result;
     if (stations.isNotEmpty) {
+      _hold(stations);
       final last = _settings.getString(SettingKeys.waveformStation);
       _show(
         stations.firstWhere((s) => s.key == last, orElse: () => stations.first),
@@ -154,26 +161,36 @@ final class WaveformController extends ChangeNotifier {
     _show(station);
   }
 
-  /// Shows [station], from an empty trace unless it is the one shown.
   void _show(WaveformStation station) {
     final shown = _station;
     _station = station;
     if (station.id == shown?.id) return;
-    trace.clear();
-    _connect();
+    _status = _statusOf(station);
     notifyListeners();
     _tick();
   }
 
-  /// Connects, resuming a trace kept by [stop] where it ended. Does nothing
-  /// while running.
+  /// Keeps a feed for each of [stations] and for no other, and follows them.
+  void _hold(List<WaveformStation> stations) {
+    final ids = {for (final station in stations) station.id};
+    final held = _feeds.length;
+    _feeds.removeWhere((id, _) => !ids.contains(id));
+    if (_feeds.length == held && held == ids.length) return;
+    for (final id in ids) {
+      _feeds.putIfAbsent(id, _Feed.new);
+    }
+    _connect();
+  }
+
+  /// Connects, resuming the traces kept by [stop] where they ended. Does
+  /// nothing while running.
   void start() {
     if (_running) return;
     _running = true;
     _connect();
   }
 
-  /// Closes the connection and keeps the trace.
+  /// Closes the connection and keeps the traces.
   void stop() {
     if (!_running) return;
     _running = false;
@@ -199,8 +216,7 @@ final class WaveformController extends ChangeNotifier {
     _link = _Link.opening;
     _syncStatus();
 
-    final station = _station;
-    if (!_running || station == null) return;
+    if (!_running || _feeds.isEmpty) return;
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       _syncStatus();
       _tick();
@@ -210,7 +226,7 @@ final class WaveformController extends ChangeNotifier {
       if (generation != _generation) return;
       _countConnect();
       _subscription = _repository
-          .follow(station, since: _since)
+          .follow(_stations!.valueOrNull!, since: _since)
           .listen(_onEvent);
     });
   }
@@ -237,12 +253,12 @@ final class WaveformController extends ChangeNotifier {
       ..add(now);
   }
 
-  /// The end of the trace held, unless that has left the window — or lies
-  /// ahead of now, which would have the server wait for it.
-  DateTime _since() {
+  /// The end of the trace held of [station], unless that has left the window —
+  /// or lies ahead of now, which would have the server wait for it.
+  DateTime _since(WaveformStation station) {
     final now = AppTime.utc;
     final oldest = now.subtract(_held);
-    final newest = trace.newest;
+    final newest = _feeds[station.id]?.trace.newest;
     return newest != null && newest.isAfter(oldest) && newest.isBefore(now)
         ? newest
         : oldest;
@@ -256,38 +272,41 @@ final class WaveformController extends ChangeNotifier {
         if (_link != _Link.opening) _countConnect();
         return;
       case WaveformConnected():
-        if (_link != _Link.idle) _connectedAt = AppTime.utc;
+        _connectedAt = AppTime.utc;
         _link = _Link.up;
-      case WaveformSamples(:final start, :final sampleRate, :final values):
+      case WaveformSamples(
+        :final station,
+        :final start,
+        :final sampleRate,
+        :final values,
+      ):
+        final trace = _feeds[station.id]!.trace;
         final first = trace.isEmpty;
         trace.add(start, sampleRate, values);
+        if (station.id != _station!.id) return;
         return _syncStatus(notify: first);
       case WaveformDisconnected():
-        // The server drops a connection that has carried nothing for ten
-        // minutes, and the next attempt gets another. That is the station's
-        // silence going on, so it stays stale until an attempt fails as well.
-        _link = _link == _Link.up && _status == RealtimeStatus.stale
-            ? _Link.idle
-            : _Link.down;
+        _link = _Link.down;
     }
     _syncStatus();
   }
 
   void _syncStatus({bool notify = false}) {
-    final next = _readStatus();
+    final station = _station;
+    if (station == null) return;
+    final next = _statusOf(station);
     if (next == _status && !notify) return;
     _status = next;
     if (!_disposed) notifyListeners();
   }
 
-  RealtimeStatus _readStatus() {
+  RealtimeStatus _statusOf(WaveformStation station) {
     if (_link == _Link.opening) return RealtimeStatus.connecting;
     if (_link == _Link.down) return RealtimeStatus.offline;
     final now = AppTime.utc;
-    final newest = trace.newest;
-    final limit = _station?.liveLimit ?? Duration.zero;
+    final newest = _feeds[station.id]?.trace.newest;
     // A station whose clock is ahead is no more current than one behind.
-    if (newest != null && now.difference(newest).abs() < limit) {
+    if (newest != null && now.difference(newest).abs() < station.liveLimit) {
       return RealtimeStatus.live;
     }
     return now.difference(_connectedAt) < _catchUp
@@ -302,10 +321,18 @@ enum _Link {
   /// No attempt has ended yet.
   opening,
   up,
-
-  /// Dropped by the server behind a silent station, not yet back.
-  idle,
   down,
+}
+
+/// What is held of one station.
+final class _Feed {
+  final TraceWindow trace = TraceWindow(
+    span: WaveformController._held,
+    band: WaveformController.band,
+  );
+
+  /// Only worked out once the station is shown.
+  late final Spectrogram spectrogram = Spectrogram(trace);
 }
 
 final class _Ticks extends ChangeNotifier {

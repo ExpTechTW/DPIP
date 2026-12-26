@@ -191,22 +191,33 @@ void main() {
       countsPerUnit: 4,
       liveLimit: Duration(seconds: 10),
     );
+    const other = WaveformStation(
+      id: StreamId(network: 'IU', station: 'TATO', channel: 'BHZ'),
+      city: '新北市',
+      latitude: 25,
+      longitude: 121.5,
+      countsPerUnit: 1,
+      liveLimit: Duration(minutes: 2),
+    );
 
-    test('follows the one channel and passes since through', () {
+    test('follows each station\'s channel, each since its own time', () {
       final since = DateTime.utc(2026, 12, 25, 12);
       late List<StreamId> asked;
-      late DateTime askedSince;
+      late List<DateTime> askedSince;
       final repository = _Server(204, '').repositoryWith((
         streams, {
         required since,
       }) {
         asked = streams;
-        askedSince = since();
+        askedSince = [for (final id in streams) since(id)];
         return const Stream.empty();
       });
-      repository.follow(station, since: () => since);
-      expect(asked, [station.id]);
-      expect(askedSince, since);
+      repository.follow([
+        station,
+        other,
+      ], since: (s) => s == station ? since : since.add(_minute));
+      expect(asked, [station.id, other.id]);
+      expect(askedSince, [since, since.add(_minute)]);
     });
 
     test('events map across, samples in display units, no sample data in the '
@@ -226,15 +237,26 @@ void main() {
               samples: Float64List.fromList([8, -2, 12345]),
             ),
           ),
+          // Not asked for, so nobody knows its scale.
+          SeedLinkData(
+            MiniSeedRecord(
+              id: const StreamId(network: 'XX', station: 'A', channel: 'SHZ'),
+              start: start,
+              sampleRate: 50,
+              encoding: SampleEncoding.steim2,
+              samples: Float64List(3),
+            ),
+          ),
           const SeedLinkDisconnected(
             SeedLinkFailure.dropped,
             retryIn: Duration(seconds: 2),
           ),
         ]),
       );
-      final events = await repository
-          .follow(station, since: () => start)
-          .toList();
+      final events = await repository.follow([
+        station,
+        other,
+      ], since: (_) => start).toList();
 
       expect(events, [
         isA<WaveformConnecting>(),
@@ -243,6 +265,7 @@ void main() {
         isA<WaveformDisconnected>(),
       ]);
       final samples = events[2] as WaveformSamples;
+      expect(samples.station, station);
       expect(samples.start, start);
       expect(samples.sampleRate, 50);
       expect(samples.values, [2, -0.5, 3086.25]);
@@ -251,8 +274,8 @@ void main() {
         for (final entry in Log.talker.history) entry.message ?? '',
       ];
       expect(logged, [
-        'SeedLink ET.TNN1.00.SHZ: connected',
-        'SeedLink ET.TNN1.00.SHZ: dropped, next attempt in 2 s',
+        'SeedLink: connected, 2 stations',
+        'SeedLink: dropped, next attempt in 2 s',
       ]);
     });
 
@@ -269,7 +292,7 @@ void main() {
         return source.stream;
       });
       final subscription = repository
-          .follow(station, since: () => DateTime.utc(2026))
+          .follow([station], since: (_) => DateTime.utc(2026))
           .listen((_) {});
       expect(open, 1);
       await subscription.cancel();
@@ -277,6 +300,8 @@ void main() {
     });
   });
 }
+
+const _minute = Duration(minutes: 1);
 
 const _queryUrl = 'https://fdsn.exptech.dev/fdsnws/station/1/query?';
 

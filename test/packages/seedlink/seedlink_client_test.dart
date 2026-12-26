@@ -19,6 +19,7 @@ const _shn = StreamId(
   location: '00',
   channel: 'SHN',
 );
+const _tato = StreamId(network: 'IU', station: 'TATO', channel: 'BHZ');
 
 /// Long enough to never run out in a test that does not wait for it.
 const _long = Duration(seconds: 20);
@@ -62,6 +63,11 @@ final class _Peer {
     } on SocketException {
       return null; // A reset is also an end.
     }
+  }
+
+  /// Waits for the client to close the connection, whatever it sent before.
+  Future<void> closed() async {
+    while (await line() != null) {}
   }
 
   Future<void> send(List<int> bytes) {
@@ -134,10 +140,10 @@ final class _Follow {
   _Follow(
     SeedLinkClient client, {
     List<StreamId> streams = const [_shz],
-    DateTime Function()? since,
+    DateTime Function(StreamId stream)? since,
   }) {
     _subscription = client
-        .follow(streams, since: since ?? () => _since)
+        .follow(streams, since: since ?? (_) => _since)
         .listen(_onEvent);
     addTearDown(cancel);
   }
@@ -180,12 +186,7 @@ void main() {
       final server = await _Server.start();
       final follow = _Follow(
         server.client(),
-        streams: const [
-          _shz,
-          StreamId(network: 'IU', station: 'TATO', channel: 'BHZ'),
-          _shn,
-          _shz,
-        ],
+        streams: const [_shz, _tato, _shn, _shz],
       );
       final peer = await server.next();
       expect(await peer.accept(), [
@@ -204,9 +205,42 @@ void main() {
       ]);
     });
 
+    test('is sent whole, without waiting for an answer in between', () async {
+      final server = await _Server.start();
+      final follow = _Follow(server.client(), streams: const [_shz, _tato]);
+      final peer = await server.next();
+      final commands = [for (var i = 0; i < 7; i++) await peer.line()];
+      expect(commands.last, 'END');
+
+      // Up only once the last command is answered.
+      for (var i = 0; i < 5; i++) {
+        await peer.reply('OK');
+      }
+      await Future<void>.delayed(_short);
+      expect(follow.events, hasLength(1));
+      await peer.send([...'OK\r\n'.codeUnits, ..._packet(_records.first)]);
+      await follow.untilRecords(1);
+      expect(follow.events[1], isA<SeedLinkConnected>());
+    });
+
+    test('each stream is asked for from its own time', () async {
+      final server = await _Server.start();
+      _Follow(
+        server.client(),
+        streams: const [_shz, _tato],
+        since: (stream) =>
+            stream == _tato ? _since.add(const Duration(minutes: 1)) : _since,
+      );
+      final commands = await (await server.next()).accept();
+      expect(commands.where((c) => c.startsWith('TIME')), [
+        'TIME 2026,12,25,14,05,09',
+        'TIME 2026,12,25,14,06,09',
+      ]);
+    });
+
     test('a local time is sent as UTC', () async {
       final server = await _Server.start();
-      _Follow(server.client(), since: _since.toLocal);
+      _Follow(server.client(), since: (_) => _since.toLocal());
       final peer = await server.next();
       expect((await peer.accept()).last, 'TIME 2026,12,25,14,05,09');
     });
@@ -215,7 +249,7 @@ void main() {
       expect(
         () =>
             const SeedLinkClient(host: '127.0.0.1')
-                .follow(const [], since: () => _since),
+                .follow(const [], since: (_) => _since),
         throwsArgumentError,
       );
     });
@@ -300,7 +334,7 @@ void main() {
       final peer = await server.next();
       await script(peer);
       expect((await follow.drop()).failure, failure);
-      expect(await peer.line(), isNull);
+      await peer.closed();
       await (await server.next()).accept();
       await follow.until(() => follow.events.last is SeedLinkConnected);
     }
@@ -431,11 +465,13 @@ void main() {
       bool refuse = false,
     }) async {
       final server = await _Server.start();
-      final times = [_since, since, since];
-      final follow = _Follow(
+      late final _Follow follow;
+      follow = _Follow(
         server.client(),
         streams: streams,
-        since: () => times.removeAt(0),
+        since: (_) => follow.events.whereType<SeedLinkConnecting>().length == 1
+            ? _since
+            : since,
       );
       var peer = await server.next();
       await peer.accept();

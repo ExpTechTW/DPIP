@@ -28,7 +28,7 @@ final class SeedLinkClient {
   /// How long the TCP connect may take.
   final Duration connectTimeout;
 
-  /// How long the server may take to answer one command or keepalive.
+  /// How long the server may take to answer the next command or a keepalive.
   final Duration replyTimeout;
 
   /// How long the connection may stay silent before a keepalive (`INFO ID`)
@@ -50,12 +50,13 @@ final class SeedLinkClient {
   /// connection is a [SeedLinkDisconnected] and a new attempt. Pausing the
   /// subscription only holds its events back; the connection stays up.
   ///
-  /// [since] is asked again at every attempt, and an attempt after data has
-  /// arrived resumes where that data ended if that is later, so a reconnect
-  /// fetches only what was missed and never more than the caller still wants.
+  /// [since] is asked for each stream again at every attempt, and an attempt
+  /// after data of it has arrived resumes where that ended if that is later, so
+  /// a reconnect fetches only what was missed and never more than the caller
+  /// still wants.
   Stream<SeedLinkEvent> follow(
     List<StreamId> streams, {
-    required DateTime Function() since,
+    required DateTime Function(StreamId stream) since,
   }) {
     // Without a station the server would send every one it has.
     if (streams.isEmpty) throw ArgumentError.value(streams, 'streams', 'empty');
@@ -82,7 +83,7 @@ final class _Follower {
   }
 
   final SeedLinkClient _client;
-  final DateTime Function() _since;
+  final DateTime Function(StreamId stream) _since;
   final _stations = <(String, String), List<StreamId>>{};
 
   late final _events = StreamController<SeedLinkEvent>(
@@ -103,8 +104,8 @@ final class _Follower {
   /// next attempt. It is never two of them at once.
   Timer? _timer;
 
-  /// The commands still to be sent, or null once the server is streaming.
-  Iterator<String>? _commands;
+  /// How many commands the server has yet to answer; 0 once it is streaming.
+  int _unanswered = 0;
 
   /// Received, but not yet a whole reply or packet.
   Uint8List _rest = Uint8List(0);
@@ -152,58 +153,49 @@ final class _Follower {
     _uptime
       ..reset()
       ..start();
-    _commands = _handshake().iterator;
-    _nextCommand();
+    // All of it at once: with a round trip for each command, twenty stations
+    // would take seconds. The server answers in order, and `END` not at all.
+    final commands = _handshake().toList();
+    _unanswered = commands.length;
+    _send([...commands, 'END'].join('\r\n'));
+    _awaitReply();
   }
 
   /// Every command that is answered. No `HELLO`: it only asks for the server's
-  /// name, and costs a round trip.
+  /// name.
   Iterable<String> _handshake() sync* {
-    final since = _since().toUtc();
     for (final MapEntry(key: (station, network), value: streams)
         in _stations.entries) {
       yield 'STATION $station $network';
       for (final id in streams) {
         yield 'SELECT ${id.location.padRight(2, '-')}${id.channel}.D';
       }
-      yield 'TIME ${_seedTime(_resumeAt(streams, since))}';
+      yield 'TIME ${_seedTime(_resumeAt(streams))}';
     }
   }
 
-  /// The end of the data already here if every one of [streams] has some, and
-  /// never before [since].
-  DateTime _resumeAt(List<StreamId> streams, DateTime since) {
-    DateTime? resume;
-    for (final id in streams) {
-      final end = _ends[id];
-      if (end == null) return since;
-      if (resume == null || end.isBefore(resume)) resume = end;
-    }
-    return resume != null && resume.isAfter(since) ? resume : since;
-  }
+  /// Where the one of [streams] that is furthest behind has to go on: at the end
+  /// of its data already here, and never before what is wanted of it.
+  DateTime _resumeAt(List<StreamId> streams) => streams
+      .map((id) {
+        final since = _since(id).toUtc();
+        final end = _ends[id];
+        return end != null && end.isAfter(since) ? end : since;
+      })
+      .reduce((a, b) => a.isBefore(b) ? a : b);
 
-  void _nextCommand() {
-    final commands = _commands!;
-    if (commands.moveNext()) {
-      _send(commands.current);
+  void _awaitReply() =>
       _wait(_client.replyTimeout, () => _fail(SeedLinkFailure.dropped));
-    } else {
-      _commands = null;
-      _send('END');
-      _events.add(const SeedLinkConnected());
-      _awaitData();
-    }
-  }
 
   void _send(String command) => _socket!.add('$command\r\n'.codeUnits);
 
   void _awaitData() => _wait(_client.idleTimeout, () {
     _send('INFO ID');
-    _wait(_client.replyTimeout, () => _fail(SeedLinkFailure.dropped));
+    _awaitReply();
   });
 
   void _onBytes(Uint8List chunk) {
-    if (_commands == null) _awaitData();
+    if (_unanswered == 0) _awaitData();
     // What is left over is less than a packet, so this copies each byte about
     // once however much arrives together.
     final bytes = _rest.isEmpty
@@ -214,7 +206,7 @@ final class _Follower {
               .takeBytes();
     var at = 0;
     while (true) {
-      final taken = _commands == null
+      final taken = _unanswered == 0
           ? _takePacket(bytes, at)
           : _takeReply(bytes, at);
       if (_socket == null) return;
@@ -233,7 +225,12 @@ final class _Follower {
     }
     final reply = String.fromCharCodes(bytes, at, end).trim();
     if (reply == 'OK') {
-      _nextCommand();
+      if (--_unanswered > 0) {
+        _awaitReply();
+      } else {
+        _events.add(const SeedLinkConnected());
+        _awaitData();
+      }
     } else if (reply.startsWith('ERROR')) {
       // It may be the time that it refuses. One record from a station with a
       // wrong clock would then keep every attempt from succeeding.
@@ -281,7 +278,7 @@ final class _Follower {
 
   /// The server closed the connection, or it broke.
   void _onEnd() => _fail(
-    _commands == null ? SeedLinkFailure.dropped : SeedLinkFailure.refused,
+    _unanswered == 0 ? SeedLinkFailure.dropped : SeedLinkFailure.refused,
   );
 
   void _fail(SeedLinkFailure failure) {
