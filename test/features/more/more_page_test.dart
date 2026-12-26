@@ -7,6 +7,7 @@
 /// is a failure that only shows up on the day it matters.
 library;
 
+import 'package:dpip/core/account/account_controller.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 
 import 'dart:typed_data';
@@ -46,6 +47,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
+
+import '../../core/account/fakes.dart';
 
 /// A changelog repository whose releases call resolves with no notes: the
 /// version card's contributor fetch then settles (to an empty strip) without
@@ -100,6 +103,7 @@ const _tiles = <(String, String)>[
   (AppRoutes.display, 'Display'),
   (AppRoutes.log, 'App logs'),
   (AppRoutes.spokenIntensity, 'Speak estimated intensity'),
+  (AppRoutes.account, 'ExpTech account'),
 ];
 
 GoRouter _router(List<String> visited) => GoRouter(
@@ -218,6 +222,9 @@ Future<void> _pump(
         ),
         ChangeNotifierProvider<ExperimentalSettings>.value(value: experimental),
         ChangeNotifierProvider(create: (_) => RegionStore(settings)),
+        ChangeNotifierProvider<AccountController>.value(
+          value: AccountHarness().controller,
+        ),
         Provider<TownDirectory>(create: (_) => towns),
         ChangeNotifierProvider(
           create: (_) => locationMode ?? LocationMode(settings, towns),

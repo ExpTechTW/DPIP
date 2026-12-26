@@ -193,6 +193,10 @@ abstract final class AppRoutes {
   static const String locationModeTown = 'locationModeTown';
   static const String locationModeTownPath = 'town';
 
+  /// The ExpTech account: signing in, and what is signed in.
+  static const String account = 'account';
+  static const String accountPath = '/account';
+
   // Support / in-app-purchase page.
   static const String sponsor = 'sponsor';
   static const String sponsorPath = '/sponsor';

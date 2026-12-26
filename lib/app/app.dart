@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dpip/app/router/app_router.dart';
 import 'package:dpip/app/router/notification_routes.dart';
 import 'package:dpip/app/theme/app_theme.dart';
+import 'package:dpip/core/account/account_controller.dart';
 import 'package:dpip/core/di/shared_deps.dart';
 import 'package:dpip/core/diagnostics/startup_report.dart';
 import 'package:dpip/core/geo/device_location_reporter.dart';
@@ -32,6 +33,7 @@ import 'package:dpip/core/settings/theme_controller.dart';
 import 'package:dpip/shared/map/base_map.dart';
 import 'package:dpip/shared/map/map_camera_handoff.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
@@ -253,10 +255,21 @@ class _AppServicesHostState extends State<_AppServicesHost>
         ),
       );
       WidgetHomeIntent.markReady();
+      if (accountSignInOffered &&
+          defaultTargetPlatform == TargetPlatform.android) {
+        unawaited(_resumeSignIn());
+      }
       // Permissions belong to onboarding — only run the permission-dependent
       // setup once it's complete (immediately for returning users).
       if (widget.onboarding.isComplete) _onReady();
     });
+  }
+
+  /// A sign-in answer that started the app: finish it where the user left off.
+  Future<void> _resumeSignIn() async {
+    if (await context.read<AccountController>().resume() && mounted) {
+      unawaited(appRouter.pushNamed(AppRoutes.account));
+    }
   }
 
   void _onOnboardingChanged() {

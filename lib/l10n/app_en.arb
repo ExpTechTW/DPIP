@@ -6034,5 +6034,98 @@
         "type": "String"
       }
     }
+  },
+  "moreSectionAccount": "Account",
+  "@moreSectionAccount": {
+    "description": "Section header on the More page above the ExpTech account row."
+  },
+  "accountTitle": "ExpTech account",
+  "@accountTitle": {
+    "description": "Title of the ExpTech account page, and its row on the More page."
+  },
+  "accountSignedOut": "Not signed in",
+  "@accountSignedOut": {
+    "description": "Under the account row when nobody is signed in."
+  },
+  "accountOptional": "Signing in is optional. Earthquake alerts, weather and notifications all work without an account.",
+  "@accountOptional": {
+    "description": "Main text of the account page when signed out: signing in is optional."
+  },
+  "accountSignIn": "Sign in or sign up",
+  "@accountSignIn": {
+    "description": "Button that opens the sign-in page in a browser."
+  },
+  "accountSigningIn": "Signing in…",
+  "@accountSigningIn": {
+    "description": "The sign-in button while the browser page is open or being answered."
+  },
+  "accountSignInHint": "A browser opens. Enter your email and the code sent to it; there is no password. The first sign-in creates an account.",
+  "@accountSignInHint": {
+    "description": "Small text under the sign-in button: what happens next."
+  },
+  "accountUserId": "User ID {id}",
+  "@accountUserId": {
+    "description": "The account id under the email address.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "accountManage": "Manage account",
+  "@accountManage": {
+    "description": "Row that opens the account page on the web."
+  },
+  "accountDelete": "Delete account",
+  "@accountDelete": {
+    "description": "Row that opens the web page where the account is deleted."
+  },
+  "accountDeleteHint": "Opens the website, where the deletion is completed.",
+  "@accountDeleteHint": {
+    "description": "Second line of the delete-account row."
+  },
+  "accountSignOut": "Sign out",
+  "@accountSignOut": {
+    "description": "Button, and confirm button, that signs out."
+  },
+  "accountSignOutTitle": "Sign out of your ExpTech account?",
+  "@accountSignOutTitle": {
+    "description": "Title of the sign-out confirmation."
+  },
+  "accountSignOutBody": "The sign-in is removed from this phone and its access is revoked.",
+  "@accountSignOutBody": {
+    "description": "Body of the sign-out confirmation."
+  },
+  "accountSignOutNotRevoked": "Signed out on this phone, but the server could not be reached to revoke its access. You can delete the token named “DPIP” on the account page.",
+  "@accountSignOutNotRevoked": {
+    "description": "Snackbar: signed out on this phone, but the server could not be told."
+  },
+  "accountErrorNetwork": "The sign-in server could not be reached. Check the network and try again.",
+  "@accountErrorNetwork": {
+    "description": "The sign-in server could not be reached."
+  },
+  "accountErrorServer": "The sign-in server has a problem. Please try again later.",
+  "@accountErrorServer": {
+    "description": "The sign-in server answered with an error."
+  },
+  "accountErrorRejected": "The sign-in did not complete. Please try again.",
+  "@accountErrorRejected": {
+    "description": "The sign-in came back refused or invalid."
+  },
+  "accountErrorTooManyTokens": "This account has reached its API token limit. Delete one you no longer use on the account page, then sign in again.",
+  "@accountErrorTooManyTokens": {
+    "description": "The account holds the most API tokens the server allows. Token is the name used on the web page."
+  },
+  "accountErrorNoBrowser": "No browser could be opened.",
+  "@accountErrorNoBrowser": {
+    "description": "No browser could show the sign-in page."
+  },
+  "accountErrorStorage": "This phone could not store the sign-in securely, so you are not signed in.",
+  "@accountErrorStorage": {
+    "description": "The phone refused to store the sign-in securely."
+  },
+  "accountErrorExpired": "Your sign-in is no longer valid. Please sign in again.",
+  "@accountErrorExpired": {
+    "description": "The server no longer accepts this sign-in."
   }
 }

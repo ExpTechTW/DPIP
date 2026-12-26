@@ -4849,4 +4849,81 @@ class AppLocalizationsTh extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return 'ระดับ $level';
   }
+
+  @override
+  String get moreSectionAccount => 'บัญชี';
+
+  @override
+  String get accountTitle => 'บัญชี ExpTech';
+
+  @override
+  String get accountSignedOut => 'ยังไม่ได้เข้าสู่ระบบ';
+
+  @override
+  String get accountOptional =>
+      'ไม่จำเป็นต้องเข้าสู่ระบบ การเตือนแผ่นดินไหว สภาพอากาศ และการแจ้งเตือนใช้ได้โดยไม่ต้องมีบัญชี';
+
+  @override
+  String get accountSignIn => 'เข้าสู่ระบบหรือสมัคร';
+
+  @override
+  String get accountSigningIn => 'กำลังเข้าสู่ระบบ…';
+
+  @override
+  String get accountSignInHint =>
+      'เบราว์เซอร์จะเปิดขึ้น กรอกอีเมลและรหัสยืนยันที่ได้รับ ไม่ต้องใช้รหัสผ่าน การเข้าสู่ระบบครั้งแรกจะสร้างบัญชีให้';
+
+  @override
+  String accountUserId(String id) {
+    return 'รหัสผู้ใช้ $id';
+  }
+
+  @override
+  String get accountManage => 'จัดการบัญชี';
+
+  @override
+  String get accountDelete => 'ลบบัญชี';
+
+  @override
+  String get accountDeleteHint => 'เปิดเว็บไซต์เพื่อลบบัญชีให้เสร็จสิ้น';
+
+  @override
+  String get accountSignOut => 'ออกจากระบบ';
+
+  @override
+  String get accountSignOutTitle => 'ออกจากระบบบัญชี ExpTech ไหม';
+
+  @override
+  String get accountSignOutBody =>
+      'ข้อมูลการเข้าสู่ระบบจะถูกลบออกจากโทรศัพท์เครื่องนี้ และสิทธิ์การเข้าถึงจะถูกเพิกถอน';
+
+  @override
+  String get accountSignOutNotRevoked =>
+      'ออกจากระบบบนโทรศัพท์เครื่องนี้แล้ว แต่ติดต่อเซิร์ฟเวอร์ไม่ได้ จึงเพิกถอนสิทธิ์การเข้าถึงไม่ได้ คุณสามารถลบโทเค็นชื่อ “DPIP” ในหน้าจัดการบัญชีได้';
+
+  @override
+  String get accountErrorNetwork =>
+      'ติดต่อเซิร์ฟเวอร์เข้าสู่ระบบไม่ได้ โปรดตรวจสอบเครือข่ายแล้วลองอีกครั้ง';
+
+  @override
+  String get accountErrorServer =>
+      'เซิร์ฟเวอร์เข้าสู่ระบบมีปัญหา โปรดลองอีกครั้งในภายหลัง';
+
+  @override
+  String get accountErrorRejected => 'การเข้าสู่ระบบไม่สำเร็จ โปรดลองอีกครั้ง';
+
+  @override
+  String get accountErrorTooManyTokens =>
+      'บัญชีนี้มีโทเค็น API ครบจำนวนสูงสุดแล้ว โปรดลบโทเค็นที่ไม่ใช้ในหน้าจัดการบัญชี แล้วเข้าสู่ระบบอีกครั้ง';
+
+  @override
+  String get accountErrorNoBrowser => 'เปิดเบราว์เซอร์ไม่ได้';
+
+  @override
+  String get accountErrorStorage =>
+      'โทรศัพท์เครื่องนี้จัดเก็บข้อมูลการเข้าสู่ระบบอย่างปลอดภัยไม่ได้ จึงยังไม่ได้เข้าสู่ระบบ';
+
+  @override
+  String get accountErrorExpired =>
+      'การเข้าสู่ระบบใช้ไม่ได้แล้ว โปรดเข้าสู่ระบบอีกครั้ง';
 }

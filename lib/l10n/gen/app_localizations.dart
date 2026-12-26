@@ -8864,6 +8864,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Force {level}'**
   String homeDetailBeaufort(String level);
+
+  /// Section header on the More page above the ExpTech account row.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get moreSectionAccount;
+
+  /// Title of the ExpTech account page, and its row on the More page.
+  ///
+  /// In en, this message translates to:
+  /// **'ExpTech account'**
+  String get accountTitle;
+
+  /// Under the account row when nobody is signed in.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in'**
+  String get accountSignedOut;
+
+  /// Main text of the account page when signed out: signing in is optional.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in is optional. Earthquake alerts, weather and notifications all work without an account.'**
+  String get accountOptional;
+
+  /// Button that opens the sign-in page in a browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in or sign up'**
+  String get accountSignIn;
+
+  /// The sign-in button while the browser page is open or being answered.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get accountSigningIn;
+
+  /// Small text under the sign-in button: what happens next.
+  ///
+  /// In en, this message translates to:
+  /// **'A browser opens. Enter your email and the code sent to it; there is no password. The first sign-in creates an account.'**
+  String get accountSignInHint;
+
+  /// The account id under the email address.
+  ///
+  /// In en, this message translates to:
+  /// **'User ID {id}'**
+  String accountUserId(String id);
+
+  /// Row that opens the account page on the web.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage account'**
+  String get accountManage;
+
+  /// Row that opens the web page where the account is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get accountDelete;
+
+  /// Second line of the delete-account row.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the website, where the deletion is completed.'**
+  String get accountDeleteHint;
+
+  /// Button, and confirm button, that signs out.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get accountSignOut;
+
+  /// Title of the sign-out confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of your ExpTech account?'**
+  String get accountSignOutTitle;
+
+  /// Body of the sign-out confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in is removed from this phone and its access is revoked.'**
+  String get accountSignOutBody;
+
+  /// Snackbar: signed out on this phone, but the server could not be told.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out on this phone, but the server could not be reached to revoke its access. You can delete the token named “DPIP” on the account page.'**
+  String get accountSignOutNotRevoked;
+
+  /// The sign-in server could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in server could not be reached. Check the network and try again.'**
+  String get accountErrorNetwork;
+
+  /// The sign-in server answered with an error.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in server has a problem. Please try again later.'**
+  String get accountErrorServer;
+
+  /// The sign-in came back refused or invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in did not complete. Please try again.'**
+  String get accountErrorRejected;
+
+  /// The account holds the most API tokens the server allows. Token is the name used on the web page.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has reached its API token limit. Delete one you no longer use on the account page, then sign in again.'**
+  String get accountErrorTooManyTokens;
+
+  /// No browser could show the sign-in page.
+  ///
+  /// In en, this message translates to:
+  /// **'No browser could be opened.'**
+  String get accountErrorNoBrowser;
+
+  /// The phone refused to store the sign-in securely.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone could not store the sign-in securely, so you are not signed in.'**
+  String get accountErrorStorage;
+
+  /// The server no longer accepts this sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-in is no longer valid. Please sign in again.'**
+  String get accountErrorExpired;
 }
 
 class _AppLocalizationsDelegate

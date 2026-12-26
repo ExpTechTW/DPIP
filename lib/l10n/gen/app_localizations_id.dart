@@ -4875,4 +4875,83 @@ class AppLocalizationsId extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return 'Skala $level';
   }
+
+  @override
+  String get moreSectionAccount => 'Akun';
+
+  @override
+  String get accountTitle => 'Akun ExpTech';
+
+  @override
+  String get accountSignedOut => 'Belum masuk';
+
+  @override
+  String get accountOptional =>
+      'Masuk bersifat opsional. Peringatan gempa, cuaca, dan notifikasi tetap berfungsi tanpa akun.';
+
+  @override
+  String get accountSignIn => 'Masuk atau daftar';
+
+  @override
+  String get accountSigningIn => 'Sedang masuk…';
+
+  @override
+  String get accountSignInHint =>
+      'Browser akan terbuka. Masukkan email dan kode verifikasi yang Anda terima; tidak perlu kata sandi. Saat pertama kali masuk, akun akan dibuat.';
+
+  @override
+  String accountUserId(String id) {
+    return 'ID pengguna $id';
+  }
+
+  @override
+  String get accountManage => 'Kelola akun';
+
+  @override
+  String get accountDelete => 'Hapus akun';
+
+  @override
+  String get accountDeleteHint =>
+      'Membuka situs web untuk menyelesaikan penghapusan.';
+
+  @override
+  String get accountSignOut => 'Keluar';
+
+  @override
+  String get accountSignOutTitle => 'Keluar dari akun ExpTech?';
+
+  @override
+  String get accountSignOutBody =>
+      'Info masuk akan dihapus dari ponsel ini dan aksesnya dicabut.';
+
+  @override
+  String get accountSignOutNotRevoked =>
+      'Anda sudah keluar di ponsel ini, tetapi server tidak dapat dihubungi sehingga aksesnya belum dicabut. Anda dapat menghapus token bernama “DPIP” di halaman kelola akun.';
+
+  @override
+  String get accountErrorNetwork =>
+      'Server masuk tidak dapat dihubungi. Periksa jaringan lalu coba lagi.';
+
+  @override
+  String get accountErrorServer =>
+      'Server masuk sedang bermasalah. Coba lagi nanti.';
+
+  @override
+  String get accountErrorRejected =>
+      'Proses masuk belum selesai. Silakan coba lagi.';
+
+  @override
+  String get accountErrorTooManyTokens =>
+      'Akun ini sudah mencapai batas jumlah token API. Hapus token yang tidak dipakai di halaman kelola akun, lalu masuk lagi.';
+
+  @override
+  String get accountErrorNoBrowser => 'Browser tidak dapat dibuka.';
+
+  @override
+  String get accountErrorStorage =>
+      'Ponsel ini tidak dapat menyimpan info masuk dengan aman, jadi Anda belum masuk.';
+
+  @override
+  String get accountErrorExpired =>
+      'Info masuk tidak berlaku lagi. Silakan masuk lagi.';
 }

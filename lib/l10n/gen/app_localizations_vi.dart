@@ -4864,4 +4864,82 @@ class AppLocalizationsVi extends AppLocalizations {
   String homeDetailBeaufort(String level) {
     return 'Cấp $level';
   }
+
+  @override
+  String get moreSectionAccount => 'Tài khoản';
+
+  @override
+  String get accountTitle => 'Tài khoản ExpTech';
+
+  @override
+  String get accountSignedOut => 'Chưa đăng nhập';
+
+  @override
+  String get accountOptional =>
+      'Không bắt buộc đăng nhập. Cảnh báo động đất, thời tiết và thông báo đều dùng được khi không có tài khoản.';
+
+  @override
+  String get accountSignIn => 'Đăng nhập hoặc đăng ký';
+
+  @override
+  String get accountSigningIn => 'Đang đăng nhập…';
+
+  @override
+  String get accountSignInHint =>
+      'Trình duyệt sẽ mở ra. Nhập email và mã xác minh bạn nhận được, không cần mật khẩu. Lần đăng nhập đầu tiên sẽ tạo tài khoản.';
+
+  @override
+  String accountUserId(String id) {
+    return 'ID người dùng $id';
+  }
+
+  @override
+  String get accountManage => 'Quản lý tài khoản';
+
+  @override
+  String get accountDelete => 'Xóa tài khoản';
+
+  @override
+  String get accountDeleteHint => 'Mở trang web để hoàn tất việc xóa.';
+
+  @override
+  String get accountSignOut => 'Đăng xuất';
+
+  @override
+  String get accountSignOutTitle => 'Đăng xuất khỏi tài khoản ExpTech?';
+
+  @override
+  String get accountSignOutBody =>
+      'Thông tin đăng nhập sẽ bị xóa khỏi điện thoại này và quyền truy cập sẽ bị thu hồi.';
+
+  @override
+  String get accountSignOutNotRevoked =>
+      'Đã đăng xuất trên điện thoại này, nhưng không kết nối được máy chủ nên chưa thu hồi được quyền truy cập. Bạn có thể xóa token tên “DPIP” trong trang quản lý tài khoản.';
+
+  @override
+  String get accountErrorNetwork =>
+      'Không kết nối được máy chủ đăng nhập. Hãy kiểm tra mạng rồi thử lại.';
+
+  @override
+  String get accountErrorServer =>
+      'Máy chủ đăng nhập đang gặp sự cố. Vui lòng thử lại sau.';
+
+  @override
+  String get accountErrorRejected =>
+      'Đăng nhập chưa hoàn tất. Vui lòng thử lại.';
+
+  @override
+  String get accountErrorTooManyTokens =>
+      'Tài khoản này đã đạt giới hạn số API token. Hãy xóa token không dùng trong trang quản lý tài khoản rồi đăng nhập lại.';
+
+  @override
+  String get accountErrorNoBrowser => 'Không mở được trình duyệt.';
+
+  @override
+  String get accountErrorStorage =>
+      'Điện thoại này không lưu được thông tin đăng nhập một cách an toàn nên bạn chưa đăng nhập.';
+
+  @override
+  String get accountErrorExpired =>
+      'Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.';
 }

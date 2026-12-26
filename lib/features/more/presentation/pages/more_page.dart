@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:dpip/app/theme/app_caution.dart';
 import 'package:dpip/app/theme/app_gold.dart';
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
+import 'package:dpip/core/account/account_controller.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/geo/location_mode.dart';
@@ -89,6 +92,10 @@ class MorePage extends StatelessWidget {
             // word, tracked in Dart rather than ARB because it moves faster
             // than a release cycle.
             const _DeveloperNoteCard(),
+            if (accountSignInOffered) ...[
+              SectionHeader(l10n.moreSectionAccount),
+              const _MoreGroup(children: [_AccountTile()]),
+            ],
             SectionHeader(l10n.moreSectionRegion),
             _MoreGroup(
               children: [
@@ -815,6 +822,38 @@ class _ManualLocationWarning extends StatelessWidget {
 }
 
 /// A navigable row into an in-app screen — leading icon, title, chevron.
+/// The ExpTech account row, with who is signed in.
+class _AccountTile extends StatefulWidget {
+  const _AccountTile();
+
+  @override
+  State<_AccountTile> createState() => _AccountTileState();
+}
+
+class _AccountTileState extends State<_AccountTile> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(context.read<AccountController>().load());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final controller = context.watch<AccountController>();
+    return _MoreTile(
+      icon: Icons.account_circle_outlined,
+      title: l10n.accountTitle,
+      // Nothing until the saved sign-in is read, rather than a "not signed in"
+      // that turns out to be wrong a moment later.
+      subtitle: controller.isLoaded
+          ? controller.account?.label ?? l10n.accountSignedOut
+          : null,
+      onTap: () => context.pushNamed(AppRoutes.account),
+    );
+  }
+}
+
 class _MoreTile extends StatelessWidget {
   const _MoreTile({
     required this.icon,

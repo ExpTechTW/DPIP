@@ -2,6 +2,7 @@ import 'package:dpip/app/shell/main_shell.dart';
 import 'package:dpip/app/router/route_gates.dart';
 import 'package:dpip/features/ai_chat/presentation/pages/ai_chat_page.dart';
 import 'package:dpip/features/ai_chat/presentation/pages/ai_settings_page.dart';
+import 'package:dpip/features/account/presentation/pages/account_page.dart';
 import 'package:dpip/app/router/route_params.dart';
 import 'package:dpip/app/router/widget_location_routes.dart';
 import 'package:dpip/core/geo/town.dart';
@@ -474,6 +475,12 @@ final GoRouter appRouter = GoRouter(
           ),
         ),
       ],
+    ),
+    GoRoute(
+      path: AppRoutes.accountPath,
+      name: AppRoutes.account,
+      pageBuilder: (_, state) =>
+          MaterialPage<void>(key: state.pageKey, child: const AccountPage()),
     ),
     GoRoute(
       path: AppRoutes.sponsorPath,
