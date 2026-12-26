@@ -14,7 +14,7 @@ library;
 
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
-import 'package:dpip/shared/widgets/permission_checklist.dart';
+import 'package:dpip/shared/widgets/permission/permission_checklist.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PermissionsPage extends StatelessWidget {
