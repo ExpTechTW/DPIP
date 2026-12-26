@@ -6,14 +6,16 @@ library;
 import 'dart:async';
 import 'dart:io';
 
-import 'package:dpip/core/geo/track/track_timeline_entry.dart';
 import 'package:dpip/core/geo/town/town.dart';
 import 'package:dpip/core/geo/town/town_directory.dart';
 import 'package:dpip/core/geo/track/location_track.dart';
 import 'package:dpip/core/geo/track/track_digest.dart';
 import 'package:dpip/core/geo/track/track_timeline.dart';
+import 'package:dpip/core/geo/track/track_timeline_entry.dart';
 import 'package:dpip/core/platform/background/background_location.dart';
-import 'package:dpip/features/map/presentation/layers/location_track_layer.dart';
+import 'package:dpip/features/map/presentation/location_track/location_track_layer.dart';
+import 'package:dpip/features/map/presentation/location_track/location_track_state.dart';
+import 'package:dpip/features/map/presentation/location_track/track_layer/location_track_geojson.dart';
 import 'package:dpip/shared/map/layers/map_layer_category.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

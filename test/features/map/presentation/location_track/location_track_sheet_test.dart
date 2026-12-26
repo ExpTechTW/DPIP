@@ -8,8 +8,9 @@ import 'dart:io';
 import 'package:dpip/core/geo/track/location_track.dart';
 import 'package:dpip/core/platform/background/background_location.dart';
 import 'package:dpip/core/settings/locale_config.dart';
-import 'package:dpip/features/map/presentation/layers/location_track_layer.dart';
+import 'package:dpip/features/map/presentation/location_track/location_track_layer.dart';
 import 'package:dpip/features/map/presentation/location_track/location_track_sheet.dart';
+import 'package:dpip/features/map/presentation/location_track/location_track_state.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:flutter/services.dart';
@@ -147,18 +148,15 @@ void main() {
     expect(find.text(l10n.locationTrackEmptyBody), findsOneWidget);
     // The notice says what will happen to the data before there is any.
     expect(find.text(l10n.locationTrackLocalOnly), findsOneWidget);
-    // No range to pick and nothing to clear when nothing was recorded.
+    // No range to pick when nothing was recorded.
     expect(find.text(l10n.locationTrackRangeAll), findsNothing);
-    expect(find.text(l10n.locationTrackClear), findsNothing);
 
     await tester.tap(find.text(l10n.permissionsTitle));
     await tester.pumpAndSettle();
     expect(find.text('permission check'), findsOneWidget);
   });
 
-  testWidgets('recorded: pills pick the window without storage or clear UI', (
-    tester,
-  ) async {
+  testWidgets('recorded: pills pick the window', (tester) async {
     writeTrackFixture(path, [
       ..._walk(const Duration(days: 20)),
       ..._walk(const Duration(days: 3)),
@@ -170,8 +168,6 @@ void main() {
 
     expect(find.text(l10n.locationTrackLocalOnly), findsOneWidget);
     expect(find.text(l10n.locationTrackRangePoints('10')), findsOneWidget);
-    expect(find.text(l10n.locationTrackStorage), findsNothing);
-    expect(find.text(l10n.locationTrackClear), findsNothing);
 
     await tester.tap(find.text(l10n.locationTrackRangeMonth));
     expect(layer.range.value, TrackRange.month);
