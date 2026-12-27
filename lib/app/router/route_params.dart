@@ -11,9 +11,16 @@
 /// parser, so it stays total even when called directly.
 library;
 
+import 'dart:async';
+
+import 'package:dpip/core/settings/default_map_layer.dart';
+import 'package:dpip/core/settings/map_layer_visibility_controller.dart';
+import 'package:dpip/shared/map/base_map.dart';
+import 'package:dpip/shared/map/map_camera_handoff.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 /// [raw] as a positive integer, or null when it is missing, blank, not an
 /// integer, or zero / negative. Surrounding whitespace is ignored.
@@ -43,6 +50,44 @@ int? eventDetailIdOf(GoRouterState state) =>
 /// null for the nationwide text.
 String? eventDetailRegionOf(GoRouterState state) =>
     nonBlankParam(state.uri.queryParameters['region'])?.trim();
+
+bool isSatelliteMapLayer(List<String>? values) =>
+    values != null &&
+    values.length == 1 &&
+    values.single == DefaultMapLayer.satellite.id;
+
+/// The satellite widget opens the existing B13 overlay on the map. Consume
+/// the parameter as a one-shot so the same URL can select B13 again after a
+/// manual switch, without rebuilding the map or changing its saved default.
+String? mapLayerRedirect(BuildContext context, GoRouterState state) {
+  final Map<String, List<String>> query;
+  try {
+    query = {...state.uri.queryParametersAll};
+  } on FormatException {
+    // An invalid encoding makes the URL itself unreadable. GoRouter also
+    // decodes the incoming query when reporting a replacement on the same
+    // path, so use Home as the safe destination for these URLs.
+    return AppRoutes.homePath;
+  }
+  final layer = query.remove('layer');
+  if (layer == null) return null;
+
+  final satellite = DefaultMapLayer.satellite.id;
+  if (isSatelliteMapLayer(layer) &&
+      !context.read<MapLayerVisibilityController>().isHidden(satellite)) {
+    final handoff = context.read<MapCameraHandoff>();
+    // The initial redirect can run during build. Notify outside that build
+    // while the request can still reach the map before its first style load.
+    scheduleMicrotask(
+      () => handoff.request(BaseMap.taiwanBounds, layerId: satellite),
+    );
+  }
+  return Uri(
+    path: AppRoutes.mapPath,
+    queryParameters: query.isEmpty ? null : query,
+    fragment: state.uri.hasFragment ? state.uri.fragment : null,
+  ).toString();
+}
 
 /// An event link whose id is not a card number opens the Events tab, rather
 /// than asking the server for card 0.

@@ -209,6 +209,7 @@ flutter:
     - shaders/weather/fog.frag
     - shaders/weather/sand.frag
   assets:
+    - ios/DPIPWidgets/SatelliteAssets/Attribution.txt
     - assets/fonts/report/
     - assets/DPIP.png
     - assets/box.json.Z
