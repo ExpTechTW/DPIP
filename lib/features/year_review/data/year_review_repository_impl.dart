@@ -16,6 +16,7 @@ import 'package:dpip/core/geo/town_boundaries.dart';
 import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/network/api_exception.dart';
+import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/storage/usage_store.dart';
 import 'package:dpip/core/storage/weather_day_store.dart';
 import 'package:dpip/features/earthquake/domain/partial_earthquake_report.dart';
@@ -136,11 +137,12 @@ class YearReviewRepositoryImpl implements YearReviewRepository {
       // new year, and Taipei is eight hours ahead of the stored instants.
       final from = _taipeiYearStartUtc(year);
       final to = _taipeiYearStartUtc(year + 1);
+      final pathMonth = lastFinishedMonth(year, AppTime.utc8);
       // The closure is a **top-level** function's argument, not a capture of
       // this instance: `Isolate.run` sends the closure to the new isolate, and
       // a closure that reached back into this object would drag a
       // `SqliteDatabase` (and the whole repository) along with it.
-      return await Isolate.run(() => _scanTrackYear(path, from, to));
+      return await Isolate.run(() => _scanTrackYear(path, from, to, pathMonth));
     } catch (error, stackTrace) {
       Log.handle(error, stackTrace, 'scanning the track for $year');
       return null;
@@ -377,11 +379,16 @@ typedef _TrackScan = ({
 ///
 /// Top level, and taking nothing but its arguments, because it runs inside
 /// [Isolate.run]: a closure over the calling instance would be sent — with the
-/// database handle hanging off it — instead of three plain values. The result
+/// database handle hanging off it — instead of four plain values. The result
 /// is a record of a summary object and two `int` maps, all of which survive the
 /// hand-off.
-_TrackScan _scanTrackYear(String path, DateTime from, DateTime to) {
-  final accumulator = TrackStatsAccumulator();
+_TrackScan _scanTrackYear(
+  String path,
+  DateTime from,
+  DateTime to,
+  int? pathMonth,
+) {
+  final accumulator = TrackStatsAccumulator(pathMonth: pathMonth);
   LocationTrack.scan(path, from, accumulator.add, to: to);
   return (
     track: accumulator.build(),

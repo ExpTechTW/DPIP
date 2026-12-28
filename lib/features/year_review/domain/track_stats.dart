@@ -29,6 +29,14 @@ double haversineKm(double lat1, double lng1, double lat2, double lng2) {
 
 double _radians(double degrees) => degrees * math.pi / 180;
 
+/// The latest month of [year] that is over at [taipeiNow], or null when none
+/// is: December once the year has ended, last month while it is running.
+int? lastFinishedMonth(int year, DateTime taipeiNow) {
+  if (taipeiNow.year > year) return 12;
+  if (taipeiNow.year < year || taipeiNow.month == 1) return null;
+  return taipeiNow.month - 1;
+}
+
 /// One fix's distance and extent, folded in as the scan walks the file.
 ///
 /// Two segments are **dropped** rather than counted, because both look like
@@ -42,7 +50,21 @@ double _radians(double degrees) => degrees * math.pi / 180;
 /// the next segment from the last *accepted* fix instead would repeat one jump
 /// across every following segment.
 class TrackStatsAccumulator {
-  TrackStatsAccumulator();
+  /// [pathMonth] is the Taipei month (1–12) whose path is kept as well.
+  TrackStatsAccumulator({this.pathMonth});
+
+  final int? pathMonth;
+
+  /// The most points a [MonthPath] holds in all, which is also the limit of
+  /// the renderer that draws it.
+  static const int maxPathPoints = 20000;
+
+  /// Where the path is kept, in 0.01° cells: the area the picture's map
+  /// covers. A line that leaves it ends there.
+  static const _pathArea = (south: 2170, north: 2660, west: 11800, east: 12240);
+
+  final List<List<(int, int)>> _path = [];
+  bool _pathOpen = false;
 
   /// Nothing above this speed is a vehicle; it is a jump.
   static const double maxSpeedKmh = 300;
@@ -117,7 +139,10 @@ class TrackStatsAccumulator {
     final lng = lngE4 / 10000;
     _fixCount++;
     final cell = cellKey(latE4, lngE4);
-    _cells.add(((latE4 / _cellE4).round(), (lngE4 / _cellE4).round()));
+    final gridCell = ((latE4 / _cellE4).round(), (lngE4 / _cellE4).round());
+    _cells.add(gridCell);
+    final month = _taipeiMonth(seconds);
+    var continues = false;
     _extend(lat, lng);
 
     final lastSeconds = _lastSeconds;
@@ -140,13 +165,15 @@ class TrackStatsAccumulator {
 
       final km = haversineKm(_lastLat!, _lastLng!, lat, lng);
       if (_isPlausible(gap, km)) {
+        continues = true;
         _totalKm += km;
-        final month = _taipeiMonth(seconds);
         _monthKm[month] = (_monthKm[month] ?? 0) + km;
       }
     }
 
-    _firstMonth ??= _taipeiMonth(seconds);
+    if (month == pathMonth) _extendPath(gridCell, continues: continues);
+
+    _firstMonth ??= month;
     _lastSeconds = seconds;
     _lastLat = lat;
     _lastLng = lng;
@@ -172,6 +199,7 @@ class TrackStatsAccumulator {
       distinctPlaces: _cells.length,
       fixCount: _fixCount,
       busiestMonth: busiestMonth,
+      lastMonth: _buildPath(),
       northernmost: _north == null
           ? null
           : TrackPoint(latitude: _north!, longitude: _northLng!),
@@ -184,6 +212,57 @@ class TrackStatsAccumulator {
       westernmost: _west == null
           ? null
           : TrackPoint(latitude: _westLat!, longitude: _west!),
+    );
+  }
+
+  /// Adds [cell] to the month's path. A fix that does not continue from the
+  /// one before it — a long silence, a GPS jump — starts a new line, so the
+  /// picture never shows a straight line nobody travelled.
+  void _extendPath((int, int) cell, {required bool continues}) {
+    final (lat, lng) = cell;
+    if (lat < _pathArea.south ||
+        lat > _pathArea.north ||
+        lng < _pathArea.west ||
+        lng > _pathArea.east) {
+      _pathOpen = false;
+      return;
+    }
+    // Standing still has no speed to be implausible, so a fix in the same cell
+    // never breaks a line; two fixes with one timestamp do not either.
+    if (!_pathOpen || (!continues && _path.last.last != cell)) _path.add([]);
+    _pathOpen = true;
+    final line = _path.last;
+    if (line.isEmpty || line.last != cell) line.add(cell);
+  }
+
+  MonthPath? _buildPath() {
+    // One cell is a place, not a movement. The cap on lines leaves every one
+    // of them its two ends.
+    final lines = _path
+        .where((line) => line.length > 1)
+        .take(maxPathPoints ~/ 2)
+        .toList();
+    if (lines.isEmpty) return null;
+    final points = lines.fold(0, (sum, line) => sum + line.length);
+    // Thinned lines keep both ends on top of every [step]th cell between them.
+    final room = maxPathPoints - 2 * lines.length;
+    final step = points <= maxPathPoints
+        ? 1
+        : room == 0
+        ? points
+        : (points / room).ceil();
+    TrackPoint point((int, int) cell) =>
+        TrackPoint(latitude: cell.$1 / 100, longitude: cell.$2 / 100);
+    return MonthPath(
+      month: pathMonth!,
+      km: _monthKm[pathMonth] ?? 0,
+      segments: [
+        for (final line in lines)
+          [
+            for (var i = 0; i < line.length - 1; i += step) point(line[i]),
+            point(line.last),
+          ],
+      ],
     );
   }
 

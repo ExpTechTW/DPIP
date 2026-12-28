@@ -96,6 +96,25 @@ class TrackPoint {
   final double longitude;
 }
 
+/// One month's movement, coarse enough to be drawn on a picture people share.
+class MonthPath {
+  const MonthPath({
+    required this.month,
+    required this.km,
+    required this.segments,
+  });
+
+  /// Taipei month, 1–12.
+  final int month;
+
+  /// The month's distance, by the same rules as [TrackSummary.totalKm].
+  final double km;
+
+  /// Unbroken lines, oldest first, as centres of the ~1 km cells passed
+  /// through — never the fixes themselves. Each has at least two points.
+  final List<List<TrackPoint>> segments;
+}
+
 /// The GPS section: how far, how widely, and how far out in each direction.
 class TrackSummary {
   const TrackSummary({
@@ -103,6 +122,7 @@ class TrackSummary {
     required this.distinctPlaces,
     required this.fixCount,
     required this.busiestMonth,
+    this.lastMonth,
     this.northernmost,
     this.southernmost,
     this.easternmost,
@@ -121,6 +141,10 @@ class TrackSummary {
 
   /// Month (1–12) with the most distance.
   final int busiestMonth;
+
+  /// The latest finished month of the year, or null when it holds no movement
+  /// within Taiwan (or the year has no finished month yet).
+  final MonthPath? lastMonth;
 
   final TrackPoint? northernmost;
   final TrackPoint? southernmost;
@@ -156,6 +180,7 @@ class PlacesSummary {
     required this.townCount,
     required this.countyCount,
     required this.visitedTownCodes,
+    this.counties = const {},
     this.overnightTown,
   });
 
@@ -171,6 +196,9 @@ class PlacesSummary {
 
   /// Every township visited, for lighting up the map.
   final Set<String> visitedTownCodes;
+
+  /// The counties behind [countyCount], e.g. `臺北市`, most time first.
+  final Set<String> counties;
 
   /// `cityName townName` of the township with the most small-hours time, or
   /// null when the year has no night-time record.

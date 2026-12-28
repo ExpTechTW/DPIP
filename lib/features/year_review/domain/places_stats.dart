@@ -86,10 +86,16 @@ PlacesSummary? aggregatePlaces({
     overnight = '${town.cityName} ${town.townName}';
   }
 
+  final counties = {
+    for (final entry in ranked)
+      if (towns[entry.key] case final town?) town.cityName,
+  };
+
   return PlacesSummary(
     top: top,
     townCount: dwellByTown.length,
-    countyCount: {for (final town in towns.values) town.cityName}.length,
+    countyCount: counties.length,
+    counties: counties,
     visitedTownCodes: dwellByTown.keys.toSet(),
     overnightTown: mostNight > 0 ? overnight : null,
   );
