@@ -56,6 +56,7 @@ jobs:
             android:
               - 'android/**'
               - 'native/eq_report_pic/**'
+              - 'native/dpip_review_pic/**'
               - 'tool/internal/verify_report_picture_package.py'
               - 'tool/dev/verify_report_picture_package.sh'
               - 'assets/**'

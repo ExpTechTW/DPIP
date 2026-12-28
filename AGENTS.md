@@ -51,6 +51,7 @@ Four things enforce it, none of which relies on anybody remembering:
 | Start the app | `tool/run.sh` (see [Running](#running)) |
 | Run the tests | `tool/dev/test.sh` |
 | Run the report-picture FFI tests (macOS/Linux) | `tool/dev/test_report_picture.sh` — compiles a C test double with `cc`; a plain `flutter test` skips this group |
+| Rebuild the year-review picture library (macOS only) | `tool/dev/build_review_picture.sh <dpip-review-pic checkout>` |
 | Run the Swift tests (macOS only) | `tool/dev/test_ios.sh` — `ios/RunnerTests`, which `tool/dev/test.sh` cannot reach |
 | Run the iOS widget UI tests (macOS only) | `tool/dev/test_widget_ui.sh`, with `DPIP_IOS_SIMULATOR` set to a simulator UDID — see [ios/WidgetFixture](ios/WidgetFixture/README.md) |
 | Run the Kotlin tests | `tool/dev/test_android.sh` — `android/app/src/test`, on the JVM; needs the Android SDK |

@@ -93,7 +93,9 @@ def verify_vendored(manifest):
     xcconfig = ROOT / "ios/Flutter/ReportPicture.xcconfig"
     strip_list = ROOT / "ios/Flutter/ReportPictureExports.txt"
     symbols = [f"_{symbol}" for symbol in manifest["symbols"]]
-    check(strip_list.read_text().splitlines() == symbols, "Wrong Xcode strip symbol list")
+    # The year-review renderer shares the list: `strip` accepts only one.
+    listed = [line for line in strip_list.read_text().splitlines() if not line.startswith("_drp_")]
+    check(listed == symbols, "Wrong Xcode strip symbol list")
     check(re.findall(r"-Wl,-u,(_eqr_\w+)", xcconfig.read_text()) == symbols,
           "Wrong Xcode renderer linker roots")
 
@@ -108,6 +110,9 @@ def check_ios(app, link_map, stage, manifest, *, signed):
     actual = set(re.findall(r"\b_(eqr_\w+)\b", exports))
     check(actual == expected,
           f"Wrong Mach-O exports: missing {sorted(expected - actual)}, unexpected {sorted(actual - expected)}")
+    review = set(re.findall(r"^_(drp_\w+)$", (ROOT / "ios/Flutter/ReportPictureExports.txt").read_text(), re.M))
+    linked = set(re.findall(r"\b_(drp_\w+)\b", exports))
+    check(linked == review, f"Wrong year-review renderer exports: {sorted(linked ^ review)}")
     stem = "libeq_report_pic_story_qa" if manifest["profile"] == "qa" else "libeq_report_pic"
     roots = set(re.findall(r"\s(/[^\n]+libeq_report_pic\w*\.a)\(", link_map.read_text(errors="replace")))
     check(len(roots) == 1, f"Expected one renderer archive in link map, found {roots}")

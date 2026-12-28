@@ -1,0 +1,11 @@
+// The year-review picture renderer (native/dpip_review_pic). Its symbols are
+// also in ReportPictureExports.txt: `strip` takes one list, and a symbol that
+// is missing there disappears from release builds only.
+DPIP_DRP_LINK = "$(SRCROOT)/../native/dpip_review_pic/ios/$(DPIP_EQR_SLICE)/libdpip_review_pic.a" \
+    -Wl,-u,_drp_abi_version \
+    -Wl,-u,_drp_bytes_free \
+    -Wl,-u,_drp_last_error \
+    -Wl,-u,_drp_render_png \
+    -Wl,-u,_drp_renderer_free \
+    -Wl,-u,_drp_renderer_new \
+    -Wl,-u,_drp_version
