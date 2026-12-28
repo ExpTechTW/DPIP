@@ -5108,4 +5108,36 @@ class AppLocalizationsKo extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get yearReviewPictureTitle => '이미지 선택';
+
+  @override
+  String get yearReviewPictureSummary => '요약';
+
+  @override
+  String get yearReviewPictureUsage => '앱 사용';
+
+  @override
+  String get yearReviewPicturePlaces => '다녀온 곳';
+
+  @override
+  String get yearReviewPictureTrack => '이동 경로';
+
+  @override
+  String yearReviewPictureTrackNote(int month) {
+    return '이 이미지에는 $month월에 다닌 대략적인 경로(약 1km 단위)가 표시돼요. 보는 사람이 자주 가는 곳을 짐작할 수 있어요.';
+  }
+
+  @override
+  String get yearReviewPictureFailed => '이미지를 만들지 못했어요. 다시 시도해 주세요.';
+
+  @override
+  String get yearReviewPictureSummaryCaption => '한 해를 한 장에';
+
+  @override
+  String get yearReviewPictureUsageCaption => 'DPIP를 연 시간대';
+
+  @override
+  String get yearReviewPicturePlacesCaption => '다녀온 현과 시를 지도에';
 }

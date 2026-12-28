@@ -5056,6 +5056,38 @@ class AppLocalizationsZh extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get yearReviewPictureTitle => '選擇分享圖';
+
+  @override
+  String get yearReviewPictureSummary => '總覽';
+
+  @override
+  String get yearReviewPictureUsage => '使用時間';
+
+  @override
+  String get yearReviewPicturePlaces => '去過的地方';
+
+  @override
+  String get yearReviewPictureTrack => '移動軌跡';
+
+  @override
+  String yearReviewPictureTrackNote(int month) {
+    return '這張圖會畫出你 $month 月走過的大致路線（精度約 1 公里），看到的人可能猜得出你常去的地方。';
+  }
+
+  @override
+  String get yearReviewPictureFailed => '無法產生分享圖，請重試。';
+
+  @override
+  String get yearReviewPictureSummaryCaption => '一張圖看完這一年';
+
+  @override
+  String get yearReviewPictureUsageCaption => '你都在幾點打開 DPIP';
+
+  @override
+  String get yearReviewPicturePlacesCaption => '在地圖上點亮去過的縣市';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -10106,6 +10138,38 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
     );
     return '$_temp0';
   }
+
+  @override
+  String get yearReviewPictureTitle => '选择分享图';
+
+  @override
+  String get yearReviewPictureSummary => '总览';
+
+  @override
+  String get yearReviewPictureUsage => '使用时间';
+
+  @override
+  String get yearReviewPicturePlaces => '去过的地方';
+
+  @override
+  String get yearReviewPictureTrack => '移动轨迹';
+
+  @override
+  String yearReviewPictureTrackNote(int month) {
+    return '这张图会画出你 $month 月走过的大致路线（精度约 1 公里），看到的人可能猜得出你常去的地方。';
+  }
+
+  @override
+  String get yearReviewPictureFailed => '无法生成分享图，请重试。';
+
+  @override
+  String get yearReviewPictureSummaryCaption => '一张图看完这一年';
+
+  @override
+  String get yearReviewPictureUsageCaption => '你都在几点打开 DPIP';
+
+  @override
+  String get yearReviewPicturePlacesCaption => '在地图上点亮去过的县市';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -15157,6 +15221,38 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
     );
     return '$_temp0';
   }
+
+  @override
+  String get yearReviewPictureTitle => '選擇分享圖';
+
+  @override
+  String get yearReviewPictureSummary => '總覽';
+
+  @override
+  String get yearReviewPictureUsage => '使用時間';
+
+  @override
+  String get yearReviewPicturePlaces => '去過的地方';
+
+  @override
+  String get yearReviewPictureTrack => '移動軌跡';
+
+  @override
+  String yearReviewPictureTrackNote(int month) {
+    return '這張圖會畫出你 $month 月走過的大致路線（準確至約 1 公里），看到的人可能猜得出你常去的地方。';
+  }
+
+  @override
+  String get yearReviewPictureFailed => '無法產生分享圖，請重試。';
+
+  @override
+  String get yearReviewPictureSummaryCaption => '一張圖看完這一年';
+
+  @override
+  String get yearReviewPictureUsageCaption => '你都在幾點打開 DPIP';
+
+  @override
+  String get yearReviewPicturePlacesCaption => '在地圖上點亮去過的縣市';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -20208,4 +20304,36 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
     );
     return '$_temp0';
   }
+
+  @override
+  String get yearReviewPictureTitle => '選擇分享圖';
+
+  @override
+  String get yearReviewPictureSummary => '總覽';
+
+  @override
+  String get yearReviewPictureUsage => '使用時間';
+
+  @override
+  String get yearReviewPicturePlaces => '去過的地方';
+
+  @override
+  String get yearReviewPictureTrack => '移動軌跡';
+
+  @override
+  String yearReviewPictureTrackNote(int month) {
+    return '這張圖會畫出你 $month 月走過的大致路線（精度約 1 公里），看到的人可能猜得出你常去的地方。';
+  }
+
+  @override
+  String get yearReviewPictureFailed => '無法產生分享圖，請重試。';
+
+  @override
+  String get yearReviewPictureSummaryCaption => '一張圖看完這一年';
+
+  @override
+  String get yearReviewPictureUsageCaption => '你都在幾點打開 DPIP';
+
+  @override
+  String get yearReviewPicturePlacesCaption => '在地圖上點亮去過的縣市';
 }

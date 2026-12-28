@@ -5278,4 +5278,40 @@ class AppLocalizationsFil extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get yearReviewPictureTitle => 'Pumili ng larawan';
+
+  @override
+  String get yearReviewPictureSummary => 'Buod';
+
+  @override
+  String get yearReviewPictureUsage => 'Paggamit ng app';
+
+  @override
+  String get yearReviewPicturePlaces => 'Mga lugar';
+
+  @override
+  String get yearReviewPictureTrack => 'Paggalaw';
+
+  @override
+  String yearReviewPictureTrackNote(int month) {
+    return 'Ipinapakita ng larawang ito ang tinatayang dinaanan mo noong ika-$month buwan, hanggang mga 1 km. Maaaring mahulaan ng makakakita kung saan ka madalas.';
+  }
+
+  @override
+  String get yearReviewPictureFailed =>
+      'Hindi magawa ang larawan. Subukan muli.';
+
+  @override
+  String get yearReviewPictureSummaryCaption =>
+      'Ang buong taon mo sa isang larawan';
+
+  @override
+  String get yearReviewPictureUsageCaption =>
+      'Mga oras na binubuksan mo ang DPIP';
+
+  @override
+  String get yearReviewPicturePlacesCaption =>
+      'Mga county na napuntahan mo, sa mapa';
 }

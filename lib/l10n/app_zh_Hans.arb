@@ -2572,5 +2572,15 @@
   "yearReviewQuakeLatest": "最近一次",
   "yearReviewMonthNumber": "{month}",
   "yearReviewSummaryCounties": "去过的县市",
-  "yearReviewCounties": "{count, plural, other{{count} 个县市}}"
+  "yearReviewCounties": "{count, plural, other{{count} 个县市}}",
+  "yearReviewPictureTitle": "选择分享图",
+  "yearReviewPictureSummary": "总览",
+  "yearReviewPictureUsage": "使用时间",
+  "yearReviewPicturePlaces": "去过的地方",
+  "yearReviewPictureTrack": "移动轨迹",
+  "yearReviewPictureTrackNote": "这张图会画出你 {month} 月走过的大致路线（精度约 1 公里），看到的人可能猜得出你常去的地方。",
+  "yearReviewPictureFailed": "无法生成分享图，请重试。",
+  "yearReviewPictureSummaryCaption": "一张图看完这一年",
+  "yearReviewPictureUsageCaption": "你都在几点打开 DPIP",
+  "yearReviewPicturePlacesCaption": "在地图上点亮去过的县市"
 }

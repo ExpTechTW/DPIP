@@ -6538,5 +6538,50 @@
         "type": "int"
       }
     }
+  },
+  "yearReviewPictureTitle": "Choose a picture",
+  "@yearReviewPictureTitle": {
+    "description": "Title of the sheet for choosing which year-in-review picture to share"
+  },
+  "yearReviewPictureSummary": "Overview",
+  "@yearReviewPictureSummary": {
+    "description": "Picture choice: every section of the year on one picture"
+  },
+  "yearReviewPictureUsage": "App use",
+  "@yearReviewPictureUsage": {
+    "description": "Picture choice: app opens by hour of the day"
+  },
+  "yearReviewPicturePlaces": "Places",
+  "@yearReviewPicturePlaces": {
+    "description": "Picture choice: map of the counties visited"
+  },
+  "yearReviewPictureTrack": "Movement",
+  "@yearReviewPictureTrack": {
+    "description": "Picture choice: one month's movement drawn on a map"
+  },
+  "yearReviewPictureTrackNote": "This picture draws roughly where you went in month {month}, to about 1 km. People who see it may work out where you usually are.",
+  "@yearReviewPictureTrackNote": {
+    "description": "Privacy note under the movement picture, before it is shared",
+    "placeholders": {
+      "month": {
+        "type": "int"
+      }
+    }
+  },
+  "yearReviewPictureFailed": "Couldn't create the picture. Please try again.",
+  "@yearReviewPictureFailed": {
+    "description": "Shown in place of a picture that could not be drawn"
+  },
+  "yearReviewPictureSummaryCaption": "Your whole year on one picture",
+  "@yearReviewPictureSummaryCaption": {
+    "description": "One line under the summary picture, saying what it shows"
+  },
+  "yearReviewPictureUsageCaption": "The hours you open DPIP",
+  "@yearReviewPictureUsageCaption": {
+    "description": "One line under the usage picture, saying what it shows"
+  },
+  "yearReviewPicturePlacesCaption": "The counties you went to, on the map",
+  "@yearReviewPicturePlacesCaption": {
+    "description": "One line under the places picture, saying what it shows"
   }
 }

@@ -5257,4 +5257,38 @@ class AppLocalizationsId extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get yearReviewPictureTitle => 'Pilih gambar';
+
+  @override
+  String get yearReviewPictureSummary => 'Ringkasan';
+
+  @override
+  String get yearReviewPictureUsage => 'Penggunaan aplikasi';
+
+  @override
+  String get yearReviewPicturePlaces => 'Tempat';
+
+  @override
+  String get yearReviewPictureTrack => 'Pergerakan';
+
+  @override
+  String yearReviewPictureTrackNote(int month) {
+    return 'Gambar ini menampilkan perkiraan rute Anda pada bulan ke-$month, dengan ketelitian sekitar 1 km. Orang yang melihatnya mungkin bisa menebak tempat Anda biasa berada.';
+  }
+
+  @override
+  String get yearReviewPictureFailed => 'Gambar tidak dapat dibuat. Coba lagi.';
+
+  @override
+  String get yearReviewPictureSummaryCaption =>
+      'Setahun Anda dalam satu gambar';
+
+  @override
+  String get yearReviewPictureUsageCaption => 'Jam-jam Anda membuka DPIP';
+
+  @override
+  String get yearReviewPicturePlacesCaption =>
+      'Kota dan kabupaten yang Anda kunjungi, di peta';
 }

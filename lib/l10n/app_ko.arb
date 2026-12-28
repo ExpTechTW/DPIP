@@ -2572,5 +2572,15 @@
   "yearReviewQuakeLatest": "가장 최근",
   "yearReviewMonthNumber": "{month}",
   "yearReviewSummaryCounties": "다녀온 시·군",
-  "yearReviewCounties": "{count, plural, other{{count}개 시·군}}"
+  "yearReviewCounties": "{count, plural, other{{count}개 시·군}}",
+  "yearReviewPictureTitle": "이미지 선택",
+  "yearReviewPictureSummary": "요약",
+  "yearReviewPictureUsage": "앱 사용",
+  "yearReviewPicturePlaces": "다녀온 곳",
+  "yearReviewPictureTrack": "이동 경로",
+  "yearReviewPictureTrackNote": "이 이미지에는 {month}월에 다닌 대략적인 경로(약 1km 단위)가 표시돼요. 보는 사람이 자주 가는 곳을 짐작할 수 있어요.",
+  "yearReviewPictureFailed": "이미지를 만들지 못했어요. 다시 시도해 주세요.",
+  "yearReviewPictureSummaryCaption": "한 해를 한 장에",
+  "yearReviewPictureUsageCaption": "DPIP를 연 시간대",
+  "yearReviewPicturePlacesCaption": "다녀온 현과 시를 지도에"
 }

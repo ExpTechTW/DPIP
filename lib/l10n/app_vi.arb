@@ -2572,5 +2572,15 @@
   "yearReviewQuakeLatest": "Gần nhất",
   "yearReviewMonthNumber": "{month}",
   "yearReviewSummaryCounties": "Huyện thị đã đến",
-  "yearReviewCounties": "{count, plural, other{{count} huyện thị}}"
+  "yearReviewCounties": "{count, plural, other{{count} huyện thị}}",
+  "yearReviewPictureTitle": "Chọn hình ảnh",
+  "yearReviewPictureSummary": "Tổng quan",
+  "yearReviewPictureUsage": "Sử dụng ứng dụng",
+  "yearReviewPicturePlaces": "Nơi đã đến",
+  "yearReviewPictureTrack": "Di chuyển",
+  "yearReviewPictureTrackNote": "Hình này vẽ lộ trình gần đúng của bạn trong tháng {month}, chính xác khoảng 1 km. Người xem có thể đoán được nơi bạn thường lui tới.",
+  "yearReviewPictureFailed": "Không tạo được hình ảnh. Vui lòng thử lại.",
+  "yearReviewPictureSummaryCaption": "Cả năm của bạn trong một hình",
+  "yearReviewPictureUsageCaption": "Những giờ bạn mở DPIP",
+  "yearReviewPicturePlacesCaption": "Các huyện và thành phố bạn đã đến, trên bản đồ"
 }

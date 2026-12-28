@@ -5227,4 +5227,37 @@ class AppLocalizationsTh extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get yearReviewPictureTitle => 'เลือกรูปภาพ';
+
+  @override
+  String get yearReviewPictureSummary => 'ภาพรวม';
+
+  @override
+  String get yearReviewPictureUsage => 'การใช้แอป';
+
+  @override
+  String get yearReviewPicturePlaces => 'สถานที่';
+
+  @override
+  String get yearReviewPictureTrack => 'เส้นทาง';
+
+  @override
+  String yearReviewPictureTrackNote(int month) {
+    return 'รูปนี้แสดงเส้นทางคร่าวๆ ของคุณในเดือนที่ $month ละเอียดประมาณ 1 กม. ผู้ที่เห็นอาจเดาได้ว่าคุณมักอยู่ที่ไหน';
+  }
+
+  @override
+  String get yearReviewPictureFailed => 'สร้างรูปภาพไม่สำเร็จ ลองอีกครั้ง';
+
+  @override
+  String get yearReviewPictureSummaryCaption => 'ทั้งปีของคุณในรูปเดียว';
+
+  @override
+  String get yearReviewPictureUsageCaption => 'ช่วงเวลาที่คุณเปิด DPIP';
+
+  @override
+  String get yearReviewPicturePlacesCaption =>
+      'เมืองและเทศมณฑลที่คุณไป บนแผนที่';
 }

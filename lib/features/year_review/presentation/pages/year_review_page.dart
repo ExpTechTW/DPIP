@@ -32,8 +32,11 @@ import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/geo/town_boundaries.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/realtime/app_time.dart';
+import 'package:dpip/core/settings/locale_config.dart';
+import 'package:dpip/features/year_review/domain/review_picture.dart';
 import 'package:dpip/features/year_review/domain/year_review.dart';
 import 'package:dpip/features/year_review/domain/year_review_repository.dart';
+import 'package:dpip/features/year_review/presentation/widgets/review_picture_sheet.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/seismic/intensity.dart';
 import 'package:dpip/shared/seismic/intensity_colors.dart';
@@ -3194,7 +3197,34 @@ class _SummaryCardState extends _CardShellState<_SummaryCard> {
     });
   }
 
-  /// Captures the card as a PNG and hands it to the platform's share sheet.
+  /// Offers the drawn pictures to choose from. Returns false when there are
+  /// none to offer: they are drawn in Traditional Chinese only, by a native
+  /// library this build may not have.
+  Future<bool> _choosePicture() async {
+    final pictures = context.read<ReviewPictures?>();
+    if (pictures == null ||
+        Localizations.localeOf(context) != kHomeLocale ||
+        reviewPictureCards(widget.review).isEmpty) {
+      return false;
+    }
+    final renderer = (await pictures.open()).valueOrNull;
+    if (renderer == null) return false;
+    try {
+      if (mounted) {
+        await showReviewPictureSheet(
+          context,
+          review: widget.review,
+          renderer: renderer,
+        );
+      }
+    } finally {
+      await renderer.dispose();
+    }
+    return true;
+  }
+
+  /// Opens the picture sheet, or where the pictures are not available,
+  /// captures this card as a PNG and hands it to the platform's share sheet.
   ///
   /// Every await after the capture is guarded by `mounted`: the sheet can stay
   /// up for as long as the user likes, and the page may be gone by the time it
@@ -3212,6 +3242,7 @@ class _SummaryCardState extends _CardShellState<_SummaryCard> {
     setState(() => _sharing = true);
     widget.onSharingChanged(true);
     try {
+      if (await _choosePicture()) return;
       final image = await boundary.toImage(pixelRatio: 3);
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();

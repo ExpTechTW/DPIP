@@ -5057,4 +5057,36 @@ class AppLocalizationsYue extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get yearReviewPictureTitle => '揀分享圖';
+
+  @override
+  String get yearReviewPictureSummary => '總覽';
+
+  @override
+  String get yearReviewPictureUsage => '使用時間';
+
+  @override
+  String get yearReviewPicturePlaces => '去過嘅地方';
+
+  @override
+  String get yearReviewPictureTrack => '移動軌跡';
+
+  @override
+  String yearReviewPictureTrackNote(int month) {
+    return '呢張圖會畫出你 $month 月行過嘅大概路線（準確到約 1 公里），睇到嘅人可能估到你成日去邊。';
+  }
+
+  @override
+  String get yearReviewPictureFailed => '整唔到分享圖，請再試一次。';
+
+  @override
+  String get yearReviewPictureSummaryCaption => '一張圖睇晒成年';
+
+  @override
+  String get yearReviewPictureUsageCaption => '你通常幾點開 DPIP';
+
+  @override
+  String get yearReviewPicturePlacesCaption => '喺地圖點亮去過嘅縣市';
 }

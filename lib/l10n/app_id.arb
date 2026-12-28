@@ -2572,5 +2572,15 @@
   "yearReviewQuakeLatest": "Terbaru",
   "yearReviewMonthNumber": "{month}",
   "yearReviewSummaryCounties": "Kabupaten/kota yang dikunjungi",
-  "yearReviewCounties": "{count, plural, other{{count} kabupaten/kota}}"
+  "yearReviewCounties": "{count, plural, other{{count} kabupaten/kota}}",
+  "yearReviewPictureTitle": "Pilih gambar",
+  "yearReviewPictureSummary": "Ringkasan",
+  "yearReviewPictureUsage": "Penggunaan aplikasi",
+  "yearReviewPicturePlaces": "Tempat",
+  "yearReviewPictureTrack": "Pergerakan",
+  "yearReviewPictureTrackNote": "Gambar ini menampilkan perkiraan rute Anda pada bulan ke-{month}, dengan ketelitian sekitar 1 km. Orang yang melihatnya mungkin bisa menebak tempat Anda biasa berada.",
+  "yearReviewPictureFailed": "Gambar tidak dapat dibuat. Coba lagi.",
+  "yearReviewPictureSummaryCaption": "Setahun Anda dalam satu gambar",
+  "yearReviewPictureUsageCaption": "Jam-jam Anda membuka DPIP",
+  "yearReviewPicturePlacesCaption": "Kota dan kabupaten yang Anda kunjungi, di peta"
 }

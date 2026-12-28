@@ -9446,6 +9446,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 county} other{{count} counties}}'**
   String yearReviewCounties(int count);
+
+  /// Title of the sheet for choosing which year-in-review picture to share
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a picture'**
+  String get yearReviewPictureTitle;
+
+  /// Picture choice: every section of the year on one picture
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get yearReviewPictureSummary;
+
+  /// Picture choice: app opens by hour of the day
+  ///
+  /// In en, this message translates to:
+  /// **'App use'**
+  String get yearReviewPictureUsage;
+
+  /// Picture choice: map of the counties visited
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get yearReviewPicturePlaces;
+
+  /// Picture choice: one month's movement drawn on a map
+  ///
+  /// In en, this message translates to:
+  /// **'Movement'**
+  String get yearReviewPictureTrack;
+
+  /// Privacy note under the movement picture, before it is shared
+  ///
+  /// In en, this message translates to:
+  /// **'This picture draws roughly where you went in month {month}, to about 1 km. People who see it may work out where you usually are.'**
+  String yearReviewPictureTrackNote(int month);
+
+  /// Shown in place of a picture that could not be drawn
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t create the picture. Please try again.'**
+  String get yearReviewPictureFailed;
+
+  /// One line under the summary picture, saying what it shows
+  ///
+  /// In en, this message translates to:
+  /// **'Your whole year on one picture'**
+  String get yearReviewPictureSummaryCaption;
+
+  /// One line under the usage picture, saying what it shows
+  ///
+  /// In en, this message translates to:
+  /// **'The hours you open DPIP'**
+  String get yearReviewPictureUsageCaption;
+
+  /// One line under the places picture, saying what it shows
+  ///
+  /// In en, this message translates to:
+  /// **'The counties you went to, on the map'**
+  String get yearReviewPicturePlacesCaption;
 }
 
 class _AppLocalizationsDelegate

@@ -2572,5 +2572,15 @@
   "yearReviewQuakeLatest": "Pinakabago",
   "yearReviewMonthNumber": "{month}",
   "yearReviewSummaryCounties": "Mga lalawigang napuntahan",
-  "yearReviewCounties": "{count, plural, other{{count} lalawigan}}"
+  "yearReviewCounties": "{count, plural, other{{count} lalawigan}}",
+  "yearReviewPictureTitle": "Pumili ng larawan",
+  "yearReviewPictureSummary": "Buod",
+  "yearReviewPictureUsage": "Paggamit ng app",
+  "yearReviewPicturePlaces": "Mga lugar",
+  "yearReviewPictureTrack": "Paggalaw",
+  "yearReviewPictureTrackNote": "Ipinapakita ng larawang ito ang tinatayang dinaanan mo noong ika-{month} buwan, hanggang mga 1 km. Maaaring mahulaan ng makakakita kung saan ka madalas.",
+  "yearReviewPictureFailed": "Hindi magawa ang larawan. Subukan muli.",
+  "yearReviewPictureSummaryCaption": "Ang buong taon mo sa isang larawan",
+  "yearReviewPictureUsageCaption": "Mga oras na binubuksan mo ang DPIP",
+  "yearReviewPicturePlacesCaption": "Mga county na napuntahan mo, sa mapa"
 }

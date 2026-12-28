@@ -5244,4 +5244,38 @@ class AppLocalizationsVi extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get yearReviewPictureTitle => 'Chọn hình ảnh';
+
+  @override
+  String get yearReviewPictureSummary => 'Tổng quan';
+
+  @override
+  String get yearReviewPictureUsage => 'Sử dụng ứng dụng';
+
+  @override
+  String get yearReviewPicturePlaces => 'Nơi đã đến';
+
+  @override
+  String get yearReviewPictureTrack => 'Di chuyển';
+
+  @override
+  String yearReviewPictureTrackNote(int month) {
+    return 'Hình này vẽ lộ trình gần đúng của bạn trong tháng $month, chính xác khoảng 1 km. Người xem có thể đoán được nơi bạn thường lui tới.';
+  }
+
+  @override
+  String get yearReviewPictureFailed =>
+      'Không tạo được hình ảnh. Vui lòng thử lại.';
+
+  @override
+  String get yearReviewPictureSummaryCaption => 'Cả năm của bạn trong một hình';
+
+  @override
+  String get yearReviewPictureUsageCaption => 'Những giờ bạn mở DPIP';
+
+  @override
+  String get yearReviewPicturePlacesCaption =>
+      'Các huyện và thành phố bạn đã đến, trên bản đồ';
 }

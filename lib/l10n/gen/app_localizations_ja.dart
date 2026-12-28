@@ -5100,4 +5100,36 @@ class AppLocalizationsJa extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get yearReviewPictureTitle => '画像を選ぶ';
+
+  @override
+  String get yearReviewPictureSummary => 'まとめ';
+
+  @override
+  String get yearReviewPictureUsage => 'アプリの利用';
+
+  @override
+  String get yearReviewPicturePlaces => '行った場所';
+
+  @override
+  String get yearReviewPictureTrack => '移動の軌跡';
+
+  @override
+  String yearReviewPictureTrackNote(int month) {
+    return 'この画像には$month月のおおよその移動経路（精度は約1km）が描かれます。見た人に普段いる場所を推測される可能性があります。';
+  }
+
+  @override
+  String get yearReviewPictureFailed => '画像を作成できませんでした。もう一度お試しください。';
+
+  @override
+  String get yearReviewPictureSummaryCaption => '1年をまるごと1枚に';
+
+  @override
+  String get yearReviewPictureUsageCaption => 'DPIPを開いた時間帯';
+
+  @override
+  String get yearReviewPicturePlacesCaption => '行った県と市を地図に';
 }

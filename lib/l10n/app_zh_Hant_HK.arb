@@ -2572,5 +2572,15 @@
   "yearReviewQuakeLatest": "最近一次",
   "yearReviewMonthNumber": "{month}",
   "yearReviewSummaryCounties": "去過的縣市",
-  "yearReviewCounties": "{count, plural, other{{count} 個縣市}}"
+  "yearReviewCounties": "{count, plural, other{{count} 個縣市}}",
+  "yearReviewPictureTitle": "選擇分享圖",
+  "yearReviewPictureSummary": "總覽",
+  "yearReviewPictureUsage": "使用時間",
+  "yearReviewPicturePlaces": "去過的地方",
+  "yearReviewPictureTrack": "移動軌跡",
+  "yearReviewPictureTrackNote": "這張圖會畫出你 {month} 月走過的大致路線（準確至約 1 公里），看到的人可能猜得出你常去的地方。",
+  "yearReviewPictureFailed": "無法產生分享圖，請重試。",
+  "yearReviewPictureSummaryCaption": "一張圖看完這一年",
+  "yearReviewPictureUsageCaption": "你都在幾點打開 DPIP",
+  "yearReviewPicturePlacesCaption": "在地圖上點亮去過的縣市"
 }

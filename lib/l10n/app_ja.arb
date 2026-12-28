@@ -2572,5 +2572,15 @@
   "yearReviewQuakeLatest": "最近の地震",
   "yearReviewMonthNumber": "{month}",
   "yearReviewSummaryCounties": "訪れた県市",
-  "yearReviewCounties": "{count, plural, other{{count}県市}}"
+  "yearReviewCounties": "{count, plural, other{{count}県市}}",
+  "yearReviewPictureTitle": "画像を選ぶ",
+  "yearReviewPictureSummary": "まとめ",
+  "yearReviewPictureUsage": "アプリの利用",
+  "yearReviewPicturePlaces": "行った場所",
+  "yearReviewPictureTrack": "移動の軌跡",
+  "yearReviewPictureTrackNote": "この画像には{month}月のおおよその移動経路（精度は約1km）が描かれます。見た人に普段いる場所を推測される可能性があります。",
+  "yearReviewPictureFailed": "画像を作成できませんでした。もう一度お試しください。",
+  "yearReviewPictureSummaryCaption": "1年をまるごと1枚に",
+  "yearReviewPictureUsageCaption": "DPIPを開いた時間帯",
+  "yearReviewPicturePlacesCaption": "行った県と市を地図に"
 }

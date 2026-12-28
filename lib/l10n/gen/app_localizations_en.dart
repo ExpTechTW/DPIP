@@ -5244,4 +5244,39 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get yearReviewPictureTitle => 'Choose a picture';
+
+  @override
+  String get yearReviewPictureSummary => 'Overview';
+
+  @override
+  String get yearReviewPictureUsage => 'App use';
+
+  @override
+  String get yearReviewPicturePlaces => 'Places';
+
+  @override
+  String get yearReviewPictureTrack => 'Movement';
+
+  @override
+  String yearReviewPictureTrackNote(int month) {
+    return 'This picture draws roughly where you went in month $month, to about 1 km. People who see it may work out where you usually are.';
+  }
+
+  @override
+  String get yearReviewPictureFailed =>
+      'Couldn\'t create the picture. Please try again.';
+
+  @override
+  String get yearReviewPictureSummaryCaption =>
+      'Your whole year on one picture';
+
+  @override
+  String get yearReviewPictureUsageCaption => 'The hours you open DPIP';
+
+  @override
+  String get yearReviewPicturePlacesCaption =>
+      'The counties you went to, on the map';
 }

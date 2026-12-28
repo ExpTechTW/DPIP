@@ -75,6 +75,8 @@ Outside `lib/`:
   ([LoRa mesh](#lora-mesh)).
 - `native/eq_report_pic` — the vendored report-image renderer
   ([Native report-image renderer](#native-report-image-renderer)).
+- `native/dpip_review_pic` — the vendored year-review picture renderer
+  ([Year-review pictures](#year-review-pictures)).
 
 ## Layer rules
 
@@ -1150,3 +1152,27 @@ and lifecycle tests. It compiles small C test doubles with `cc` and uses
 the pinned Flutter toolchain; CI runs it in the `checks` job, so it needs no
 Rust or mobile artifacts. Use the mobile smoke test above to verify the
 real Rust library and mobile packaging.
+
+## Year-review pictures
+
+The last card of the year review offers up to four pictures to share: an
+overview, app use, places visited and one month's movement. The native
+`dpip_review_pic` library draws them from the JSON that
+`lib/features/year_review/domain/review_picture.dart` builds. That file decides
+what may leave the device: counties and never townships, no home city, and
+movement only as ~1 km cells, only in the one picture that draws it. The sheet
+says so under that picture.
+
+The pictures are in Traditional Chinese only. In another language, or in a
+build without the library, the button shares a capture of the card instead.
+
+The binaries in `native/dpip_review_pic/` come from the separate
+`dpip-review-pic` package; rebuild them with
+`tool/dev/build_review_picture.sh`. On iOS the library is linked statically next
+to the earthquake renderer, which has two consequences:
+
+- `strip` accepts one list of symbols to keep, so both libraries share
+  `ios/Flutter/ReportPictureExports.txt`. A symbol missing there disappears
+  from release builds only.
+- An executable can hold three exception personality routines, so this library's
+  copy of Rust's is weak and gives way to the earthquake renderer's.

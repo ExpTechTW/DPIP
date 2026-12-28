@@ -2572,5 +2572,15 @@
   "yearReviewQuakeLatest": "ครั้งล่าสุด",
   "yearReviewMonthNumber": "{month}",
   "yearReviewSummaryCounties": "จังหวัดที่ไปมา",
-  "yearReviewCounties": "{count, plural, other{{count} จังหวัด}}"
+  "yearReviewCounties": "{count, plural, other{{count} จังหวัด}}",
+  "yearReviewPictureTitle": "เลือกรูปภาพ",
+  "yearReviewPictureSummary": "ภาพรวม",
+  "yearReviewPictureUsage": "การใช้แอป",
+  "yearReviewPicturePlaces": "สถานที่",
+  "yearReviewPictureTrack": "เส้นทาง",
+  "yearReviewPictureTrackNote": "รูปนี้แสดงเส้นทางคร่าวๆ ของคุณในเดือนที่ {month} ละเอียดประมาณ 1 กม. ผู้ที่เห็นอาจเดาได้ว่าคุณมักอยู่ที่ไหน",
+  "yearReviewPictureFailed": "สร้างรูปภาพไม่สำเร็จ ลองอีกครั้ง",
+  "yearReviewPictureSummaryCaption": "ทั้งปีของคุณในรูปเดียว",
+  "yearReviewPictureUsageCaption": "ช่วงเวลาที่คุณเปิด DPIP",
+  "yearReviewPicturePlacesCaption": "เมืองและเทศมณฑลที่คุณไป บนแผนที่"
 }
