@@ -44,7 +44,12 @@ class _EventMapSheetBodyState extends State<EventMapSheetBody> {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       child: FutureBuilder<Result<EventCardDetail>>(
         future: _detail,
-        builder: (context, snapshot) => switch (snapshot.data) {
+        // A retry's snapshot keeps the old failure until the new answer lands;
+        // reading it only when done takes the retry button away meanwhile.
+        builder: (context, snapshot) => switch (snapshot.connectionState ==
+                ConnectionState.done
+            ? snapshot.data
+            : null) {
           null => MapEventBanner(focus: widget.focus),
           Err(:final failure) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

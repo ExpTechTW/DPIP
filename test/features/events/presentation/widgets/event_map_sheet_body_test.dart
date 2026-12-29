@@ -28,6 +28,9 @@ class _Events implements EventRepository {
   Result<EventCardDetail> next = const Err(NotFoundFailure('none'));
   int asked = 0;
 
+  /// One answer per request, in order; [next] once they run out.
+  final gates = <Completer<Result<EventCardDetail>>>[];
+
   @override
   Future<Result<List<EventCard>>> events({String? regionCode}) async =>
       const Ok([]);
@@ -41,8 +44,8 @@ class _Events implements EventRepository {
     required int id,
     String? regionCode,
   }) async {
-    asked++;
-    return next;
+    final index = asked++;
+    return index < gates.length ? gates[index].future : next;
   }
 }
 
@@ -132,8 +135,7 @@ void main() {
   });
 
   testWidgets('a failure can be retried, and the area follows', (tester) async {
-    final handoff = MapEventHandoff()..show(_loading());
-    handoff.resolve(_loading().withFailure());
+    final handoff = MapEventHandoff()..show(_loading().withFailure());
     final events = _Events()..next = Ok(_detail());
     final request = EventMapRequest(
       handoff: handoff,
@@ -151,6 +153,37 @@ void main() {
     expect(handoff.focus!.failed, isFalse);
   });
 
+  testWidgets('retries that overlap end on the last one asked for', (
+    tester,
+  ) async {
+    final handoff = MapEventHandoff()..show(_loading().withFailure());
+    final events = _Events()..gates.addAll([Completer(), Completer()]);
+    final request = EventMapRequest(
+      handoff: handoff,
+      detail: Future.value(const Err(NotFoundFailure('gone'))),
+    );
+    await _pump(tester, request, events);
+    await tester.pumpAndSettle();
+
+    // Twice before a frame can take the button away.
+    await tester.tap(find.text(_l10n.commonRetry));
+    await tester.tap(find.text(_l10n.commonRetry));
+    await tester.pump();
+    expect(events.asked, 2);
+    expect(find.text(_l10n.commonRetry), findsNothing);
+    expect(find.text(_l10n.commonLoading), findsOneWidget);
+
+    events.gates[0].complete(Ok(_detail(town: 103)));
+    await tester.pump();
+    await tester.pump();
+    expect(handoff.focus!.loading, isTrue);
+
+    events.gates[1].complete(Ok(_detail()));
+    await tester.pumpAndSettle();
+    expect(handoff.focus!.townCodes, [100]);
+    expect(find.text('Heavy rain advisory (detail)'), findsWidgets);
+  });
+
   testWidgets('boundaries that fail to load end the loading, and the area can '
       'be retried without asking for the detail again', (tester) async {
     // A real township: the retry reads the bundled boundaries afresh, since
@@ -161,8 +194,7 @@ void main() {
     }))!;
     final shared = Future<TownBoundaries>.error(StateError('no boundaries'))
       ..ignore();
-    final handoff = MapEventHandoff()..show(_loading());
-    handoff.resolve(_loading().withFailure());
+    final handoff = MapEventHandoff()..show(_loading().withFailure());
     final events = _Events()..next = Ok(_detail(town: town));
     final request = EventMapRequest(
       handoff: handoff,
