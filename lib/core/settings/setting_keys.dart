@@ -170,6 +170,18 @@ abstract final class SettingKeys {
     'map.radarShowWind',
   );
 
+  /// Radar echo colour palette (`jma` / `redGreen` / `custom`; absent = CWA
+  /// standard). See `RadarPaletteController` and `RadarMapLayer`.
+  static const SettingKey<String> mapRadarPalette = SettingKey<String>._(
+    'map.radarPalette',
+  );
+
+  /// User-edited radar ramp colours, one `#RRGGBB` per custom dBZ anchor in
+  /// `RadarPaletteTransform.customDbz` order. Absent = the default custom
+  /// ramp. See `RadarPaletteController`.
+  static const SettingKey<List<String>> mapRadarPaletteCustom =
+      SettingKey<List<String>>._('map.radarPalette.custom');
+
   /// Saved Home township codes (ordered list). See `RegionStore`.
   static const SettingKey<List<String>> savedRegionCodes =
       SettingKey<List<String>>._('home.savedRegionCodes');

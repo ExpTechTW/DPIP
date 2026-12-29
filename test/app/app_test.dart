@@ -48,6 +48,7 @@ import 'package:dpip/core/realtime/server_clock.dart';
 import 'package:dpip/core/realtime/server_time_source.dart';
 import 'package:dpip/core/realtime/ticker.dart';
 import 'package:dpip/core/settings/color_vision_controller.dart';
+import 'package:dpip/core/settings/radar_palette_controller.dart';
 import 'package:dpip/core/settings/default_map_layer_controller.dart';
 import 'package:dpip/core/settings/display_settings.dart';
 import 'package:dpip/core/settings/experimental_settings.dart';
@@ -424,6 +425,7 @@ SharedDeps _deps(
     locale: LocaleController(settings),
     theme: ThemeController(settings),
     colorVision: ColorVisionController(settings),
+    radarPalette: RadarPaletteController(settings),
     display: DisplaySettings(settings),
     defaultMapLayer: DefaultMapLayerController(settings),
     mapLayerOrder: MapLayerOrderController(settings),

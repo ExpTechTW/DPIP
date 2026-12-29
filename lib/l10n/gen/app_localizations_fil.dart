@@ -4980,4 +4980,45 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => 'Hindi ma-load ang lugar ng kaganapan';
+
+  @override
+  String get displayRadarPalette => 'Paleta ng kulay ng radar';
+
+  @override
+  String get displayRadarPaletteBlue => 'Asul';
+
+  @override
+  String get displayRadarPaletteCustom => 'Pasadyang ramp';
+
+  @override
+  String get displayRadarPaletteCustomHint =>
+      'I-tap ang isang stop para baguhin ang kulay nito. Banayad na pinagsasama ang mga kulay sa pagitan ng mga stop.';
+
+  @override
+  String get displayRadarPaletteCustomTitle => 'Pasadyang ramp ng radar';
+
+  @override
+  String get displayRadarPaletteDesc =>
+      'Piliin ang mga kulay para sa radar ng ulan. Ang pamantayang paleta ay katulad ng CWA; ang paleta para sa red-green weakness ay lumiliwanag habang lumalakas ang ulan; ang pasadyang ramp ay nagpapahintulot na i-edit ang bawat stop.';
+
+  @override
+  String get displayRadarPaletteGreen => 'Berde';
+
+  @override
+  String get displayRadarPaletteHighContrast => 'Mataas na kontrast';
+
+  @override
+  String get displayRadarPaletteRed => 'Pula';
+
+  @override
+  String get displayRadarPaletteRedGreen => 'Red-green weakness';
+
+  @override
+  String get displayRadarPaletteReset => 'I-reset';
+
+  @override
+  String get displayRadarPaletteSave => 'I-save';
+
+  @override
+  String get displayRadarPaletteStandard => 'Pamantayan (CWA)';
 }

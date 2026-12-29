@@ -4942,4 +4942,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => 'Couldn\'t load this event\'s area';
+
+  @override
+  String get displayRadarPalette => 'Radar colour palette';
+
+  @override
+  String get displayRadarPaletteBlue => 'Blue';
+
+  @override
+  String get displayRadarPaletteCustom => 'Custom ramp';
+
+  @override
+  String get displayRadarPaletteCustomHint =>
+      'Tap a stop to change its colour. Colours blend gradually between stops.';
+
+  @override
+  String get displayRadarPaletteCustomTitle => 'Custom radar ramp';
+
+  @override
+  String get displayRadarPaletteDesc =>
+      'Choose the colours used for the rain radar. The standard palette matches CWA; the red-green-weak palette gets brighter as rain intensifies; the custom ramp lets you edit each stop.';
+
+  @override
+  String get displayRadarPaletteGreen => 'Green';
+
+  @override
+  String get displayRadarPaletteHighContrast => 'High contrast';
+
+  @override
+  String get displayRadarPaletteRed => 'Red';
+
+  @override
+  String get displayRadarPaletteRedGreen => 'Red-green weak';
+
+  @override
+  String get displayRadarPaletteReset => 'Reset';
+
+  @override
+  String get displayRadarPaletteSave => 'Save';
+
+  @override
+  String get displayRadarPaletteStandard => 'Standard (CWA)';
 }

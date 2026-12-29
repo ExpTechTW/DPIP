@@ -4765,6 +4765,46 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => '無法載入事件範圍';
+
+  @override
+  String get displayRadarPalette => '雷達配色';
+
+  @override
+  String get displayRadarPaletteBlue => '藍';
+
+  @override
+  String get displayRadarPaletteCustom => '自訂色階';
+
+  @override
+  String get displayRadarPaletteCustomHint => '點選任一個色階節點即可改色，節點之間會平滑漸層。';
+
+  @override
+  String get displayRadarPaletteCustomTitle => '自訂雷達色階';
+
+  @override
+  String get displayRadarPaletteDesc =>
+      '選擇雨雷達使用的顏色。標準配色與氣象署一致；紅綠色弱配色以亮度遞增表示降雨強度；自訂色階可逐段調整顏色。';
+
+  @override
+  String get displayRadarPaletteGreen => '綠';
+
+  @override
+  String get displayRadarPaletteHighContrast => '高對比';
+
+  @override
+  String get displayRadarPaletteRed => '紅';
+
+  @override
+  String get displayRadarPaletteRedGreen => '紅綠色弱';
+
+  @override
+  String get displayRadarPaletteReset => '重設';
+
+  @override
+  String get displayRadarPaletteSave => '儲存';
+
+  @override
+  String get displayRadarPaletteStandard => '標準（氣象署）';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9524,6 +9564,46 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get mapEventAreaFailed => '无法加载事件范围';
+
+  @override
+  String get displayRadarPalette => '雷达配色';
+
+  @override
+  String get displayRadarPaletteBlue => '蓝';
+
+  @override
+  String get displayRadarPaletteCustom => '自定义色阶';
+
+  @override
+  String get displayRadarPaletteCustomHint => '点选任一个色阶节点即可改色，节点之间会平滑渐变。';
+
+  @override
+  String get displayRadarPaletteCustomTitle => '自定义雷达色阶';
+
+  @override
+  String get displayRadarPaletteDesc =>
+      '选择雨雷达使用的颜色。标准配色与气象署一致；红绿色弱配色以亮度递增表示降雨强度；自定义色阶可逐段调整颜色。';
+
+  @override
+  String get displayRadarPaletteGreen => '绿';
+
+  @override
+  String get displayRadarPaletteHighContrast => '高对比';
+
+  @override
+  String get displayRadarPaletteRed => '红';
+
+  @override
+  String get displayRadarPaletteRedGreen => '红绿色弱';
+
+  @override
+  String get displayRadarPaletteReset => '重置';
+
+  @override
+  String get displayRadarPaletteSave => '保存';
+
+  @override
+  String get displayRadarPaletteStandard => '标准（气象署）';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -14284,6 +14364,46 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get mapEventAreaFailed => '無法載入事件範圍';
+
+  @override
+  String get displayRadarPalette => '雷達配色';
+
+  @override
+  String get displayRadarPaletteBlue => '藍';
+
+  @override
+  String get displayRadarPaletteCustom => '自訂色階';
+
+  @override
+  String get displayRadarPaletteCustomHint => '點選任一個色階節點即可改色，節點之間會平滑漸層。';
+
+  @override
+  String get displayRadarPaletteCustomTitle => '自訂雷達色階';
+
+  @override
+  String get displayRadarPaletteDesc =>
+      '選擇雨雷達使用的顏色。標準配色與氣象署一致；紅綠色弱配色以亮度遞增表示降雨強度；自訂色階可逐段調整顏色。';
+
+  @override
+  String get displayRadarPaletteGreen => '綠';
+
+  @override
+  String get displayRadarPaletteHighContrast => '高對比';
+
+  @override
+  String get displayRadarPaletteRed => '紅';
+
+  @override
+  String get displayRadarPaletteRedGreen => '紅綠色弱';
+
+  @override
+  String get displayRadarPaletteReset => '重設';
+
+  @override
+  String get displayRadarPaletteSave => '儲存';
+
+  @override
+  String get displayRadarPaletteStandard => '標準（氣象署）';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -19044,4 +19164,44 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get mapEventAreaFailed => '無法載入事件範圍';
+
+  @override
+  String get displayRadarPalette => '雷達配色';
+
+  @override
+  String get displayRadarPaletteBlue => '藍';
+
+  @override
+  String get displayRadarPaletteCustom => '自訂色階';
+
+  @override
+  String get displayRadarPaletteCustomHint => '點選任一個色階節點即可改色，節點之間會平滑漸層。';
+
+  @override
+  String get displayRadarPaletteCustomTitle => '自訂雷達色階';
+
+  @override
+  String get displayRadarPaletteDesc =>
+      '選擇雨雷達使用的顏色。標準配色與氣象署一致；紅綠色弱配色以亮度遞增表示降雨強度；自訂色階可逐段調整顏色。';
+
+  @override
+  String get displayRadarPaletteGreen => '綠';
+
+  @override
+  String get displayRadarPaletteHighContrast => '高對比';
+
+  @override
+  String get displayRadarPaletteRed => '紅';
+
+  @override
+  String get displayRadarPaletteRedGreen => '紅綠色弱';
+
+  @override
+  String get displayRadarPaletteReset => '重設';
+
+  @override
+  String get displayRadarPaletteSave => '儲存';
+
+  @override
+  String get displayRadarPaletteStandard => '標準（氣象署）';
 }

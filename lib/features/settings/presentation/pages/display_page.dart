@@ -1,12 +1,15 @@
-/// Display settings: theme mode, text size, text weight, contrast, and
-/// colour-vision correction.
+/// Display settings: theme mode, text size, text weight, contrast,
+/// colour-vision correction, and the radar colour palette.
 ///
-/// One sample at the top, the five settings below it. The sample stays put
+/// One sample at the top, the six settings below it. The sample stays put
 /// while the options scroll, because the whole argument of the page is *look
 /// what this does* — a preview that scrolls away as you reach for the control
 /// that changes it is no preview at all. It needs no state plumbing: every one
-/// of these settings is applied at the app root, so the sample redraws with the
-/// rest of the app on the next frame (see `display_preview.dart`).
+/// of these settings but the radar palette is applied at the app root, so the
+/// sample redraws with the rest of the app on the next frame (see
+/// `display_preview.dart`). The radar palette only changes the map's echo
+/// tiles, which the sample does not contain, so its own rows carry gradient
+/// swatches of the exact ramps the tiles are served in.
 ///
 /// The options themselves are drawn small and self-demonstrating rather than as
 /// mock screens. There used to be seventeen thumbnails here, one per option,
@@ -27,9 +30,13 @@ import 'package:dpip/app/theme/app_theme.dart';
 import 'package:dpip/core/a11y/color_vision.dart';
 import 'package:dpip/core/settings/color_vision_controller.dart';
 import 'package:dpip/core/settings/display_settings.dart';
+import 'package:dpip/core/settings/radar_palette_controller.dart';
 import 'package:dpip/core/settings/theme_controller.dart';
+import 'package:dpip/features/settings/presentation/pages/radar_palette_editor_page.dart';
 import 'package:dpip/features/settings/presentation/widgets/display_preview.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/shared/color_hex.dart';
+import 'package:dpip/shared/map/radar_palette.dart';
 import 'package:dpip/shared/seismic/intensity_colors.dart';
 import 'package:dpip/shared/widgets/section_header.dart';
 import 'package:material_ui/material_ui.dart';
@@ -132,14 +139,15 @@ class DisplayPage extends StatelessWidget {
   }
 }
 
-/// The five settings.
+/// The six settings.
 ///
 /// Two shapes, chosen by what the options *are*. Text size, weight and contrast
 /// are ordinal — three or four points on one scale — so they read as a strip of
-/// chips you compare left to right. Theme and colour vision are nominal, and
-/// their names are long ("Blue-yellow weak (tritanopia)"), so they are list
-/// rows, which wrap instead of overflowing and match the rest of the app's
-/// settings pages.
+/// chips you compare left to right. Theme, colour vision and the radar palette
+/// are nominal, and their names are long ("Blue-yellow weak (tritanopia)"), so
+/// they are list rows, which wrap instead of overflowing and match the rest
+/// of the app's settings pages. The radar palette rows lead with a gradient of
+/// the ramp they select, so the difference is visible before reading a label.
 ///
 /// Not `SegmentedButton`: it cannot wrap, and three "Standard"-length English
 /// labels at text scale 1.45 need more width than a 320dp phone has. Not a
@@ -155,6 +163,7 @@ class _OptionList extends StatelessWidget {
     final themeMode = context.watch<ThemeController>().mode;
     final display = context.watch<DisplaySettings>();
     final vision = context.watch<ColorVisionController>().vision;
+    final radarPalette = context.watch<RadarPaletteController>().palette;
 
     return ListView(
       padding: EdgeInsets.only(
@@ -247,6 +256,32 @@ class _OptionList extends StatelessWidget {
             selected: vision == option,
             glyph: _VisionGlyph(vision: option),
             onTap: () => context.read<ColorVisionController>().set(option),
+          ),
+
+        SectionHeader(l10n.displayRadarPalette),
+        _Description(l10n.displayRadarPaletteDesc),
+        for (final (option, label) in [
+          (RadarPalette.standard, l10n.displayRadarPaletteStandard),
+          (RadarPalette.redGreen, l10n.displayRadarPaletteRedGreen),
+          (RadarPalette.highContrast, l10n.displayRadarPaletteHighContrast),
+          (RadarPalette.custom, l10n.displayRadarPaletteCustom),
+        ])
+          _OptionRow(
+            label: label,
+            selected: radarPalette == option,
+            glyph: _RadarPaletteGlyph(palette: option),
+            actionIcon: option == RadarPalette.custom ? Icons.tune : null,
+            onTap: () {
+              if (option == RadarPalette.custom) {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const RadarPaletteEditorPage(),
+                  ),
+                );
+              } else {
+                context.read<RadarPaletteController>().set(option);
+              }
+            },
           ),
       ],
     );
@@ -364,12 +399,17 @@ class _OptionRow extends StatelessWidget {
     required this.selected,
     required this.glyph,
     required this.onTap,
+    this.actionIcon,
   });
 
   final String label;
   final bool selected;
   final Widget glyph;
   final VoidCallback onTap;
+
+  /// An extra trailing icon for rows that open an editor rather than simply
+  /// selecting themselves.
+  final IconData? actionIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -378,7 +418,18 @@ class _OptionRow extends StatelessWidget {
       leading: ExcludeSemantics(child: glyph),
       title: Text(label),
       selected: selected,
-      trailing: selected ? Icon(Icons.check, color: colors.primary) : null,
+      trailing: selected || actionIcon != null
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (selected) Icon(Icons.check, color: colors.primary),
+                if (actionIcon != null) ...[
+                  if (selected) const SizedBox(width: AppSpacing.xs),
+                  Icon(actionIcon, color: colors.onSurfaceVariant),
+                ],
+              ],
+            )
+          : null,
       onTap: () {
         HapticFeedback.selectionClick();
         onTap();
@@ -568,6 +619,43 @@ class _VisionGlyph extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    ),
+  );
+}
+
+/// The echo ramp as a horizontal gradient — the option's own colours as the
+/// leading glyph, so standard (CWA's rainbow) and red-green-weak (dark
+/// blue to near-white) are distinguishable at a glance.
+///
+/// Painted from the raw anchors, not through `ColorVisionFilter`: the radar
+/// tiles are never filtered, and this swatch must preview the pixels the map
+/// will actually show, not what the filter would make of them.
+class _RadarPaletteGlyph extends StatelessWidget {
+  const _RadarPaletteGlyph({required this.palette});
+
+  final RadarPalette palette;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 44,
+    height: 36,
+    decoration: BoxDecoration(
+      borderRadius: AppRadius.small,
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
+    child: ClipRRect(
+      borderRadius: AppRadius.small,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              for (final (_, hex) in RadarPaletteTransform.anchorsFor(palette))
+                colorFromHexRgb(hex) ?? Colors.transparent,
+            ],
+            stops: RadarPaletteTransform.gradientStopsFor(palette),
+          ),
+        ),
       ),
     ),
   );

@@ -2499,5 +2499,18 @@
   "accountErrorStorage": "Hindi ligtas na mai-save ng teleponong ito ang sign-in, kaya hindi ka naka-sign in.",
   "accountErrorExpired": "Hindi na valid ang sign-in mo. Mag-sign in ulit.",
   "mapEventNoArea": "Walang lugar na maimarka ang kaganapang ito",
-  "mapEventAreaFailed": "Hindi ma-load ang lugar ng kaganapan"
+  "mapEventAreaFailed": "Hindi ma-load ang lugar ng kaganapan",
+  "displayRadarPalette": "Paleta ng kulay ng radar",
+  "displayRadarPaletteBlue": "Asul",
+  "displayRadarPaletteCustom": "Pasadyang ramp",
+  "displayRadarPaletteCustomHint": "I-tap ang isang stop para baguhin ang kulay nito. Banayad na pinagsasama ang mga kulay sa pagitan ng mga stop.",
+  "displayRadarPaletteCustomTitle": "Pasadyang ramp ng radar",
+  "displayRadarPaletteDesc": "Piliin ang mga kulay para sa radar ng ulan. Ang pamantayang paleta ay katulad ng CWA; ang paleta para sa red-green weakness ay lumiliwanag habang lumalakas ang ulan; ang pasadyang ramp ay nagpapahintulot na i-edit ang bawat stop.",
+  "displayRadarPaletteGreen": "Berde",
+  "displayRadarPaletteHighContrast": "Mataas na kontrast",
+  "displayRadarPaletteRed": "Pula",
+  "displayRadarPaletteRedGreen": "Red-green weakness",
+  "displayRadarPaletteReset": "I-reset",
+  "displayRadarPaletteSave": "I-save",
+  "displayRadarPaletteStandard": "Pamantayan (CWA)"
 }

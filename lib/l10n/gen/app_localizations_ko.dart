@@ -4817,4 +4817,45 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => '이벤트 범위를 불러오지 못했습니다';
+
+  @override
+  String get displayRadarPalette => '레이더 색상';
+
+  @override
+  String get displayRadarPaletteBlue => '파랑';
+
+  @override
+  String get displayRadarPaletteCustom => '사용자 지정 계조';
+
+  @override
+  String get displayRadarPaletteCustomHint =>
+      '색조를 누르면 색을 바꿀 수 있으며, 인접한 색조 사이는 부드럽게 이어집니다.';
+
+  @override
+  String get displayRadarPaletteCustomTitle => '사용자 지정 레이더 계조';
+
+  @override
+  String get displayRadarPaletteDesc =>
+      '비 레이더에 사용할 색상을 선택합니다. 표준은 대만 기상청(CWA)과 동일하고, 적록색약 배색은 비가 강해질수록 밝아지며, 사용자 지정 계조에서는 각 단계의 색을 편집할 수 있습니다.';
+
+  @override
+  String get displayRadarPaletteGreen => '초록';
+
+  @override
+  String get displayRadarPaletteHighContrast => '고대비';
+
+  @override
+  String get displayRadarPaletteRed => '빨강';
+
+  @override
+  String get displayRadarPaletteRedGreen => '적록색약';
+
+  @override
+  String get displayRadarPaletteReset => '초기화';
+
+  @override
+  String get displayRadarPaletteSave => '저장';
+
+  @override
+  String get displayRadarPaletteStandard => '표준 (CWA)';
 }

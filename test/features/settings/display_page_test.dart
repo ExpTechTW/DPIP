@@ -10,12 +10,15 @@ import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/core/a11y/color_vision.dart';
 import 'package:dpip/core/settings/color_vision_controller.dart';
 import 'package:dpip/core/settings/display_settings.dart';
+import 'package:dpip/core/settings/radar_palette_controller.dart';
 import 'package:dpip/core/settings/setting_keys.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/core/settings/theme_controller.dart';
 import 'package:dpip/features/settings/presentation/pages/display_page.dart';
+import 'package:dpip/features/settings/presentation/pages/radar_palette_editor_page.dart';
 import 'package:dpip/features/settings/presentation/widgets/display_preview.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
+import 'package:dpip/shared/map/radar_palette.dart';
 import 'package:dpip/shared/seismic/intensity_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +42,7 @@ Future<SettingsStore> _pump(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   addTearDown(() => AppColorVision.install(ColorVision.none));
+  addTearDown(() => RadarPaletteTransform.install(RadarPalette.standard));
 
   final settings = SettingsStore.inMemory();
   await tester.pumpWidget(
@@ -47,6 +51,7 @@ Future<SettingsStore> _pump(
         ChangeNotifierProvider(create: (_) => ThemeController(settings)),
         ChangeNotifierProvider(create: (_) => DisplaySettings(settings)),
         ChangeNotifierProvider(create: (_) => ColorVisionController(settings)),
+        ChangeNotifierProvider(create: (_) => RadarPaletteController(settings)),
       ],
       child: MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,
@@ -92,6 +97,10 @@ void main() {
       l10n.displayColorVisionProtan,
       l10n.displayColorVisionDeutan,
       l10n.displayColorVisionTritan,
+      l10n.displayRadarPaletteStandard,
+      l10n.displayRadarPaletteHighContrast,
+      l10n.displayRadarPaletteRedGreen,
+      l10n.displayRadarPaletteCustom,
     ]) {
       expect(find.text(label), findsWidgets, reason: 'no option for "$label"');
     }
@@ -156,6 +165,83 @@ void main() {
       findsOneWidget,
       reason: 'the sample survives every setting changing under it',
     );
+  });
+
+  testWidgets('choosing a radar palette persists it and installs it', (
+    tester,
+  ) async {
+    final settings = await _pump(tester);
+    final l10n = await _en();
+
+    await tester.tap(find.text(l10n.displayRadarPaletteRedGreen).first);
+    await tester.pumpAndSettle();
+    expect(RadarPaletteTransform.current, RadarPalette.redGreen);
+    expect(settings.getString(SettingKeys.mapRadarPalette), 'redGreen');
+
+    await tester.tap(find.text(l10n.displayRadarPaletteHighContrast).first);
+    await tester.pumpAndSettle();
+    expect(RadarPaletteTransform.current, RadarPalette.highContrast);
+    expect(settings.getString(SettingKeys.mapRadarPalette), 'highContrast');
+
+    await tester.tap(find.text(l10n.displayRadarPaletteStandard).first);
+    await tester.pumpAndSettle();
+    expect(RadarPaletteTransform.current, RadarPalette.standard);
+    expect(settings.getString(SettingKeys.mapRadarPalette), isNull);
+  });
+
+  testWidgets(
+    'radar palette rows are ordered standard → red-green → high-contrast → custom',
+    (tester) async {
+      await _pump(tester);
+      final l10n = await _en();
+      final standard = tester.getTopLeft(
+        find.text(l10n.displayRadarPaletteStandard),
+      );
+      final redGreen = tester.getTopLeft(
+        find.text(l10n.displayRadarPaletteRedGreen),
+      );
+      final highContrast = tester.getTopLeft(
+        find.text(l10n.displayRadarPaletteHighContrast),
+      );
+      final custom = tester.getTopLeft(
+        find.text(l10n.displayRadarPaletteCustom),
+      );
+      expect(standard.dy, lessThan(redGreen.dy));
+      expect(redGreen.dy, lessThan(highContrast.dy));
+      expect(highContrast.dy, lessThan(custom.dy));
+    },
+  );
+
+  testWidgets('the custom ramp opens an editor and saves as custom', (
+    tester,
+  ) async {
+    final settings = await _pump(tester);
+    final l10n = await _en();
+
+    await tester.tap(find.text(l10n.displayRadarPaletteCustom).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(RadarPaletteEditorPage), findsOneWidget);
+    expect(find.text(l10n.displayRadarPaletteCustomTitle), findsOneWidget);
+    // Nine editable anchors, starting at 0 dBZ and ending at 65 dBZ.
+    expect(find.text('0 dBZ'), findsOneWidget);
+    expect(find.text('65 dBZ'), findsOneWidget);
+    expect(find.text('#00FFFF'), findsOneWidget);
+
+    // Tapping a stop opens the RGB editor; cancel leaves the draft alone.
+    await tester.tap(find.text('0 dBZ'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsNWidgets(3));
+    await tester.tap(find.text(l10n.commonCancel));
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsNothing);
+
+    await tester.tap(find.text(l10n.displayRadarPaletteSave).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(RadarPaletteEditorPage), findsNothing);
+    expect(RadarPaletteTransform.current, RadarPalette.custom);
+    expect(settings.getString(SettingKeys.mapRadarPalette), 'custom');
+    // Saving the untouched draft is the default ramp -> stored as absence.
+    expect(settings.getStringList(SettingKeys.mapRadarPaletteCustom), isNull);
   });
 
   /// The setting this page exists for is the one whose effect is invisible on a

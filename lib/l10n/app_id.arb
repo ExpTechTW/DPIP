@@ -2499,5 +2499,18 @@
   "accountErrorStorage": "Ponsel ini tidak dapat menyimpan info masuk dengan aman, jadi Anda belum masuk.",
   "accountErrorExpired": "Info masuk tidak berlaku lagi. Silakan masuk lagi.",
   "mapEventNoArea": "Kejadian ini tidak memiliki area untuk ditandai",
-  "mapEventAreaFailed": "Tidak dapat memuat area kejadian"
+  "mapEventAreaFailed": "Tidak dapat memuat area kejadian",
+  "displayRadarPalette": "Palet warna radar",
+  "displayRadarPaletteBlue": "Biru",
+  "displayRadarPaletteCustom": "Ramp khusus",
+  "displayRadarPaletteCustomHint": "Ketuk titik untuk mengubah warnanya. Warna akan bergradasi halus di antara titik.",
+  "displayRadarPaletteCustomTitle": "Ramp radar khusus",
+  "displayRadarPaletteDesc": "Pilih warna untuk radar hujan. Palet standar sama dengan CWA; palet ramah buta warna merah-hijau makin terang saat hujan makin deras; ramp khusus memungkinkan mengubah warna tiap titik.",
+  "displayRadarPaletteGreen": "Hijau",
+  "displayRadarPaletteHighContrast": "Kontras tinggi",
+  "displayRadarPaletteRed": "Merah",
+  "displayRadarPaletteRedGreen": "Buta warna merah-hijau",
+  "displayRadarPaletteReset": "Atur ulang",
+  "displayRadarPaletteSave": "Simpan",
+  "displayRadarPaletteStandard": "Standar (CWA)"
 }

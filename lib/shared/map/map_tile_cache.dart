@@ -14,6 +14,7 @@ import 'package:dpip/core/network/etag_cache_store.dart';
 import 'package:dpip/core/network/etag_interceptor.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
 import 'package:dpip/core/network/tile_hosts.dart';
+import 'package:dpip/shared/map/radar_palette.dart';
 import 'package:dpip/shared/map/tile_url.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import 'package:maplibre_gl/maplibre_gl.dart';
@@ -317,10 +318,12 @@ class MapTileCache {
     // Hit metering lives inside [EtagCacheStore.readBytesBatch] — never
     // double-count these serves here.
     final hits = await _readTiles(wanted, accept: _notPlanted);
-    final served = <String, MapLibreTile>{};
-    for (final entry in hits.entries) {
-      served[entry.key] = _tileFromCache(entry.key, entry.value);
-    }
+    final forged = await _tilesFromCache([
+      for (final entry in hits.entries) (entry.key, entry.value),
+    ]);
+    final served = <String, MapLibreTile>{
+      for (final tile in forged) tile.url: tile,
+    };
     final planted = await _servePlanted([
       for (final url in wanted)
         if (!served.containsKey(url) && _mayBePlanted(url)) url,
@@ -331,17 +334,47 @@ class MapTileCache {
         if (!served.containsKey(url)) url,
     ], elapsed: elapsed);
     served.addAll(failedOver);
+    // Under a non-standard radar palette a miss must not go to native's own
+    // download: that body would be the server's palette and would paint
+    // first, before the next cache hit could correct it. Fetch and recolour
+    // it here instead, inside the same demand budget; anything that does
+    // not arrive in time still falls back to native.
+    final paletteFetched = await _fetchPaletteTiles([
+      if (RadarPaletteTransform.active)
+        for (final url in wanted)
+          if (!served.containsKey(url) && _isRadarTile(url)) url,
+    ], elapsed: elapsed);
+    served.addAll(paletteFetched);
     trace(
       () =>
           'demand l1-miss=${wanted.length} '
           'l2-hit=${hits.length} l2-miss=${wanted.length - served.length} '
           '${planted.isEmpty ? '' : 'planted=${planted.length} '}'
           '${failedOver.isEmpty ? '' : 'failover=${failedOver.length} '}'
+          '${paletteFetched.isEmpty ? '' : 'palette=${paletteFetched.length} '}'
           'bytes=${_bytes(_tileBytes(served.values))} '
           'dt=${elapsed.elapsedMilliseconds}ms '
           'sample=${_urls(wanted)}',
     );
     return served.values.toList();
+  }
+
+  /// Fetches radar misses this side when the active palette forbids handing
+  /// native the server's own colours. Exposed for the same demand budget as
+  /// planted tiles; an empty or disabled fetch leaves the misses to native.
+  Future<Map<String, MapLibreTile>> _fetchPaletteTiles(
+    List<String> urls, {
+    required Stopwatch elapsed,
+  }) async {
+    final fetch = _fetch;
+    if (fetch == null || urls.isEmpty || _networkBelievedDown) {
+      return const {};
+    }
+    final budget = _plantedNetworkBudget - elapsed.elapsed;
+    if (budget <= Duration.zero) return const {};
+    final fresh = await _fetchFresh(fetch, urls, budget);
+    trace(() => 'palette network=${fresh.length}/${urls.length}');
+    return fresh;
   }
 
   /// Answers [candidates] that have a planted row: from the network when it
@@ -378,7 +411,7 @@ class MapTileCache {
     // demand rather than served as planted.
     final bodies = await _readTiles(fallback, accept: _isPlanted);
     for (final entry in bodies.entries) {
-      served[entry.key] = _tileFromCache(entry.key, entry.value);
+      served[entry.key] = await _tileFromCache(entry.key, entry.value);
       _plantedInL1.add(entry.key);
     }
     trace(
@@ -422,7 +455,15 @@ class MapTileCache {
         if (body.isEmpty && !EtagInterceptor.isBasemapPbf(uri)) continue;
         // Repaired like a store read: a radar placeholder must not reach
         // ImageIO in the form it rejects.
-        final payload = _safeRasterPayload(body, null);
+        var payload = _safeRasterPayload(body, null);
+        if (RadarPaletteTransform.active &&
+            _isRadarTile(url) &&
+            payload.bytes.isNotEmpty) {
+          final forged = await RadarPaletteTransform.recolor(payload.bytes);
+          if (forged != null) {
+            payload = (bytes: forged, contentType: 'image/png');
+          }
+        }
         final tile = MapLibreTile(
           url: url,
           data: payload.bytes,
@@ -603,6 +644,19 @@ class MapTileCache {
     await _store.writeBytesBatch(writes);
     // Native only reports a body it just downloaded, so the network is back.
     _networkAnswered();
+    // Under a non-standard radar palette the body native just put in L1 is
+    // the server's palette. The store keeps it as the recolour source, but
+    // L1 must drop it so the next ask is served recoloured instead of
+    // replaying the original.
+    if (RadarPaletteTransform.active) {
+      final poisoned = <String>[
+        for (final tile in tiles)
+          if (_isRadarTile(tile.url)) tile.url,
+      ];
+      if (poisoned.isNotEmpty) {
+        await evict(poisoned);
+      }
+    }
     // Native necessarily saw the live response before it could report the
     // batch to Dart, and put that raw body in L1 immediately. Rewriting only
     // SQLite therefore left the malformed 35-byte empty GIF under the same L1
@@ -770,10 +824,10 @@ class MapTileCache {
       // SQLite's IN query has no row-order guarantee. Rebuild from [missing],
       // otherwise fill mode can inject a far frame first and stop before the
       // centre frame even though the caller supplied the correct priority.
-      final tiles = [
+      final tiles = await _tilesFromCache([
         for (final url in missing)
-          if (hits[url] case final entry?) _tileFromCache(url, entry),
-      ];
+          if (hits[url] case final entry?) (url, entry),
+      ]);
       final injected = await _injectAll(
         tiles,
         shouldContinue: shouldContinue,
@@ -922,16 +976,19 @@ class MapTileCache {
       l2Bytes += _binaryBytes(hits.values);
       if (shouldContinue?.call() == false) break;
 
-      // SQLite does not preserve IN-query order. Rebuild this bounded batch
-      // from [urls], keeping centre-out frame priority intact.
-      final tiles = [
-        for (final url in urls)
-          if (hits[url] case final entry?) _tileFromCache(url, entry),
-      ];
-      for (var tileAt = 0; tileAt < tiles.length; tileAt += _injectChunk) {
+      // SQLite does not preserve IN-query order. The chunk loop below
+      // rebuilds each bounded slice from [urls] — keeping centre-out frame
+      // priority intact — and recolours it before injection, so a fill never
+      // plants server-palette echo under a palette switch.
+      for (var tileAt = 0; tileAt < urls.length; tileAt += _injectChunk) {
         if (shouldContinue?.call() == false || used >= cap) break outer;
-        final tileEnd = math.min(tileAt + _injectChunk, tiles.length);
-        var chunk = tiles.sublist(tileAt, tileEnd);
+        final tileEnd = math.min(tileAt + _injectChunk, urls.length);
+        final chunkUrls = urls.sublist(tileAt, tileEnd);
+        var chunk = await _tilesFromCache([
+          for (final url in chunkUrls)
+            if (hits[url] case final entry?) (url, entry),
+        ]);
+        if (chunk.isEmpty) continue;
         var chunkBytes = _tileBytes(chunk);
         var reachedTarget = false;
         if (used + chunkBytes > cap) {
@@ -1078,8 +1135,28 @@ class MapTileCache {
   static int _binaryBytes(Iterable<CachedBytes> entries) =>
       entries.fold(0, (sum, entry) => sum + entry.bytes.length);
 
-  static MapLibreTile _tileFromCache(String url, CachedBytes entry) {
+  /// Builds the tile to hand to native for [url].
+  ///
+  /// When a non-standard radar palette is active the echo is recoloured
+  /// here — the one point every serve path (demand, warm, fill) funnels
+  /// through, so the map never sees the server's palette under a palette
+  /// switch. The stored bytes stay original; a failed recolour falls back
+  /// to them rather than leaving the viewport empty.
+  Future<MapLibreTile> _tileFromCache(String url, CachedBytes entry) async {
     final payload = _safeRasterPayload(entry.bytes, entry.contentType);
+    if (RadarPaletteTransform.active &&
+        _isRadarTile(url) &&
+        payload.bytes.isNotEmpty) {
+      final forged = await RadarPaletteTransform.recolor(payload.bytes);
+      if (forged != null) {
+        return MapLibreTile(
+          url: url,
+          data: forged,
+          contentType: 'image/png',
+          etag: entry.etag,
+        );
+      }
+    }
     return MapLibreTile(
       url: url,
       data: payload.bytes,
@@ -1087,6 +1164,25 @@ class MapTileCache {
       etag: entry.etag,
     );
   }
+
+  /// [_tileFromCache] for a batch, in parallel — the recolour gate caps how
+  /// many run at once, so a viewport of echo tiles does not serialise.
+  Future<List<MapLibreTile>> _tilesFromCache(
+    Iterable<(String, CachedBytes)> entries,
+  ) async {
+    final bad = <MapLibreTile>[];
+    final tasks = <Future<void>>[];
+    for (final (url, entry) in entries) {
+      tasks.add(() async {
+        bad.add(await _tileFromCache(url, entry));
+      }());
+    }
+    await Future.wait(tasks);
+    return bad;
+  }
+
+  static bool _isRadarTile(String url) =>
+      url.contains('${ApiPaths.tiles}/radar/');
 
   /// The radar endpoint uses this exact 35-byte body as an empty tile while
   /// declaring it `image/webp`. It resembles a 1x1 GIF but has no colour

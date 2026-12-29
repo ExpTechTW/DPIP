@@ -9008,6 +9008,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load this event\'s area'**
   String get mapEventAreaFailed;
+
+  /// No description provided for @displayRadarPalette.
+  ///
+  /// In en, this message translates to:
+  /// **'Radar colour palette'**
+  String get displayRadarPalette;
+
+  /// No description provided for @displayRadarPaletteBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get displayRadarPaletteBlue;
+
+  /// No description provided for @displayRadarPaletteCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom ramp'**
+  String get displayRadarPaletteCustom;
+
+  /// No description provided for @displayRadarPaletteCustomHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a stop to change its colour. Colours blend gradually between stops.'**
+  String get displayRadarPaletteCustomHint;
+
+  /// No description provided for @displayRadarPaletteCustomTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom radar ramp'**
+  String get displayRadarPaletteCustomTitle;
+
+  /// No description provided for @displayRadarPaletteDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the colours used for the rain radar. The standard palette matches CWA; the red-green-weak palette gets brighter as rain intensifies; the custom ramp lets you edit each stop.'**
+  String get displayRadarPaletteDesc;
+
+  /// No description provided for @displayRadarPaletteGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get displayRadarPaletteGreen;
+
+  /// No description provided for @displayRadarPaletteHighContrast.
+  ///
+  /// In en, this message translates to:
+  /// **'High contrast'**
+  String get displayRadarPaletteHighContrast;
+
+  /// No description provided for @displayRadarPaletteRed.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get displayRadarPaletteRed;
+
+  /// No description provided for @displayRadarPaletteRedGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Red-green weak'**
+  String get displayRadarPaletteRedGreen;
+
+  /// No description provided for @displayRadarPaletteReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get displayRadarPaletteReset;
+
+  /// No description provided for @displayRadarPaletteSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get displayRadarPaletteSave;
+
+  /// No description provided for @displayRadarPaletteStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard (CWA)'**
+  String get displayRadarPaletteStandard;
 }
 
 class _AppLocalizationsDelegate

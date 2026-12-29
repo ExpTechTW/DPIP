@@ -4809,4 +4809,44 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => 'イベントの範囲を読み込めませんでした';
+
+  @override
+  String get displayRadarPalette => 'レーダーの配色';
+
+  @override
+  String get displayRadarPaletteBlue => '青';
+
+  @override
+  String get displayRadarPaletteCustom => 'カスタム階調';
+
+  @override
+  String get displayRadarPaletteCustomHint => '段をタップして色を変更します。段の間はなめらかに補間されます。';
+
+  @override
+  String get displayRadarPaletteCustomTitle => 'カスタムレーダー階調';
+
+  @override
+  String get displayRadarPaletteDesc =>
+      '雨レーダーの配色を選びます。標準は台湾の気象署（CWA）と同じです。赤緑色弱向けの配色は雨が強まるほど明るくなり、カスタム階調では各段の色を編集できます。';
+
+  @override
+  String get displayRadarPaletteGreen => '緑';
+
+  @override
+  String get displayRadarPaletteHighContrast => '高コントラスト';
+
+  @override
+  String get displayRadarPaletteRed => '赤';
+
+  @override
+  String get displayRadarPaletteRedGreen => '赤緑色弱';
+
+  @override
+  String get displayRadarPaletteReset => 'リセット';
+
+  @override
+  String get displayRadarPaletteSave => '保存';
+
+  @override
+  String get displayRadarPaletteStandard => '標準（CWA）';
 }

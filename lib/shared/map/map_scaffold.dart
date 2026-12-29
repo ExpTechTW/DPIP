@@ -31,6 +31,7 @@ import 'package:dpip/shared/map/map_style.dart';
 import 'package:dpip/shared/map/map_timeline.dart';
 import 'package:dpip/shared/map/map_town_labels.dart';
 import 'package:dpip/shared/map/map_trace.dart';
+import 'package:dpip/shared/map/radar_palette.dart';
 import 'package:dpip/shared/map/raster_timeline_layer.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart'
     show VisibleTab, VisibleTabScope;
@@ -266,6 +267,7 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
     );
     _gsiZoomEnabled = _gsi.enabled;
     _gsi.addListener(_onGsiChanged);
+    RadarPaletteTransform.changes.addListener(_onRadarPaletteChanged);
     _mapInteraction = MapInteractionTracker(
       onStart: () => _active.onMapGestureStart(),
       onEnd: () => _active.onMapGestureEnd(),
@@ -400,6 +402,7 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
     _showTownLabels.dispose();
     _showTerrain.dispose();
     _gsi.removeListener(_onGsiChanged);
+    RadarPaletteTransform.changes.removeListener(_onRadarPaletteChanged);
     _gsi.dispose();
     _basemapWarmer?.cancel();
     _handoff?.removeListener(_onHandoff);
@@ -408,6 +411,25 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
     _visibility?.removeListener(_onVisibilityChanged);
     _immersive?.removeListener(_onImmersiveChanged);
     super.dispose();
+  }
+
+  /// The radar palette is set on the display settings page, which can be
+  /// open while this map is alive underneath. Rebuild the legend and, when
+  /// the radar echo is the active layer, drop its cached native tiles and
+  /// re-mount it — the same URL is now served in the other palette, so a
+  /// mirror hit would otherwise keep painting the old colours.
+  void _onRadarPaletteChanged() {
+    if (!mounted) return;
+    setState(() {});
+    final layer = _active;
+    if (layer.id != 'radar') return;
+    unawaited(() async {
+      if (layer case final RasterTimelineLayer raster) {
+        await raster.releaseTileCache();
+      }
+      if (!mounted || !identical(layer, _active)) return;
+      await _reloadActive();
+    }());
   }
 
   /// The timeline's "now" and its frames went stale while this surface was

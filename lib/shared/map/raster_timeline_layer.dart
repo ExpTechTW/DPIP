@@ -74,6 +74,11 @@ abstract class RasterTimelineLayer implements MapLayer {
   @protected
   final RasterFrameSource source;
 
+  /// Drops this overlay's tiles from the native mirror so the next mount
+  /// re-asks the cache — used when the same URLs must be served with new
+  /// pixels (e.g. a radar palette change). Bytes stay in the local store.
+  Future<void> releaseTileCache() => source.releaseTiles();
+
   /// Opacity of the frame currently under the scrubber.
   @protected
   double get opacity;
