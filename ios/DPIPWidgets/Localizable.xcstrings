@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "--" : {
+
+    },
     "-- mm" : {
       "shouldTranslate" : false
     },
@@ -10,8 +13,17 @@
     "--°" : {
       "shouldTranslate" : false
     },
+    "—" : {
+
+    },
+    "—°" : {
+
+    },
     "%.0f°" : {
       "shouldTranslate" : false
+    },
+    "%.1f m/s" : {
+
     },
     "%.1f mm" : {
       "shouldTranslate" : false
@@ -61,186 +73,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未提供"
-          }
-        }
-      }
-    },
-    "eew.local.spoken.estimate" : {
-      "comment" : "VoiceOver label for a model estimate of shaking intensity at the current location.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimated intensity at your location"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現在地の予想震度"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "현재 위치 예상 진도"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所在地预估震度"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所在地預估震度"
-          }
-        }
-      }
-    },
-    "eew.local.spoken.live" : {
-      "comment" : "VoiceOver label when township observations are available. The displayed intensity can still come from the model if it is higher.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Local intensity informed by real-time observations"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "リアルタイムの観測データを反映した現在地の震度"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "실시간 관측 데이터를 반영한 현재 위치 진도"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所在地震度（参考实时观测）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所在地震度（參考即時觀測）"
-          }
-        }
-      }
-    },
-    "eew.maxEstimate.spoken.format" : {
-      "comment" : "VoiceOver label for the highest estimated intensity anywhere. %@ is the intensity or the undetermined status.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maximum estimated intensity: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最大予想震度：%@"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "최대 예상 진도: %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最大预估震度：%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最大預估震度：%@"
-          }
-        }
-      }
-    },
-    "eew.report.spoken.final" : {
-      "comment" : "VoiceOver label for the issuing agency’s final early warning report when its report number is unavailable.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Final early warning report"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "地震速報の最終報"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "지진 조기경보 최종 보고"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "地震预警最终报"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "地震速報最終報"
-          }
-        }
-      }
-    },
-    "eew.report.spoken.final.format" : {
-      "comment" : "VoiceOver label for the issuing agency’s final early warning report. %d is the report number.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Final early warning report number %d"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "地震速報の最終報、第%d報"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "지진 조기경보 최종 보고 %d호"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "地震预警最终报，第%d报"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "地震速報最終報，第 %d 報"
           }
         }
       }
@@ -911,6 +743,78 @@
         }
       }
     },
+    "eew.local.spoken.estimate" : {
+      "comment" : "VoiceOver label for a model estimate of shaking intensity at the current location.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimated intensity at your location"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在地の予想震度"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 위치 예상 진도"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所在地预估震度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所在地預估震度"
+          }
+        }
+      }
+    },
+    "eew.local.spoken.live" : {
+      "comment" : "VoiceOver label when township observations are available. The displayed intensity can still come from the model if it is higher.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local intensity informed by real-time observations"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リアルタイムの観測データを反映した現在地の震度"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실시간 관측 데이터를 반영한 현재 위치 진도"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所在地震度（参考实时观测）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所在地震度（參考即時觀測）"
+          }
+        }
+      }
+    },
     "eew.maxEstimate.format" : {
       "comment" : "Maximum estimated intensity anywhere; %@ is the intensity",
       "localizations" : {
@@ -942,6 +846,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最大預估 %@"
+          }
+        }
+      }
+    },
+    "eew.maxEstimate.spoken.format" : {
+      "comment" : "VoiceOver label for the highest estimated intensity anywhere. %@ is the intensity or the undetermined status.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum estimated intensity: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大予想震度：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최대 예상 진도: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大预估震度：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大預估震度：%@"
           }
         }
       }
@@ -1437,6 +1377,78 @@
         }
       }
     },
+    "eew.report.spoken.final" : {
+      "comment" : "VoiceOver label for the issuing agency’s final early warning report when its report number is unavailable.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Final early warning report"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地震速報の最終報"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지진 조기경보 최종 보고"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地震预警最终报"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地震速報最終報"
+          }
+        }
+      }
+    },
+    "eew.report.spoken.final.format" : {
+      "comment" : "VoiceOver label for the issuing agency’s final early warning report. %d is the report number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Final early warning report number %d"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地震速報の最終報、第%d報"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지진 조기경보 최종 보고 %d호"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地震预警最终报，第%d报"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地震速報最終報，第 %d 報"
+          }
+        }
+      }
+    },
     "eew.source.cwa" : {
       "comment" : "Short name of the Central Weather Administration as the report source",
       "localizations" : {
@@ -1473,6 +1485,7 @@
       }
     },
     "eew.unavailable" : {
+      "comment" : "No arrival time is provided",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1505,8 +1518,7 @@
             "value" : "未提供"
           }
         }
-      },
-      "comment" : "No arrival time is provided"
+      }
     },
     "eew.unit.seconds" : {
       "comment" : "EEW Live Activity: the small unit after the S-wave countdown's whole seconds (the digits are drawn separately), e.g. 83 秒 / 83 s.",
@@ -2116,41 +2128,6 @@
         }
       }
     },
-    "widget.forecast_updated" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Forecast Updated"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "予報更新"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "예보 업데이트"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "预报更新"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "預報更新"
-          }
-        }
-      }
-    },
     "widget.forecast_outdated" : {
       "comment" : "Forecast publication is older; does not describe the current weather observation.",
       "extractionState" : "manual",
@@ -2223,6 +2200,41 @@
         }
       }
     },
+    "widget.forecast_updated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forecast Updated"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予報更新"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예보 업데이트"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预报更新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預報更新"
+          }
+        }
+      }
+    },
     "widget.hourly_forecast_unavailable" : {
       "comment" : "Shown in the hourly forecast area when no valid upcoming forecast is available. Does not imply an update is in progress.",
       "extractionState" : "manual",
@@ -2255,114 +2267,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每小時預報暫無資料"
-          }
-        }
-      }
-    },
-    "widget.refresh_forecast" : {
-      "comment" : "Accessible label and AppIntent title. Requests an update; does not promise new data.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Refresh forecast"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "予報を更新"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "예보 새로 고침"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刷新预报"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新整理預報"
-          }
-        }
-      }
-    },
-    "widget.refresh_forecast_hint" : {
-      "comment" : "Explains the request without promising immediate success.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Requests a widget update. New forecast data may not be available."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ウィジェットの更新を要求します。新しい予報がない場合があります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "위젯 업데이트를 요청합니다. 새 예보가 없을 수 있습니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请求更新小组件，可能仍无可用预报。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要求更新小工具，可能仍無可用預報。"
-          }
-        }
-      }
-    },
-    "widget.refresh_location" : {
-      "comment" : "Configured widget location identifier carried by the refresh action.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Widget location"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ウィジェットの場所"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "위젯 위치"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小组件地点"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小工具地點"
           }
         }
       }
@@ -2508,8 +2412,117 @@
         }
       }
     },
+    "widget.refresh_forecast" : {
+      "comment" : "Accessible label and AppIntent title. Requests an update; does not promise new data.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh forecast"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予報を更新"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예보 새로 고침"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刷新预报"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新整理預報"
+          }
+        }
+      }
+    },
+    "widget.refresh_forecast_hint" : {
+      "comment" : "Explains the request without promising immediate success.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requests a widget update. New forecast data may not be available."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウィジェットの更新を要求します。新しい予報がない場合があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위젯 업데이트를 요청합니다. 새 예보가 없을 수 있습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求更新小组件，可能仍无可用预报。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要求更新小工具，可能仍無可用預報。"
+          }
+        }
+      }
+    },
+    "widget.refresh_location" : {
+      "comment" : "Configured widget location identifier carried by the refresh action.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget location"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウィジェットの場所"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위젯 위치"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小组件地点"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小工具地點"
+          }
+        }
+      }
+    },
     "widget.stale" : {
       "comment" : "Label shown when the current weather snapshot is outdated.",
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
