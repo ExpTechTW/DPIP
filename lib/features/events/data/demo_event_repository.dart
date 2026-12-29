@@ -38,6 +38,25 @@ class DemoEventRepository implements EventRepository {
     return const Err(NotFoundFailure('No demo event'));
   }
 
+  /// The townships each card covers, by card id, so opening one on its map has
+  /// an area to draw and frame. Only a detail carries it, as upstream.
+  static const Map<int, List<int>> _areas = {
+    // Taipei.
+    2001: [100, 103, 104, 105, 106, 108, 110, 111, 112, 114, 115, 116],
+    // Northern Hualien.
+    2002: [970, 971, 972, 973, 974],
+    // The east coast, Toucheng to Taitung.
+    2003: [261, 263, 268, 270, 272, 970, 971, 974, 977, 962, 961, 950],
+    // Xitun, Taichung.
+    2004: [407],
+    // Mountain Nantou.
+    2005: [544, 545, 546, 555, 556],
+    // Ren'ai and Xinyi, Nantou.
+    2006: [546, 556],
+    // Taipei.
+    2007: [100, 103, 104, 105, 106, 108, 110, 111, 112, 114, 115, 116],
+  };
+
   static List<EventCard> _cards() {
     final now = AppTime.utc;
     DateTime at(int minutesAgo) => now.subtract(Duration(minutes: minutesAgo));
@@ -158,5 +177,6 @@ class DemoEventRepository implements EventRepository {
     expires: card.expires,
     expiresOpen: card.expiresOpen,
     hasPolygon: card.hasPolygon,
+    area: _areas[card.id]!,
   );
 }
