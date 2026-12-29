@@ -216,8 +216,16 @@ void main() {
       png!.buffer.asUint8List(),
     );
     expect(forged, isNotNull);
+    // Indexed-colour PNG (colour type 3) with a palette, not an RGBA PNG;
+    // this is what keeps a recoloured tile small in the byte-capped L1.
+    expect(forged![25], 3, reason: 'PNG IHDR colour type');
+    expect(
+      forged.length,
+      lessThan(png.lengthInBytes),
+      reason: 'indexed PNG must be smaller than the RGBA PNG it replaces',
+    );
 
-    final codec = await ui.instantiateImageCodec(forged!);
+    final codec = await ui.instantiateImageCodec(forged);
     final frame = await codec.getNextFrame();
     final decoded = await frame.image.toByteData(
       format: ui.ImageByteFormat.rawRgba,

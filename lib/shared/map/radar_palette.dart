@@ -13,8 +13,9 @@
 ///
 /// **Presets.** Three built-in ramps plus a custom one:
 /// - standard: CWA's published colours (server rendering, untouched);
-/// - highContrast: six hard bands — light blue → deep blue → yellow →
-///   orange → red → purple-red, with 30 dBZ already on red;
+/// - highContrast: ten hard bands — blues for 0–35 dBZ, then yellow at 35,
+///   orange at 40, red at 45, and purple-red steps at 50, 55 and 60 through
+///   65 dBZ;
 /// - redGreen: a single monotonic brightness ramp (cold dark blue to
 ///   near-white), so the ordering survives red-green deficiency, where CWA's
 ///   green→yellow→orange→red run collapses;
@@ -23,6 +24,8 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show ZLibEncoder;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:dpip/core/logging/log.dart';
@@ -33,8 +36,9 @@ enum RadarPalette {
   /// CWA's published echo palette — the server's rendering, untouched.
   standard,
 
-  /// Six hard bands with no green: light blue → deep blue → yellow → orange
-  /// → red → purple-red. 30 dBZ already paints red, in line with heavy rain.
+  /// Ten hard bands with no blended hues: very pale blue → light blue →
+  /// bright blue → deep blue for 0–35 dBZ, yellow at 35, orange at 40, red at
+  /// 45, then purple-red steps at 50, 55 and 60 through 65 dBZ.
   highContrast,
 
   /// The red-green weakness brightness ramp (formerly "colourblind").
@@ -342,12 +346,17 @@ abstract final class RadarPaletteTransform {
     return result;
   }
 
-  /// Decode a radar tile, recolour it, and re-encode it as PNG.
+  /// Decode a radar tile, recolour it, and re-encode it as an indexed PNG.
   ///
   /// Returns null when the bytes do not decode or are not a 256×256 tile —
   /// the caller then serves the original, which is the only safe fallback.
-  /// The re-encode is PNG because the engine's image encoder can only
-  /// produce it; a palette tile is still small enough for the mirror.
+  ///
+  /// The engine's PNG encoder only emits RGBA PNG, which is several times
+  /// larger than a radar tile needs: the echo collapses to a handful of
+  /// palette colours, so the output is written here as an indexed (PNG-8)
+  /// image with one byte per pixel. That keeps the native L1 mirror — capped
+  /// in bytes — holding more tiles than an RGBA PNG would allow. A tile with
+  /// more than 256 mapped colours falls back to the engine's RGBA encoder.
   static Future<Uint8List?> recolor(Uint8List bytes) async {
     if (bytes.isEmpty) return null;
     await _gate.acquire();
@@ -361,38 +370,35 @@ abstract final class RadarPaletteTransform {
           return null;
         }
         final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-        if (data == null) {
-          image.dispose();
-          return null;
-        }
-        final pixels = data.buffer.asUint8List();
-        final tampered = Uint8List.fromList(pixels);
-        for (var i = 0; i < tampered.length; i += 4) {
-          final rgba =
-              (tampered[i] << 24) |
-              (tampered[i + 1] << 16) |
-              (tampered[i + 2] << 8) |
-              tampered[i + 3];
-          final mapped = mapColor(rgba);
-          tampered[i] = (mapped >> 24) & 0xff;
-          tampered[i + 1] = (mapped >> 16) & 0xff;
-          tampered[i + 2] = (mapped >> 8) & 0xff;
-          tampered[i + 3] = mapped & 0xff;
-        }
         image.dispose();
-        final completer = Completer<ui.Image>();
-        ui.decodeImageFromPixels(
-          tampered,
-          256,
-          256,
-          ui.PixelFormat.rgba8888,
-          completer.complete,
-        );
-        final forged = await completer.future;
-        final out = await forged.toByteData(format: ui.ImageByteFormat.png);
-        forged.dispose();
-        if (out == null) return null;
-        return out.buffer.asUint8List();
+        if (data == null) return null;
+        final pixels = data.buffer.asUint8List();
+        final mapped = Uint8List(pixels.length);
+        final paletteIndex = <int, int>{};
+        final palette = <int>[];
+        var overflow = false;
+        for (var i = 0; i < pixels.length; i += 4) {
+          final rgba =
+              (pixels[i] << 24) |
+              (pixels[i + 1] << 16) |
+              (pixels[i + 2] << 8) |
+              pixels[i + 3];
+          final target = mapColor(rgba);
+          mapped[i] = (target >> 24) & 0xff;
+          mapped[i + 1] = (target >> 16) & 0xff;
+          mapped[i + 2] = (target >> 8) & 0xff;
+          mapped[i + 3] = target & 0xff;
+          if (!overflow && !paletteIndex.containsKey(target)) {
+            if (palette.length == 256) {
+              overflow = true;
+            } else {
+              paletteIndex[target] = palette.length;
+              palette.add(target);
+            }
+          }
+        }
+        if (overflow) return await _encodeRgbaPng(mapped);
+        return _encodeIndexedPng(mapped, paletteIndex, palette);
       } finally {
         codec.dispose();
       }
@@ -402,6 +408,122 @@ abstract final class RadarPaletteTransform {
     } finally {
       _gate.release();
     }
+  }
+
+  /// The engine fallback for the rare tile with more than 256 mapped colours.
+  static Future<Uint8List?> _encodeRgbaPng(Uint8List rgba) async {
+    final completer = Completer<ui.Image>();
+    ui.decodeImageFromPixels(
+      rgba,
+      256,
+      256,
+      ui.PixelFormat.rgba8888,
+      completer.complete,
+    );
+    final forged = await completer.future;
+    final out = await forged.toByteData(format: ui.ImageByteFormat.png);
+    forged.dispose();
+    if (out == null) return null;
+    return out.buffer.asUint8List();
+  }
+
+  /// Writes a 256×256 indexed PNG-8 from the mapped RGBA pixels.
+  static Uint8List _encodeIndexedPng(
+    Uint8List rgba,
+    Map<int, int> paletteIndex,
+    List<int> palette,
+  ) {
+    const size = 256;
+    final indices = Uint8List(size * size);
+    for (var p = 0, i = 0; p < indices.length; p++, i += 4) {
+      final rgbaWord =
+          (rgba[i] << 24) |
+          (rgba[i + 1] << 16) |
+          (rgba[i + 2] << 8) |
+          rgba[i + 3];
+      indices[p] = paletteIndex[rgbaWord]!;
+    }
+    // Filter type 0 for every row: the palette indices repeat across flat
+    // colour bands, which zlib compresses very well without filtering.
+    final rowLength = size + 1;
+    final raw = Uint8List(size * rowLength);
+    for (var y = 0; y < size; y++) {
+      final row = y * rowLength;
+      raw[row] = 0;
+      raw.setRange(row + 1, row + 1 + size, indices, y * size);
+    }
+    final compressed = ZLibEncoder(level: 6).convert(raw);
+    final out = BytesBuilder(copy: false);
+    out.add(const [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    final ihdr = ByteData(13)
+      ..setUint32(0, size)
+      ..setUint32(4, size)
+      ..setUint8(8, 8) // bit depth
+      ..setUint8(9, 3) // indexed colour
+      ..setUint8(10, 0)
+      ..setUint8(11, 0)
+      ..setUint8(12, 0);
+    _addPngChunk(out, 'IHDR', ihdr.buffer.asUint8List());
+    final plte = Uint8List(palette.length * 3);
+    for (var i = 0; i < palette.length; i++) {
+      final color = palette[i];
+      plte[i * 3] = (color >> 24) & 0xff;
+      plte[i * 3 + 1] = (color >> 16) & 0xff;
+      plte[i * 3 + 2] = (color >> 8) & 0xff;
+    }
+    _addPngChunk(out, 'PLTE', plte);
+    var transparent = false;
+    for (final color in palette) {
+      if ((color & 0xff) != 0xff) {
+        transparent = true;
+        break;
+      }
+    }
+    if (transparent) {
+      final trns = Uint8List(palette.length);
+      for (var i = 0; i < palette.length; i++) {
+        trns[i] = palette[i] & 0xff;
+      }
+      _addPngChunk(out, 'tRNS', trns);
+    }
+    _addPngChunk(out, 'IDAT', compressed);
+    _addPngChunk(out, 'IEND', const []);
+    return out.takeBytes();
+  }
+
+  static final Uint32List _crcTable = _makeCrcTable();
+
+  static Uint32List _makeCrcTable() {
+    final table = Uint32List(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) {
+        c = (c & 1) != 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      }
+      table[n] = c;
+    }
+    return table;
+  }
+
+  static int _crc32(Uint8List bytes) {
+    var c = 0xffffffff;
+    for (final b in bytes) {
+      c = _crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+    }
+    return (c ^ 0xffffffff) & 0xffffffff;
+  }
+
+  static void _addPngChunk(BytesBuilder out, String type, List<int> data) {
+    final length = ByteData(4)..setUint32(0, data.length);
+    out.add(length.buffer.asUint8List());
+    final typeBytes = Uint8List.fromList(type.codeUnits);
+    out.add(typeBytes);
+    out.add(data);
+    final crcInput = Uint8List(typeBytes.length + data.length)
+      ..setRange(0, typeBytes.length, typeBytes)
+      ..setRange(typeBytes.length, typeBytes.length + data.length, data);
+    final crc = ByteData(4)..setUint32(0, _crc32(crcInput));
+    out.add(crc.buffer.asUint8List());
   }
 
   /// Serialises the decode/re-encode work so a viewport of tiles does not
