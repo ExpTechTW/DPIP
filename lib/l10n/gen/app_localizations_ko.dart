@@ -4836,7 +4836,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get displayRadarPaletteDesc =>
-      '비 레이더에 사용할 색상을 선택합니다. 표준은 대만 기상청(CWA)과 동일하고, 적록색약 배색은 비가 강해질수록 밝아지며, 사용자 지정 계조에서는 각 단계의 색을 편집할 수 있습니다.';
+      '비 레이더에 사용할 색상을 선택합니다. 표준은 대만 기상청(CWA)과 동일하고, 적록색약 배색은 비가 강해질수록 밝아지며, 고대비 배색은 단계별 색 띠로 강도를 구분하고, 사용자 지정 계조에서는 각 단계의 색을 편집할 수 있습니다.';
 
   @override
   String get displayRadarPaletteGreen => '초록';

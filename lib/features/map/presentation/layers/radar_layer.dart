@@ -80,6 +80,9 @@ class RadarMapLayer extends RasterTimelineLayer
        );
 
   @override
+  bool get drawsRadarTiles => true;
+
+  @override
   final MapReferenceOutlineController referenceOutline;
 
   final SettingsStore _settings;

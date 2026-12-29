@@ -4980,7 +4980,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get displayRadarPaletteDesc =>
-      'Pilih warna untuk radar hujan. Palet standar sama dengan CWA; palet ramah buta warna merah-hijau makin terang saat hujan makin deras; ramp khusus memungkinkan mengubah warna tiap titik.';
+      'Pilih warna untuk radar hujan. Palet standar sama dengan CWA; palet ramah buta warna merah-hijau makin terang saat hujan makin deras; palet kontras tinggi menandai intensitas dengan pita warna bertingkat; ramp khusus memungkinkan mengubah warna tiap titik.';
 
   @override
   String get displayRadarPaletteGreen => 'Hijau';

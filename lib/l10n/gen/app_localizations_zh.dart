@@ -4783,7 +4783,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get displayRadarPaletteDesc =>
-      '選擇雨雷達使用的顏色。標準配色與氣象署一致；紅綠色弱配色以亮度遞增表示降雨強度；自訂色階可逐段調整顏色。';
+      '选择雨雷达使用的颜色。标准配色与气象署一致；红绿色弱配色以亮度递增表示降雨强度；高对比配色以分段色阶区分强弱；自定义色阶可逐段调整颜色。';
 
   @override
   String get displayRadarPaletteGreen => '綠';
@@ -9582,7 +9582,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get displayRadarPaletteDesc =>
-      '选择雨雷达使用的颜色。标准配色与气象署一致；红绿色弱配色以亮度递增表示降雨强度；自定义色阶可逐段调整颜色。';
+      '选择雨雷达使用的颜色。标准配色与气象署一致；红绿色弱配色以亮度递增表示降雨强度；高对比配色以分段色阶区分强弱；自定义色阶可逐段调整颜色。';
 
   @override
   String get displayRadarPaletteGreen => '绿';
@@ -14382,7 +14382,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get displayRadarPaletteDesc =>
-      '選擇雨雷達使用的顏色。標準配色與氣象署一致；紅綠色弱配色以亮度遞增表示降雨強度；自訂色階可逐段調整顏色。';
+      '選擇雨雷達使用的顏色。標準配色與氣象署一致；紅綠色弱配色以亮度遞增表示降雨強度；高對比配色以分段色階區分強弱；自訂色階可逐段調整顏色。';
 
   @override
   String get displayRadarPaletteGreen => '綠';
@@ -19182,7 +19182,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get displayRadarPaletteDesc =>
-      '選擇雨雷達使用的顏色。標準配色與氣象署一致；紅綠色弱配色以亮度遞增表示降雨強度；自訂色階可逐段調整顏色。';
+      '選擇雨雷達使用的顏色。標準配色與氣象署一致；紅綠色弱配色以亮度遞增表示降雨強度；高對比配色以分段色階區分強弱；自訂色階可逐段調整顏色。';
 
   @override
   String get displayRadarPaletteGreen => '綠';

@@ -4967,7 +4967,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get displayRadarPaletteDesc =>
-      'Chọn màu dùng cho radar mưa. Bảng chuẩn giống CWA; bảng cho người mù màu đỏ-lục sáng dần khi mưa mạnh hơn; dải tùy chỉnh cho phép sửa màu từng mốc.';
+      'Chọn màu dùng cho radar mưa. Bảng chuẩn giống CWA; bảng cho người mù màu đỏ-lục sáng dần khi mưa mạnh hơn; bảng tương phản cao dùng các dải màu theo bậc để thể hiện cường độ; dải tùy chỉnh cho phép sửa màu từng mốc.';
 
   @override
   String get displayRadarPaletteGreen => 'Xanh lá';

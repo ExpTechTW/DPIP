@@ -9042,7 +9042,7 @@ abstract class AppLocalizations {
   /// No description provided for @displayRadarPaletteDesc.
   ///
   /// In en, this message translates to:
-  /// **'Choose the colours used for the rain radar. The standard palette matches CWA; the red-green-weak palette gets brighter as rain intensifies; the custom ramp lets you edit each stop.'**
+  /// **'Choose the colours used for the rain radar. The standard palette matches CWA; the red-green-weak palette gets brighter as rain intensifies; the high-contrast palette marks intensity with stepped colour bands; the custom ramp lets you edit each stop.'**
   String get displayRadarPaletteDesc;
 
   /// No description provided for @displayRadarPaletteGreen.

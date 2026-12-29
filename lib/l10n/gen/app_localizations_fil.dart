@@ -4999,7 +4999,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get displayRadarPaletteDesc =>
-      'Piliin ang mga kulay para sa radar ng ulan. Ang pamantayang paleta ay katulad ng CWA; ang paleta para sa red-green weakness ay lumiliwanag habang lumalakas ang ulan; ang pasadyang ramp ay nagpapahintulot na i-edit ang bawat stop.';
+      'Piliin ang mga kulay para sa radar ng ulan. Ang pamantayang paleta ay katulad ng CWA; ang paleta para sa red-green weakness ay lumiliwanag habang lumalakas ang ulan; ang palet na may mataas na kontrast ay gumagamit ng mga antas ng kulay upang ipakita ang tindi; ang pasadyang ramp ay nagpapahintulot na i-edit ang bawat stop.';
 
   @override
   String get displayRadarPaletteGreen => 'Berde';

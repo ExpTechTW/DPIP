@@ -2505,7 +2505,7 @@
   "displayRadarPaletteCustom": "自定义色阶",
   "displayRadarPaletteCustomHint": "点选任一个色阶节点即可改色，节点之间会平滑渐变。",
   "displayRadarPaletteCustomTitle": "自定义雷达色阶",
-  "displayRadarPaletteDesc": "选择雨雷达使用的颜色。标准配色与气象署一致；红绿色弱配色以亮度递增表示降雨强度；自定义色阶可逐段调整颜色。",
+  "displayRadarPaletteDesc": "选择雨雷达使用的颜色。标准配色与气象署一致；红绿色弱配色以亮度递增表示降雨强度；高对比配色以分段色阶区分强弱；自定义色阶可逐段调整颜色。",
   "displayRadarPaletteGreen": "绿",
   "displayRadarPaletteHighContrast": "高对比",
   "displayRadarPaletteRed": "红",

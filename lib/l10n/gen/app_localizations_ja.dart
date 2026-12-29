@@ -4827,7 +4827,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get displayRadarPaletteDesc =>
-      '雨レーダーの配色を選びます。標準は台湾の気象署（CWA）と同じです。赤緑色弱向けの配色は雨が強まるほど明るくなり、カスタム階調では各段の色を編集できます。';
+      '雨レーダーの配色を選びます。標準は台湾の気象署（CWA）と同じです。赤緑色弱向けの配色は雨が強まるほど明るくなり、高コントラスト配色は段階的な色帯で強さを示し、カスタム階調では各段の色を編集できます。';
 
   @override
   String get displayRadarPaletteGreen => '緑';

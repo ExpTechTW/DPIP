@@ -4784,7 +4784,7 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get displayRadarPaletteDesc =>
-      '選擇雨雷達使用嘅顏色。標準配色同氣象署一致；紅綠色弱配色以亮度遞增表示降雨強度；自訂色階可以逐段調色。';
+      '選擇雨雷達使用嘅顏色。標準配色同氣象署一致；紅綠色弱配色以亮度遞增表示降雨強度；高對比配色以分段色階區分強弱；自訂色階可以逐段調色。';
 
   @override
   String get displayRadarPaletteGreen => '綠';

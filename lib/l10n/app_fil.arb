@@ -2505,7 +2505,7 @@
   "displayRadarPaletteCustom": "Pasadyang ramp",
   "displayRadarPaletteCustomHint": "I-tap ang isang stop para baguhin ang kulay nito. Banayad na pinagsasama ang mga kulay sa pagitan ng mga stop.",
   "displayRadarPaletteCustomTitle": "Pasadyang ramp ng radar",
-  "displayRadarPaletteDesc": "Piliin ang mga kulay para sa radar ng ulan. Ang pamantayang paleta ay katulad ng CWA; ang paleta para sa red-green weakness ay lumiliwanag habang lumalakas ang ulan; ang pasadyang ramp ay nagpapahintulot na i-edit ang bawat stop.",
+  "displayRadarPaletteDesc": "Piliin ang mga kulay para sa radar ng ulan. Ang pamantayang paleta ay katulad ng CWA; ang paleta para sa red-green weakness ay lumiliwanag habang lumalakas ang ulan; ang palet na may mataas na kontrast ay gumagamit ng mga antas ng kulay upang ipakita ang tindi; ang pasadyang ramp ay nagpapahintulot na i-edit ang bawat stop.",
   "displayRadarPaletteGreen": "Berde",
   "displayRadarPaletteHighContrast": "Mataas na kontrast",
   "displayRadarPaletteRed": "Pula",

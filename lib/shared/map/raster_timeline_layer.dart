@@ -79,6 +79,12 @@ abstract class RasterTimelineLayer implements MapLayer {
   /// pixels (e.g. a radar palette change). Bytes stay in the local store.
   Future<void> releaseTileCache() => source.releaseTiles();
 
+  @override
+  bool get drawsRadarTiles => false;
+
+  @override
+  Future<void> releaseRadarTileCache() => releaseTileCache();
+
   /// Opacity of the frame currently under the scrubber.
   @protected
   double get opacity;

@@ -4961,7 +4961,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get displayRadarPaletteDesc =>
-      'Choose the colours used for the rain radar. The standard palette matches CWA; the red-green-weak palette gets brighter as rain intensifies; the custom ramp lets you edit each stop.';
+      'Choose the colours used for the rain radar. The standard palette matches CWA; the red-green-weak palette gets brighter as rain intensifies; the high-contrast palette marks intensity with stepped colour bands; the custom ramp lets you edit each stop.';
 
   @override
   String get displayRadarPaletteGreen => 'Green';

@@ -122,6 +122,26 @@ Future<void> _drain() async {
 
 void main() {
   test(
+    'typhoon reports and releases radar tiles only for the radar underlay',
+    () async {
+      final radar = _FakeRadarRepository();
+      final layer = TyphoonMapLayer(
+        _FakeTyphoonRepository(),
+        radar: radar,
+        satellite: _FakeSatelliteRepository(),
+      );
+      expect(layer.drawsRadarTiles, isTrue);
+      await layer.releaseRadarTileCache();
+      expect(radar.released, 1);
+
+      layer.weatherOverlay.value = TyphoonWeatherOverlay.satellite;
+      expect(layer.drawsRadarTiles, isFalse);
+      layer.weatherOverlay.value = TyphoonWeatherOverlay.none;
+      expect(layer.drawsRadarTiles, isFalse);
+    },
+  );
+
+  test(
     'each weather underlay carries its own published source range',
     () async {
       final layer = _layer();

@@ -1085,6 +1085,13 @@ class MapTileCache {
     await evictMapLibreTiles(urlContains);
   }
 
+  /// Drops every radar echo tile from the native mirror, whichever surface
+  /// put it there. The local store keeps the originals; the next serve comes
+  /// back through [_tileFromCache] and is recoloured for the palette now in
+  /// effect. Called on every palette change, including when the active layer
+  /// is not currently drawing radar (an earlier underlay may still be cached).
+  Future<void> evictRadarTiles() => evict(const ['${ApiPaths.tiles}/radar/']);
+
   /// [EtagCacheStore.readBytesBatch] for tile URLs: each row is looked up
   /// under its [tileCacheKey] and handed back under the URL asked for, which
   /// is the one native and the warm path have to keep.
@@ -1170,15 +1177,12 @@ class MapTileCache {
   Future<List<MapLibreTile>> _tilesFromCache(
     Iterable<(String, CachedBytes)> entries,
   ) async {
-    final bad = <MapLibreTile>[];
-    final tasks = <Future<void>>[];
-    for (final (url, entry) in entries) {
-      tasks.add(() async {
-        bad.add(await _tileFromCache(url, entry));
-      }());
-    }
-    await Future.wait(tasks);
-    return bad;
+    // Future.wait preserves the input order even though recolouring takes a
+    // different time per tile. Warm/fill inject from this list in order, and
+    // the caller's centre-out priority depends on it staying that way.
+    return Future.wait([
+      for (final (url, entry) in entries) _tileFromCache(url, entry),
+    ]);
   }
 
   static bool _isRadarTile(String url) =>

@@ -2505,7 +2505,7 @@
   "displayRadarPaletteCustom": "Ramp khusus",
   "displayRadarPaletteCustomHint": "Ketuk titik untuk mengubah warnanya. Warna akan bergradasi halus di antara titik.",
   "displayRadarPaletteCustomTitle": "Ramp radar khusus",
-  "displayRadarPaletteDesc": "Pilih warna untuk radar hujan. Palet standar sama dengan CWA; palet ramah buta warna merah-hijau makin terang saat hujan makin deras; ramp khusus memungkinkan mengubah warna tiap titik.",
+  "displayRadarPaletteDesc": "Pilih warna untuk radar hujan. Palet standar sama dengan CWA; palet ramah buta warna merah-hijau makin terang saat hujan makin deras; palet kontras tinggi menandai intensitas dengan pita warna bertingkat; ramp khusus memungkinkan mengubah warna tiap titik.",
   "displayRadarPaletteGreen": "Hijau",
   "displayRadarPaletteHighContrast": "Kontras tinggi",
   "displayRadarPaletteRed": "Merah",

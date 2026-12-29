@@ -170,8 +170,9 @@ abstract final class SettingKeys {
     'map.radarShowWind',
   );
 
-  /// Radar echo colour palette (`jma` / `redGreen` / `custom`; absent = CWA
-  /// standard). See `RadarPaletteController` and `RadarMapLayer`.
+  /// Radar echo colour palette (`highContrast` / `redGreen` / `custom`; absent
+  /// = CWA standard). The legacy `jma` token is still read as `highContrast`.
+  /// See `RadarPaletteController` and `RadarMapLayer`.
   static const SettingKey<String> mapRadarPalette = SettingKey<String>._(
     'map.radarPalette',
   );

@@ -2505,7 +2505,7 @@
   "displayRadarPaletteCustom": "ระดับสีกำหนดเอง",
   "displayRadarPaletteCustomHint": "แตะจุดระดับสีเพื่อเปลี่ยนสี ระหว่างจุดจะไล่เฉดอย่างนุ่มนวล",
   "displayRadarPaletteCustomTitle": "ระดับสีเรดาร์กำหนดเอง",
-  "displayRadarPaletteDesc": "เลือกสีที่ใช้แสดงเรดาร์ฝน แบบมาตรฐานตรงกับ CWA แบบสำหรับตาบอดสีแดง-เขียวจะสว่างขึ้นเมื่อฝนแรงขึ้น และแบบกำหนดเองปรับสีแต่ละจุดได้",
+  "displayRadarPaletteDesc": "เลือกสีที่ใช้แสดงเรดาร์ฝน แบบมาตรฐานตรงกับ CWA แบบสำหรับตาบอดสีแดง-เขียวจะสว่างขึ้นเมื่อฝนแรงขึ้น แบบคอนทราสต์สูงใช้แถบสีเป็นขั้นเพื่อบอกความรุนแรง และแบบกำหนดเองปรับสีแต่ละจุดได้",
   "displayRadarPaletteGreen": "สีเขียว",
   "displayRadarPaletteHighContrast": "คอนทราสต์สูง",
   "displayRadarPaletteRed": "สีแดง",
