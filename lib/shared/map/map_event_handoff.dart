@@ -92,23 +92,29 @@ class MapEventFocus {
 class MapEventHandoff extends ChangeNotifier {
   MapEventFocus? _focus;
   bool _frame = false;
+  int _request = 0;
 
   /// The event on the map, or null.
   MapEventFocus? get focus => _focus;
 
   /// Shows [focus], replacing any other, and asks the map to move to it.
-  void show(MapEventFocus focus) {
+  ///
+  /// Returns the number of this showing, which the answer to it hands back to
+  /// [resolve].
+  int show(MapEventFocus focus) {
     _focus = focus;
     _frame = true;
+    final request = ++_request;
     notifyListeners();
+    return request;
   }
 
   /// Replaces the shown focus with [focus] (its area resolved, or given up on)
-  /// — only while that card is still the one shown and still loading, so a
-  /// second or stray answer never moves the map again.
-  void resolve(MapEventFocus focus) {
-    final current = _focus;
-    if (current == null || current.id != focus.id || !current.loading) return;
+  /// — only while [request], from [show], is still the latest showing. Retries
+  /// can overlap, and "still loading" is true for all of them: without the
+  /// number the first to answer would win over the one asked for last.
+  void resolve(MapEventFocus focus, {required int request}) {
+    if (request != _request) return;
     show(focus);
   }
 

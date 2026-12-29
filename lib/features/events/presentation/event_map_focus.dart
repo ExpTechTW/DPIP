@@ -58,7 +58,7 @@ void openEventOnMap(
     icon: card.hazard.icon,
     loading: true,
   );
-  handoff.show(focus);
+  final request = handoff.show(focus);
   final detail = repository.detail(id: card.id, regionCode: regionCode);
   unawaited(
     context.pushNamed(
@@ -72,25 +72,26 @@ void openEventOnMap(
       ),
     ),
   );
-  unawaited(_resolveArea(handoff, detail, () => boundaries, focus));
+  unawaited(_resolveArea(handoff, request, detail, () => boundaries, focus));
 }
 
 /// [boundaries] is only called for a card without a polygon, the one case that
 /// needs them.
 Future<void> _resolveArea(
   MapEventHandoff handoff,
-  Future<Result<EventCardDetail>> request,
+  int request,
+  Future<Result<EventCardDetail>> answer,
   Future<TownBoundaries> Function() boundaries,
   MapEventFocus focus,
 ) async {
-  final result = await request;
+  final result = await answer;
   final detail = result.valueOrNull;
   if (detail == null) {
     Log.warning(
       'Event ${focus.id} on map: detail failed '
       '(${result.failureOrNull?.message})',
     );
-    handoff.resolve(focus.withFailure());
+    handoff.resolve(focus.withFailure(), request: request);
     return;
   }
   final MapEventFocus resolved;
@@ -100,10 +101,10 @@ Future<void> _resolveArea(
     // Nothing awaits this future: a throw that escaped would leave the map
     // loading for good, with no way to ask again.
     Log.handle(error, stackTrace, 'Event ${focus.id} on map: area failed');
-    handoff.resolve(focus.withFailure());
+    handoff.resolve(focus.withFailure(), request: request);
     return;
   }
-  handoff.resolve(resolved);
+  handoff.resolve(resolved, request: request);
 }
 
 Future<MapEventFocus> _withDetailArea(
@@ -165,9 +166,9 @@ void _reloadArea(
     loading: true,
   );
   final shared = context.read<Future<TownBoundaries>>();
-  request.handoff.show(focus);
+  final showing = request.handoff.show(focus);
   unawaited(
-    _resolveArea(request.handoff, detail, () async {
+    _resolveArea(request.handoff, showing, detail, () async {
       try {
         return await shared;
       } catch (_) {

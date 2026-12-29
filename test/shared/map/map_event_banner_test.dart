@@ -75,7 +75,8 @@ void main() {
   testWidgets('the sheet rebuilds its body as the focus resolves', (
     tester,
   ) async {
-    final handoff = MapEventHandoff()..show(_focus(loading: true));
+    final handoff = MapEventHandoff();
+    final request = handoff.show(_focus(loading: true));
     await _pump(
       tester,
       Stack(
@@ -90,7 +91,10 @@ void main() {
     );
     expect(find.text('body loading'), findsOneWidget);
 
-    handoff.resolve(_focus(loading: true).withArea(townCodes: const [100]));
+    handoff.resolve(
+      _focus(loading: true).withArea(townCodes: const [100]),
+      request: request,
+    );
     await tester.pump();
     expect(find.text('body ready'), findsOneWidget);
   });
