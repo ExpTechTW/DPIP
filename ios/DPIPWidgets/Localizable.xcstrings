@@ -2,7 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "--" : {
-
+      "shouldTranslate" : false
     },
     "-- mm" : {
       "shouldTranslate" : false
@@ -14,16 +14,16 @@
       "shouldTranslate" : false
     },
     "—" : {
-
+      "shouldTranslate" : false
     },
     "—°" : {
-
+      "shouldTranslate" : false
     },
     "%.0f°" : {
       "shouldTranslate" : false
     },
     "%.1f m/s" : {
-
+      "shouldTranslate" : false
     },
     "%.1f mm" : {
       "shouldTranslate" : false
