@@ -1,1854 +1,143 @@
 {
-  "typhoonValueLat": "北纬 {lat} 度",
-  "onboardingSkipBody": "未授权定位与通知,DPIP 将无法实时通知你所在地的地震与灾害。你仍可稍后在设置中开启。",
-  "@mapAppCoordinatesCopied": {},
-  "@meshtasticLayerOptions": {
-    "description": "Tooltip for the mesh layer's options chip"
-  },
-  "rainInterval24h": "24 时",
-  "homeRainTrendHeavyStopping": "预计 {minutes} 分钟后停止下大雨",
-  "mapTimelineObserved": "观测",
-  "mapTimelineScrubPaused": "拖动过快，帧更新已暂停；放慢速度即可恢复。",
-  "regionSelectTitle": "选择地区",
-  "skyTimeNoon": "正午",
-  "radarCountyOutlineSubtitle": "让县市界线在雷达回波下仍然清楚。",
-  "@meshtasticRegionLabel": {
-    "description": "LoRa region"
-  },
-  "mapLayerSatelliteB03": "ひまわり 可见光-红(B03)",
-  "reportFilterIntensity": "震度",
-  "mapLayerLightning": "闪电",
-  "restroomTypeMale": "男厕所",
-  "meshtasticLastReceived": "最近接收",
-  "reportDetailSortByCounty": "依县市排序",
-  "@moonDays": {
-    "description": "Day unit for the moon age"
-  },
-  "homeRainTrendScattered": "可能会有零星降雨",
-  "meshtasticUptime": "运行时间",
-  "weatherRankingTempExtremes": "温度极值",
-  "themeLight": "浅色",
-  "mapTerrainReliefHint": "在底图上显示立体地形阴影",
-  "meshtasticEmptyMessage": "（空白讯息）",
-  "moreSectionRegion": "地区",
-  "mapLayerSatellite": "ひまわり 红外线(B13)",
-  "@meshtasticTapNode": {
-    "description": "Resting state of the map node sheet"
-  },
-  "aedHoursSaturday": "周六开放时间",
-  "moonPhaseNew": "新月",
-  "notifySectionEew": "地震预警",
-  "mapResetNorth": "回到正北",
-  "rainInterval2d": "2 日",
-  "mapTownLabelsHint": "放大时显示乡镇名称",
-  "commonCancel": "取消",
-  "notifyOptTsunamiWarning": "仅接收海啸警报",
-  "mapLayerSatelliteBtdFog": "ひまわり 夜间雾",
-  "@meshtasticSelectDevice": {
-    "description": "Device picker sheet title"
-  },
-  "moreSectionAdvanced": "高级",
-  "moreSectionMesh": "Mesh 网络",
-  "@meshtasticLastHeard": {
-    "description": "When a node last transmitted"
-  },
-  "weatherRankingExtremeRange": "日温差",
-  "permissionsTitle": "权限检查",
-  "permissionsAttention": "权限需要处理",
-  "permissionsBody": "DPIP 需要这些权限才能即时通知你。收不到警报时，通常就是其中一项尚未开启。",
-  "notifySettingsMenu": "通知设置",
-  "mapAppDefault": "{app}（默认）",
-  "trendRange24h": "24 小时",
-  "mapLayerStyleJmaTooltip": "灰阶为底，−40 °C 以下上色，凸显云顶高度",
-  "mapLayerRain": "雨量",
-  "mapLayerQpesums": "未来 1 小时降水预报",
-  "@weatherModeSnow": {
-    "description": "Label for the weatherModeSnow option in the experimental backdrop settings."
-  },
-  "@dataSectionAstronomy": {
-    "description": "Astronomy section header in the data catalogue"
-  },
-  "mapOverlaySectionMap": "地图",
-  "mapTerrainRelief": "地形立体感",
-  "mapLegendCollapse": "收起图例",
-  "updateAvailableTitle": "有新版本",
-  "updateAvailableBody": "新版本 {version} 已发布。",
-  "updateAvailableStoreBody": "商店已有新的更新可供下载。",
-  "updateSkip": "略过此次",
-  "updateViewChangelog": "查看更新内容",
-  "updateOpenAppStore": "App Store",
-  "updateOpenTestFlight": "TestFlight",
-  "updateOpenPlayStore": "Play 商店",
-  "updateDownload": "下载更新",
-  "updateNow": "立即更新",
-  "updateSourceGitHub": "GitHub",
-  "updateVersionChange": "从 {from} 更新至 {to}",
-  "changelogShowSnapshots": "显示测试版",
-  "changelogTitle": "更新日志",
-  "reportFilterOrderDesc": "降序",
-  "meshtasticExcludeMqttSubtitle": "经互联网桥接、并非无线电听到的节点",
-  "reportFilterIntensityInfoTitle": "震度新制与旧制",
-  "mapLayerTyphoon": "台风",
-  "radarOverlayMenuTooltip": "雷达图层选项",
-  "@meshtasticChannelUse": {
-    "description": "Share of airtime seen busy"
-  },
-  "meshtasticNodes": "節點",
-  "meshtasticSend": "傳送",
-  "typhoonOverlayStormL7Tooltip": "七级风风场 + 平均圆（紫）",
-  "aedType": "场所类型",
-  "termsOfService": "服务条款",
-  "typhoonLegendCircle25": "十级风暴风圈",
-  "sponsorTitle": "支持 DPIP",
-  "mapNavSatellite": "卫星",
-  "homeRainTrendUpdated": "更新 {time}",
-  "onboardingNext": "下一步",
-  "weatherRankingMergeTown": "乡镇",
-  "mapLayerMonitor": "强震监视器",
-  "moreYoutube": "YouTube",
-  "moreThreads": "DPIP 官方 Threads",
-  "moreInstagram": "DPIP 官方 Instagram",
-  "moreFacebook": "DPIP Facebook 粉丝专页",
-  "sponsorSubscriptions": "订阅制",
-  "typhoonValueLon": "东经 {lon} 度",
-  "skyTime": "天空时间",
-  "weatherModeCloudy": "多云",
-  "skyTimeDusk": "暮色",
-  "@meshtasticExcludeMqttSubtitle": {
-    "description": "What an MQTT node is"
-  },
-  "meshtasticFirmware": "固件",
-  "@mapLayerMeshtastic": {
-    "description": "Map layer name: mesh nodes"
-  },
-  "reportFilterDateEndNote": "结束日：当日 24:00（台北时间）",
-  "meshtasticSilent": "已静默",
-  "reportFilterSortMagnitude": "规模",
-  "mapLayerCategoryEarthquake": "地震与海啸",
-  "mapLayerSatelliteB12": "ひまわり 臭氧(B12)",
-  "restroomCategoryOther": "其他",
-  "@meshtasticRegionConfirm": {
-    "description": "Confirmation before rebooting the radio"
-  },
-  "@skyTimeSunset": {
-    "description": "Label for the skyTimeSunset option in the experimental backdrop settings."
-  },
-  "homeForecastHighLow": "最高 {high}°C · 最低 {low}°C",
-  "homeForecastAxisTemp": "{temp}°C",
-  "@meshtasticChannelFailed": {
-    "description": "The radio rejected the channel write"
-  },
-  "locationBannerFix": "打开设置",
-  "mapLegendExpand": "图例",
-  "monitorIntensityRanking": "各地震度排行",
-  "eewNone": "当前没有地震预警",
-  "typhoonTyNo": "TY {no}",
-  "notifyOptTsunamiAll": "海啸消息、海啸警报",
-  "@windForecastGlobalOutlineHint": {
-    "description": "Hint under the national-border toggle in the wind-forecast overlay menu."
-  },
-  "@skyTimeNight": {
-    "description": "Label for the skyTimeNight option in the experimental backdrop settings."
-  },
-  "@radarCountyOutlineHint": {
-    "description": "Hint under the county-border toggle in the radar overlay menu."
-  },
-  "meshtasticLayerOptions": "节点选项",
-  "onboardingAgreeContinue": "同意并继续",
-  "meshtasticNodeId": "节点 ID",
-  "commonRetry": "重试",
-  "reportDetailNumbered": "编号 {number} 显著有感地震",
-  "typhoonOverlayStormBandSubtitle": "含平均圆",
-  "disasterMapOverlayRestroomTooltip": "显示公厕",
-  "weatherRankingTitle": "观测排行",
-  "homeRainTrendHeavySustained": "未来 1 小时会有持续大雨",
-  "notifySectionTsunami": "海啸",
-  "restroomCategoryPark": "公园",
-  "moreLinkOpenFailed": "无法打开链接",
-  "themeDark": "深色",
-  "sponsorRestore": "恢复购买",
-  "@meshtasticSilent": {
-    "description": "Legend: node known but not heard recently"
-  },
-  "meshtasticChannelWorking": "正在设定 DPIP 频道…",
-  "meshtasticRegionSwitch": "切换为 TW",
-  "@meshtasticLastReceived": {
-    "description": "Age of the last received packet"
-  },
-  "meshtasticTraffic": "流量",
-  "@meshtasticDpipChannel": {
-    "description": "Which channel DPIP payloads use"
-  },
-  "mapLayerStyleBdTooltip": "Dvorak BD 曲线——热带气旋强度分析的阶梯灰度",
-  "disasterMapOverlayAedTooltip": "显示 AED 位置",
-  "@moonTitle": {
-    "description": "Moon page title"
-  },
-  "mapLayerHumidity": "湿度",
-  "mapLayerSatelliteTransparentNight": "夜间 = 透明,显示底图",
-  "meshtasticScanning": "掃描中…",
-  "@meshtasticDevice": {
-    "description": "Section: device identity"
-  },
-  "regionSelectFull": "最多只能选择 {max} 个地区",
-  "meshtasticNewMessages": "新消息",
-  "meshtasticBatteryHistory": "电量历史",
-  "meshtasticStatAvg": "平均",
-  "meshtasticStatPeak": "峰值",
-  "meshtasticStatDrain": "掉电",
-  "meshtasticStatEta": "预估可用",
-  "meshtasticStatFull": "充满",
-  "meshtasticStatTrend": "趋势",
-  "meshtasticStatCharging": "充电中",
-  "meshtasticStatStable": "稳定",
-  "meshtasticNodesTotal": "已知",
-  "meshtasticNodesOnline": "在线",
-  "meshtasticRx": "接收",
-  "meshtasticTx": "发送",
-  "meshtasticNodesHistory": "节点数历史",
-  "meshtasticTrafficHistory": "流量历史",
-  "meshtasticEtaHours": "约 {n} 小时",
-  "meshtasticEtaDays": "约 {n} 天",
-  "meshtasticTitle": "Meshtastic",
-  "navMore": "更多",
-  "meshtasticDpipChannel": "DPIP 频道",
-  "disasterMapOverlaySectionLayers": "图层",
-  "@moonPhaseWaningCrescent": {
-    "description": "Phase: waning crescent"
-  },
-  "mapLayerSatelliteB05": "ひまわり 近红外(B05)",
-  "@meshtasticNotConnected": {
-    "description": "Empty message log while not connected"
-  },
-  "@weatherModeCloudy": {
-    "description": "Label for the weatherModeCloudy option in the experimental backdrop settings."
-  },
-  "typhoonLabelNe": "东北侧",
-  "meshtasticCopied": "已复制讯息",
-  "reportListEmpty": "当前没有地震报告",
-  "reportListEnd": "已到最后一页",
-  "mapLayerSatelliteTruecolor": "ひまわり 真彩色",
-  "typhoonOverlaySectionExtra": "叠加层",
-  "eewSWave": "震波",
-  "meshtasticBusyTitle": "另一个 App 正在使用这台设备",
-  "restroomCategoryCultural": "文化育乐活动场所",
-  "typhoonLabelWind": "近中心最大风速",
-  "radarGlobalOutlineHint": "各国国界外框",
-  "notifyEvacuation": "防灾信息",
-  "typhoonLegendCircle15": "七级风暴风圈",
-  "@radarGlobalOutline": {
-    "description": "World-country-border overlay toggle in the map's reference-layer overlay menus."
-  },
-  "@meshtasticRadioSettings": {
-    "description": "Section: LoRa settings"
-  },
-  "dataSectionAstronomy": "天文",
-  "homeRainTrendLightSustained": "未来 1 小时会有持续小雨",
-  "commonError": "出错了",
-  "moonPhaseWaningCrescent": "殘月",
-  "meshtasticPower": "电力",
-  "@meshtasticChannelWorking": {
-    "description": "Creating/verifying the DPIP channel"
-  },
-  "mapTimelineNow": "现在",
-  "reportFilterRange": "{start} – {end}",
-  "reportDetailOpenReport": "报告页面",
-  "trendRange7d": "7 天",
-  "typhoonWarningAreas": "警戒区域：{areas}",
-  "rainIntervalSection": "统计时间",
-  "notifyTitle": "通知",
-  "meshtasticTxPower": "发射功率",
-  "@radarTownOutlineHint": {
-    "description": "Hint under the township-border toggle in the radar overlay menu."
-  },
-  "restroomCategoryLabel": "类别",
-  "sponsorRestoring": "正在恢复购买…",
-  "sponsorIntro": "DPIP 致力于提供实时防灾信息，没有广告或其他盈利模式。您的支持能帮助我们维持服务器运行并持续开发。",
-  "typhoonLabelStormAvg": "十级风平均暴风半径",
-  "@meshtasticHardware": {
-    "description": "Board model"
-  },
-  "restroomCategoryCommercial": "商业营业场所",
-  "@meshtasticAirtime": {
-    "description": "Share of airtime this radio transmitted"
-  },
-  "aedRegion": "县市区域",
-  "homeRainTrendLightStopping": "预计 {minutes} 分钟后停止下小雨",
-  "reportDetailInfo": "详细信息",
-  "mapNavWind": "风向",
-  "@meshtasticReceived": {
-    "description": "Packets received this session"
-  },
-  "windForecastOverlayMenuTooltip": "风场预报图层选项",
-  "rainInterval6h": "6 时",
-  "homeRainTrendMinute": "{minute}分",
-  "restroomTypeUnspecified": "未设定",
-  "typhoonOverlayProbabilityHint": "会隐藏预测圆锥",
-  "mapLayerSatelliteGlobalOutline": "国界",
-  "mapNavTemperature": "温度",
-  "typhoonLegendForecastPoint": "预测点",
-  "@meshtasticBattery": {
-    "description": "Battery charge"
-  },
-  "reportListYesterday": "昨天",
-  "moreSectionLinks": "相关链接",
-  "moreWebsiteTitle": "ExpTech 官方网站",
-  "feedOffline": "连接中断",
-  "freshnessSavedCopy": "无法连接・显示 {age}前的数据",
-  "freshnessSavedCopyUnknownAge": "无法连接・显示先前保存的数据",
-  "durationMinutes": "{count, plural, other{{count} 分钟}}",
-  "durationHours": "{count, plural, other{{count} 小时}}",
-  "durationDays": "{count, plural, other{{count} 天}}",
-  "feedReplaying": "重播中",
-  "replayEewWaiting": "当前重播时间暂无速报资料",
-  "replayEewRetrying": "速报资料载入失败，正在重试",
-  "replayEewUnavailable": "速报资料暂时无法取得",
-  "replayEewNone": "此次重播未检测到速报资料",
-  "replayEewNoneDetail": "已取样事件开始、中段与结束",
-  "mapLayerStyleBd": "Dvorak BD",
-  "moreSectionDisplay": "显示",
-  "rainInterval3d": "3 日",
-  "defaultMapLayerSubtitle": "打开地图标签页时显示此图层，底部导航栏图标与文字会一并更新。",
-  "aedDescription": "备注",
-  "typhoonOverlayWeatherRadarTooltip": "最接近台风报文时间的雷达回波",
-  "onboardingPermLocationDesc": "根据你所在的位置推送本地预警。",
-  "mapLayerSatelliteB16": "ひまわり 二氧化碳(B16)",
-  "@meshtasticClearMessages": {
-    "description": "Menu action clearing the message log"
-  },
-  "homeActiveEventsEmpty": "目前没有生效中的事件",
-  "typhoonLabelPosition": "中心位置",
-  "weatherRankingBy": "依",
-  "typhoonIntensityMild": "轻度台风",
-  "windForecastGlobalOutlineHint": "各国国界外框",
-  "rainInterval1h": "1 时",
-  "eewLocalIntensity": "所在地预估",
-  "mapLayerRadar": "雷达合成回波图",
-  "@radarScanRange": {
-    "description": "Radar scan-range overlay toggle in the map's radar overlay menu."
-  },
-  "restroomCategoryReligious": "宗教礼仪场所",
-  "meshtasticRole": "角色",
-  "mapLayerSatelliteCloudCloudy": "有云",
-  "skyTimeSunrise": "日出",
-  "@mapLayerMeshtasticSubtitle": {
-    "description": "Map layer switcher subtitle"
-  },
-  "meshtasticJumpToLatest": "跳到最新",
-  "meshtasticNoMessages": "尚无讯息",
-  "onboardingPermNotifyDesc": "在地震、天气与灾害发生时，即时推送预警通知。",
-  "radarTownOutline": "乡镇界线",
-  "mapLayerStyleSection": "显示样式",
-  "@moonPhaseNew": {
-    "description": "Phase: new moon"
-  },
-  "disasterMapOverlayMenuTooltip": "防灾地图图层",
-  "moreGooglePlay": "Google Play",
-  "meshtasticOnline": "近期听到",
-  "@meshtasticSendHint": {
-    "description": "Message input hint"
-  },
-  "typhoonLabelSw": "西南侧",
-  "typhoonForecastLead": "预测 +{hours} 小时",
-  "@mapAppOpenFailed": {},
-  "changelogTypeStable": "正式版",
-  "mapLayerSatelliteTransparentClear": "晴空 = 透明,显示底图",
-  "@skyTimeAuto": {
-    "description": "Label for the skyTimeAuto option in the experimental backdrop settings."
-  },
-  "@meshtasticBusyTitle": {
-    "description": "Another app holds the BLE link"
-  },
-  "@windForecastCountyOutlineHint": {
-    "description": "Hint under the county-border toggle in the wind-forecast overlay menu."
-  },
-  "mapOverlaySectionReference": "参考图层",
-  "mapLayerSatelliteB02": "ひまわり 可见光-绿(B02)",
-  "weatherRankingEmpty": "目前没有可排序的观测",
-  "notifySectionOther": "其他",
-  "weatherRankingCurrent": "当前",
-  "weatherRankingLatest": "最新",
-  "weatherRankingPickTime": "选择资料时间",
-  "weatherRankingRainMissingAt": "此时间没有雨量资料",
-  "weatherRankingMeta": "资料时间：{time}\n共 {count} 观测点",
-  "onboardingTermsAgree": "我已阅读并同意服务条款",
-  "mapLayerSatelliteTransparentNoVegetation": "< 0.1 = 透明(无植被)",
-  "notifyOptLocalIntensity4": "本地震度4以上",
-  "eewArrived": "已抵达",
-  "meshtasticNoDevices": "找不到 Meshtastic 裝置",
-  "mapLayerCategoryLife": "生活",
-  "reportFilterSortIntensity": "震度",
-  "meshtasticStateDisconnected": "未連線",
-  "typhoonIntensityIntense": "强烈台风",
-  "@meshtasticSend": {
-    "description": "Send message button"
-  },
-  "mapLayerOrderTitle": "调整图层顺序",
-  "mapLayerShow": "显示图层",
-  "mapLayerHide": "隐藏图层",
-  "mapLayerShowAll": "全部显示",
-  "mapLayerHideAll": "全部隐藏",
-  "@skyTimeNoon": {
-    "description": "Label for the skyTimeNoon option in the experimental backdrop settings."
-  },
-  "@meshtasticShortName": {
-    "description": "The radio's short name"
-  },
-  "dpmYes": "是",
-  "meshtasticNoHistory": "历史纪录还不够",
-  "reportDetailLocalIntensityUnavailable": "没有震度信息",
-  "mapLayerWindForecastGfs": "GFS",
-  "reportFilterDepth": "深度",
-  "@meshtasticNoHistory": {
-    "description": "Chart placeholder before two samples exist"
-  },
-  "onboardingScrollHint": "向下滚动以继续",
-  "@meshtasticRadio": {
-    "description": "Radio diagnostics sheet title"
-  },
-  "mapNavQpesums": "预报",
-  "@meshtasticStateError": {
-    "description": "Connection state label"
-  },
-  "@meshtasticVoltage": {
-    "description": "Battery voltage"
-  },
-  "notifyAdvisory": "气象预警",
-  "@meshtasticNoMessages": {
-    "description": "Empty message log while connected"
-  },
-  "reportFilterReset": "重置",
-  "mapLayerSatelliteMndwi": "ひまわり 改良水体指数",
-  "typhoonOverlaySectionStorm": "暴风圈",
-  "moonPhaseFull": "滿月",
-  "@meshtasticEmptyMessage": {
-    "description": "Placeholder for a text packet with no body"
-  },
-  "meshtasticBinaryPayload": "二进制内容 · {size}",
-  "@radarGlobalOutlineHint": {
-    "description": "Hint under the national-border toggle in the radar overlay menu."
-  },
-  "moonPhaseWaningGibbous": "虧凸月",
-  "reportFilterIntensityInfoModernTitle": "新制（2020 起）",
-  "@mapAppGoogleMaps": {},
-  "typhoonDataTime": "资料时间\n{time}",
-  "restroomTypeAccessible": "无障碍厕所",
-  "moreSectionAbout": "关于",
-  "meshtasticSelectDevice": "选择装置",
-  "onboardingIntroBody": "DPIP 是与你并肩的防灾伙伴，整合地震预警、地震报告、天气与各类灾害信息，在关键时刻即时通知你。\n\n• 地震：地震预警、震度速报与详细报告\n• 天气：实时雷雨消息与气象预警\n• 海啸与防灾信息\n\n接下来，我们会请你阅读服务条款，并授权几项权限，让 DPIP 能实时守护你。",
-  "shelterCapacityLabel": "收容人数",
-  "reportShareTitle": "地震分享图片",
-  "reportSharePreview": "地震分享图预览",
-  "reportSharePreviewUpdating": "地震分享图预览更新中",
-  "reportShareFormat": "格式",
-  "reportShareStoryFormat": "限时动态",
-  "reportSharePostFormat": "社交帖子",
-  "reportShareLandscapeFormat": "横向图片",
-  "reportShareMapMode": "地图",
-  "reportShareTheme": "外观",
-  "reportShareFollowApp": "跟随应用",
-  "reportShareNoMap": "无地图",
-  "reportShareCluster": "聚合",
-  "reportShareStations": "测站",
-  "reportShareTowns": "乡镇",
-  "reportDetailImageSaveSettingsRequired": "请在设置中允许访问照片，然后重新保存。",
-  "reportDetailImageSaveRestricted": "设备限制了照片访问权限。",
-  "reportDetailImageSaveUnavailable": "此设备不支持保存到相册。",
-  "reportShareInstagram": "Instagram 快拍",
-  "reportShareInstagramAccessibility": "分享到 Instagram 快拍",
-  "reportShareInstagramUnavailable": "这台设备目前无法使用 Instagram 快拍。",
-  "reportShareInstagramOpened": "已打开 Instagram。请在快拍编辑器中确认图片。",
-  "reportShareInstagramLaunchFailed": "无法打开 Instagram 快拍，请重试。",
-  "reportShareOtherMethods": "其他分享方式",
-  "reportShareExporting": "正在导出图片",
-  "reportShareSend": "分享",
-  "reportShareCopy": "复制",
-  "reportShareSave": "保存",
-  "reportShareCopied": "已复制图片",
-  "reportShareCopyFailed": "无法复制图片",
-  "reportShareUnsupportedLanguage": "地震分享图片目前仅支持繁体中文（台湾）。",
-  "reportShareUnsupportedReport": "这份地震报告缺少可验证的数据，无法生成分享图片。",
-  "reportShareRendererUnavailable": "此版本无法加载地震分享图片所需的原生库。",
-  "reportShareRendererIncompatible": "原生函数库不支持此格式。",
-  "reportShareCoverageTitle": "超出地图支持范围",
-  "reportShareCoverageMessage": "此地震报告的地图范围超出目前支持区域，你仍可使用信息卡分享地震信息。",
-  "reportShareSwitchToInformationCard": "切换至 4:5 信息卡",
-  "reportShareTimeout": "生成分享图片超时，请重试。",
-  "reportShareRenderFailed": "无法生成地震分享图片，请重试。",
-  "reportShareExportFailed": "无法打开系统分享，请重试。",
-  "reportDetailImage": "地震报告图",
-  "reportDetailIntensityMap": "等震线图",
-  "reportDetailPgaMap": "峰值地面加速度图",
-  "reportDetailPgvMap": "峰值地面速度图",
-  "reportDetailIntensityMapUnavailable": "等震线图尚未提供",
-  "reportDetailPgaMapUnavailable": "峰值地面加速度图尚未提供",
-  "reportDetailPgvMapUnavailable": "峰值地面速度图尚未提供",
-  "reportDetailImageLoadFailed": "图片加载失败，请重试",
-  "reportDetailImageRetry": "重试",
-  "meshtasticStateConfiguring": "設定中…",
-  "@moonPhaseLastQuarter": {
-    "description": "Phase: last quarter"
-  },
-  "typhoonLabelGaleAvg": "七级风平均暴风半径",
-  "onboardingPermNotify": "通知",
-  "meshtasticClearMessages": "清除讯息",
-  "meshtasticNotifyMessages": "新讯息通知",
-  "defaultMapLayerSettings": "地图默认图层",
-  "mapRecenterTaiwanTitle": "台湾居中",
-  "mapRecenterTaiwanSubtitle": "每次进入地图都拉回整个台湾",
-  "eewSourceSettings": "地震速报来源",
-  "eewSourceSubtitle": "选择要显示哪些单位发布的地震速报。",
-  "eewSourceAll": "所有来源",
-  "eewSourceAllDescription": "显示所有机构发布的地震速报。",
-  "eewSourceCwaOnly": "仅中央气象署",
-  "eewSourceCwaOnlyDescription": "只显示中央气象署发布的地震速报。",
-  "moreSectionNotify": "通知",
-  "@moonPhaseFull": {
-    "description": "Phase: full moon"
-  },
-  "notifyUnavailable": "推送通知尚未就绪，请稍后再试。",
-  "mapLayerOrderReset": "恢复默认顺序",
-  "weatherRankingMergeCounty": "县市",
-  "moreSectionApp": "获取 App",
-  "moreSectionBeta": "测试版",
-  "moreAndroidBeta": "Android 测试版",
-  "moreTestFlight": "iOS 测试版（TestFlight）",
-  "moreSectionPartners": "合作伙伴",
-  "morePartnersNote": "按合作時間先後排列。感謝這些個人與公司對防災的貢獻，他們讓 DPIP 成為可能。",
-  "morePartnerGeoscience": "巨科资讯有限公司",
-  "morePartnerTwds": "台湾数位串流有限公司",
-  "morePartnerThinktron": "兴创知能股份有限公司",
-  "morePartnerJimsun": "阿良的嵌入式系统技术学习区",
-  "reportFilterIntensityInfoLegacyBody": "震度仅 0–7，没有 5弱／5强／6弱／6强。",
-  "mapLayerSatelliteSst": "ひまわり 海表温度",
-  "qpesumsOverlayMenuTooltip": "定量降水预报图层选项",
-  "@skyTimeAfternoon": {
-    "description": "Label for the skyTimeAfternoon option in the experimental backdrop settings."
-  },
-  "mapTimelineFuture": "未来",
-  "typhoonLegendCircleAvg": "平均圆",
-  "reportFilterDepthKm": "{depth} 公里",
-  "typhoonLabelSe": "东南侧",
-  "radarTownOutlineHint": "较细的分区",
-  "eewCountdown": "{seconds} 秒",
-  "@meshtasticDisconnect": {
-    "description": "Disconnect from the radio"
-  },
-  "typhoonLabelGust": "瞬间最大阵风",
-  "mapAppGoogleMaps": "Google Maps",
-  "sponsorTerms": "使用条款",
-  "restroomTypeGenderNeutral": "性别友善厕所",
-  "@skyTimeDusk": {
-    "description": "Label for the skyTimeDusk option in the experimental backdrop settings."
-  },
-  "notifyThunderstorm": "雷雨预警",
-  "skyTimeGolden": "黄金时刻",
-  "moonAge": "月齡",
-  "@windForecastTownOutlineHint": {
-    "description": "Hint under the township-border toggle in the wind-forecast overlay menu."
-  },
-  "meshtasticRadioSettings": "LoRa",
-  "@meshtasticNotifyMessages": {
-    "description": "Toggle: local notification for an incoming mesh message"
-  },
-  "moreGithub": "ExpTech GitHub",
-  "homeForecastUnavailable": "选择乡镇后可查看预报",
-  "mapLayers": "图层",
-  "mapImmersive": "沉浸式地图",
-  "mapImmersiveExit": "退出沉浸模式",
-  "meshtasticHardware": "硬件",
-  "languageSettings": "语言设置",
-  "@moonNextFullMoon": {
-    "description": "Next full moon date label"
-  },
-  "language": "语言",
-  "homeForecastFeelsLike": "体感 {temp}°",
-  "typhoonOverlayWeatherHint": "对齐报文时间",
-  "@meshtasticHopLimit": {
-    "description": "How many hops a packet may take"
-  },
-  "skyTimeDawn": "黎明",
-  "skyTimeAfternoon": "下午",
-  "meshtasticLastHeard": "最后听到",
-  "typhoonWarningTitle": "台风警报",
-  "moreSourceCode": "源代码",
-  "mapLayerCategoryWeather": "气象观测",
-  "mapLayerSatelliteB09": "ひまわり 中层水气(B09)",
-  "windForecastTownOutlineHint": "更细的网格",
-  "mapLayerSatelliteCloudmask": "ひまわり 云遮罩",
-  "mapAppCopyCoordinates": "复制坐标",
-  "reportFilterIntensityInfoIntro": "中央气象署自 2020 年 1 月 1 日（台北时间）起改用新制震度。",
-  "mapNavEarthquake": "地震",
-  "restroomGradeAverage": "普通级",
-  "@meshtasticNodes": {
-    "description": "Mesh nodes section header"
-  },
-  "mapLayerSatelliteBtdCo2": "ひまわり 卷云/云高",
-  "onboardingPermBackgroundDesc": "选择“始终允许”，关闭应用后也能向你推送本地预警。",
-  "mapTimelineForecast": "预报",
-  "restroomTypeLabel": "厕所类型",
-  "navEarthquake": "地震",
-  "typhoonOverlayStormL10Tooltip": "十级风风场 + 平均圆（黄）",
-  "moonPhaseWaxingGibbous": "盈凸月",
-  "reportDetailTitle": "地震报告",
-  "moreTremReport": "TREM 检测报告",
-  "weatherDataTime": "{station} ∙ 资料时间 {time}",
-  "meshtasticNoNodes": "尚未听到任何节点",
-  "meshtasticViaMqtt": "经 MQTT（互联网）",
-  "radarCountyOutline": "县市界线",
-  "@mapAppCopyCoordinates": {},
-  "commonClose": "关闭",
-  "restroomGradeLabel": "等级",
-  "rainIntervalNow": "今日",
-  "changelogCurrentVersion": "当前版本",
-  "typhoonOverlayForecastCalloutsTooltip": "放大时显示预测点详细卡片",
-  "typhoonLabelPressure": "中心气压",
-  "aedOpenRemark": "开放时间备注",
-  "onboardingPermsBody": "为了在灾害发生的第一时间通知你，请授权以下权限。你可以随时在系统设置中更改。",
-  "typhoonOverlaySectionWeather": "天气底图",
-  "@meshtasticStateConnected": {
-    "description": "Connection state label"
-  },
-  "notifyOptWeatherLocal": "仅接收当前位置",
-  "mapNavRain": "雨量",
-  "moonDays": "天",
-  "mapLegendUnit": "单位：{unit}",
-  "weatherModeClear": "晴天",
-  "meshtasticRadio": "电台",
-  "commonEmpty": "暂无内容",
-  "mapLayerSatelliteB01": "ひまわり 可见光-蓝(B01)",
-  "meshtasticExternalPower": "外部供电",
-  "moonPhaseLastQuarter": "下弦月",
-  "@meshtasticName": {
-    "description": "The radio's long name"
-  },
-  "reportFilterOrderAsc": "升序",
-  "reportFilterApply": "应用",
-  "reportDetailImageUnavailable": "报告图尚未提供",
-  "reportDetailImageSave": "保存图片",
-  "reportDetailImageSaved": "已保存到相册",
-  "reportDetailImageSaveFailed": "保存图片失败",
-  "reportDetailImageSavePermissionDenied": "需要相册权限才能保存图片",
-  "@weatherModeSand": {
-    "description": "Label for the weatherModeSand option in the experimental backdrop settings."
-  },
-  "reportDetailReplay": "重播",
-  "mapLayerRestroom": "公厕",
-  "restroomCategoryWelfare": "社福机构、集会场所",
-  "restroomGradeExcellent": "特优级",
-  "meshtasticLastSent": "最近送出",
-  "meshtasticName": "名称",
-  "meshtasticScan": "掃描",
-  "@radarOverlayMenuTooltip": {
-    "description": "Tooltip for the radar overlay-options chip beside the layer switcher"
-  },
-  "mapLayerCategoryForecast": "数值预报",
-  "meshtasticChannelFailed": "无法设定 DPIP 频道",
-  "themeSystem": "跟随系统",
-  "mapLayerSatelliteNdvi": "ひまわり 植被指数",
-  "typhoonLegendForecast": "预测路径",
-  "typhoonValueHpa": "{n} 百帕",
-  "weatherPrecipitation": "降水量",
-  "moonNextFullMoon": "下次滿月",
-  "dpmSheetEmpty": "点击地图上的标记查看详情",
-  "onboardingSkipLeave": "仍要跳过",
-  "aedPlaceDesc": "放置位置说明",
-  "@weatherModeOvercast": {
-    "description": "Label for the weatherModeOvercast option in the experimental backdrop settings."
-  },
-  "onboardingSkipTitle": "尚未完成授权",
-  "restroomTypeFamily": "亲子厕所",
-  "typhoonValueKm": "{n} 公里",
-  "@radarCountyOutlineSubtitle": {
-    "description": "County-border overlay toggle in the map's radar overlay menu."
-  },
-  "@meshtasticCopied": {
-    "description": "Toast shown after copying a message"
-  },
-  "onboardingPermBattery": "电池优化白名单",
-  "typhoonLabelNw": "西北侧",
-  "moonPhaseWaxingCrescent": "眉月",
-  "restroomCategoryLeisure": "休闲娱乐场所",
-  "mapLayerTemperature": "温度",
-  "aedCategory": "场所分类",
-  "@moonTimelineCaption": {
-    "description": "Moon phase timeline caption"
-  },
-  "meshtasticChannels": "频道",
-  "monitorSpectrogramHint": "有地震？使用频谱图查看",
-  "monitorWaiting": "等待数据…",
-  "typhoonOverlayForecastCallouts": "预测点信息",
-  "@meshtasticTitle": {
-    "description": "Meshtastic test page title"
-  },
-  "reportDetailEpicenter": "震中坐标",
-  "meshtasticVoltage": "电压",
-  "mapLayerMeshtasticSubtitle": "电台听到过的 LoRa 网状网路节点",
-  "@meshtasticSent": {
-    "description": "Packets sent this session"
-  },
-  "mapLayerWind": "风向",
-  "reportDetailMagnitude": "地震规模",
-  "@meshtasticRole": {
-    "description": "Device role (client, router...)"
-  },
-  "reportDetailAreaIntensity": "各地震度",
-  "rainInterval12h": "12 时",
-  "reportListMagnitude": "M{magnitude}",
-  "notifyMonitor": "强震监视器",
-  "onboardingStart": "开始使用",
-  "@meshtasticExternalPower": {
-    "description": "Battery value when mains powered"
-  },
-  "@skyTime": {
-    "description": "Label for the experimental sky time-of-day override."
-  },
-  "sponsorPerMonth": "{price} / 月",
-  "mapLayerPressure": "气压",
-  "@radarTownOutlineSubtitle": {
-    "description": "Township-border overlay toggle in the map's radar overlay menu."
-  },
-  "mapLayerSatelliteB04": "ひまわり 近红外(B04)",
-  "mapLayerSatelliteTransparentZero": "零差值 = 透明(无信号)",
-  "shelterIndoorLabel": "室内收容",
-  "notifyOptOff": "关闭",
-  "reportFilterSortTime": "时间",
-  "mapLayerSatelliteCloudProbablyClear": "可能晴空",
-  "weatherModeThunderstorm": "雷雨",
-  "homeViewOnMap": "前往地图察看",
-  "reportFilterIntensityInfoLegacyTitle": "旧制（2020 以前）",
-  "typhoonLabelSpeed": "过去移动时速",
-  "@meshtasticReconnecting": {
-    "description": "The link dropped and is being re-established"
-  },
-  "mapAppOpenFailed": "无法打开 {app}",
-  "mapLayerSatelliteRgbComposite": "RGB 合成(JMA 配方)",
-  "@meshtasticStateDisconnected": {
-    "description": "Connection state label"
-  },
-  "meshtasticReceived": "已接收",
-  "weatherRankingExtremeLow": "今日最低",
-  "@meshtasticRegionSwitch": {
-    "description": "Button applying the DPIP LoRa region"
-  },
-  "mapLayerSatelliteB10": "ひまわり 低层水气(B10)",
-  "mapLayerSatelliteCloudProbablyCloudy": "可能有云",
-  "shelterCategoryLabel": "适用灾害",
-  "mapLayerSatelliteTransparentNoWater": "≤ 0 = 透明(无水体)",
-  "meshtasticStateConnecting": "連線中…",
-  "moonTitle": "月亮",
-  "weatherRankingGust": "阵风",
-  "moreAppStore": "App Store",
-  "@meshtasticUndecoded": {
-    "description": "Packets the radio could not decrypt"
-  },
-  "@commonCancel": {
-    "description": "Dismisses a dialog without acting"
-  },
-  "moreServerStatus": "服务器状态",
-  "notifySectionWeather": "天气",
-  "meshtasticPreset": "调变预设",
-  "dataSectionSeismic": "地震",
-  "changelogBodyEmpty": "此版本没有说明。",
-  "changelogOpenOnGitHub": "在 GitHub 查看",
-  "radarGlobalOutline": "国界",
-  "notifyEew": "紧急地震预警",
-  "regionNationwide": "全国",
-  "regionCurrent": "当前位置",
-  "meshtasticNotConnected": "尚未连线至装置",
-  "weatherModeSnow": "下雪",
-  "mapLayerMeshtastic": "Meshtastic 节点",
-  "moreDeveloper": "调试信息",
-  "@qpesumsOverlayMenuTooltip": {
-    "description": "Tooltip for the QPESUMS forecast overlay-options chip beside the layer switcher."
-  },
-  "mapLayerSatelliteB14": "ひまわり 长波红外线(B14)",
-  "meshtasticChannelUse": "频道使用率",
-  "mapNavLightning": "闪电",
-  "homeForecastEmpty": "目前没有预报数据",
-  "sponsorOneTime": "单次支持",
-  "mapLayerSatelliteBtdSplit": "ひまわり 分割视窗",
-  "onboardingPermBackground": "后台定位",
-  "aedEmergencyPhone": "紧急联络电话",
-  "dpmOpenInMaps": "打开地图",
-  "meshtasticNotifyNodes": "新节点通知",
-  "onboardingPermCriticalDesc": "让危及生命的地震预警，即使在静音或勿扰模式下也能发出声响。",
-  "@mapAppDefault": {
-    "placeholders": {
-      "app": {
-        "type": "String"
-      }
-    }
-  },
-  "mapLayerSatelliteTransparentWarm": "晴空(暖端) = 透明,显示底图",
-  "meshtasticSent": "已送出",
-  "homeForecastTitle": "24小时预报",
-  "typhoonLegendWarningAreas": "警报区域",
-  "meshtasticExcludeMqttHidden": "已隐藏 {count} 个",
-  "notifyOptLocalIntensity1": "本地震度1以上",
-  "@skyTimeGolden": {
-    "description": "Label for the skyTimeGolden option in the experimental backdrop settings."
-  },
-  "@meshtasticChannelReady": {
-    "description": "The DPIP channel exists on the radio"
-  },
-  "mapTimelinePast": "历史",
-  "restroomTypeFemale": "女厕所",
-  "reportListToday": "今天",
-  "meshtasticTapNode": "点选节点查看详细信息",
-  "commonLoading": "加载中…",
-  "@meshtasticStateConnecting": {
-    "description": "Connection state label"
-  },
-  "typhoonIntensityModerate": "中度台风",
-  "mapLayerSatelliteAsh": "ひまわり 火山灰",
-  "rainInterval3h": "3 时",
-  "meshtasticChannelReady": "DPIP 频道已就绪",
-  "@meshtasticNotifyNodes": {
-    "description": "Toggle: local notification when a new node is heard"
-  },
-  "mapLayerCategorySatellite": "卫星",
-  "mapLayerSatelliteNightmicrophysics": "ひまわり 夜间微物理",
-  "typhoonIntensityTd": "热带性低气压",
-  "reportFilterDate": "日期",
-  "sponsorRestoreUnavailable": "无法连接到商店，请稍后再试",
-  "homeForecastPop": "{pop}%",
-  "regionEmpty": "尚未添加常用地区",
-  "@radarScanRangeSubtitle": {
-    "description": "Radar scan-range overlay toggle in the map's radar overlay menu."
-  },
-  "@moonAge": {
-    "description": "Moon age label"
-  },
-  "onboardingPermBatteryDesc": "允许 DPIP 在后台持续运行，避免预警延迟或漏收。",
-  "onboardingPermUnusedApp": "保持 App 启用",
-  "onboardingPermUnusedAppDesc": "Android 会暂停你长期未开启的 App 并撤销其权限，这会让灾害警报无法送达你所在地。",
-  "onboardingPermBackgroundExec": "后台执行",
-  "onboardingPermBackgroundExecDesc": "关闭时，App 不会被唤醒回报你的位置。",
-  "onboardingPermVendorPower": "手机厂商省电设置",
-  "onboardingPermVendorPowerDesc": "{brand} 会停止你最近没开过的 App 的后台作业。App 无法检测或更改，请手动允许。",
-  "mapNavDisaster": "防灾",
-  "radarScanRangeSubtitle": "标示四座雷达实际观测到的范围。",
-  "aedHoursSunday": "周日开放时间",
-  "reportDetailOriginTime": "发震时间",
-  "trendNoData": "没有趋势数据",
-  "onboardingPermLocation": "定位",
-  "moreDiscord": "Discord 社区",
-  "mapNavPressure": "气压",
-  "mapLayerSatelliteB13": "ひまわり 红外线(B13)",
-  "typhoonTdNo": "TD {no}",
-  "changelogEmpty": "目前没有更新日志",
-  "@skyTimeDawn": {
-    "description": "Label for the skyTimeDawn option in the experimental backdrop settings."
-  },
-  "@meshtasticViaMqtt": {
-    "description": "Legend: node reported over an MQTT bridge"
-  },
-  "reportFilterDateStartNote": "开始日：当日 00:00（台北时间）",
-  "eewTitle": "地震预警",
-  "mapLayerWindForecastEcmwf": "ECMWF",
   "@@locale": "zh_Hans",
-  "regionSelectCount": "已选 {count}/{max}",
-  "@meshtasticRegionMismatch": {
-    "description": "Radio is on another LoRa region than DPIP needs",
-    "placeholders": {
-      "region": {
-        "type": "String"
-      }
-    }
-  },
-  "mapLayerSatelliteBtdSo2": "ひまわり 二氧化硫/云相",
-  "meshtasticStateError": "錯誤",
-  "weatherModeOvercast": "阴天",
-  "@meshtasticScan": {
-    "description": "Start scanning for Meshtastic radios"
-  },
-  "reportDetailDepth": "震源深度",
-  "typhoonOverlayWarningTooltip": "标示发布台风警报的县市",
-  "reportFilterDatePick": "选择日期",
-  "onboardingSkipStay": "返回授权",
-  "@moonPhaseWaxingCrescent": {
-    "description": "Phase: waxing crescent"
-  },
-  "@meshtasticOnline": {
-    "description": "Legend: node heard within the online window"
-  },
-  "commonFetchFailed": "无法获取数据,请稍后重试",
-  "@meshtasticTxPower": {
-    "description": "Transmit power"
-  },
-  "shelterOutdoorLabel": "室外收容",
-  "meshtasticStateConnected": "已連線",
-  "mapNavRadar": "雷达",
-  "mapLayerSatelliteCloudClear": "晴空",
-  "eewSummary": "震级 {magnitude}·深度 {depth} 公里",
-  "locationBannerPermission": "尚未授予定位权限，无法向你所在的区域推送本地预警。",
-  "typhoonOverlayWeatherNoneTooltip": "不显示雷达或红外线底图",
-  "radarCountyOutlineHint": "画在回波之上",
-  "windForecastCountyOutlineHint": "绘制于风场之上",
-  "homeRainTrendTitle": "近 1 小时降水趋势",
-  "moonPhaseFirstQuarter": "上弦月",
-  "mapLayerCategoryTyphoon": "台风",
-  "@windForecastOverlayMenuTooltip": {
-    "description": "Tooltip for the wind-forecast overlay-options chip beside the layer switcher."
-  },
-  "@meshtasticNodeId": {
-    "description": "The radio's node number"
-  },
-  "meshtasticUtilization": "空中工时（24 小时）",
-  "restroomTypeMixed": "混合厕所",
-  "restroomGradeGood": "优等级",
-  "notifyTsunami": "海啸信息",
-  "navData": "资料",
-  "mapLayerSatelliteBtdWvirw": "ひまわり 过冲云顶",
-  "meshtasticReadingAge": "数值时间",
-  "@moonPhaseWaningGibbous": {
-    "description": "Phase: waning gibbous"
-  },
-  "mapAppCallFailed": "此设备无法拨打电话",
-  "@meshtasticPower": {
-    "description": "Section: battery and uptime"
-  },
-  "reportFilterAny": "不限",
-  "weatherRankingMergeTo": "合并至",
-  "notifyIntensity": "震度速报",
-  "rainIntervalMenu": "累积时段",
-  "reportDetailLocalFelt": "小区域有感地震",
-  "meshtasticDevice": "设备",
-  "onboardingGrant": "授权",
-  "weatherModeRain": "雨天",
-  "shelterVulnerableOkLabel": "适合避难弱者安置",
-  "stationSheetEmpty": "点选任一测站查看观测值",
-  "typhoonLegendProbability": "侵袭概率",
-  "@meshtasticExcludeMqtt": {
-    "description": "Toggle hiding internet-bridged nodes"
-  },
-  "@radarScanRangeHint": {
-    "description": "Hint under the radar scan-range toggle in the radar overlay menu."
-  },
-  "reportFilterMagnitude": "规模",
-  "skyTimeMorning": "上午",
-  "@meshtasticNoDevices": {
-    "description": "Empty scan result"
-  },
-  "experimentalFeatures": "实验性功能",
-  "experimentalUnlockTapsLeft": "{count, plural, other{再点 {count} 下，即可在“实验性功能”显示隐藏选项}}",
-  "experimentalUnlockDone": "已在“实验性功能”显示隐藏选项",
-  "experimentalUnlockAlready": "“实验性功能”已显示隐藏选项",
-  "onboardingTermsBody": "使用 DPIP 前，请详细阅读以下注意事项：\n\n• 任何信息均应以中央气象署（CWA）发布的内容为准。\n\n• 受网络状态、服务器状态、应用程序状态、上游数据来源状态等因素影响，存在收不到信息的可能，我们会尽力避免此类情况，但不保证一定不会发生。\n\n• 强烈震动有可能比通知更早抵达您所在的位置。\n\n• 地震预警为快速计算的结果，可能存在较大误差，请理解并谨慎使用。\n\n• 任何未获官方认可的行为均可能承担法律风险，请务必遵守相关规定。\n\n此外，为提供本地化预警，本服务会在前台及后台收集并上传您的大致位置与设备推送标识符，仅用于决定应向您推送哪些预警。\n\n点击下方“同意并继续”即表示您已阅读、理解并同意上述事项。",
-  "reportFilterTitle": "筛选",
-  "onboardingPermCritical": "重要警告",
-  "onboardingPermUrgentAndroid": "勿扰模式下的重要通知",
-  "onboardingPermUrgentAndroidDesc": "按需选择可在勿扰模式期间发出的重要通知。静音、音量及当前模式仍会影响声音。",
-  "permissionGuideUrgentAndroid": "请在频道设置中选择是否允许此通知打断勿扰模式，再返回 DPIP。",
-  "urgentNotificationBypassesDnd": "勿扰模式期间仍允许通知",
-  "urgentNotificationFollowsDnd": "遵循勿扰模式",
-  "trendCumulativeTotal": "累计 {total} mm",
-  "languageName": "简体中文",
-  "reportListEmptyFiltered": "没有符合条件的地震报告",
-  "meshtasticExcludeMqtt": "隐藏 MQTT 节点",
-  "mapNavTyphoon": "台风",
-  "weatherModeSand": "沙尘",
-  "@moonPhaseFirstQuarter": {
-    "description": "Phase: first quarter"
-  },
-  "@dpmOpenInMaps": {},
-  "notifyReport": "地震报告",
-  "mapAppCoordinatesCopied": "已复制坐标",
-  "skyTimeNight": "夜晚",
-  "sponsorRecommended": "推荐",
-  "mapLayerSatelliteB15": "ひまわり 长波红外线(B15)",
-  "weatherRankingWind": "风速",
-  "feedStale": "数据可能已过期",
-  "homeForecastWind": "{direction} · {level} 级",
-  "navHome": "主页",
-  "meshtasticRegionLabel": "地区",
-  "mapLayerSatelliteCloudtop": "ひまわり 云顶温度",
-  "moonTimelineCaption": "月相",
-  "@meshtasticChannelNoSlot": {
-    "description": "Every secondary channel slot is taken"
-  },
-  "@meshtasticBusyBody": {
-    "description": "Why two clients on one radio is a problem"
-  },
-  "openSourceLicenses": "开源许可",
-  "@meshtasticConnectAnyway": {
-    "description": "Connect despite the other app"
-  },
-  "reportFilterSortDepth": "深度",
-  "mapTimelineDataTime": "资料时间 {time}",
-  "mapTimelineSemanticsLabel": "时间轴",
-  "mapTimelineSemanticsValue": "{era} {time}，{date}",
-  "radarScanRange": "显示扫描范围",
-  "meshtasticHopLimit": "跳数上限",
-  "@meshtasticUptime": {
-    "description": "Time since the radio booted"
-  },
-  "weatherRankingExtremeHigh": "今日最高",
-  "@meshtasticUtilization": {
-    "description": "Section title for the 24h airtime chart"
-  },
-  "sponsorPrivacy": "隐私政策",
-  "reportDetailLocalIntensity": "所在地的震度",
-  "mapLayerSatelliteNaturalcolor": "ひまわり 自然色",
-  "meshtasticAirtime": "发射占空比",
-  "shelterCapacityValue": "{n} 人",
-  "lightningLegendCc": "云间 · {minutes} 分钟内",
-  "meshtasticSendHint": "要廣播的訊息",
-  "monitorDelay": "延迟 {value} ms",
-  "@meshtasticFirmware": {
-    "description": "Firmware version"
-  },
-  "dpmNo": "否",
-  "mapLayerSatelliteB08": "ひまわり 上层水气(B08)",
-  "meshtasticReconnecting": "重新连线中…",
-  "@mapAppAppleMaps": {},
-  "@meshtasticReadingAge": {
-    "description": "How old the battery/airtime numbers are"
-  },
-  "radarTownOutlineSubtitle": "让乡镇界线在雷达回波下仍然清楚。",
-  "@moonPhaseWaxingGibbous": {
-    "description": "Phase: waxing gibbous"
-  },
-  "typhoonOverlayWeatherSatelliteTooltip": "最接近台风报文时间的红外线",
-  "radarScanRangeHint": "框外空白代表未观测",
-  "typhoonPickerTd": "热带性低气压 TD {no}",
-  "mapLayerSatelliteWatervapor": "ひまわり 水气",
-  "regionAddButton": "添加地区",
-  "regionSearchHint": "搜索县市或乡镇市区",
-  "regionSearchEmpty": "找不到符合的县市或乡镇市区",
-  "regionSearchTownHint": "搜索乡镇市区",
-  "regionSearchTownEmpty": "找不到符合的乡镇市区",
-  "regionSearchTownsHeader": "乡镇市区",
-  "displaySettings": "显示设置",
-  "restroomGradePoor": "不合格",
-  "restroomCategoryTourist": "观光地区及风景区",
-  "locationBannerServiceOff": "定位服务已关闭，无法向你所在的区域推送本地预警。",
-  "mapLayerStyleTooltip": "显示样式",
-  "lightningLegendCg": "对地 · {minutes} 分钟内",
-  "skyTimeAuto": "自动",
-  "appLogs": "应用日志",
-  "feedConnecting": "连接中…",
-  "notifyBannerDisabled": "通知已关闭,将收不到灾害警报。",
-  "@meshtasticNoNodes": {
-    "description": "Empty node list"
-  },
-  "weatherHumidity": "湿度",
-  "typhoonValueMs": "每秒 {n} 公尺",
-  "homeForecastHumidity": "湿度 {value}%",
-  "meshtasticBusyBody": "请先在另一个 Meshtastic App 中断线。两个 App 同时连同一台设备会互相抢走讯息，导致部分讯息遗失。",
-  "meshtasticChannelNoSlot": "没有可用的频道空位 — 请先在设备上空出一个",
-  "restroomCategoryTransport": "交通",
-  "meshtasticBattery": "电量",
-  "meshtasticDistance": "距离",
-  "meshtasticSnrTrend": "信号趋势 (SNR)",
-  "meshtasticBatteryTrend": "电量趋势",
-  "typhoonOverlayMenuTooltip": "台风图层选项",
-  "mapLayerSatelliteBtdOzone": "ひまわり 对流层顶",
-  "meshtasticRegionMismatch": "设备地区为 {region} — DPIP 需要 TW",
-  "notifySectionEarthquake": "地震",
-  "mapLayerDisasterMap": "防灾地图",
-  "weatherModeFog": "大雾",
-  "typhoonPickerNamed": "{name} TY {no}",
-  "mapLayerStyleGrayTooltip": "气象厅灰度惯例：温度越低越白",
-  "moreAnnouncements": "公告",
-  "moreTagline": "防灾信息整合平台",
-  "moreVersionStable": "正式版",
-  "moreVersionNotes": "本次更新",
-  "moreVersionNotesHighlightsSubtitle": "这个版本做了哪些改变",
-  "releaseHighlightsSeeNotes": "查看完整更新日志",
-  "releaseHighlightsTitle": "{train} 重点整理",
-  "releaseHighlightsTabNormal": "做了哪些改变",
-  "releaseHighlightsTabAdvanced": "深入技术",
-  "releaseHighlightsEmpty": "目前没有内容。",
-  "releaseHighlightsPrev": "上一页",
-  "releaseHighlightsNext": "下一页",
-  "releaseHighlightsDone": "完成",
-  "moreVersionNotesEmpty": "找不到当前版本的更新日志",
-  "reportNotFound": "找不到这份地震报告",
-  "moreVersionSnapshot": "測試版",
-  "mapLayerSatelliteTransparentNoData": "无资料(陆地) = 透明",
-  "@meshtasticScanning": {
-    "description": "Scan in progress"
-  },
-  "restroomCategoryGovernment": "民众洽公场所",
-  "typhoonLegendCurrent": "目前中心",
+  "accountDelete": "删除账号",
+  "accountDeleteHint": "会打开网页，在那里完成删除。",
+  "accountErrorExpired": "登录已失效，请重新登录。",
+  "accountErrorNetwork": "连不上登录服务器，请检查网络后再试一次。",
+  "accountErrorNoBrowser": "无法打开浏览器。",
+  "accountErrorRejected": "登录没有完成，请再试一次。",
+  "accountErrorServer": "登录服务器出现问题，请稍后再试。",
+  "accountErrorStorage": "这部手机无法安全保存登录信息，所以没有登录。",
+  "accountErrorTooManyTokens": "这个账号的 API Token 数量已达上限。请到账号管理页删除不用的 Token，再登录一次。",
+  "accountManage": "管理账号",
+  "accountOptional": "登录是可选的。地震速报、天气和通知不需要账号也能使用。",
+  "accountSignIn": "登录或注册",
+  "accountSignInHint": "会打开浏览器。输入邮箱和收到的验证码即可，不需要密码。第一次登录会创建账号。",
+  "accountSignOut": "退出登录",
+  "accountSignOutBody": "会从这部手机移除登录信息，并撤销这部手机的访问权限。",
+  "accountSignOutNotRevoked": "已在这部手机退出登录，但连不上服务器，无法撤销访问权限。你可以到账号管理页删除名为“DPIP”的 Token。",
+  "accountSignOutTitle": "要退出 ExpTech 账号吗？",
+  "accountSignedOut": "未登录",
+  "accountSigningIn": "登录中…",
+  "accountTitle": "ExpTech 账号",
+  "accountUserId": "用户 ID {id}",
   "aedAddress": "地址",
-  "mapLayerAed": "AED",
-  "changelogTypePrerelease": "测试版",
-  "reportFilterIntensityInfoModernBody": "震度为 0–4、5弱、5强、6弱、6强、7。筛选滑杆依新制；列表中较早的地震会以旧制标示显示。",
-  "typhoonOverlayWeatherNone": "无",
-  "mapLayerStyleGray": "灰度（JMA）",
-  "weatherModeAuto": "自动",
-  "autoResolved": "{auto}（{mode}）",
-  "typhoonLabelProbCircle": "70%概率圆",
-  "@radarCountyOutline": {
-    "description": "County-border overlay toggle in the map's radar overlay menu."
-  },
-  "notifyOptAll": "接收全部",
-  "displayTheme": "主题",
-  "mapLayerSatelliteB07": "ひまわり 短波红外(B07)",
-  "@skyTimeSunrise": {
-    "description": "Label for the skyTimeSunrise option in the experimental backdrop settings."
-  },
-  "typhoonLabelDirection": "过去移动方向",
-  "@meshtasticLastSent": {
-    "description": "Age of the last sent packet"
-  },
-  "regionManageTitle": "常用地区",
-  "regionSaveNote": "通知根据 GPS 或手动设置的所在地发送，常用地区仅供查看信息，不影响通知发送。手动设置的所在地请与实际位置保持一致，以免错过当地通知。",
-  "@regionSaveNote": {
-    "description": "常用地区与通知发送机制的说明"
-  },
-  "typhoonLegendCone": "预测圆锥",
-  "moreCwaEew": "中央气象署地震预警",
-  "onboardingPermsTitle": "权限授权",
-  "mapLayerStyleJma": "云顶强调（JMA）",
-  "rainInterval10m": "10 分",
-  "meshtasticConnectAnyway": "仍要连线",
-  "reportListDayCount": "{count}",
-  "mapLayerSatelliteB06": "ひまわり 近红外(B06)",
-  "mapLayerSatelliteTransparentReflectance": "低反射率/夜间 = 透明,显示底图",
-  "chartHourLabel": "{hour}时",
-  "mapLayerShelter": "避难收容场所",
-  "typhoonOverlayProbabilityTooltip": "显示侵袭概率（隐藏预测圆锥）",
-  "mapLayerSatelliteNdwi": "ひまわり 水体指数",
-  "disasterMapOverlayShelterTooltip": "显示避难收容场所",
-  "mapNavHumidity": "湿度",
-  "@meshtasticTraffic": {
-    "description": "Section: packet counters"
-  },
-  "reportDetailSortByIntensity": "依震度排序",
-  "homeRainTrendNoData": "无资料",
-  "mapLayerCategoryRadar": "雷达",
-  "meshtasticShortName": "简称",
-  "@meshtasticStateConfiguring": {
-    "description": "Connection state label"
-  },
-  "mapLayerSatelliteAirmass": "ひまわり 气团",
-  "@meshtasticPreset": {
-    "description": "LoRa modem preset"
-  },
-  "dataSectionWeather": "气象",
+  "aedCategory": "场所分类",
+  "aedDescription": "备注",
+  "aedEmergencyPhone": "紧急联络电话",
+  "aedHoursSaturday": "周六开放时间",
+  "aedHoursSunday": "周日开放时间",
   "aedHoursWeekday": "平日开放时间",
-  "homeActiveEventsTitle": "生效中事件",
-  "faq": "常见问题",
-  "eewSerial": "第 {serial} 报",
-  "@radarTownOutline": {
-    "description": "Township-border overlay toggle in the map's radar overlay menu."
-  },
-  "reportFilterSort": "排序方式",
-  "@skyTimeMorning": {
-    "description": "Label for the skyTimeMorning option in the experimental backdrop settings."
-  },
-  "meshtasticRegionConfirm": "要将这台设备切换为 TW 地区吗？设备会重新启动并短暂断线，上面的其他频道也会一起改变。",
-  "dataEarthquakeSubtitle": "地震报告",
-  "typhoonNoActive": "目前无台风",
-  "@meshtasticExcludeMqttHidden": {
-    "description": "How many nodes the filter is hiding",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "mapLayerSatelliteB11": "ひまわり 二氧化硫/云相(B11)",
-  "navEvents": "事件",
-  "onboardingTermsTitle": "服务条款",
-  "@meshtasticChannels": {
-    "description": "Section: the radio's channel table"
-  },
-  "mapOsmOverlay": "详细地图",
-  "mapOsmOverlayHint": "显示更完整的道路、建筑和地名",
-  "mapOsmDetails": "详细设置",
-  "moreDataSources": "数据来源",
-  "dataSourceTremNet": "探索智慧科技有限公司 — TREM-Net",
-  "dataSourceCwa": "交通部中央氣象署 (CWA)",
-  "dataSourceJma": "気象庁 (JMA)",
-  "dataSourceNcdr": "國家災害防救科技中心 (NCDR)",
-  "dataSourceEcmwf": "European Centre for Medium-Range Weather Forecasts (ECMWF)",
-  "dataSourceNoaaGfs": "National Oceanic and Atmospheric Administration / National Centers for Environmental Prediction — Global Forecast System (NOAA/NCEP GFS)",
-  "dataSourceGovernmentOpenData": "政府資料開放平臺",
-  "dataSourceOpenStreetMap": "© OpenStreetMap contributors",
-  "dataSourceNasaMoon": "National Aeronautics and Space Administration / Goddard Space Flight Center Scientific Visualization Studio — CGI Moon Kit (NASA/GSFC SVS)",
-  "mapOsmDetailsHint": "已启用 {enabled} / 共 {total} 个图层",
-  "@mapOsmDetailsHint": {
-    "description": "How many of the OSM layers are enabled",
-    "placeholders": {
-      "enabled": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "mapOsmSurface": "地表",
-  "mapOsmParks": "公园",
-  "mapOsmLandUse": "土地利用",
-  "mapOsmAirportAreas": "机场区域",
-  "mapOsmWater": "水域",
-  "mapOsmRivers": "河川",
-  "mapOsmBoundaries": "边界",
-  "mapOsmBuildings": "建筑物",
-  "mapOsmRoads": "道路",
-  "mapOsmRoadNames": "道路名称",
-  "mapOsmWaterNames": "水域名称",
-  "mapOsmPeaks": "山峰",
-  "mapOsmAirportNames": "机场名称",
-  "mapOsmPlaceNames": "地名",
-  "mapOsmPoi": "地标",
-  "mapOsmHouseNumbers": "门牌号码",
-  "mapOsmRestoreAll": "全部恢复",
-  "mapOsmSectionNatural": "地表与自然",
-  "mapOsmSectionRoadsAndBuildings": "道路与建筑",
-  "mapOsmSectionLabelsAndPlaces": "地名与标注",
-  "mapTownLabels": "乡镇名称",
-  "mapSettingsPanel": "地图设置面板",
-  "notifySetFailed": "设置失败，请稍后再试。",
-  "meshtasticDisconnect": "斷線",
-  "meshtasticUndecoded": "无法解密",
-  "notifyAnnouncement": "公告",
-  "onboardingIntroTitle": "欢迎使用 DPIP",
-  "regionCurrentUnavailable": "目前所在地不在服务范围内",
-  "languageSystem": "系统默认",
-  "skyTimeSunset": "日落",
-  "mapLayerSatelliteDust": "ひまわり 沙尘",
-  "mapAppAppleMaps": "Apple Maps",
-  "regionEdit": "修改",
-  "weatherDynamicState": "天气动画",
-  "moonNow": "现在",
-  "@moonNow": {
-    "description": "Returns the moon page to the present moment"
-  },
-  "moonSectionAppearance": "外观",
-  "@moonSectionAppearance": {
-    "description": "Section header: how the Moon looks at the chosen moment"
-  },
-  "moonSectionRiseSet": "月出月落",
-  "@moonSectionRiseSet": {
-    "description": "Section header: moonrise and moonset for the user's township"
-  },
-  "moonSectionUpcoming": "接下来",
-  "@moonSectionUpcoming": {
-    "description": "Section header: the next full and new moons"
-  },
-  "moonSectionCalendar": "月历",
-  "@moonSectionCalendar": {
-    "description": "Section header: the month-at-a-glance phase calendar"
-  },
-  "moonDistance": "距离",
-  "@moonDistance": {
-    "description": "Earth-Moon centre-to-centre distance"
-  },
-  "moonKilometres": "公里",
-  "@moonKilometres": {
-    "description": "Unit suffix for the lunar distance"
-  },
-  "moonApparentSize": "视直径",
-  "@moonApparentSize": {
-    "description": "The Moon's apparent angular diameter"
-  },
-  "moonRise": "月出",
-  "@moonRise": {
-    "description": "Time the Moon rises"
-  },
-  "moonSet": "月落",
-  "@moonSet": {
-    "description": "Time the Moon sets"
-  },
-  "moonNextNewMoon": "下次新月",
-  "@moonNextNewMoon": {
-    "description": "Date and time of the next new moon"
-  },
-  "moonAlwaysUp": "整日在地平线上",
-  "@moonAlwaysUp": {
-    "description": "Shown when the Moon neither rises nor sets and stays above the horizon"
-  },
-  "moonNoEvent": "当日无",
-  "@moonNoEvent": {
-    "description": "Shown when a calendar day has no moonrise or no moonset"
-  },
-  "sunTitle": "太阳",
-  "@sunTitle": {
-    "description": "Sun page title"
-  },
-  "sunSectionDaylight": "日照",
-  "@sunSectionDaylight": {
-    "description": "Section header: sunrise, noon, sunset, day length"
-  },
-  "sunSectionTwilight": "曙暮光",
-  "@sunSectionTwilight": {
-    "description": "Section header: the three twilight bands"
-  },
-  "sunSectionLight": "光线",
-  "@sunSectionLight": {
-    "description": "Section header: golden and blue hour"
-  },
-  "sunSectionSundial": "日晷",
-  "@sunSectionSundial": {
-    "description": "Section header: equation of time and the next solar term"
-  },
-  "sunSectionTerms": "节气",
-  "@sunSectionTerms": {
-    "description": "Section header: the year's twenty-four solar terms"
-  },
-  "sunRise": "日出",
-  "@sunRise": {
-    "description": "Time the Sun rises"
-  },
-  "sunSet": "日落",
-  "@sunSet": {
-    "description": "Time the Sun sets"
-  },
-  "sunNoon": "正午",
-  "@sunNoon": {
-    "description": "Solar noon, the Sun's upper transit"
-  },
-  "sunDayLength": "白昼长度",
-  "@sunDayLength": {
-    "description": "How long the Sun is above the horizon, as hours:minutes"
-  },
-  "sunTwilightCivil": "民用",
-  "@sunTwilightCivil": {
-    "description": "Civil twilight, the Sun 6 degrees below the horizon"
-  },
-  "sunTwilightNautical": "航海",
-  "@sunTwilightNautical": {
-    "description": "Nautical twilight, 12 degrees below"
-  },
-  "sunTwilightAstronomical": "天文",
-  "@sunTwilightAstronomical": {
-    "description": "Astronomical twilight, 18 degrees below"
-  },
-  "sunGoldenHourMorning": "晨间黄金时刻",
-  "@sunGoldenHourMorning": {
-    "description": "Morning golden hour span"
-  },
-  "sunGoldenHourEvening": "昏间黄金时刻",
-  "@sunGoldenHourEvening": {
-    "description": "Evening golden hour span"
-  },
-  "sunBlueHour": "蓝调时刻",
-  "@sunBlueHour": {
-    "description": "Blue hour span after sunset"
-  },
-  "sunEquationOfTime": "均时差",
-  "@sunEquationOfTime": {
-    "description": "Apparent solar time minus mean solar time"
-  },
-  "sunMinutes": "分",
-  "@sunMinutes": {
-    "description": "Unit suffix for the equation of time"
-  },
-  "solarTermNext": "下一个节气",
-  "@solarTermNext": {
-    "description": "The next of the twenty-four solar terms"
-  },
-  "planetsTitle": "行星",
-  "@planetsTitle": {
-    "description": "Planets page title"
-  },
-  "planetsSectionTonight": "此刻",
-  "@planetsSectionTonight": {
-    "description": "Section header: the planets right now"
-  },
-  "planetUp": "地平线上",
-  "@planetUp": {
-    "description": "Badge: the planet is above the horizon"
-  },
-  "planetDown": "地平线下",
-  "@planetDown": {
-    "description": "Badge: the planet is below the horizon"
-  },
-  "planetInGlare": "太近太阳",
-  "@planetInGlare": {
-    "description": "Badge: too close to the Sun to be seen"
-  },
-  "planetMagnitude": "亮度",
-  "@planetMagnitude": {
-    "description": "Apparent visual magnitude"
-  },
-  "planetElongation": "距日距角",
-  "@planetElongation": {
-    "description": "Angular distance from the Sun"
-  },
-  "planetSky": "时段",
-  "@planetSky": {
-    "description": "Label for whether the planet is an evening or morning object"
-  },
-  "planetEvening": "昏星",
-  "@planetEvening": {
-    "description": "Sets after the Sun, so visible in the evening"
-  },
-  "planetMorning": "晨星",
-  "@planetMorning": {
-    "description": "Rises before the Sun, so visible before dawn"
-  },
-  "planetDistance": "距离",
-  "@planetDistance": {
-    "description": "Distance from the Earth"
-  },
-  "planetAu": "天文单位",
-  "@planetAu": {
-    "description": "Unit suffix: astronomical units"
-  },
-  "planetAltitude": "仰角",
-  "@planetAltitude": {
-    "description": "Height above the horizon right now"
-  },
-  "planetMercury": "水星",
-  "@planetMercury": {
-    "description": "Planet name"
-  },
-  "planetVenus": "金星",
-  "@planetVenus": {
-    "description": "Planet name"
-  },
-  "planetMars": "火星",
-  "@planetMars": {
-    "description": "Planet name"
-  },
-  "planetJupiter": "木星",
-  "@planetJupiter": {
-    "description": "Planet name"
-  },
-  "planetSaturn": "土星",
-  "@planetSaturn": {
-    "description": "Planet name"
-  },
-  "planetUranus": "天王星",
-  "@planetUranus": {
-    "description": "Planet name"
-  },
-  "planetNeptune": "海王星",
-  "@planetNeptune": {
-    "description": "Planet name"
-  },
-  "solarTermVernalEquinox": "春分",
-  "@solarTermVernalEquinox": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermPureBrightness": "清明",
-  "@solarTermPureBrightness": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermGrainRain": "谷雨",
-  "@solarTermGrainRain": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermStartOfSummer": "立夏",
-  "@solarTermStartOfSummer": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermGrainFull": "小满",
-  "@solarTermGrainFull": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermGrainInEar": "芒种",
-  "@solarTermGrainInEar": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermSummerSolstice": "夏至",
-  "@solarTermSummerSolstice": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMinorHeat": "小暑",
-  "@solarTermMinorHeat": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMajorHeat": "大暑",
-  "@solarTermMajorHeat": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermStartOfAutumn": "立秋",
-  "@solarTermStartOfAutumn": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermEndOfHeat": "处暑",
-  "@solarTermEndOfHeat": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermWhiteDew": "白露",
-  "@solarTermWhiteDew": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermAutumnalEquinox": "秋分",
-  "@solarTermAutumnalEquinox": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermColdDew": "寒露",
-  "@solarTermColdDew": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermFrostDescent": "霜降",
-  "@solarTermFrostDescent": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermStartOfWinter": "立冬",
-  "@solarTermStartOfWinter": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMinorSnow": "小雪",
-  "@solarTermMinorSnow": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMajorSnow": "大雪",
-  "@solarTermMajorSnow": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermWinterSolstice": "冬至",
-  "@solarTermWinterSolstice": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMinorCold": "小寒",
-  "@solarTermMinorCold": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMajorCold": "大寒",
-  "@solarTermMajorCold": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermStartOfSpring": "立春",
-  "@solarTermStartOfSpring": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermRainWater": "雨水",
-  "@solarTermRainWater": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermAwakeningOfInsects": "惊蛰",
-  "@solarTermAwakeningOfInsects": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "tonightTitle": "今夜",
-  "@tonightTitle": {
-    "description": "Tonight page title"
-  },
-  "tonightSectionDark": "观测窗口",
-  "@tonightSectionDark": {
-    "description": "Section header: the observing window"
-  },
-  "tonightAstronomicalNight": "天文夜",
-  "@tonightAstronomicalNight": {
-    "description": "Dusk to dawn with the Sun 18 degrees down"
-  },
-  "tonightNeverDark": "整夜不全暗",
-  "@tonightNeverDark": {
-    "description": "Shown when the Sun never gets 18 degrees below the horizon"
-  },
-  "tonightDarkWindow": "暗窗",
-  "@tonightDarkWindow": {
-    "description": "The longest stretch with no Sun and no Moon"
-  },
-  "tonightMoonAllNight": "月亮整夜在天上",
-  "@tonightMoonAllNight": {
-    "description": "Shown when the Moon is up for the whole night"
-  },
-  "tonightDarkTotal": "總暗时",
-  "@tonightDarkTotal": {
-    "description": "Total dark time, hours:minutes"
-  },
-  "tonightMoonlight": "月光",
-  "@tonightMoonlight": {
-    "description": "The Moon's illuminated fraction tonight"
-  },
-  "tonightSectionShowers": "流星雨",
-  "@tonightSectionShowers": {
-    "description": "Section header: meteor showers running now"
-  },
-  "tonightRadiantDown": "輻射点不升起",
-  "@tonightRadiantDown": {
-    "description": "The shower's radiant never rises here"
-  },
-  "tonightPerHour": "颗/时",
-  "@tonightPerHour": {
-    "description": "Unit: meteors per hour"
-  },
-  "tonightSectionSatellites": "卫星过境",
-  "@tonightSectionSatellites": {
-    "description": "Section header: visible satellite passes"
-  },
-  "tonightSectionTargets": "此刻可观测目標",
-  "@tonightSectionTargets": {
-    "description": "Section header: deep-sky objects high enough to observe"
-  },
-  "showerQuadrantids": "象限儀座",
-  "@showerQuadrantids": {
-    "description": "Meteor shower name"
-  },
-  "showerLyrids": "天琴座",
-  "@showerLyrids": {
-    "description": "Meteor shower name"
-  },
-  "showerEtaAquariids": "寶瓶座η",
-  "@showerEtaAquariids": {
-    "description": "Meteor shower name"
-  },
-  "showerDeltaAquariids": "寶瓶座δ",
-  "@showerDeltaAquariids": {
-    "description": "Meteor shower name"
-  },
-  "showerPerseids": "英仙座",
-  "@showerPerseids": {
-    "description": "Meteor shower name"
-  },
-  "showerOrionids": "獵戶座",
-  "@showerOrionids": {
-    "description": "Meteor shower name"
-  },
-  "showerSouthernTaurids": "金牛座南",
-  "@showerSouthernTaurids": {
-    "description": "Meteor shower name"
-  },
-  "showerLeonids": "獅子座",
-  "@showerLeonids": {
-    "description": "Meteor shower name"
-  },
-  "showerGeminids": "雙子座",
-  "@showerGeminids": {
-    "description": "Meteor shower name"
-  },
-  "showerUrsids": "小熊座",
-  "@showerUrsids": {
-    "description": "Meteor shower name"
-  },
-  "deepSkyOpenCluster": "疏散星团",
-  "@deepSkyOpenCluster": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyGlobularCluster": "球狀星团",
-  "@deepSkyGlobularCluster": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkySpiralGalaxy": "螺旋星系",
-  "@deepSkySpiralGalaxy": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyEllipticalGalaxy": "椭圆星系",
-  "@deepSkyEllipticalGalaxy": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyIrregularGalaxy": "不規则星系",
-  "@deepSkyIrregularGalaxy": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyPlanetaryNebula": "行星狀星云",
-  "@deepSkyPlanetaryNebula": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkySupernovaRemnant": "超新星遗迹",
-  "@deepSkySupernovaRemnant": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyEmissionNebula": "发射星云",
-  "@deepSkyEmissionNebula": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyReflectionNebula": "反射星云",
-  "@deepSkyReflectionNebula": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyAsterism": "星群",
-  "@deepSkyAsterism": {
-    "description": "Deep-sky object type: a star pattern, not a single object"
-  },
-  "almanacTitle": "历法",
-  "@almanacTitle": {
-    "description": "Almanac page title"
-  },
-  "almanacSectionToday": "今日",
-  "@almanacSectionToday": {
-    "description": "Section header: today's date in both calendars"
-  },
+  "aedOpenRemark": "开放时间备注",
+  "aedPlaceDesc": "放置位置说明",
+  "aedRegion": "县市区域",
+  "aedType": "场所类型",
+  "aiChatAbout": "说明",
+  "aiChatCopied": "已复制",
+  "aiChatDisclaimer": "AI 可能出错，紧急时请以官方警报为准。",
+  "aiChatEmptyTitle": "想了解什么？",
+  "aiChatInputHint": "问问地震、天气或台风…",
+  "aiChatNew": "新对话",
+  "aiChatOpenSettings": "打开设置",
+  "aiChatSend": "发送",
+  "aiChatSetupAction": "前往设置",
+  "aiChatSetupBody": "填入你自己的 AI 服务网址、密钥和模型即可开始。",
+  "aiChatSetupTitle": "尚未设置 AI 服务",
+  "aiChatStop": "停止",
+  "aiChatStopped": "已停止",
+  "aiChatSuggestionAlerts": "目前有哪些灾害警报？",
+  "aiChatSuggestionQuakes": "最近有地震吗？",
+  "aiChatSuggestionRain": "我这里今天会下雨吗？",
+  "aiChatSuggestionTyphoon": "现在有台风吗？",
+  "aiChatThinking": "思考中…",
+  "aiChatTitle": "AI 助手",
+  "aiChatWaiting": "等待回复…",
+  "aiErrorBadResponse": "无法识别 AI 服务的响应，这个网址可能不是兼容 OpenAI 格式的 API。",
+  "aiErrorNetwork": "无法连接 AI 服务，请检查网络。",
+  "aiErrorNotFound": "找不到 API 或模型，请检查网址和模型名称。",
+  "aiErrorRateLimited": "已达到 AI 服务的速率限制或额度上限，请稍后再试或检查套餐。",
+  "aiErrorRejected": "AI 服务拒绝了这个请求，所选模型可能不支持工具调用。",
+  "aiErrorServer": "AI 服务暂时出错，请稍后再试。",
+  "aiErrorServiceSaid": "服务返回：{detail}",
+  "aiErrorTimeout": "AI 服务太久没有响应。",
+  "aiErrorTooManySteps": "AI 查询了太多次数据仍没有结论，请把问题问得更具体。",
+  "aiErrorToolsUnavailable": "暂时无法连接 DPIP 数据服务器，请稍后再试。",
+  "aiErrorUnauthorized": "API 密钥无效、已过期，或没有使用此模型的权限。",
+  "aiIntroBody": "问问最近的地震、明天的天气或台风动态。AI 会先实时查询 DPIP 的数据，再用你的语言回答。",
+  "aiIntroCautionBody": "AI 的回答仅供参考。可能有危险时，请先保护自己，并以中央气象署和政府发布的官方警报与指示为准。",
+  "aiIntroCautionTitle": "AI 可能出错",
+  "aiIntroDataBody": "你的问题会从手机直接发送到你设置的 AI 服务，不经过 ExpTech。AI 需要数据时，App 会向 DPIP 的公开数据服务器查询，只发送查询条件（例如地区代码或日期），不包含密钥和对话。为了知道“我这里”是哪里，你在 App 里的所在地和收藏的乡镇（只有名称和代码）会一并告诉 AI。",
+  "aiIntroDataTitle": "数据如何传送",
+  "aiIntroLocalBody": "API 密钥保存在系统的密钥库（iOS 钥匙串、Android Keystore），不会上传到 ExpTech，也不会随备份恢复到其他手机。对话不会被保存，关闭 App 后就会消失。",
+  "aiIntroLocalTitle": "密钥只保存在这部手机上，对话不会保存",
+  "aiIntroMcpBody": "DPIP 的数据也以 MCP 服务器形式开放，只读、无需密钥。可以接入 Claude、ChatGPT 或其他支持 MCP 的工具，做出你自己的应用。",
+  "aiIntroMcpTitle": "自己动手做",
+  "aiIntroOwnKeyBody": "填入任何兼容 OpenAI 格式、支持工具调用的 AI 服务网址和密钥，例如 OpenAI、Google Gemini、Anthropic、OpenRouter。用量和费用由你的 AI 服务计算。",
+  "aiIntroOwnKeyTitle": "使用你自己的 AI 服务",
+  "aiIntroStart": "开始设置",
+  "aiIntroTitle": "AI 助手",
+  "aiMcpBody": "支持 Streamable HTTP 的 MCP 客户端都可以直接使用这个网址。",
+  "aiMcpCopied": "已复制",
+  "aiMcpCopyConfig": "复制配置示例",
+  "aiMcpCopyUrl": "复制网址",
+  "aiMcpTitle": "DPIP MCP 服务器",
+  "aiSettingsApiKey": "API 密钥",
+  "aiSettingsApiKeyHelper": "只保存在这部手机的系统密钥库。不需要密钥的服务可以留空。",
+  "aiSettingsApiKeySaved": "已保存密钥。留空则保留原来的密钥；更换服务网址后会删除。",
+  "aiSettingsBaseUrl": "API 网址",
+  "aiSettingsBaseUrlHelper": "API 的根网址，通常以 /v1 结尾。",
+  "aiSettingsFetchModels": "获取模型列表",
+  "aiSettingsFilterModels": "搜索模型",
+  "aiSettingsForget": "清除所有 AI 设置",
+  "aiSettingsForgetBody": "将从这部手机删除网址、模型和密钥。",
+  "aiSettingsForgetConfirm": "清除",
+  "aiSettingsForgetTitle": "清除 AI 设置？",
+  "aiSettingsForgotten": "已清除 AI 设置",
+  "aiSettingsHideKey": "隐藏密钥",
+  "aiSettingsKeyRemoved": "已删除密钥",
+  "aiSettingsModel": "模型",
+  "aiSettingsModelEmpty": "请输入或选择模型",
+  "aiSettingsModelHelper": "需要支持工具调用（function calling）的模型。点按右侧按钮可获取服务的模型列表。",
+  "aiSettingsNoModels": "这个服务没有列出任何模型，请直接输入名称。",
+  "aiSettingsPrivacy": "隐私",
+  "aiSettingsPrivacyBody": "密钥只保存在这部手机的系统密钥库，不会上传到 ExpTech。对话只在手机和你的 AI 服务之间传送，不会被保存。AI 查询数据时，只有查询条件会发送到 DPIP 的数据服务器。",
+  "aiSettingsRemoveKey": "删除已保存的密钥",
+  "aiSettingsSave": "保存",
+  "aiSettingsSaveFailed": "无法保存设置，请再试一次。",
+  "aiSettingsSaved": "已保存",
+  "aiSettingsService": "AI 服务",
+  "aiSettingsServiceBody": "任何兼容 OpenAI 格式（/chat/completions）并支持工具调用的服务都可以。点按下方的服务会自动填入网址。",
+  "aiSettingsShowKey": "显示密钥",
+  "aiSettingsTitle": "AI 设置",
+  "aiSettingsUrlEmpty": "请输入网址",
+  "aiSettingsUrlInsecure": "请使用 https://。只有连接这部手机本身（localhost）时才能用 http://。",
+  "aiSettingsUrlInvalid": "这不是有效的网址",
+  "aiToolDone": "已查询{subject}",
+  "aiToolEarthquake": "地震数据",
+  "aiToolFailed": "{subject}查询失败",
+  "aiToolNotices": "灾害通知",
+  "aiToolOther": "数据",
+  "aiToolPlaces": "地点",
+  "aiToolRunning": "正在查询{subject}…",
+  "aiToolTimeline": "数据时间",
+  "aiToolTsunami": "海啸数据",
+  "aiToolTyphoon": "台风数据",
+  "aiToolWeather": "天气数据",
   "almanacGregorian": "西历",
   "@almanacGregorian": {
     "description": "The Gregorian date"
-  },
-  "almanacLunar": "农历",
-  "@almanacLunar": {
-    "description": "The lunisolar date"
-  },
-  "almanacYear": "岁次",
-  "@almanacYear": {
-    "description": "The sexagenary year and its zodiac animal"
-  },
-  "almanacMonthLength": "月大小",
-  "@almanacMonthLength": {
-    "description": "Whether this lunar month has 29 or 30 days"
-  },
-  "almanacLongMonth": "三十日",
-  "@almanacLongMonth": {
-    "description": "A 30-day lunar month"
-  },
-  "almanacShortMonth": "二十九日",
-  "@almanacShortMonth": {
-    "description": "A 29-day lunar month"
   },
   "almanacLeapPrefix": "闰",
   "@almanacLeapPrefix": {
     "description": "Prefix marking an intercalary lunar month"
   },
-  "almanacSectionLunarEclipses": "月食",
-  "@almanacSectionLunarEclipses": {
-    "description": "Section header: upcoming lunar eclipses"
+  "almanacLongMonth": "三十日",
+  "@almanacLongMonth": {
+    "description": "A 30-day lunar month"
   },
-  "almanacSectionSolarEclipses": "日食",
-  "@almanacSectionSolarEclipses": {
-    "description": "Section header: solar eclipses visible from here"
-  },
-  "almanacNoSolarEclipse": "范围內無",
-  "@almanacNoSolarEclipse": {
-    "description": "No solar eclipse is visible from here in the search window"
-  },
-  "eclipseTotal": "全食",
-  "@eclipseTotal": {
-    "description": "Eclipse type"
-  },
-  "eclipsePartial": "偏食",
-  "@eclipsePartial": {
-    "description": "Eclipse type"
-  },
-  "eclipseAnnular": "环食",
-  "@eclipseAnnular": {
-    "description": "Eclipse type: a ring of Sun remains"
-  },
-  "eclipsePenumbral": "半影食",
-  "@eclipsePenumbral": {
-    "description": "Eclipse type: the Moon only enters the outer shadow"
-  },
-  "zodiacRat": "鼠",
-  "@zodiacRat": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacOx": "牛",
-  "@zodiacOx": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacTiger": "虎",
-  "@zodiacTiger": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacRabbit": "兔",
-  "@zodiacRabbit": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacDragon": "龙",
-  "@zodiacDragon": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacSnake": "蛇",
-  "@zodiacSnake": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacHorse": "马",
-  "@zodiacHorse": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacGoat": "羊",
-  "@zodiacGoat": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacMonkey": "猴",
-  "@zodiacMonkey": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacRooster": "鸡",
-  "@zodiacRooster": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacDog": "狗",
-  "@zodiacDog": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacPig": "猪",
-  "@zodiacPig": {
-    "description": "Chinese zodiac animal"
-  },
-  "tideTitle": "潮汐",
-  "@tideTitle": {
-    "description": "Tide page title"
-  },
-  "tideDisclaimer": "仅为天文引潮力，非港口潮汐表。水位請参考气象署公布之潮汐预报。",
-  "@tideDisclaimer": {
-    "description": "Says plainly that this is the astronomical forcing, not a harbour tide table"
-  },
-  "tideSectionNow": "此刻",
-  "@tideSectionNow": {
-    "description": "Section header: the tide-raising force right now"
-  },
-  "tidePhase": "周期",
-  "@tidePhase": {
-    "description": "Where in the spring-neap cycle the tide sits"
-  },
-  "tideSpring": "大潮",
-  "@tideSpring": {
-    "description": "Spring tide: Sun and Moon aligned"
-  },
-  "tideNeap": "小潮",
-  "@tideNeap": {
-    "description": "Neap tide: Sun and Moon at right angles"
-  },
-  "tideMiddling": "中潮",
-  "@tideMiddling": {
-    "description": "Between spring and neap"
-  },
-  "tideLunarDistanceFactor": "月球引力",
-  "@tideLunarDistanceFactor": {
-    "description": "How much stronger the Moon's pull is than at mean distance"
-  },
-  "tideEquilibrium": "平衡潮高",
-  "@tideEquilibrium": {
-    "description": "The equilibrium tide height"
-  },
-  "tideMetres": "公尺",
-  "@tideMetres": {
-    "description": "Unit: metres"
-  },
-  "tidePerigeanSpring": "下次近地点大潮",
-  "@tidePerigeanSpring": {
-    "description": "The next spring tide at lunar perigee - the highest water"
-  },
-  "tideSectionTurningPoints": "转折点",
-  "@tideSectionTurningPoints": {
-    "description": "Section header: when the forcing peaks and troughs"
-  },
-  "tideHigh": "高",
-  "@tideHigh": {
-    "description": "A high point of the tidal forcing"
-  },
-  "tideLow": "低",
-  "@tideLow": {
-    "description": "A low point of the tidal forcing"
-  },
-  "skyChartTitle": "星图",
-  "@skyChartTitle": {
-    "description": "Sky chart page title"
-  },
-  "skyChartNorth": "北",
-  "@skyChartNorth": {
-    "description": "Compass point on the sky chart"
-  },
-  "skyChartEast": "东",
-  "@skyChartEast": {
-    "description": "Compass point on the sky chart"
-  },
-  "skyChartSouth": "南",
-  "@skyChartSouth": {
-    "description": "Compass point on the sky chart"
-  },
-  "skyChartWest": "西",
-  "@skyChartWest": {
-    "description": "Compass point on the sky chart"
-  },
-  "tonightElementAge": "轨道数据 {days} 天前",
-  "@tonightElementAge": {
-    "description": "How old the bundled satellite element set is, in days",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
+  "almanacLunar": "农历",
+  "@almanacLunar": {
+    "description": "The lunisolar date"
   },
   "almanacLunarDate": "{leap}{month} 月 {day} 日",
   "@almanacLunarDate": {
@@ -1865,136 +154,932 @@
       }
     }
   },
-  "tonightNoShowers": "目前无流星雨",
-  "@tonightNoShowers": {
-    "description": "Shown when no meteor shower is running today"
+  "almanacMonthLength": "月大小",
+  "@almanacMonthLength": {
+    "description": "Whether this lunar month has 29 or 30 days"
   },
-  "tonightNoPasses": "48 小时内无可见过境",
-  "@tonightNoPasses": {
-    "description": "Shown when no satellite pass is visible in the next two days"
+  "almanacNoSolarEclipse": "范围內無",
+  "@almanacNoSolarEclipse": {
+    "description": "No solar eclipse is visible from here in the search window"
   },
-  "tonightSatellitesUnavailable": "无法读取轨道数据",
-  "@tonightSatellitesUnavailable": {
-    "description": "Shown when the bundled element set could not be read"
+  "almanacSectionLunarEclipses": "月食",
+  "@almanacSectionLunarEclipses": {
+    "description": "Section header: upcoming lunar eclipses"
   },
-  "tonightNoTargets": "无足够高度的目标",
-  "@tonightNoTargets": {
-    "description": "Shown when nothing in the catalogue is high enough tonight"
+  "almanacSectionSolarEclipses": "日食",
+  "@almanacSectionSolarEclipses": {
+    "description": "Section header: solar eclipses visible from here"
   },
-  "skyChartUnavailable": "无法读取星表",
-  "@skyChartUnavailable": {
-    "description": "Shown when the bundled star catalogue could not be read"
+  "almanacSectionToday": "今日",
+  "@almanacSectionToday": {
+    "description": "Section header: today's date in both calendars"
   },
-  "permissionSettingsTitle": "请到系统设置开启",
-  "@permissionSettingsTitle": {
-    "description": "Dialog title: the permission must be granted in system settings"
+  "almanacShortMonth": "二十九日",
+  "@almanacShortMonth": {
+    "description": "A 29-day lunar month"
   },
-  "permissionSettingsHint": "返回 App 后会自动重新检查。",
-  "@permissionSettingsHint": {
-    "description": "Reassures the user they can come back and that the app re-checks on return"
+  "almanacTitle": "历法",
+  "@almanacTitle": {
+    "description": "Almanac page title"
   },
-  "permissionOpenSettings": "前往设置",
-  "@permissionOpenSettings": {
-    "description": "Button that opens the system settings page"
+  "almanacYear": "岁次",
+  "@almanacYear": {
+    "description": "The sexagenary year and its zodiac animal"
   },
-  "permissionSettingsMessage": "「{what}」已被拒绝，系统不会再询问。请到设置中开启。",
-  "permissionGuideNotification": "请到系统设置中开启通知权限。",
-  "permissionGuideForegroundLocation": "请到系统设置中开启精确位置权限。",
-  "permissionGuideBackgroundLocation": "请在「{option}」中改为「允许所有时间」。",
-  "@permissionGuideBackgroundLocation": {
-    "description": "Instruction for background location",
-    "placeholders": {
-      "option": {}
-    }
+  "appLogs": "应用日志",
+  "autoResolved": "{auto}（{mode}）",
+  "bugTrackerCannotDisplay": "无法显示此内容，请在 Discord 上查看",
+  "bugTrackerDeveloper": "开发人员",
+  "bugTrackerEmpty": "还没有已回报的错误",
+  "bugTrackerGoToDiscord": "找不到你的问题？快前往 Discord 回报！",
+  "bugTrackerJoinDiscussion": "至 Discord 参与讨论",
+  "bugTrackerNoMatch": "没有符合所选标签的错误回报",
+  "bugTrackerReplies": "回复",
+  "bugTrackerSortLast": "最后讨论",
+  "bugTrackerSortMostDiscussed": "最多讨论",
+  "bugTrackerStaff": "工作人员",
+  "changelogBodyEmpty": "此版本没有说明。",
+  "changelogCurrentVersion": "当前版本",
+  "changelogEmpty": "目前没有更新日志",
+  "changelogOpenOnGitHub": "在 GitHub 查看",
+  "changelogShowSnapshots": "显示测试版",
+  "changelogTitle": "更新日志",
+  "changelogTypePrerelease": "测试版",
+  "changelogTypeStable": "正式版",
+  "chartHourLabel": "{hour}时",
+  "commonCancel": "取消",
+  "@commonCancel": {
+    "description": "Dismisses a dialog without acting"
   },
-  "permissionGuideBackgroundExecution": "请到系统设置中允许后台执行,避免收到通知时被系统暂停。",
-  "permissionGuideUnusedPause": "若应用被标记为「未使用」,请在系统设置中改为「允许」。",
-  "permissionGuideUnusedFreeSpace": "若应用因缓存空间不足被暂停,请清除缓存后重新打开。",
-  "permissionGuideUnusedRevoke": "若应用权限被撤销,请在系统设置中重新授予。",
-  "permissionGuideUnusedPlayProtect": "若被 Play 保护机制暂停,请到 Google Play 中检查应用状态。",
-  "permissionGuideVendorPower": "请到「{vendor}」的省电设置中,将本应用设为「不限制」。",
-  "@permissionGuideVendorPower": {
-    "description": "Instruction for vendor power saving",
-    "placeholders": {
-      "vendor": {}
-    }
+  "commonClose": "关闭",
+  "commonEmpty": "暂无内容",
+  "commonError": "出错了",
+  "commonFetchFailed": "无法获取数据,请稍后重试",
+  "commonLoading": "加载中…",
+  "commonRetry": "重试",
+  "dataEarthquakeSubtitle": "地震报告",
+  "dataSectionAstronomy": "天文",
+  "@dataSectionAstronomy": {
+    "description": "Astronomy section header in the data catalogue"
   },
-  "permissionLiveActivities": "实时活动",
-  "permissionLiveActivitiesDesc": "地震预警发布期间，在锁定屏幕和灵动岛上持续显示最新信息。关闭后仍会照常收到通知。",
-  "permissionGuideLiveActivities": "iOS 无法直接打开这个开关。接下来会打开「设置」中的 DPIP 页面，请在其中开启「实时活动」。",
-  "permissionTurnOff": "关闭",
-  "permissionLiveUpdate": "Live Update",
-  "permissionLiveUpdateDesc": "地震预警发布期间，在状态栏和通知栏持续显示倒计时与最新信息。关闭后仍会照常收到通知。",
-  "permissionGuideLiveActivitiesOff": "iOS 无法直接打开这个开关。接下来会打开「设置」中的 DPIP 页面，请在其中关闭「实时活动」。",
-  "permissionGuideLiveUpdate": "请在接下来打开的系统设置页面中，允许 DPIP 显示 Live Update。",
-  "permissionGuideLiveUpdateOff": "请在接下来打开的系统设置页面中，关闭 DPIP 的 Live Update。",
-  "permissionSwitchOnTitle": "请到系统设置开启",
-  "permissionSwitchOffTitle": "请到系统设置关闭",
-  "permissionSwitchOnMessage": "「{what}」只能在系统设置中开启。",
-  "permissionSwitchOffMessage": "「{what}」只能在系统设置中关闭，关闭后仍会照常收到通知。",
-  "notifyLivePresentationOn": "已开启，点一下前往系统设置关闭",
-  "notifyLivePresentationOff": "已关闭，点一下前往系统设置开启",
-  "permissionStillRequired": "仍然需要此权限,请到设置中打开。",
-  "permissionVerifyManually": "请手动确认此权限已在系统设置中打开。",
-  "permissionBackgroundLocationOption": "「允许所有时间」",
-  "@permissionSettingsMessage": {
-    "description": "Explains that the system will not ask again for this permission",
-    "placeholders": {
-      "what": {
-        "type": "String"
-      }
-    }
+  "dataSectionSeismic": "地震",
+  "dataSectionWeather": "气象",
+  "dataSourceCwa": "交通部中央氣象署 (CWA)",
+  "dataSourceEcmwf": "European Centre for Medium-Range Weather Forecasts (ECMWF)",
+  "dataSourceGovernmentOpenData": "政府資料開放平臺",
+  "dataSourceJma": "気象庁 (JMA)",
+  "dataSourceNasaMoon": "National Aeronautics and Space Administration / Goddard Space Flight Center Scientific Visualization Studio — CGI Moon Kit (NASA/GSFC SVS)",
+  "dataSourceNcdr": "國家災害防救科技中心 (NCDR)",
+  "dataSourceNoaaGfs": "National Oceanic and Atmospheric Administration / National Centers for Environmental Prediction — Global Forecast System (NOAA/NCEP GFS)",
+  "dataSourceOpenStreetMap": "© OpenStreetMap contributors",
+  "dataSourceTremNet": "探索智慧科技有限公司 — TREM-Net",
+  "deepSkyAsterism": "星群",
+  "@deepSkyAsterism": {
+    "description": "Deep-sky object type: a star pattern, not a single object"
   },
+  "deepSkyEllipticalGalaxy": "椭圆星系",
+  "@deepSkyEllipticalGalaxy": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyEmissionNebula": "发射星云",
+  "@deepSkyEmissionNebula": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyGlobularCluster": "球狀星团",
+  "@deepSkyGlobularCluster": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyIrregularGalaxy": "不規则星系",
+  "@deepSkyIrregularGalaxy": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyOpenCluster": "疏散星团",
+  "@deepSkyOpenCluster": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyPlanetaryNebula": "行星狀星云",
+  "@deepSkyPlanetaryNebula": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyReflectionNebula": "反射星云",
+  "@deepSkyReflectionNebula": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkySpiralGalaxy": "螺旋星系",
+  "@deepSkySpiralGalaxy": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkySupernovaRemnant": "超新星遗迹",
+  "@deepSkySupernovaRemnant": {
+    "description": "Deep-sky object type"
+  },
+  "defaultMapLayerSettings": "地图默认图层",
+  "defaultMapLayerSubtitle": "打开地图标签页时显示此图层，底部导航栏图标与文字会一并更新。",
+  "disasterMapOverlayAedTooltip": "显示 AED 位置",
+  "disasterMapOverlayMenuTooltip": "防灾地图图层",
+  "disasterMapOverlayRestroomTooltip": "显示公厕",
+  "disasterMapOverlaySectionLayers": "图层",
+  "disasterMapOverlayShelterTooltip": "显示避难收容场所",
+  "displayColorVision": "色觉调整",
+  "displayColorVisionDesc": "应用与地图的颜色都会一起调整。",
+  "displayColorVisionDeutan": "绿色弱",
+  "displayColorVisionNone": "不调整",
+  "displayColorVisionProtan": "红色弱",
+  "displayColorVisionTritan": "蓝黄色弱",
+  "displayContrast": "对比度",
+  "displayContrastDesc": "提高对比度可以让文字与背景分得更清楚。",
+  "displayContrastHigh": "高",
+  "displayContrastMedium": "中等",
+  "displayContrastStandard": "标准",
+  "displayPreviewSample": "地震报告范例",
+  "displayScaleDefault": "默认",
+  "displayScaleHuge": "特大",
+  "displayScaleLarge": "大",
+  "displayScaleSmall": "小",
+  "displaySettings": "显示设置",
   "displayTextSize": "文字大小",
   "displayTextSizeDesc": "只调整应用界面的文字，地图上的文字大小不变。",
   "displayTextWeight": "文字粗细",
   "displayTextWeightDesc": "文字加粗后通常更容易阅读。",
-  "displayContrast": "对比度",
-  "displayContrastDesc": "提高对比度可以让文字与背景分得更清楚。",
-  "displayColorVision": "色觉调整",
-  "displayColorVisionDesc": "应用与地图的颜色都会一起调整。",
-  "displayColorVisionNone": "不调整",
-  "displayColorVisionProtan": "红色弱",
-  "displayColorVisionDeutan": "绿色弱",
-  "displayColorVisionTritan": "蓝黄色弱",
-  "displayPreviewSample": "地震报告范例",
-  "displayScaleSmall": "小",
-  "displayScaleDefault": "默认",
-  "displayScaleLarge": "大",
-  "displayScaleHuge": "特大",
-  "displayWeightNormal": "标准",
-  "displayWeightMedium": "中等",
+  "displayTheme": "主题",
   "displayWeightBold": "粗体",
-  "displayContrastStandard": "标准",
-  "displayContrastMedium": "中等",
-  "displayContrastHigh": "高",
+  "displayWeightMedium": "中等",
+  "displayWeightNormal": "标准",
+  "dpmNo": "否",
+  "dpmOpenInMaps": "打开地图",
+  "@dpmOpenInMaps": {},
+  "dpmSheetEmpty": "点击地图上的标记查看详情",
+  "dpmYes": "是",
+  "dumpCopyAgain": "再复制一次",
+  "dumpIncludeSensitive": "包含精确位置",
+  "dumpIncludeSensitiveHint": "包含日志和后台定位中的坐标；未勾选时将以 null 替代",
+  "dumpLinkCopied": "链接已复制到剪贴板",
+  "dumpUpload": "上传",
+  "dumpUploadFailed": "上传失败，请稍后再试",
+  "dumpUploaded": "已上传",
+  "durationDays": "{count, plural, other{{count} 天}}",
+  "durationHours": "{count, plural, other{{count} 小时}}",
+  "durationMinutes": "{count, plural, other{{count} 分钟}}",
+  "eclipseAnnular": "环食",
+  "@eclipseAnnular": {
+    "description": "Eclipse type: a ring of Sun remains"
+  },
+  "eclipsePartial": "偏食",
+  "@eclipsePartial": {
+    "description": "Eclipse type"
+  },
+  "eclipsePenumbral": "半影食",
+  "@eclipsePenumbral": {
+    "description": "Eclipse type: the Moon only enters the outer shadow"
+  },
+  "eclipseTotal": "全食",
+  "@eclipseTotal": {
+    "description": "Eclipse type"
+  },
+  "eewArrived": "已抵达",
+  "eewCancelled": "已取消",
+  "eewCancelledNotice": "发布单位已取消此速报",
+  "eewCountdown": "{seconds} 秒",
+  "eewFeedDown": "地震速报连接中断，正在重新连接…",
+  "eewLocalIntensity": "所在地预估",
+  "eewNone": "当前没有地震预警",
+  "eewSWave": "震波",
+  "eewSerial": "第 {serial} 报",
+  "eewSourceAll": "所有来源",
+  "eewSourceAllDescription": "显示所有机构发布的地震速报。",
+  "eewSourceCwaOnly": "仅中央气象署",
+  "eewSourceCwaOnlyDescription": "只显示中央气象署发布的地震速报。",
+  "eewSourceSettings": "地震速报来源",
+  "eewSourceSubtitle": "选择要显示哪些单位发布的地震速报。",
+  "eewSpokenAnnouncementDescription": "打开强震监视器时，先用语音朗读预估烈度，再播放警示音。",
+  "eewSpokenAnnouncementOff": "关闭",
+  "eewSpokenAnnouncementOn": "开启",
+  "eewSpokenAnnouncementOnDescription": "先用语音朗读预估烈度，再播放警示音——警示音会因此延后一句话的长度。",
+  "eewSpokenAnnouncementTitle": "朗读预估烈度",
+  "eewSpokenLocalIntensity": "所在地预估烈度，{intensity}。",
+  "eewSpokenMaxIntensity": "预估最大烈度，{intensity}。",
+  "eewSummary": "震级 {magnitude}·深度 {depth} 公里",
+  "eewTitle": "地震预警",
+  "eventDetailAffectedAreas": "影响地区",
+  "eventDetailEewLatest": "最新推估",
+  "eventDetailEnds": "结束时间：{time}",
+  "eventDetailEndsUndetermined": "未定",
+  "eventDetailIntensityByArea": "各地震度",
+  "eventDetailMissingStations": "未回传的测站",
+  "eventDetailReports": "历次报告",
+  "eventDetailShowAll": "显示全部（{count}）",
+  "eventDetailShowLess": "收起",
+  "eventDetailShowOriginal": "显示原文",
+  "eventDetailShowTranslation": "显示译文",
+  "eventDetailStations": "测站",
+  "eventDetailTitle": "事件详情",
+  "eventDetailTsunamiByArea": "各地区预估",
+  "eventDetailTsunamiObserved": "实际观测",
+  "eventFactArrivalTime": "到达时间",
+  "eventFactDepth": "深度",
+  "eventFactEpicenter": "震中",
+  "eventFactGust": "阵风",
+  "eventFactLightningStrikes": "雷击次数",
+  "eventFactLocation": "地点",
+  "eventFactMagnitude": "规模",
+  "eventFactMaxIntensity": "最大震度",
+  "eventFactOriginTime": "发震时间",
+  "eventFactRainfall": "小时雨量",
+  "eventFactRoad": "道路",
+  "eventFactSerial": "报数",
+  "eventFactStation": "测站",
+  "eventFactVisibility": "能见度",
+  "eventFactWarningLevel": "警戒水位",
+  "eventFactWaterLevel": "水位",
+  "eventFactWaveHeight": "浪高",
+  "eventFactWindSpeed": "风速",
+  "eventHazardAnnouncement": "公告",
+  "eventHazardClosure": "停工停课",
+  "eventHazardDamRelease": "水库泄洪",
+  "eventHazardDebrisFlow": "泥石流",
+  "eventHazardEarthquake": "地震",
+  "eventHazardFlood": "内涝",
+  "eventHazardFog": "大雾",
+  "eventHazardHeavyRain": "暴雨",
+  "eventHazardLandslideDam": "堰塞湖",
+  "eventHazardOther": "其他",
+  "eventHazardRiverRise": "河流水位",
+  "eventHazardRoadClosure": "道路封闭",
+  "eventHazardSwell": "大浪",
+  "eventHazardThunderstorm": "雷雨",
+  "eventHazardTsunami": "海啸",
+  "eventHazardWind": "强风",
+  "eventReportKindCancel": "撤销",
+  "eventReportKindCorrect": "已更正",
+  "eventReportKindIssue": "发布",
+  "eventReportKindUnknown": "未知",
+  "eventReportKindUpdate": "更新",
+  "eventReportSerial": "第 {serial} 报",
+  "eventStatusActive": "进行中",
+  "eventStatusCancelled": "已撤销",
+  "eventStatusEnded": "已结束",
+  "eventStatusOpenEnded": "结束时间未定",
+  "eventUntranslatedNotice": "这则还没有翻译成你使用的语言，先显示中文原文。",
+  "eventUntranslatedTag": "尚未翻译",
+  "experimentalCategoryGraphics": "图形",
+  "experimentalCategorySound": "音效",
+  "experimentalCategoryTools": "工具",
+  "experimentalFeatures": "实验性功能",
+  "experimentalMeshtastic": "Meshtastic",
+  "experimentalMeshtasticSubtitle": "LoRa 离线通讯（开发中）",
+  "experimentalMeshtasticWarningBody": "这是尚未完善的功能，可能出现问题或无法使用。开启后“更多”中会出现 Mesh 入口，地图也会多一个 Mesh 图层。",
+  "experimentalMeshtasticWarningConfirm": "仍要开启",
+  "experimentalMeshtasticWarningTitle": "Meshtastic 仍在开发中",
+  "experimentalSeismometer": "地震仪",
+  "experimentalSeismometerSubtitle": "在资料标签页显示地震仪",
+  "experimentalUnlockAlready": "“实验性功能”已显示隐藏选项",
+  "experimentalUnlockDone": "已在“实验性功能”显示隐藏选项",
+  "experimentalUnlockTapsLeft": "{count, plural, other{再点 {count} 下，即可在“实验性功能”显示隐藏选项}}",
+  "faq": "常见问题",
+  "feedConnecting": "连接中…",
+  "feedOffline": "连接中断",
+  "feedReplaying": "重播中",
+  "feedStale": "数据可能已过期",
+  "freshnessSavedCopy": "无法连接・显示 {age}前的数据",
+  "freshnessSavedCopyUnknownAge": "无法连接・显示先前保存的数据",
+  "homeActiveEventsEmpty": "目前没有生效中的事件",
+  "homeActiveEventsTitle": "生效中事件",
+  "homeDetailBeaufort": "{level} 级",
+  "homeDetailDewPoint": "露点",
+  "homeDetailElevation": "海拔",
+  "homeDetailFeelsLikeRange": "体感 {min}°–{max}°",
+  "homeDetailPeakWind": "最强风 {wind}",
+  "homeDetailRainChance": "降雨概率",
+  "homeDetailRainPeakTime": "降雨高峰 {time}",
+  "homeDetailRainSummary": "最高 {pop}% · 平均湿度 {humidity}%",
+  "homeForecastAxisTemp": "{temp}°C",
+  "homeForecastEmpty": "目前没有预报数据",
+  "homeForecastFeelsLike": "体感 {temp}°",
+  "homeForecastHighLow": "最高 {high}°C · 最低 {low}°C",
+  "homeForecastHumidity": "湿度 {value}%",
+  "homeForecastPop": "{pop}%",
+  "homeForecastTitle": "24小时预报",
+  "homeForecastUnavailable": "选择乡镇后可查看预报",
+  "homeForecastWind": "{direction} · {level} 级",
+  "homeManualLocationHint": "所在地为手动设置，点此可切回自动",
+  "homeRainTrendHeavyStopping": "预计 {minutes} 分钟后停止下大雨",
+  "homeRainTrendHeavySustained": "未来 1 小时会有持续大雨",
+  "homeRainTrendLightStopping": "预计 {minutes} 分钟后停止下小雨",
+  "homeRainTrendLightSustained": "未来 1 小时会有持续小雨",
+  "homeRainTrendMinute": "{minute}分",
+  "homeRainTrendNoData": "无资料",
+  "homeRainTrendScattered": "可能会有零星降雨",
+  "homeRainTrendTitle": "近 1 小时降水趋势",
+  "homeRainTrendUpdated": "更新 {time}",
+  "homeViewOnMap": "前往地图察看",
+  "language": "语言",
+  "languageName": "简体中文",
+  "languageSettings": "语言设置",
+  "languageSystem": "系统默认",
+  "lightningLegendCc": "云间 · {minutes} 分钟内",
+  "lightningLegendCg": "对地 · {minutes} 分钟内",
+  "liveUpdateArrivalLabel": "抵达",
+  "liveUpdateArrived": "抵达",
+  "liveUpdateCancelledChip": "取消",
+  "liveUpdateChannelDescription": "在状态栏持续显示最新一报与震波抵达倒计时，不会发出声音。",
+  "liveUpdateChannelName": "地震预警实时动态",
+  "liveUpdateDisclaimer": "最终结果应以气象署发布的内容为准",
+  "liveUpdateIntensityLevelSuffix": "级",
+  "liveUpdateIntensityLowerSuffix": "弱",
+  "liveUpdateIntensityUpperSuffix": "强",
+  "liveUpdateKindCancelled": "取消报",
+  "liveUpdateKindForecast": "地震预警",
+  "liveUpdateKindWarning": "紧急地震预警",
+  "liveUpdateLocalRealtime": "所在地・实时",
+  "liveUpdateMaxEstimate": "最大预估",
+  "liveUpdateNoSourceParameters": "无震源参数推定",
+  "liveUpdateNotProvided": "未提供",
+  "liveUpdateNoteCancelled": "刚刚的紧急地震预警已被取消",
+  "liveUpdateNoteDirect": "根据实时数据，直接估算的预估震度。",
+  "liveUpdateNoteFinal": "请注意今后的信息。",
+  "liveUpdateNoteFirstAlert": "紧急地震预警已发布，请警惕强烈震动。",
+  "liveUpdateNoteLowPrecision": "仅使用了有限数量的观测点，地震震中的精度可能较低。",
+  "liveUpdateNoteNsspe": "因检测到较大的加速度，故预估震度 {intensity}。",
+  "liveUpdateNoteSevere": "紧急地震预警的特别警报，请注意自身安全。",
+  "liveUpdatePrecisionAssumed": "假定震源",
+  "liveUpdatePrecisionLow": "精度低",
+  "liveUpdatePrecisionUsable": "精度可用",
+  "liveUpdateSerialCancelled": "#{serial}(取消)",
+  "liveUpdateSerialFinal": "#{serial}(最终)",
+  "liveUpdateSourceCwa": "气象署",
+  "locationBannerFix": "打开设置",
+  "locationBannerPermission": "尚未授予定位权限，无法向你所在的区域推送本地预警。",
+  "locationBannerServiceOff": "定位服务已关闭，无法向你所在的区域推送本地预警。",
+  "locationModeAuto": "自动（GPS 定位）",
+  "locationModeAutoSubtitle": "根据手机的位置决定所在地与通知区域，移动时自动更新。建议使用。",
+  "locationModeChangeTown": "更改乡镇",
+  "locationModeKeepAuto": "保持自动",
+  "locationModeManual": "手动指定乡镇",
+  "locationModeManualBadge": "所在地为手动设置",
+  "locationModeManualBanner": "当前为手动设置。所在地与所有通知都固定在{place}，GPS 已停用；你不在这里时，可能收不到所在地的紧急警报。",
+  "locationModeManualSubtitle": "固定使用你选择的乡镇，并停用 GPS。",
+  "locationModeManualSummary": "手动：{place}",
+  "locationModePickTownTitle": "选择乡镇",
+  "locationModeSwitchToAuto": "切回自动（GPS）",
+  "locationModeSwitchedToAuto": "已切回自动，改用 GPS 定位",
+  "locationModeTitle": "所在地与通知区域",
+  "locationModeWarningAcknowledge": "我了解手动设置可能让我收不到所在地的紧急警报",
+  "locationModeWarningContinue": "仍要手动设置",
+  "locationModeWarningDismiss": "关闭，{days} 天后再提醒",
+  "locationModeWarningFixedTown": "地震速报、海啸、警特报等所有通知，都只按你选择的乡镇发送",
+  "locationModeWarningGpsOff": "GPS 会停用，所在地不再随你移动",
+  "locationModeWarningHint": "除非手机无法定位，否则请保持自动。",
+  "locationModeWarningMayMiss": "不在这个乡镇时，可能收不到所在地的紧急警报",
+  "locationModeWarningTitle": "除非必要，请勿手动设置",
+  "locationTrackCapacity": "最多保留 50 MB，约可存 300 万个点以上；按一般每天 100–300 个点估算，大约是数十年的记录。存满后会先删除最旧的点。",
+  "locationTrackClear": "清除轨迹",
+  "locationTrackClearConfirm": "这部手机上记录的所有轨迹都会被删除，且无法恢复。",
+  "locationTrackCleared": "已清除轨迹",
+  "locationTrackDayEmptyAction": "查看最近 7 天",
+  "locationTrackDurationHours": "{hours} 小时",
+  "locationTrackDurationHoursMinutes": "{hours} 小时 {minutes} 分",
+  "locationTrackDurationMinutes": "{minutes} 分钟",
+  "locationTrackDurationUnderMinute": "不到 1 分钟",
+  "locationTrackEmpty": "还没有轨迹",
+  "locationTrackEmptyBody": "允许后台定位后，这部手机会自动记录移动轨迹。",
+  "locationTrackExportCsvGz": "导出轨迹 (.csv.gz)",
+  "locationTrackExportFailed": "导出轨迹失败",
+  "locationTrackGapNote": "相隔超过 {hours} 小时的点不会连线。",
+  "locationTrackImportEmpty": "文件中没有有效的轨迹数据",
+  "locationTrackImportFailed": "导入轨迹失败",
+  "locationTrackImportMerge": "导入并合并轨迹",
+  "locationTrackImportMerged": "已合并 {added} 个新点（共 {total} 个点）",
+  "locationTrackLatest": "最新一点：{time}",
+  "locationTrackLegendLatest": "最新位置",
+  "locationTrackLegendNewer": "较新",
+  "locationTrackLegendOlder": "较旧",
+  "locationTrackLegendStay": "停留地点",
+  "locationTrackLocalOnly": "只存在这部手机上，不会上传。卸载 App 或清除 App 数据后就会消失。",
+  "locationTrackMetricDistance": "移动距离",
+  "locationTrackMetricMoving": "移动时间",
+  "locationTrackMetricPlaces": "停留地点",
+  "locationTrackMoreActions": "更多选项",
+  "locationTrackNextDay": "后一天",
+  "locationTrackOldest": "最早一点：{date}",
+  "locationTrackPickDate": "选择日期",
+  "locationTrackPrevDay": "前一天",
+  "locationTrackRangeAll": "全部",
+  "locationTrackRangeDay": "单日",
+  "locationTrackRangeEmpty": "这段期间没有记录",
+  "locationTrackRangeMonth": "30 天",
+  "locationTrackRangePoints": "{count} 个点",
+  "locationTrackRangeToday": "今天",
+  "locationTrackRangeWeek": "7 天",
+  "locationTrackRecenter": "显示全部轨迹",
+  "locationTrackStayDuration": "停留 {duration}",
+  "locationTrackStayLabel": "停留地点",
+  "locationTrackStorage": "存储空间",
+  "locationTrackStored": "已存储 {count} 个点 · {size}",
+  "locationTrackTimelineSection": "时间轴",
+  "locationTrackTripCycling": "骑行",
+  "locationTrackTripDriving": "移动",
+  "locationTrackTripWalking": "步行",
+  "mapAppAppleMaps": "Apple Maps",
+  "@mapAppAppleMaps": {},
+  "mapAppCallFailed": "此设备无法拨打电话",
+  "mapAppCoordinatesCopied": "已复制坐标",
+  "@mapAppCoordinatesCopied": {},
+  "mapAppCopyCoordinates": "复制坐标",
+  "@mapAppCopyCoordinates": {},
+  "mapAppDefault": "{app}（默认）",
+  "@mapAppDefault": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "mapAppGoogleMaps": "Google Maps",
+  "@mapAppGoogleMaps": {},
+  "mapAppOpenFailed": "无法打开 {app}",
+  "@mapAppOpenFailed": {},
+  "mapImmersive": "沉浸式地图",
+  "mapImmersiveExit": "退出沉浸模式",
+  "mapLayerAed": "AED",
+  "mapLayerCategoryEarthquake": "地震与海啸",
+  "mapLayerCategoryForecast": "数值预报",
+  "mapLayerCategoryLife": "生活",
+  "mapLayerCategoryRadar": "雷达",
+  "mapLayerCategorySatellite": "卫星",
+  "mapLayerCategoryTyphoon": "台风",
+  "mapLayerCategoryWeather": "气象观测",
+  "mapLayerDisasterMap": "防灾地图",
+  "mapLayerHide": "隐藏图层",
+  "mapLayerHideAll": "全部隐藏",
+  "mapLayerHumidity": "湿度",
+  "mapLayerLightning": "闪电",
+  "mapLayerLocationTrack": "轨迹",
+  "mapLayerLocationTrackSubtitle": "这部手机去过的地方，只存在本机",
+  "mapLayerMeshtastic": "Meshtastic 节点",
+  "@mapLayerMeshtastic": {
+    "description": "Map layer name: mesh nodes"
+  },
+  "mapLayerMeshtasticSubtitle": "电台听到过的 LoRa 网状网路节点",
+  "@mapLayerMeshtasticSubtitle": {
+    "description": "Map layer switcher subtitle"
+  },
+  "mapLayerMonitor": "强震监视器",
+  "mapLayerOrderReset": "恢复默认顺序",
+  "mapLayerOrderTitle": "调整图层顺序",
+  "mapLayerPressure": "气压",
+  "mapLayerQpesums": "未来 1 小时降水预报",
+  "mapLayerRadar": "雷达合成回波图",
+  "mapLayerRain": "雨量",
+  "mapLayerRestroom": "公厕",
+  "mapLayerSatellite": "ひまわり 红外线(B13)",
+  "mapLayerSatelliteAirmass": "ひまわり 气团",
+  "mapLayerSatelliteAsh": "ひまわり 火山灰",
+  "mapLayerSatelliteB01": "ひまわり 可见光-蓝(B01)",
+  "mapLayerSatelliteB02": "ひまわり 可见光-绿(B02)",
+  "mapLayerSatelliteB03": "ひまわり 可见光-红(B03)",
+  "mapLayerSatelliteB04": "ひまわり 近红外(B04)",
+  "mapLayerSatelliteB05": "ひまわり 近红外(B05)",
+  "mapLayerSatelliteB06": "ひまわり 近红外(B06)",
+  "mapLayerSatelliteB07": "ひまわり 短波红外(B07)",
+  "mapLayerSatelliteB08": "ひまわり 上层水气(B08)",
+  "mapLayerSatelliteB09": "ひまわり 中层水气(B09)",
+  "mapLayerSatelliteB10": "ひまわり 低层水气(B10)",
+  "mapLayerSatelliteB11": "ひまわり 二氧化硫/云相(B11)",
+  "mapLayerSatelliteB12": "ひまわり 臭氧(B12)",
+  "mapLayerSatelliteB13": "ひまわり 红外线(B13)",
+  "mapLayerSatelliteB14": "ひまわり 长波红外线(B14)",
+  "mapLayerSatelliteB15": "ひまわり 长波红外线(B15)",
+  "mapLayerSatelliteB16": "ひまわり 二氧化碳(B16)",
+  "mapLayerSatelliteBtdCo2": "ひまわり 卷云/云高",
+  "mapLayerSatelliteBtdFog": "ひまわり 夜间雾",
+  "mapLayerSatelliteBtdOzone": "ひまわり 对流层顶",
+  "mapLayerSatelliteBtdSo2": "ひまわり 二氧化硫/云相",
+  "mapLayerSatelliteBtdSplit": "ひまわり 分割视窗",
+  "mapLayerSatelliteBtdWvirw": "ひまわり 过冲云顶",
+  "mapLayerSatelliteCloudClear": "晴空",
+  "mapLayerSatelliteCloudCloudy": "有云",
+  "mapLayerSatelliteCloudProbablyClear": "可能晴空",
+  "mapLayerSatelliteCloudProbablyCloudy": "可能有云",
+  "mapLayerSatelliteCloudmask": "ひまわり 云遮罩",
+  "mapLayerSatelliteCloudtop": "ひまわり 云顶温度",
+  "mapLayerSatelliteDust": "ひまわり 沙尘",
+  "mapLayerSatelliteGlobalOutline": "国界",
+  "mapLayerSatelliteMndwi": "ひまわり 改良水体指数",
+  "mapLayerSatelliteNaturalcolor": "ひまわり 自然色",
+  "mapLayerSatelliteNdvi": "ひまわり 植被指数",
+  "mapLayerSatelliteNdwi": "ひまわり 水体指数",
+  "mapLayerSatelliteNightmicrophysics": "ひまわり 夜间微物理",
+  "mapLayerSatelliteRgbComposite": "RGB 合成(JMA 配方)",
+  "mapLayerSatelliteSst": "ひまわり 海表温度",
+  "mapLayerSatelliteTransparentClear": "晴空 = 透明,显示底图",
+  "mapLayerSatelliteTransparentNight": "夜间 = 透明,显示底图",
+  "mapLayerSatelliteTransparentNoData": "无资料(陆地) = 透明",
+  "mapLayerSatelliteTransparentNoVegetation": "< 0.1 = 透明(无植被)",
+  "mapLayerSatelliteTransparentNoWater": "≤ 0 = 透明(无水体)",
+  "mapLayerSatelliteTransparentReflectance": "低反射率/夜间 = 透明,显示底图",
+  "mapLayerSatelliteTransparentWarm": "晴空(暖端) = 透明,显示底图",
+  "mapLayerSatelliteTransparentZero": "零差值 = 透明(无信号)",
+  "mapLayerSatelliteTruecolor": "ひまわり 真彩色",
+  "mapLayerSatelliteWatervapor": "ひまわり 水气",
+  "mapLayerShelter": "避难收容场所",
+  "mapLayerShow": "显示图层",
+  "mapLayerShowAll": "全部显示",
+  "mapLayerStyleBd": "Dvorak BD",
+  "mapLayerStyleBdTooltip": "Dvorak BD 曲线——热带气旋强度分析的阶梯灰度",
+  "mapLayerStyleGray": "灰度（JMA）",
+  "mapLayerStyleGrayTooltip": "气象厅灰度惯例：温度越低越白",
+  "mapLayerStyleJma": "云顶强调（JMA）",
+  "mapLayerStyleJmaTooltip": "灰阶为底，−40 °C 以下上色，凸显云顶高度",
+  "mapLayerStyleSection": "显示样式",
+  "mapLayerStyleTooltip": "显示样式",
+  "mapLayerTemperature": "温度",
+  "mapLayerTsunami": "Tsunami",
+  "@mapLayerTsunami": {
+    "description": "Tsunami feature string: mapLayerTsunami"
+  },
+  "mapLayerTyphoon": "台风",
+  "mapLayerWind": "风向",
+  "mapLayerWindForecastEcmwf": "ECMWF",
+  "mapLayerWindForecastGfs": "GFS",
+  "mapLayers": "图层",
+  "mapLegendCollapse": "收起图例",
+  "mapLegendExpand": "图例",
+  "mapLegendUnit": "单位：{unit}",
+  "mapNavDisaster": "防灾",
+  "mapNavEarthquake": "地震",
+  "mapNavHumidity": "湿度",
+  "mapNavLightning": "闪电",
+  "mapNavPressure": "气压",
+  "mapNavQpesums": "预报",
+  "mapNavRadar": "雷达",
+  "mapNavRain": "雨量",
+  "mapNavSatellite": "卫星",
+  "mapNavTemperature": "温度",
+  "mapNavTyphoon": "台风",
+  "mapNavWind": "风向",
+  "mapOsmAirportAreas": "机场区域",
+  "mapOsmAirportNames": "机场名称",
+  "mapOsmBoundaries": "边界",
+  "mapOsmBuildings": "建筑物",
+  "mapOsmDetails": "详细设置",
+  "mapOsmDetailsHint": "已启用 {enabled} / 共 {total} 个图层",
+  "@mapOsmDetailsHint": {
+    "description": "How many of the OSM layers are enabled",
+    "placeholders": {
+      "enabled": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mapOsmHouseNumbers": "门牌号码",
+  "mapOsmLandUse": "土地利用",
+  "mapOsmOverlay": "详细地图",
+  "mapOsmOverlayHint": "显示更完整的道路、建筑和地名",
+  "mapOsmParks": "公园",
+  "mapOsmPeaks": "山峰",
+  "mapOsmPlaceNames": "地名",
+  "mapOsmPoi": "地标",
+  "mapOsmRestoreAll": "全部恢复",
+  "mapOsmRivers": "河川",
+  "mapOsmRoadNames": "道路名称",
+  "mapOsmRoads": "道路",
+  "mapOsmSectionLabelsAndPlaces": "地名与标注",
+  "mapOsmSectionNatural": "地表与自然",
+  "mapOsmSectionRoadsAndBuildings": "道路与建筑",
+  "mapOsmSurface": "地表",
+  "mapOsmWater": "水域",
+  "mapOsmWaterNames": "水域名称",
+  "mapOverlaySectionData": "数据图层",
+  "mapOverlaySectionMap": "地图",
+  "mapOverlaySectionReference": "参考图层",
+  "mapRecenterTaiwanSubtitle": "每次进入地图都拉回整个台湾",
+  "mapRecenterTaiwanTitle": "台湾居中",
+  "mapResetNorth": "回到正北",
+  "mapSettingsPanel": "地图设置面板",
+  "mapTerrainRelief": "地形立体感",
+  "mapTerrainReliefHint": "在底图上显示立体地形阴影",
+  "mapTimelineDataTime": "资料时间 {time}",
+  "mapTimelineForecast": "预报",
+  "mapTimelineFuture": "未来",
+  "mapTimelineNow": "现在",
+  "mapTimelineObserved": "观测",
+  "mapTimelinePast": "历史",
+  "mapTimelineScrubPaused": "拖动过快，帧更新已暂停；放慢速度即可恢复。",
+  "mapTimelineSemanticsLabel": "时间轴",
+  "mapTimelineSemanticsValue": "{era} {time}，{date}",
+  "mapTownLabels": "乡镇名称",
+  "mapTownLabelsHint": "放大时显示乡镇名称",
+  "meshtasticAirtime": "发射占空比",
+  "@meshtasticAirtime": {
+    "description": "Share of airtime this radio transmitted"
+  },
+  "meshtasticBattery": "电量",
+  "@meshtasticBattery": {
+    "description": "Battery charge"
+  },
+  "meshtasticBatteryHistory": "电量历史",
+  "meshtasticBatteryTrend": "电量趋势",
+  "meshtasticBinaryPayload": "二进制内容 · {size}",
+  "meshtasticBusyBody": "请先在另一个 Meshtastic App 中断线。两个 App 同时连同一台设备会互相抢走讯息，导致部分讯息遗失。",
+  "@meshtasticBusyBody": {
+    "description": "Why two clients on one radio is a problem"
+  },
+  "meshtasticBusyTitle": "另一个 App 正在使用这台设备",
+  "@meshtasticBusyTitle": {
+    "description": "Another app holds the BLE link"
+  },
+  "meshtasticChannelFailed": "无法设定 DPIP 频道",
+  "@meshtasticChannelFailed": {
+    "description": "The radio rejected the channel write"
+  },
+  "meshtasticChannelNoSlot": "没有可用的频道空位 — 请先在设备上空出一个",
+  "@meshtasticChannelNoSlot": {
+    "description": "Every secondary channel slot is taken"
+  },
+  "meshtasticChannelReady": "DPIP 频道已就绪",
+  "@meshtasticChannelReady": {
+    "description": "The DPIP channel exists on the radio"
+  },
+  "meshtasticChannelUse": "频道使用率",
+  "@meshtasticChannelUse": {
+    "description": "Share of airtime seen busy"
+  },
+  "meshtasticChannelWorking": "正在设定 DPIP 频道…",
+  "@meshtasticChannelWorking": {
+    "description": "Creating/verifying the DPIP channel"
+  },
+  "meshtasticChannels": "频道",
+  "@meshtasticChannels": {
+    "description": "Section: the radio's channel table"
+  },
+  "meshtasticClearMessages": "清除讯息",
+  "@meshtasticClearMessages": {
+    "description": "Menu action clearing the message log"
+  },
+  "meshtasticConnectAnyway": "仍要连线",
+  "@meshtasticConnectAnyway": {
+    "description": "Connect despite the other app"
+  },
+  "meshtasticCopied": "已复制讯息",
+  "@meshtasticCopied": {
+    "description": "Toast shown after copying a message"
+  },
+  "meshtasticDevice": "设备",
+  "@meshtasticDevice": {
+    "description": "Section: device identity"
+  },
   "meshtasticDirect": "直连",
+  "meshtasticDisconnect": "斷線",
+  "@meshtasticDisconnect": {
+    "description": "Disconnect from the radio"
+  },
+  "meshtasticDistance": "距离",
+  "meshtasticDpipChannel": "DPIP 频道",
+  "@meshtasticDpipChannel": {
+    "description": "Which channel DPIP payloads use"
+  },
+  "meshtasticEmptyMessage": "（空白讯息）",
+  "@meshtasticEmptyMessage": {
+    "description": "Placeholder for a text packet with no body"
+  },
+  "meshtasticEtaDays": "约 {n} 天",
+  "meshtasticEtaHours": "约 {n} 小时",
+  "meshtasticExcludeMqtt": "隐藏 MQTT 节点",
+  "@meshtasticExcludeMqtt": {
+    "description": "Toggle hiding internet-bridged nodes"
+  },
+  "meshtasticExcludeMqttHidden": "已隐藏 {count} 个",
+  "@meshtasticExcludeMqttHidden": {
+    "description": "How many nodes the filter is hiding",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meshtasticExcludeMqttSubtitle": "经互联网桥接、并非无线电听到的节点",
+  "@meshtasticExcludeMqttSubtitle": {
+    "description": "What an MQTT node is"
+  },
+  "meshtasticExternalPower": "外部供电",
+  "@meshtasticExternalPower": {
+    "description": "Battery value when mains powered"
+  },
+  "meshtasticFirmware": "固件",
+  "@meshtasticFirmware": {
+    "description": "Firmware version"
+  },
+  "meshtasticHardware": "硬件",
+  "@meshtasticHardware": {
+    "description": "Board model"
+  },
+  "meshtasticHopLimit": "跳数上限",
+  "@meshtasticHopLimit": {
+    "description": "How many hops a packet may take"
+  },
   "meshtasticHopsAway": "{n} 跳",
-  "meshtasticStatRelayShare": "为他人转发",
-  "meshtasticStatRelayShareHint": "占本机发送量的比例",
-  "meshtasticStatRelayValue": "转发成功率",
-  "meshtasticStatRelaySolePath": "经常是唯一路径 — 网络依赖此节点",
-  "meshtasticStatRelayRedundant": "其他节点也覆盖同样路径",
-  "meshtasticStatRedundancy": "重复接收",
-  "meshtasticStatThinEdge": "备援路径少 — 一个中继失效就可能断线",
-  "meshtasticStatWellCovered": "有多条路径可达",
+  "meshtasticJumpToLatest": "跳到最新",
+  "meshtasticLastHeard": "最后听到",
+  "@meshtasticLastHeard": {
+    "description": "When a node last transmitted"
+  },
+  "meshtasticLastReceived": "最近接收",
+  "@meshtasticLastReceived": {
+    "description": "Age of the last received packet"
+  },
+  "meshtasticLastSent": "最近送出",
+  "@meshtasticLastSent": {
+    "description": "Age of the last sent packet"
+  },
+  "meshtasticLayerOptions": "节点选项",
+  "@meshtasticLayerOptions": {
+    "description": "Tooltip for the mesh layer's options chip"
+  },
+  "meshtasticName": "名称",
+  "@meshtasticName": {
+    "description": "The radio's long name"
+  },
+  "meshtasticNewMessages": "新消息",
+  "meshtasticNoDevices": "找不到 Meshtastic 裝置",
+  "@meshtasticNoDevices": {
+    "description": "Empty scan result"
+  },
+  "meshtasticNoHistory": "历史纪录还不够",
+  "@meshtasticNoHistory": {
+    "description": "Chart placeholder before two samples exist"
+  },
+  "meshtasticNoMessages": "尚无讯息",
+  "@meshtasticNoMessages": {
+    "description": "Empty message log while connected"
+  },
+  "meshtasticNoNodes": "尚未听到任何节点",
+  "@meshtasticNoNodes": {
+    "description": "Empty node list"
+  },
+  "meshtasticNodeId": "节点 ID",
+  "@meshtasticNodeId": {
+    "description": "The radio's node number"
+  },
+  "meshtasticNodes": "節點",
+  "@meshtasticNodes": {
+    "description": "Mesh nodes section header"
+  },
+  "meshtasticNodesHistory": "节点数历史",
+  "meshtasticNodesOnline": "在线",
+  "meshtasticNodesTotal": "已知",
+  "meshtasticNotConnected": "尚未连线至装置",
+  "@meshtasticNotConnected": {
+    "description": "Empty message log while not connected"
+  },
+  "meshtasticNotifyMessages": "新讯息通知",
+  "@meshtasticNotifyMessages": {
+    "description": "Toggle: local notification for an incoming mesh message"
+  },
+  "meshtasticNotifyNodes": "新节点通知",
+  "@meshtasticNotifyNodes": {
+    "description": "Toggle: local notification when a new node is heard"
+  },
+  "meshtasticOnline": "近期听到",
+  "@meshtasticOnline": {
+    "description": "Legend: node heard within the online window"
+  },
+  "meshtasticPower": "电力",
+  "@meshtasticPower": {
+    "description": "Section: battery and uptime"
+  },
+  "meshtasticPreset": "调变预设",
+  "@meshtasticPreset": {
+    "description": "LoRa modem preset"
+  },
+  "meshtasticRadio": "电台",
+  "@meshtasticRadio": {
+    "description": "Radio diagnostics sheet title"
+  },
+  "meshtasticRadioSettings": "LoRa",
+  "@meshtasticRadioSettings": {
+    "description": "Section: LoRa settings"
+  },
+  "meshtasticReadingAge": "数值时间",
+  "@meshtasticReadingAge": {
+    "description": "How old the battery/airtime numbers are"
+  },
+  "meshtasticReceived": "已接收",
+  "@meshtasticReceived": {
+    "description": "Packets received this session"
+  },
+  "meshtasticReconnecting": "重新连线中…",
+  "@meshtasticReconnecting": {
+    "description": "The link dropped and is being re-established"
+  },
+  "meshtasticRegionConfirm": "要将这台设备切换为 TW 地区吗？设备会重新启动并短暂断线，上面的其他频道也会一起改变。",
+  "@meshtasticRegionConfirm": {
+    "description": "Confirmation before rebooting the radio"
+  },
+  "meshtasticRegionLabel": "地区",
+  "@meshtasticRegionLabel": {
+    "description": "LoRa region"
+  },
+  "meshtasticRegionMismatch": "设备地区为 {region} — DPIP 需要 TW",
+  "@meshtasticRegionMismatch": {
+    "description": "Radio is on another LoRa region than DPIP needs",
+    "placeholders": {
+      "region": {
+        "type": "String"
+      }
+    }
+  },
+  "meshtasticRegionSwitch": "切换为 TW",
+  "@meshtasticRegionSwitch": {
+    "description": "Button applying the DPIP LoRa region"
+  },
+  "meshtasticRole": "角色",
+  "@meshtasticRole": {
+    "description": "Device role (client, router...)"
+  },
+  "meshtasticRx": "接收",
+  "meshtasticScan": "掃描",
+  "@meshtasticScan": {
+    "description": "Start scanning for Meshtastic radios"
+  },
+  "meshtasticScanning": "掃描中…",
+  "@meshtasticScanning": {
+    "description": "Scan in progress"
+  },
+  "meshtasticSelectDevice": "选择装置",
+  "@meshtasticSelectDevice": {
+    "description": "Device picker sheet title"
+  },
+  "meshtasticSend": "傳送",
+  "@meshtasticSend": {
+    "description": "Send message button"
+  },
+  "meshtasticSendHint": "要廣播的訊息",
+  "@meshtasticSendHint": {
+    "description": "Message input hint"
+  },
+  "meshtasticSent": "已送出",
+  "@meshtasticSent": {
+    "description": "Packets sent this session"
+  },
+  "meshtasticShortName": "简称",
+  "@meshtasticShortName": {
+    "description": "The radio's short name"
+  },
+  "meshtasticSilent": "已静默",
+  "@meshtasticSilent": {
+    "description": "Legend: node known but not heard recently"
+  },
+  "meshtasticSnrTrend": "信号趋势 (SNR)",
+  "meshtasticStatAvg": "平均",
+  "meshtasticStatCharging": "充电中",
+  "meshtasticStatDrain": "掉电",
   "meshtasticStatErrorRate": "接收错误率",
   "meshtasticStatErrorRateHint": "空中时间不变却升高 = 干扰",
-  "meshtasticTraceRoute": "追蹤路由",
-  "@meshtasticTraceRoute": {
-    "description": "Sheet action: ask the mesh how this node is reached"
+  "meshtasticStatEta": "预估可用",
+  "meshtasticStatFull": "充满",
+  "meshtasticStatPeak": "峰值",
+  "meshtasticStatRedundancy": "重复接收",
+  "meshtasticStatRelayRedundant": "其他节点也覆盖同样路径",
+  "meshtasticStatRelayShare": "为他人转发",
+  "meshtasticStatRelayShareHint": "占本机发送量的比例",
+  "meshtasticStatRelaySolePath": "经常是唯一路径 — 网络依赖此节点",
+  "meshtasticStatRelayValue": "转发成功率",
+  "meshtasticStatStable": "稳定",
+  "meshtasticStatThinEdge": "备援路径少 — 一个中继失效就可能断线",
+  "meshtasticStatTrend": "趋势",
+  "meshtasticStatWellCovered": "有多条路径可达",
+  "meshtasticStateConfiguring": "設定中…",
+  "@meshtasticStateConfiguring": {
+    "description": "Connection state label"
   },
-  "meshtasticTracing": "追蹤中…",
-  "@meshtasticTracing": {
-    "description": "Sheet button while a traceroute probe is in flight"
+  "meshtasticStateConnected": "已連線",
+  "@meshtasticStateConnected": {
+    "description": "Connection state label"
   },
-  "meshtasticTraceUnreadable": "无法解读的回复",
-  "meshtasticTraceOffline": "未连接至电台",
+  "meshtasticStateConnecting": "連線中…",
+  "@meshtasticStateConnecting": {
+    "description": "Connection state label"
+  },
+  "meshtasticStateDisconnected": "未連線",
+  "@meshtasticStateDisconnected": {
+    "description": "Connection state label"
+  },
+  "meshtasticStateError": "錯誤",
+  "@meshtasticStateError": {
+    "description": "Connection state label"
+  },
+  "meshtasticTapNode": "点选节点查看详细信息",
+  "@meshtasticTapNode": {
+    "description": "Resting state of the map node sheet"
+  },
+  "meshtasticTitle": "Meshtastic",
+  "@meshtasticTitle": {
+    "description": "Meshtastic test page title"
+  },
   "meshtasticTraceCooldown": "电台限制每 30 秒一次",
-  "meshtasticTraceNoReply": "沒有回應 — 超出範圍或金鑰不同",
-  "@meshtasticTraceNoReply": {
-    "description": "Traceroute outcome when the destination never answers"
-  },
   "meshtasticTraceDirect": "直達 — 中間無中繼",
   "@meshtasticTraceDirect": {
     "description": "Traceroute outcome for a one-hop route"
@@ -2008,98 +1093,1143 @@
       }
     }
   },
+  "meshtasticTraceNoReply": "沒有回應 — 超出範圍或金鑰不同",
+  "@meshtasticTraceNoReply": {
+    "description": "Traceroute outcome when the destination never answers"
+  },
+  "meshtasticTraceOffline": "未连接至电台",
+  "meshtasticTraceRoute": "追蹤路由",
+  "@meshtasticTraceRoute": {
+    "description": "Sheet action: ask the mesh how this node is reached"
+  },
+  "meshtasticTraceUnreadable": "无法解读的回复",
+  "meshtasticTracing": "追蹤中…",
+  "@meshtasticTracing": {
+    "description": "Sheet button while a traceroute probe is in flight"
+  },
+  "meshtasticTraffic": "流量",
+  "@meshtasticTraffic": {
+    "description": "Section: packet counters"
+  },
+  "meshtasticTrafficHistory": "流量历史",
+  "meshtasticTx": "发送",
+  "meshtasticTxPower": "发射功率",
+  "@meshtasticTxPower": {
+    "description": "Transmit power"
+  },
+  "meshtasticUndecoded": "无法解密",
+  "@meshtasticUndecoded": {
+    "description": "Packets the radio could not decrypt"
+  },
+  "meshtasticUptime": "运行时间",
+  "@meshtasticUptime": {
+    "description": "Time since the radio booted"
+  },
+  "meshtasticUtilization": "空中工时（24 小时）",
+  "@meshtasticUtilization": {
+    "description": "Section title for the 24h airtime chart"
+  },
+  "meshtasticViaMqtt": "经 MQTT（互联网）",
+  "@meshtasticViaMqtt": {
+    "description": "Legend: node reported over an MQTT bridge"
+  },
+  "meshtasticVoltage": "电压",
+  "@meshtasticVoltage": {
+    "description": "Battery voltage"
+  },
+  "monitorDelay": "延迟 {value} ms",
+  "monitorIntensityRanking": "各地震度排行",
+  "monitorSpectrogramHint": "有地震？使用频谱图查看",
+  "monitorWaiting": "等待数据…",
+  "moonAge": "月齡",
+  "@moonAge": {
+    "description": "Moon age label"
+  },
+  "moonAlwaysUp": "整日在地平线上",
+  "@moonAlwaysUp": {
+    "description": "Shown when the Moon neither rises nor sets and stays above the horizon"
+  },
+  "moonApparentSize": "视直径",
+  "@moonApparentSize": {
+    "description": "The Moon's apparent angular diameter"
+  },
+  "moonDays": "天",
+  "@moonDays": {
+    "description": "Day unit for the moon age"
+  },
+  "moonDistance": "距离",
+  "@moonDistance": {
+    "description": "Earth-Moon centre-to-centre distance"
+  },
+  "moonKilometres": "公里",
+  "@moonKilometres": {
+    "description": "Unit suffix for the lunar distance"
+  },
+  "moonNextFullMoon": "下次滿月",
+  "@moonNextFullMoon": {
+    "description": "Next full moon date label"
+  },
+  "moonNextNewMoon": "下次新月",
+  "@moonNextNewMoon": {
+    "description": "Date and time of the next new moon"
+  },
+  "moonNoEvent": "当日无",
+  "@moonNoEvent": {
+    "description": "Shown when a calendar day has no moonrise or no moonset"
+  },
+  "moonNow": "现在",
+  "@moonNow": {
+    "description": "Returns the moon page to the present moment"
+  },
+  "moonPhaseFirstQuarter": "上弦月",
+  "@moonPhaseFirstQuarter": {
+    "description": "Phase: first quarter"
+  },
+  "moonPhaseFull": "滿月",
+  "@moonPhaseFull": {
+    "description": "Phase: full moon"
+  },
+  "moonPhaseLastQuarter": "下弦月",
+  "@moonPhaseLastQuarter": {
+    "description": "Phase: last quarter"
+  },
+  "moonPhaseNew": "新月",
+  "@moonPhaseNew": {
+    "description": "Phase: new moon"
+  },
+  "moonPhaseWaningCrescent": "殘月",
+  "@moonPhaseWaningCrescent": {
+    "description": "Phase: waning crescent"
+  },
+  "moonPhaseWaningGibbous": "虧凸月",
+  "@moonPhaseWaningGibbous": {
+    "description": "Phase: waning gibbous"
+  },
+  "moonPhaseWaxingCrescent": "眉月",
+  "@moonPhaseWaxingCrescent": {
+    "description": "Phase: waxing crescent"
+  },
+  "moonPhaseWaxingGibbous": "盈凸月",
+  "@moonPhaseWaxingGibbous": {
+    "description": "Phase: waxing gibbous"
+  },
+  "moonRise": "月出",
+  "@moonRise": {
+    "description": "Time the Moon rises"
+  },
+  "moonSectionAppearance": "外观",
+  "@moonSectionAppearance": {
+    "description": "Section header: how the Moon looks at the chosen moment"
+  },
+  "moonSectionCalendar": "月历",
+  "@moonSectionCalendar": {
+    "description": "Section header: the month-at-a-glance phase calendar"
+  },
+  "moonSectionRiseSet": "月出月落",
+  "@moonSectionRiseSet": {
+    "description": "Section header: moonrise and moonset for the user's township"
+  },
+  "moonSectionUpcoming": "接下来",
+  "@moonSectionUpcoming": {
+    "description": "Section header: the next full and new moons"
+  },
+  "moonSet": "月落",
+  "@moonSet": {
+    "description": "Time the Moon sets"
+  },
+  "moonTimelineCaption": "月相",
+  "@moonTimelineCaption": {
+    "description": "Moon phase timeline caption"
+  },
+  "moonTitle": "月亮",
+  "@moonTitle": {
+    "description": "Moon page title"
+  },
+  "moreAndroidBeta": "Android 测试版",
+  "moreAnnouncements": "公告",
+  "moreAppStore": "App Store",
+  "moreBugReports": "已回报的错误",
+  "moreCwaEew": "中央气象署地震预警",
+  "moreDataSources": "数据来源",
+  "moreDeveloper": "调试信息",
+  "moreDiscord": "Discord 社区",
   "moreDumpDiagnostics": "转储调试信息及日志",
   "moreDumpDiagnosticsHint": "上传后复制链接，附在反馈里就不用贴一整页",
-  "dumpIncludeSensitive": "包含精确位置",
-  "dumpIncludeSensitiveHint": "包含日志和后台定位中的坐标；未勾选时将以 null 替代",
-  "dumpUpload": "上传",
-  "dumpUploaded": "已上传",
-  "dumpLinkCopied": "链接已复制到剪贴板",
-  "dumpCopyAgain": "再复制一次",
-  "dumpUploadFailed": "上传失败，请稍后再试",
-  "rainScaleSection": "色阶间距",
-  "rainScaleFine": "小间距",
-  "rainScaleCoarse": "大间距",
-  "notifyTestTitle": "测试通知",
-  "notifyTestIntro": "点一下就会实际发送该则警报。重大警报会以最大音量播放，并穿透静音与勿扰模式。",
-  "notifyTestCriticalDenied": "这台设备未允许「重要警告」，重大警报在静音时同样不会发出声音。",
-  "notifyTestPermissionOff": "通知已关闭，测试不会有任何反应。",
-  "notifyTestBehaviourOverrides": "会穿透静音与勿扰模式",
+  "moreFacebook": "DPIP Facebook 粉丝专页",
+  "moreGithub": "ExpTech GitHub",
+  "moreGooglePlay": "Google Play",
+  "moreInstagram": "DPIP 官方 Instagram",
+  "moreLinkOpenFailed": "无法打开链接",
+  "morePartnerGeoscience": "巨科资讯有限公司",
+  "morePartnerJimsun": "阿良的嵌入式系统技术学习区",
+  "morePartnerThinktron": "兴创知能股份有限公司",
+  "morePartnerTwds": "台湾数位串流有限公司",
+  "morePartnersNote": "按合作時間先後排列。感謝這些個人與公司對防災的貢獻，他們讓 DPIP 成為可能。",
+  "moreSectionAbout": "关于",
+  "moreSectionAccessibility": "无障碍",
+  "moreSectionAccount": "账号",
+  "moreSectionAdvanced": "高级",
+  "moreSectionApp": "获取 App",
+  "moreSectionBeta": "测试版",
+  "moreSectionDisplay": "显示",
+  "moreSectionLinks": "相关链接",
+  "moreSectionMesh": "Mesh 网络",
+  "moreSectionNotify": "通知",
+  "moreSectionPartners": "合作伙伴",
+  "moreSectionRegion": "地区",
+  "moreServerStatus": "服务器状态",
+  "moreSourceCode": "源代码",
+  "moreTagline": "防灾信息整合平台",
+  "moreTestFlight": "iOS 测试版（TestFlight）",
+  "moreThreads": "DPIP 官方 Threads",
+  "moreTremReport": "TREM 检测报告",
+  "moreVersionNotes": "本次更新",
+  "moreVersionNotesEmpty": "找不到当前版本的更新日志",
+  "moreVersionNotesHighlightsSubtitle": "这个版本做了哪些改变",
+  "moreVersionSnapshot": "測試版",
+  "moreVersionStable": "正式版",
+  "moreWebsiteTitle": "ExpTech 官方网站",
+  "moreYoutube": "YouTube",
+  "navData": "资料",
+  "navEarthquake": "地震",
+  "navEvents": "事件",
+  "navHome": "主页",
+  "navMore": "更多",
+  "notifyAdvisory": "气象预警",
+  "notifyAnnouncement": "公告",
+  "notifyBannerDisabled": "通知已关闭,将收不到灾害警报。",
+  "notifyEew": "紧急地震预警",
+  "notifyEvacuation": "防灾信息",
+  "notifyIntensity": "震度速报",
+  "notifyLivePresentationOff": "已关闭，点一下前往系统设置开启",
+  "notifyLivePresentationOn": "已开启，点一下前往系统设置关闭",
+  "notifyMonitor": "强震监视器",
+  "notifyOptAll": "接收全部",
+  "notifyOptLocalIntensity1": "本地震度1以上",
+  "notifyOptLocalIntensity4": "本地震度4以上",
+  "notifyOptOff": "关闭",
+  "notifyOptTsunamiAll": "海啸消息、海啸警报",
+  "notifyOptTsunamiWarning": "仅接收海啸警报",
+  "notifyOptWeatherLocal": "仅接收当前位置",
+  "notifyOptionWithVolume": "{option} · {volume}",
+  "notifyPresetAll": "全部",
+  "notifyPresetAllDescription": "每个频道都接收全部，包括全台各地的地震",
+  "notifyPresetApply": "应用",
+  "notifyPresetApplying": "正在应用…",
+  "notifyPresetConfirmBody": "下方每个频道都会改成这个组合，取代你逐项调整的设置。",
+  "notifyPresetConfirmTitle": "应用“{preset}”？",
+  "notifyPresetCustom": "自定义",
+  "notifyPresetCustomDescription": "在下方逐项调整各频道",
+  "notifyPresetEmergencyOnly": "仅紧急",
+  "notifyPresetEmergencyOnlyDescription": "只在关乎安全时通知：本地震度 4 以上的地震预警、本地的天气与防灾警讯，以及海啸警报",
+  "notifyPresetRecommended": "推荐",
+  "notifyPresetRecommendedDescription": "本地的地震、天气与防灾警讯，以及海啸消息与公告；略过与震度速报重复的地震报告",
+  "notifyPresetSection": "快速设置",
+  "notifyReport": "地震报告",
+  "notifySectionEarthquake": "地震",
+  "notifySectionEew": "地震预警",
+  "notifySectionOther": "其他",
+  "notifySectionTsunami": "海啸",
+  "notifySectionWeather": "天气",
+  "notifySetFailed": "设置失败，请稍后再试。",
+  "notifySettingsMenu": "通知设置",
   "notifyTestBehaviourAlerts": "有声音并弹出横幅，但手机静音时不会响",
-  "notifyTestBehaviourSounds": "有声音、不弹出横幅，手机静音时不会响",
+  "notifyTestBehaviourOverrides": "会穿透静音与勿扰模式",
   "notifyTestBehaviourSilent": "无声，只出现在通知中心",
+  "notifyTestBehaviourSounds": "有声音、不弹出横幅，手机静音时不会响",
+  "notifyTestCriticalDenied": "这台设备未允许「重要警告」，重大警报在静音时同样不会发出声音。",
   "notifyTestFailed": "无法发送测试通知。",
-  "notifyTestLiveActivityIos": "实时活动",
+  "notifyTestIntro": "点一下就会实际发送该则警报。重大警报会以最大音量播放，并穿透静音与勿扰模式。",
   "notifyTestLiveActivityAndroid": "Live Update",
-  "notifyTestLiveActivityHint": "点一下播放约 30 秒的测试地震，等卡片出现后再到锁定画面或灵动岛查看；震央会标示「（測試）」。",
   "notifyTestLiveActivityBackground": "App 在后台时无法开始新的实时活动，请在 App 内等卡片都出现后再离开。",
+  "notifyTestLiveActivityHint": "点一下播放约 30 秒的测试地震，等卡片出现后再到锁定画面或灵动岛查看；震央会标示「（測試）」。",
+  "notifyTestLiveActivityIos": "实时活动",
   "notifyTestLiveUpdateHint": "点一下播放约 30 秒的测试地震，到状态栏或通知栏查看；震央会标示「（測試）」。",
+  "notifyTestPermissionOff": "通知已关闭，测试不会有任何反应。",
   "notifyTestScenarioCwaReports": "气象署地震速报",
   "notifyTestScenarioCwaUpgrade": "气象署升级为紧急地震速报",
-  "notifyTestScenarioTremPrecision": "TREM 精度提升",
+  "notifyTestScenarioTremCancel": "TREM 取消报",
+  "notifyTestScenarioTremFinal": "TREM 强震到最终报",
   "notifyTestScenarioTremLocalOverride": "TREM 所在地以实时数据估算",
   "notifyTestScenarioTremNoSource": "TREM 无震源参数推定",
-  "notifyTestScenarioTremFinal": "TREM 强震到最终报",
-  "notifyTestScenarioTremCancel": "TREM 取消报",
+  "notifyTestScenarioTremPrecision": "TREM 精度提升",
   "notifyTestScenarioTremTwoQuakes": "TREM 同时两个地震",
-  "moreBugReports": "已回报的错误",
-  "bugTrackerEmpty": "还没有已回报的错误",
-  "bugTrackerReplies": "回复",
-  "bugTrackerGoToDiscord": "找不到你的问题？快前往 Discord 回报！",
-  "bugTrackerNoMatch": "没有符合所选标签的错误回报",
-  "bugTrackerDeveloper": "开发人员",
-  "bugTrackerCannotDisplay": "无法显示此内容，请在 Discord 上查看",
-  "bugTrackerJoinDiscussion": "至 Discord 参与讨论",
-  "bugTrackerSortLast": "最后讨论",
-  "bugTrackerSortMostDiscussed": "最多讨论",
-  "bugTrackerStaff": "工作人员",
-  "eewSpokenLocalIntensity": "所在地预估烈度，{intensity}。",
-  "eewSpokenMaxIntensity": "预估最大烈度，{intensity}。",
-  "eewSpokenAnnouncementTitle": "朗读预估烈度",
-  "eewSpokenAnnouncementDescription": "打开强震监视器时，先用语音朗读预估烈度，再播放警示音。",
-  "mapOverlaySectionData": "数据图层",
+  "notifyTestTitle": "测试通知",
+  "notifyThunderstorm": "雷雨预警",
+  "notifyTitle": "通知",
+  "notifyTsunami": "海啸信息",
+  "notifyUnavailable": "推送通知尚未就绪，请稍后再试。",
+  "notifyVolumeChoiceAlarm": "闹钟音量",
+  "notifyVolumeChoiceByLevel": "按警报等级",
+  "notifyVolumeChoiceByLevelDetail": "重大警报用闹钟音量，其他用通知音量",
+  "notifyVolumeChoiceDefault": "{volume}（默认）",
+  "notifyVolumeChoiceNotification": "通知音量",
+  "notifyVolumeExplain": "闹钟音量在手机静音或振动时通常仍会响；通知音量跟随手机的通知音量，静音或振动时不会响。",
+  "notifyVolumeSection": "音量",
+  "onboardingAgreeContinue": "同意并继续",
+  "onboardingGrant": "授权",
+  "onboardingIntroBody": "DPIP 是与你并肩的防灾伙伴，整合地震预警、地震报告、天气与各类灾害信息，在关键时刻即时通知你。\n\n• 地震：地震预警、震度速报与详细报告\n• 天气：实时雷雨消息与气象预警\n• 海啸与防灾信息\n\n接下来，我们会请你阅读服务条款，并授权几项权限，让 DPIP 能实时守护你。",
+  "onboardingIntroTitle": "欢迎使用 DPIP",
+  "onboardingNext": "下一步",
+  "onboardingNotifyBody": "先选一个起点，之后随时可以在“通知设置”中逐项调整。每个选项都会保留地震预警。",
+  "onboardingNotifySkip": "跳过，稍后再设置",
+  "onboardingNotifyTitle": "通知偏好",
+  "onboardingPermBackground": "后台定位",
+  "onboardingPermBackgroundDesc": "选择“始终允许”，关闭应用后也能向你推送本地预警。",
+  "onboardingPermBackgroundExec": "后台执行",
+  "onboardingPermBackgroundExecDesc": "关闭时，App 不会被唤醒回报你的位置。",
+  "onboardingPermBattery": "电池优化白名单",
+  "onboardingPermBatteryDesc": "允许 DPIP 在后台持续运行，避免预警延迟或漏收。",
+  "onboardingPermCritical": "重要警告",
+  "onboardingPermCriticalDesc": "让危及生命的地震预警，即使在静音或勿扰模式下也能发出声响。",
+  "onboardingPermLocation": "定位",
+  "onboardingPermLocationDesc": "根据你所在的位置推送本地预警。",
+  "onboardingPermNotify": "通知",
+  "onboardingPermNotifyDesc": "在地震、天气与灾害发生时，即时推送预警通知。",
+  "onboardingPermUnusedApp": "保持 App 启用",
+  "onboardingPermUnusedAppDesc": "Android 会暂停你长期未开启的 App 并撤销其权限，这会让灾害警报无法送达你所在地。",
+  "onboardingPermUrgentAndroid": "勿扰模式下的重要通知",
+  "onboardingPermUrgentAndroidDesc": "按需选择可在勿扰模式期间发出的重要通知。静音、音量及当前模式仍会影响声音。",
+  "onboardingPermVendorPower": "手机厂商省电设置",
+  "onboardingPermVendorPowerDesc": "{brand} 会停止你最近没开过的 App 的后台作业。App 无法检测或更改，请手动允许。",
+  "onboardingPermsBody": "为了在灾害发生的第一时间通知你，请授权以下权限。你可以随时在系统设置中更改。",
+  "onboardingPermsTitle": "权限授权",
+  "onboardingScrollHint": "向下滚动以继续",
+  "onboardingSkipBody": "未授权定位与通知,DPIP 将无法实时通知你所在地的地震与灾害。你仍可稍后在设置中开启。",
+  "onboardingSkipLeave": "仍要跳过",
+  "onboardingSkipStay": "返回授权",
+  "onboardingSkipTitle": "尚未完成授权",
+  "onboardingStart": "开始使用",
+  "onboardingTermsAgree": "我已阅读并同意服务条款",
+  "onboardingTermsBody": "使用 DPIP 前，请详细阅读以下注意事项：\n\n• 任何信息均应以中央气象署（CWA）发布的内容为准。\n\n• 受网络状态、服务器状态、应用程序状态、上游数据来源状态等因素影响，存在收不到信息的可能，我们会尽力避免此类情况，但不保证一定不会发生。\n\n• 强烈震动有可能比通知更早抵达您所在的位置。\n\n• 地震预警为快速计算的结果，可能存在较大误差，请理解并谨慎使用。\n\n• 任何未获官方认可的行为均可能承担法律风险，请务必遵守相关规定。\n\n此外，为提供本地化预警，本服务会在前台及后台收集并上传您的大致位置与设备推送标识符，仅用于决定应向您推送哪些预警。\n\n点击下方“同意并继续”即表示您已阅读、理解并同意上述事项。",
+  "onboardingTermsTitle": "服务条款",
+  "openSourceLicenses": "开源许可",
+  "permissionBackgroundLocationOption": "「允许所有时间」",
+  "permissionGuideBackgroundExecution": "请到系统设置中允许后台执行,避免收到通知时被系统暂停。",
+  "permissionGuideBackgroundLocation": "请在「{option}」中改为「允许所有时间」。",
+  "@permissionGuideBackgroundLocation": {
+    "description": "Instruction for background location",
+    "placeholders": {
+      "option": {}
+    }
+  },
+  "permissionGuideForegroundLocation": "请到系统设置中开启精确位置权限。",
+  "permissionGuideLiveActivities": "iOS 无法直接打开这个开关。接下来会打开「设置」中的 DPIP 页面，请在其中开启「实时活动」。",
+  "permissionGuideLiveActivitiesOff": "iOS 无法直接打开这个开关。接下来会打开「设置」中的 DPIP 页面，请在其中关闭「实时活动」。",
+  "permissionGuideLiveUpdate": "请在接下来打开的系统设置页面中，允许 DPIP 显示 Live Update。",
+  "permissionGuideLiveUpdateOff": "请在接下来打开的系统设置页面中，关闭 DPIP 的 Live Update。",
+  "permissionGuideNotification": "请到系统设置中开启通知权限。",
+  "permissionGuideUnusedFreeSpace": "若应用因缓存空间不足被暂停,请清除缓存后重新打开。",
+  "permissionGuideUnusedPause": "若应用被标记为「未使用」,请在系统设置中改为「允许」。",
+  "permissionGuideUnusedPlayProtect": "若被 Play 保护机制暂停,请到 Google Play 中检查应用状态。",
+  "permissionGuideUnusedRevoke": "若应用权限被撤销,请在系统设置中重新授予。",
+  "permissionGuideUrgentAndroid": "请在频道设置中选择是否允许此通知打断勿扰模式，再返回 DPIP。",
+  "permissionGuideVendorPower": "请到「{vendor}」的省电设置中,将本应用设为「不限制」。",
+  "@permissionGuideVendorPower": {
+    "description": "Instruction for vendor power saving",
+    "placeholders": {
+      "vendor": {}
+    }
+  },
+  "permissionLiveActivities": "实时活动",
+  "permissionLiveActivitiesDesc": "地震预警发布期间，在锁定屏幕和灵动岛上持续显示最新信息。关闭后仍会照常收到通知。",
+  "permissionLiveUpdate": "Live Update",
+  "permissionLiveUpdateDesc": "地震预警发布期间，在状态栏和通知栏持续显示倒计时与最新信息。关闭后仍会照常收到通知。",
+  "permissionOpenSettings": "前往设置",
+  "@permissionOpenSettings": {
+    "description": "Button that opens the system settings page"
+  },
+  "permissionSettingsHint": "返回 App 后会自动重新检查。",
+  "@permissionSettingsHint": {
+    "description": "Reassures the user they can come back and that the app re-checks on return"
+  },
+  "permissionSettingsMessage": "「{what}」已被拒绝，系统不会再询问。请到设置中开启。",
+  "@permissionSettingsMessage": {
+    "description": "Explains that the system will not ask again for this permission",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "permissionSettingsTitle": "请到系统设置开启",
+  "@permissionSettingsTitle": {
+    "description": "Dialog title: the permission must be granted in system settings"
+  },
+  "permissionStillRequired": "仍然需要此权限,请到设置中打开。",
+  "permissionSwitchOffMessage": "「{what}」只能在系统设置中关闭，关闭后仍会照常收到通知。",
+  "permissionSwitchOffTitle": "请到系统设置关闭",
+  "permissionSwitchOnMessage": "「{what}」只能在系统设置中开启。",
+  "permissionSwitchOnTitle": "请到系统设置开启",
+  "permissionTurnOff": "关闭",
+  "permissionVerifyManually": "请手动确认此权限已在系统设置中打开。",
+  "permissionsAttention": "权限需要处理",
+  "permissionsBody": "DPIP 需要这些权限才能即时通知你。收不到警报时，通常就是其中一项尚未开启。",
+  "permissionsTitle": "权限检查",
+  "planetAltitude": "仰角",
+  "@planetAltitude": {
+    "description": "Height above the horizon right now"
+  },
+  "planetAu": "天文单位",
+  "@planetAu": {
+    "description": "Unit suffix: astronomical units"
+  },
+  "planetDistance": "距离",
+  "@planetDistance": {
+    "description": "Distance from the Earth"
+  },
+  "planetDown": "地平线下",
+  "@planetDown": {
+    "description": "Badge: the planet is below the horizon"
+  },
+  "planetElongation": "距日距角",
+  "@planetElongation": {
+    "description": "Angular distance from the Sun"
+  },
+  "planetEvening": "昏星",
+  "@planetEvening": {
+    "description": "Sets after the Sun, so visible in the evening"
+  },
+  "planetInGlare": "太近太阳",
+  "@planetInGlare": {
+    "description": "Badge: too close to the Sun to be seen"
+  },
+  "planetJupiter": "木星",
+  "@planetJupiter": {
+    "description": "Planet name"
+  },
+  "planetMagnitude": "亮度",
+  "@planetMagnitude": {
+    "description": "Apparent visual magnitude"
+  },
+  "planetMars": "火星",
+  "@planetMars": {
+    "description": "Planet name"
+  },
+  "planetMercury": "水星",
+  "@planetMercury": {
+    "description": "Planet name"
+  },
+  "planetMorning": "晨星",
+  "@planetMorning": {
+    "description": "Rises before the Sun, so visible before dawn"
+  },
+  "planetNeptune": "海王星",
+  "@planetNeptune": {
+    "description": "Planet name"
+  },
+  "planetSaturn": "土星",
+  "@planetSaturn": {
+    "description": "Planet name"
+  },
+  "planetSky": "时段",
+  "@planetSky": {
+    "description": "Label for whether the planet is an evening or morning object"
+  },
+  "planetUp": "地平线上",
+  "@planetUp": {
+    "description": "Badge: the planet is above the horizon"
+  },
+  "planetUranus": "天王星",
+  "@planetUranus": {
+    "description": "Planet name"
+  },
+  "planetVenus": "金星",
+  "@planetVenus": {
+    "description": "Planet name"
+  },
+  "planetsSectionTonight": "此刻",
+  "@planetsSectionTonight": {
+    "description": "Section header: the planets right now"
+  },
+  "planetsTitle": "行星",
+  "@planetsTitle": {
+    "description": "Planets page title"
+  },
+  "qpesumsOverlayMenuTooltip": "定量降水预报图层选项",
+  "@qpesumsOverlayMenuTooltip": {
+    "description": "Tooltip for the QPESUMS forecast overlay-options chip beside the layer switcher."
+  },
+  "radarCountyOutline": "县市界线",
+  "@radarCountyOutline": {
+    "description": "County-border overlay toggle in the map's radar overlay menu."
+  },
+  "radarCountyOutlineHint": "画在回波之上",
+  "@radarCountyOutlineHint": {
+    "description": "Hint under the county-border toggle in the radar overlay menu."
+  },
+  "radarCountyOutlineSubtitle": "让县市界线在雷达回波下仍然清楚。",
+  "@radarCountyOutlineSubtitle": {
+    "description": "County-border overlay toggle in the map's radar overlay menu."
+  },
+  "radarGlobalOutline": "国界",
+  "@radarGlobalOutline": {
+    "description": "World-country-border overlay toggle in the map's reference-layer overlay menus."
+  },
+  "radarGlobalOutlineHint": "各国国界外框",
+  "@radarGlobalOutlineHint": {
+    "description": "Hint under the national-border toggle in the radar overlay menu."
+  },
   "radarLightningOverlay": "显示闪电",
   "radarLightningOverlayHint": "显示与画面回波同一时间的落雷",
   "radarLightningOverlaySubtitle": "在当前的雷达回波上叠加同一时间的闪电落雷。",
+  "radarOverlayMenuTooltip": "雷达图层选项",
+  "@radarOverlayMenuTooltip": {
+    "description": "Tooltip for the radar overlay-options chip beside the layer switcher"
+  },
+  "radarScanRange": "显示扫描范围",
+  "@radarScanRange": {
+    "description": "Radar scan-range overlay toggle in the map's radar overlay menu."
+  },
+  "radarScanRangeHint": "框外空白代表未观测",
+  "@radarScanRangeHint": {
+    "description": "Hint under the radar scan-range toggle in the radar overlay menu."
+  },
+  "radarScanRangeSubtitle": "标示四座雷达实际观测到的范围。",
+  "@radarScanRangeSubtitle": {
+    "description": "Radar scan-range overlay toggle in the map's radar overlay menu."
+  },
+  "radarTownOutline": "乡镇界线",
+  "@radarTownOutline": {
+    "description": "Township-border overlay toggle in the map's radar overlay menu."
+  },
+  "radarTownOutlineHint": "较细的分区",
+  "@radarTownOutlineHint": {
+    "description": "Hint under the township-border toggle in the radar overlay menu."
+  },
+  "radarTownOutlineSubtitle": "让乡镇界线在雷达回波下仍然清楚。",
+  "@radarTownOutlineSubtitle": {
+    "description": "Township-border overlay toggle in the map's radar overlay menu."
+  },
   "radarWindOverlay": "显示风向",
   "radarWindOverlayHint": "显示与画面回波同一时间的测站风向",
   "radarWindOverlaySubtitle": "在当前的雷达回波上叠加同一时间的测站风向与风速。",
-  "moreSectionAccessibility": "无障碍",
-  "eewSpokenAnnouncementOn": "开启",
-  "eewSpokenAnnouncementOnDescription": "先用语音朗读预估烈度，再播放警示音——警示音会因此延后一句话的长度。",
-  "eewSpokenAnnouncementOff": "关闭",
-  "mapLayerTsunami": "Tsunami",
-  "@mapLayerTsunami": {
-    "description": "Tsunami feature string: mapLayerTsunami"
+  "rainInterval10m": "10 分",
+  "rainInterval12h": "12 时",
+  "rainInterval1h": "1 时",
+  "rainInterval24h": "24 时",
+  "rainInterval2d": "2 日",
+  "rainInterval3d": "3 日",
+  "rainInterval3h": "3 时",
+  "rainInterval6h": "6 时",
+  "rainIntervalMenu": "累积时段",
+  "rainIntervalNow": "今日",
+  "rainIntervalSection": "统计时间",
+  "rainScaleCoarse": "大间距",
+  "rainScaleFine": "小间距",
+  "rainScaleSection": "色阶间距",
+  "regionAddButton": "添加地区",
+  "regionCurrent": "当前位置",
+  "regionCurrentUnavailable": "目前所在地不在服务范围内",
+  "regionEdit": "修改",
+  "regionEmpty": "尚未添加常用地区",
+  "regionManageTitle": "常用地区",
+  "regionNationwide": "全国",
+  "regionSaveNote": "通知根据 GPS 或手动设置的所在地发送，常用地区仅供查看信息，不影响通知发送。手动设置的所在地请与实际位置保持一致，以免错过当地通知。",
+  "@regionSaveNote": {
+    "description": "常用地区与通知发送机制的说明"
   },
-  "tsunamiCurrent": "目前",
-  "@tsunamiCurrent": {
-    "description": "Tab label for current tsunami information"
+  "regionSearchEmpty": "找不到符合的县市或乡镇市区",
+  "regionSearchHint": "搜索县市或乡镇市区",
+  "regionSearchTownEmpty": "找不到符合的乡镇市区",
+  "regionSearchTownHint": "搜索乡镇市区",
+  "regionSearchTownsHeader": "乡镇市区",
+  "regionSelectCount": "已选 {count}/{max}",
+  "regionSelectFull": "最多只能选择 {max} 个地区",
+  "regionSelectTitle": "选择地区",
+  "releaseHighlightsDone": "完成",
+  "releaseHighlightsEmpty": "目前没有内容。",
+  "releaseHighlightsNext": "下一页",
+  "releaseHighlightsPrev": "上一页",
+  "releaseHighlightsSeeNotes": "查看完整更新日志",
+  "releaseHighlightsTabAdvanced": "深入技术",
+  "releaseHighlightsTabNormal": "做了哪些改变",
+  "releaseHighlightsTitle": "{train} 重点整理",
+  "replayEewNone": "此次重播未检测到速报资料",
+  "replayEewNoneDetail": "已取样事件开始、中段与结束",
+  "replayEewRetrying": "速报资料载入失败，正在重试",
+  "replayEewUnavailable": "速报资料暂时无法取得",
+  "replayEewWaiting": "当前重播时间暂无速报资料",
+  "reportDetailAreaIntensity": "各地震度",
+  "reportDetailDepth": "震源深度",
+  "reportDetailEpicenter": "震中坐标",
+  "reportDetailImage": "地震报告图",
+  "reportDetailImageLoadFailed": "图片加载失败，请重试",
+  "reportDetailImageRetry": "重试",
+  "reportDetailImageSave": "保存图片",
+  "reportDetailImageSaveFailed": "保存图片失败",
+  "reportDetailImageSavePermissionDenied": "需要相册权限才能保存图片",
+  "reportDetailImageSaveRestricted": "设备限制了照片访问权限。",
+  "reportDetailImageSaveSettingsRequired": "请在设置中允许访问照片，然后重新保存。",
+  "reportDetailImageSaveUnavailable": "此设备不支持保存到相册。",
+  "reportDetailImageSaved": "已保存到相册",
+  "reportDetailImageUnavailable": "报告图尚未提供",
+  "reportDetailInfo": "详细信息",
+  "reportDetailIntensityMap": "等震线图",
+  "reportDetailIntensityMapUnavailable": "等震线图尚未提供",
+  "reportDetailLocalFelt": "小区域有感地震",
+  "reportDetailLocalIntensity": "所在地的震度",
+  "reportDetailLocalIntensityUnavailable": "没有震度信息",
+  "reportDetailMagnitude": "地震规模",
+  "reportDetailNumbered": "编号 {number} 显著有感地震",
+  "reportDetailOpenReport": "报告页面",
+  "reportDetailOriginTime": "发震时间",
+  "reportDetailPgaMap": "峰值地面加速度图",
+  "reportDetailPgaMapUnavailable": "峰值地面加速度图尚未提供",
+  "reportDetailPgvMap": "峰值地面速度图",
+  "reportDetailPgvMapUnavailable": "峰值地面速度图尚未提供",
+  "reportDetailReplay": "重播",
+  "reportDetailSortByCounty": "依县市排序",
+  "reportDetailSortByIntensity": "依震度排序",
+  "reportDetailTitle": "地震报告",
+  "reportFilterAny": "不限",
+  "reportFilterApply": "应用",
+  "reportFilterDate": "日期",
+  "reportFilterDateEndNote": "结束日：当日 24:00（台北时间）",
+  "reportFilterDatePick": "选择日期",
+  "reportFilterDateStartNote": "开始日：当日 00:00（台北时间）",
+  "reportFilterDepth": "深度",
+  "reportFilterDepthKm": "{depth} 公里",
+  "reportFilterIntensity": "震度",
+  "reportFilterIntensityInfoIntro": "中央气象署自 2020 年 1 月 1 日（台北时间）起改用新制震度。",
+  "reportFilterIntensityInfoLegacyBody": "震度仅 0–7，没有 5弱／5强／6弱／6强。",
+  "reportFilterIntensityInfoLegacyTitle": "旧制（2020 以前）",
+  "reportFilterIntensityInfoModernBody": "震度为 0–4、5弱、5强、6弱、6强、7。筛选滑杆依新制；列表中较早的地震会以旧制标示显示。",
+  "reportFilterIntensityInfoModernTitle": "新制（2020 起）",
+  "reportFilterIntensityInfoTitle": "震度新制与旧制",
+  "reportFilterMagnitude": "规模",
+  "reportFilterOrderAsc": "升序",
+  "reportFilterOrderDesc": "降序",
+  "reportFilterRange": "{start} – {end}",
+  "reportFilterReset": "重置",
+  "reportFilterSort": "排序方式",
+  "reportFilterSortDepth": "深度",
+  "reportFilterSortIntensity": "震度",
+  "reportFilterSortMagnitude": "规模",
+  "reportFilterSortTime": "时间",
+  "reportFilterTitle": "筛选",
+  "reportListDayCount": "{count}",
+  "reportListEmpty": "当前没有地震报告",
+  "reportListEmptyFiltered": "没有符合条件的地震报告",
+  "reportListEnd": "已到最后一页",
+  "reportListMagnitude": "M{magnitude}",
+  "reportListToday": "今天",
+  "reportListYesterday": "昨天",
+  "reportNotFound": "找不到这份地震报告",
+  "reportShareCluster": "聚合",
+  "reportShareCopied": "已复制图片",
+  "reportShareCopy": "复制",
+  "reportShareCopyFailed": "无法复制图片",
+  "reportShareCoverageMessage": "此地震报告的地图范围超出目前支持区域，你仍可使用信息卡分享地震信息。",
+  "reportShareCoverageTitle": "超出地图支持范围",
+  "reportShareExportFailed": "无法打开系统分享，请重试。",
+  "reportShareExporting": "正在导出图片",
+  "reportShareFollowApp": "跟随应用",
+  "reportShareFormat": "格式",
+  "reportShareInstagram": "Instagram 快拍",
+  "reportShareInstagramAccessibility": "分享到 Instagram 快拍",
+  "reportShareInstagramLaunchFailed": "无法打开 Instagram 快拍，请重试。",
+  "reportShareInstagramOpened": "已打开 Instagram。请在快拍编辑器中确认图片。",
+  "reportShareInstagramUnavailable": "这台设备目前无法使用 Instagram 快拍。",
+  "reportShareLandscapeFormat": "横向图片",
+  "reportShareMapMode": "地图",
+  "reportShareNoMap": "无地图",
+  "reportShareOtherMethods": "其他分享方式",
+  "reportSharePostFormat": "社交帖子",
+  "reportSharePreview": "地震分享图预览",
+  "reportSharePreviewUpdating": "地震分享图预览更新中",
+  "reportShareRenderFailed": "无法生成地震分享图片，请重试。",
+  "reportShareRendererIncompatible": "原生函数库不支持此格式。",
+  "reportShareRendererUnavailable": "此版本无法加载地震分享图片所需的原生库。",
+  "reportShareSave": "保存",
+  "reportShareSend": "分享",
+  "reportShareStations": "测站",
+  "reportShareStoryFormat": "限时动态",
+  "reportShareSwitchToInformationCard": "切换至 4:5 信息卡",
+  "reportShareTheme": "外观",
+  "reportShareTimeout": "生成分享图片超时，请重试。",
+  "reportShareTitle": "地震分享图片",
+  "reportShareTowns": "乡镇",
+  "reportShareUnsupportedLanguage": "地震分享图片目前仅支持繁体中文（台湾）。",
+  "reportShareUnsupportedReport": "这份地震报告缺少可验证的数据，无法生成分享图片。",
+  "restroomCategoryCommercial": "商业营业场所",
+  "restroomCategoryCultural": "文化育乐活动场所",
+  "restroomCategoryGovernment": "民众洽公场所",
+  "restroomCategoryLabel": "类别",
+  "restroomCategoryLeisure": "休闲娱乐场所",
+  "restroomCategoryOther": "其他",
+  "restroomCategoryPark": "公园",
+  "restroomCategoryReligious": "宗教礼仪场所",
+  "restroomCategoryTourist": "观光地区及风景区",
+  "restroomCategoryTransport": "交通",
+  "restroomCategoryWelfare": "社福机构、集会场所",
+  "restroomGradeAverage": "普通级",
+  "restroomGradeExcellent": "特优级",
+  "restroomGradeGood": "优等级",
+  "restroomGradeLabel": "等级",
+  "restroomGradePoor": "不合格",
+  "restroomTypeAccessible": "无障碍厕所",
+  "restroomTypeFamily": "亲子厕所",
+  "restroomTypeFemale": "女厕所",
+  "restroomTypeGenderNeutral": "性别友善厕所",
+  "restroomTypeLabel": "厕所类型",
+  "restroomTypeMale": "男厕所",
+  "restroomTypeMixed": "混合厕所",
+  "restroomTypeUnspecified": "未设定",
+  "seismometerAcceleration": "加速度",
+  "seismometerAlgorithm": "依 ES-Net 的 JMA 计测震度算法计算",
+  "seismometerBuffering": "累积数据中 {percent}%",
+  "seismometerCalibrating": "校正中，请保持手机静止（{seconds} 秒）",
+  "seismometerDisclaimer": "请将手机平放在稳固的平面上。手机传感器精度有限，测量结果仅供参考，不代表中央气象署发布的震度。",
+  "seismometerIntensity": "计测震度",
+  "seismometerMeasuring": "测量中",
+  "seismometerPeakAcceleration": "最大加速度",
+  "seismometerReset": "重置",
+  "seismometerSampleRate": "采样率",
+  "seismometerSessionMax": "最大震度",
+  "seismometerTitle": "地震仪",
+  "seismometerUnavailable": "这台设备没有可用的加速度计",
+  "shelterCapacityLabel": "收容人数",
+  "shelterCapacityValue": "{n} 人",
+  "shelterCategoryLabel": "适用灾害",
+  "shelterIndoorLabel": "室内收容",
+  "shelterOutdoorLabel": "室外收容",
+  "shelterVulnerableOkLabel": "适合避难弱者安置",
+  "showerDeltaAquariids": "寶瓶座δ",
+  "@showerDeltaAquariids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiHistory": "历史",
-  "@tsunamiHistory": {
-    "description": "Tab label for historical tsunami information"
+  "showerEtaAquariids": "寶瓶座η",
+  "@showerEtaAquariids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiLegendEpicenter": "Earthquake epicentre",
-  "@tsunamiLegendEpicenter": {
-    "description": "Tsunami feature string: tsunamiLegendEpicenter"
+  "showerGeminids": "雙子座",
+  "@showerGeminids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiEarthquake": "Source earthquake",
-  "@tsunamiEarthquake": {
-    "description": "Tsunami feature string: tsunamiEarthquake"
+  "showerLeonids": "獅子座",
+  "@showerLeonids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiPredictions": "Predicted arrival time and wave height",
-  "@tsunamiPredictions": {
-    "description": "Tsunami feature string: tsunamiPredictions"
+  "showerLyrids": "天琴座",
+  "@showerLyrids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiObservations": "Observed tsunami by station",
-  "@tsunamiObservations": {
-    "description": "Tsunami feature string: tsunamiObservations"
+  "showerOrionids": "獵戶座",
+  "@showerOrionids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiBandOver3m": "Over 3 m",
-  "@tsunamiBandOver3m": {
-    "description": "Tsunami feature string: tsunamiBandOver3m"
+  "showerPerseids": "英仙座",
+  "@showerPerseids": {
+    "description": "Meteor shower name"
   },
+  "showerQuadrantids": "象限儀座",
+  "@showerQuadrantids": {
+    "description": "Meteor shower name"
+  },
+  "showerSouthernTaurids": "金牛座南",
+  "@showerSouthernTaurids": {
+    "description": "Meteor shower name"
+  },
+  "showerUrsids": "小熊座",
+  "@showerUrsids": {
+    "description": "Meteor shower name"
+  },
+  "skyChartEast": "东",
+  "@skyChartEast": {
+    "description": "Compass point on the sky chart"
+  },
+  "skyChartNorth": "北",
+  "@skyChartNorth": {
+    "description": "Compass point on the sky chart"
+  },
+  "skyChartSouth": "南",
+  "@skyChartSouth": {
+    "description": "Compass point on the sky chart"
+  },
+  "skyChartTitle": "星图",
+  "@skyChartTitle": {
+    "description": "Sky chart page title"
+  },
+  "skyChartUnavailable": "无法读取星表",
+  "@skyChartUnavailable": {
+    "description": "Shown when the bundled star catalogue could not be read"
+  },
+  "skyChartWest": "西",
+  "@skyChartWest": {
+    "description": "Compass point on the sky chart"
+  },
+  "skyTime": "天空时间",
+  "@skyTime": {
+    "description": "Label for the experimental sky time-of-day override."
+  },
+  "skyTimeAfternoon": "下午",
+  "@skyTimeAfternoon": {
+    "description": "Label for the skyTimeAfternoon option in the experimental backdrop settings."
+  },
+  "skyTimeAuto": "自动",
+  "@skyTimeAuto": {
+    "description": "Label for the skyTimeAuto option in the experimental backdrop settings."
+  },
+  "skyTimeDawn": "黎明",
+  "@skyTimeDawn": {
+    "description": "Label for the skyTimeDawn option in the experimental backdrop settings."
+  },
+  "skyTimeDusk": "暮色",
+  "@skyTimeDusk": {
+    "description": "Label for the skyTimeDusk option in the experimental backdrop settings."
+  },
+  "skyTimeGolden": "黄金时刻",
+  "@skyTimeGolden": {
+    "description": "Label for the skyTimeGolden option in the experimental backdrop settings."
+  },
+  "skyTimeMorning": "上午",
+  "@skyTimeMorning": {
+    "description": "Label for the skyTimeMorning option in the experimental backdrop settings."
+  },
+  "skyTimeNight": "夜晚",
+  "@skyTimeNight": {
+    "description": "Label for the skyTimeNight option in the experimental backdrop settings."
+  },
+  "skyTimeNoon": "正午",
+  "@skyTimeNoon": {
+    "description": "Label for the skyTimeNoon option in the experimental backdrop settings."
+  },
+  "skyTimeSunrise": "日出",
+  "@skyTimeSunrise": {
+    "description": "Label for the skyTimeSunrise option in the experimental backdrop settings."
+  },
+  "skyTimeSunset": "日落",
+  "@skyTimeSunset": {
+    "description": "Label for the skyTimeSunset option in the experimental backdrop settings."
+  },
+  "solarTermAutumnalEquinox": "秋分",
+  "@solarTermAutumnalEquinox": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermAwakeningOfInsects": "惊蛰",
+  "@solarTermAwakeningOfInsects": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermColdDew": "寒露",
+  "@solarTermColdDew": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermEndOfHeat": "处暑",
+  "@solarTermEndOfHeat": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermFrostDescent": "霜降",
+  "@solarTermFrostDescent": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermGrainFull": "小满",
+  "@solarTermGrainFull": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermGrainInEar": "芒种",
+  "@solarTermGrainInEar": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermGrainRain": "谷雨",
+  "@solarTermGrainRain": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMajorCold": "大寒",
+  "@solarTermMajorCold": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMajorHeat": "大暑",
+  "@solarTermMajorHeat": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMajorSnow": "大雪",
+  "@solarTermMajorSnow": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMinorCold": "小寒",
+  "@solarTermMinorCold": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMinorHeat": "小暑",
+  "@solarTermMinorHeat": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMinorSnow": "小雪",
+  "@solarTermMinorSnow": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermNext": "下一个节气",
+  "@solarTermNext": {
+    "description": "The next of the twenty-four solar terms"
+  },
+  "solarTermPureBrightness": "清明",
+  "@solarTermPureBrightness": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermRainWater": "雨水",
+  "@solarTermRainWater": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermStartOfAutumn": "立秋",
+  "@solarTermStartOfAutumn": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermStartOfSpring": "立春",
+  "@solarTermStartOfSpring": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermStartOfSummer": "立夏",
+  "@solarTermStartOfSummer": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermStartOfWinter": "立冬",
+  "@solarTermStartOfWinter": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermSummerSolstice": "夏至",
+  "@solarTermSummerSolstice": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermVernalEquinox": "春分",
+  "@solarTermVernalEquinox": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermWhiteDew": "白露",
+  "@solarTermWhiteDew": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermWinterSolstice": "冬至",
+  "@solarTermWinterSolstice": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "sponsorIntro": "DPIP 致力于提供实时防灾信息，没有广告或其他盈利模式。您的支持能帮助我们维持服务器运行并持续开发。",
+  "sponsorOneTime": "单次支持",
+  "sponsorPerMonth": "{price} / 月",
+  "sponsorPrivacy": "隐私政策",
+  "sponsorRecommended": "推荐",
+  "sponsorRestore": "恢复购买",
+  "sponsorRestoreUnavailable": "无法连接到商店，请稍后再试",
+  "sponsorRestoring": "正在恢复购买…",
+  "sponsorSubscriptions": "订阅制",
+  "sponsorTerms": "使用条款",
+  "sponsorTitle": "支持 DPIP",
+  "stationSheetEmpty": "点选任一测站查看观测值",
+  "sunBlueHour": "蓝调时刻",
+  "@sunBlueHour": {
+    "description": "Blue hour span after sunset"
+  },
+  "sunDayLength": "白昼长度",
+  "@sunDayLength": {
+    "description": "How long the Sun is above the horizon, as hours:minutes"
+  },
+  "sunEquationOfTime": "均时差",
+  "@sunEquationOfTime": {
+    "description": "Apparent solar time minus mean solar time"
+  },
+  "sunGoldenHourEvening": "昏间黄金时刻",
+  "@sunGoldenHourEvening": {
+    "description": "Evening golden hour span"
+  },
+  "sunGoldenHourMorning": "晨间黄金时刻",
+  "@sunGoldenHourMorning": {
+    "description": "Morning golden hour span"
+  },
+  "sunMinutes": "分",
+  "@sunMinutes": {
+    "description": "Unit suffix for the equation of time"
+  },
+  "sunNoon": "正午",
+  "@sunNoon": {
+    "description": "Solar noon, the Sun's upper transit"
+  },
+  "sunRise": "日出",
+  "@sunRise": {
+    "description": "Time the Sun rises"
+  },
+  "sunSectionDaylight": "日照",
+  "@sunSectionDaylight": {
+    "description": "Section header: sunrise, noon, sunset, day length"
+  },
+  "sunSectionLight": "光线",
+  "@sunSectionLight": {
+    "description": "Section header: golden and blue hour"
+  },
+  "sunSectionSundial": "日晷",
+  "@sunSectionSundial": {
+    "description": "Section header: equation of time and the next solar term"
+  },
+  "sunSectionTerms": "节气",
+  "@sunSectionTerms": {
+    "description": "Section header: the year's twenty-four solar terms"
+  },
+  "sunSectionTwilight": "曙暮光",
+  "@sunSectionTwilight": {
+    "description": "Section header: the three twilight bands"
+  },
+  "sunSet": "日落",
+  "@sunSet": {
+    "description": "Time the Sun sets"
+  },
+  "sunTitle": "太阳",
+  "@sunTitle": {
+    "description": "Sun page title"
+  },
+  "sunTwilightAstronomical": "天文",
+  "@sunTwilightAstronomical": {
+    "description": "Astronomical twilight, 18 degrees below"
+  },
+  "sunTwilightCivil": "民用",
+  "@sunTwilightCivil": {
+    "description": "Civil twilight, the Sun 6 degrees below the horizon"
+  },
+  "sunTwilightNautical": "航海",
+  "@sunTwilightNautical": {
+    "description": "Nautical twilight, 12 degrees below"
+  },
+  "termsOfService": "服务条款",
+  "themeDark": "深色",
+  "themeLight": "浅色",
+  "themeSystem": "跟随系统",
+  "tideDisclaimer": "仅为天文引潮力，非港口潮汐表。水位請参考气象署公布之潮汐预报。",
+  "@tideDisclaimer": {
+    "description": "Says plainly that this is the astronomical forcing, not a harbour tide table"
+  },
+  "tideEquilibrium": "平衡潮高",
+  "@tideEquilibrium": {
+    "description": "The equilibrium tide height"
+  },
+  "tideHigh": "高",
+  "@tideHigh": {
+    "description": "A high point of the tidal forcing"
+  },
+  "tideLow": "低",
+  "@tideLow": {
+    "description": "A low point of the tidal forcing"
+  },
+  "tideLunarDistanceFactor": "月球引力",
+  "@tideLunarDistanceFactor": {
+    "description": "How much stronger the Moon's pull is than at mean distance"
+  },
+  "tideMetres": "公尺",
+  "@tideMetres": {
+    "description": "Unit: metres"
+  },
+  "tideMiddling": "中潮",
+  "@tideMiddling": {
+    "description": "Between spring and neap"
+  },
+  "tideNeap": "小潮",
+  "@tideNeap": {
+    "description": "Neap tide: Sun and Moon at right angles"
+  },
+  "tidePerigeanSpring": "下次近地点大潮",
+  "@tidePerigeanSpring": {
+    "description": "The next spring tide at lunar perigee - the highest water"
+  },
+  "tidePhase": "周期",
+  "@tidePhase": {
+    "description": "Where in the spring-neap cycle the tide sits"
+  },
+  "tideSectionNow": "此刻",
+  "@tideSectionNow": {
+    "description": "Section header: the tide-raising force right now"
+  },
+  "tideSectionTurningPoints": "转折点",
+  "@tideSectionTurningPoints": {
+    "description": "Section header: when the forcing peaks and troughs"
+  },
+  "tideSpring": "大潮",
+  "@tideSpring": {
+    "description": "Spring tide: Sun and Moon aligned"
+  },
+  "tideTitle": "潮汐",
+  "@tideTitle": {
+    "description": "Tide page title"
+  },
+  "tonightAstronomicalNight": "天文夜",
+  "@tonightAstronomicalNight": {
+    "description": "Dusk to dawn with the Sun 18 degrees down"
+  },
+  "tonightDarkTotal": "總暗时",
+  "@tonightDarkTotal": {
+    "description": "Total dark time, hours:minutes"
+  },
+  "tonightDarkWindow": "暗窗",
+  "@tonightDarkWindow": {
+    "description": "The longest stretch with no Sun and no Moon"
+  },
+  "tonightElementAge": "轨道数据 {days} 天前",
+  "@tonightElementAge": {
+    "description": "How old the bundled satellite element set is, in days",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "tonightMoonAllNight": "月亮整夜在天上",
+  "@tonightMoonAllNight": {
+    "description": "Shown when the Moon is up for the whole night"
+  },
+  "tonightMoonlight": "月光",
+  "@tonightMoonlight": {
+    "description": "The Moon's illuminated fraction tonight"
+  },
+  "tonightNeverDark": "整夜不全暗",
+  "@tonightNeverDark": {
+    "description": "Shown when the Sun never gets 18 degrees below the horizon"
+  },
+  "tonightNoPasses": "48 小时内无可见过境",
+  "@tonightNoPasses": {
+    "description": "Shown when no satellite pass is visible in the next two days"
+  },
+  "tonightNoShowers": "目前无流星雨",
+  "@tonightNoShowers": {
+    "description": "Shown when no meteor shower is running today"
+  },
+  "tonightNoTargets": "无足够高度的目标",
+  "@tonightNoTargets": {
+    "description": "Shown when nothing in the catalogue is high enough tonight"
+  },
+  "tonightPerHour": "颗/时",
+  "@tonightPerHour": {
+    "description": "Unit: meteors per hour"
+  },
+  "tonightRadiantDown": "輻射点不升起",
+  "@tonightRadiantDown": {
+    "description": "The shower's radiant never rises here"
+  },
+  "tonightSatellitesUnavailable": "无法读取轨道数据",
+  "@tonightSatellitesUnavailable": {
+    "description": "Shown when the bundled element set could not be read"
+  },
+  "tonightSectionDark": "观测窗口",
+  "@tonightSectionDark": {
+    "description": "Section header: the observing window"
+  },
+  "tonightSectionSatellites": "卫星过境",
+  "@tonightSectionSatellites": {
+    "description": "Section header: visible satellite passes"
+  },
+  "tonightSectionShowers": "流星雨",
+  "@tonightSectionShowers": {
+    "description": "Section header: meteor showers running now"
+  },
+  "tonightSectionTargets": "此刻可观测目標",
+  "@tonightSectionTargets": {
+    "description": "Section header: deep-sky objects high enough to observe"
+  },
+  "tonightTitle": "今夜",
+  "@tonightTitle": {
+    "description": "Tonight page title"
+  },
+  "trendCumulativeTotal": "累计 {total} mm",
+  "trendNoData": "没有趋势数据",
+  "trendRainHourLastReading": "截至该小时最后一笔的 1 小时雨量",
+  "trendRainPastHour": "过去 1 小时雨量",
+  "trendRange24h": "24 小时",
+  "trendRange7d": "7 天",
   "tsunamiBand1To3m": "1-3 m",
   "@tsunamiBand1To3m": {
     "description": "Tsunami feature string: tsunamiBand1To3m"
@@ -2108,9 +2238,21 @@
   "@tsunamiBand30cmTo1m": {
     "description": "Tsunami feature string: tsunamiBand30cmTo1m"
   },
+  "tsunamiBandOver3m": "Over 3 m",
+  "@tsunamiBandOver3m": {
+    "description": "Tsunami feature string: tsunamiBandOver3m"
+  },
   "tsunamiBandUnder30cm": "Under 0.3 m",
   "@tsunamiBandUnder30cm": {
     "description": "Tsunami feature string: tsunamiBandUnder30cm"
+  },
+  "tsunamiCurrent": "目前",
+  "@tsunamiCurrent": {
+    "description": "Tab label for current tsunami information"
+  },
+  "tsunamiEarthquake": "Source earthquake",
+  "@tsunamiEarthquake": {
+    "description": "Tsunami feature string: tsunamiEarthquake"
   },
   "tsunamiEmpty": "No tsunami bulletin has been issued",
   "@tsunamiEmpty": {
@@ -2120,13 +2262,29 @@
   "@tsunamiEvent": {
     "description": "Tsunami feature string: tsunamiEvent"
   },
+  "tsunamiHistory": "历史",
+  "@tsunamiHistory": {
+    "description": "Tab label for historical tsunami information"
+  },
   "tsunamiHistoryEmpty": "没有历史海啸事件",
   "@tsunamiHistoryEmpty": {
     "description": "Tsunami feature string: tsunamiHistoryEmpty"
   },
+  "tsunamiLegendEpicenter": "Earthquake epicentre",
+  "@tsunamiLegendEpicenter": {
+    "description": "Tsunami feature string: tsunamiLegendEpicenter"
+  },
   "tsunamiNoCurrent": "最近 7 天没有海啸警报事件",
   "@tsunamiNoCurrent": {
     "description": "Tsunami feature string: tsunamiNoCurrent"
+  },
+  "tsunamiObservations": "Observed tsunami by station",
+  "@tsunamiObservations": {
+    "description": "Tsunami feature string: tsunamiObservations"
+  },
+  "tsunamiPredictions": "Predicted arrival time and wave height",
+  "@tsunamiPredictions": {
+    "description": "Tsunami feature string: tsunamiPredictions"
   },
   "tsunamiReportNumber": "Report {n}",
   "@tsunamiReportNumber": {
@@ -2146,356 +2304,198 @@
       }
     }
   },
-  "mapLayerLocationTrack": "轨迹",
-  "mapLayerLocationTrackSubtitle": "这部手机去过的地方，只存在本机",
-  "locationTrackRangeToday": "今天",
-  "locationTrackRangeDay": "单日",
-  "locationTrackRangeWeek": "7 天",
-  "locationTrackRangeMonth": "30 天",
-  "locationTrackRangeAll": "全部",
-  "locationTrackRangePoints": "{count} 个点",
-  "locationTrackRangeEmpty": "这段期间没有记录",
-  "locationTrackLocalOnly": "只存在这部手机上，不会上传。卸载 App 或清除 App 数据后就会消失。",
-  "locationTrackEmpty": "还没有轨迹",
-  "locationTrackEmptyBody": "允许后台定位后，这部手机会自动记录移动轨迹。",
-  "locationTrackStorage": "存储空间",
-  "locationTrackStored": "已存储 {count} 个点 · {size}",
-  "locationTrackOldest": "最早一点：{date}",
-  "locationTrackLatest": "最新一点：{time}",
-  "locationTrackCapacity": "最多保留 50 MB，约可存 300 万个点以上；按一般每天 100–300 个点估算，大约是数十年的记录。存满后会先删除最旧的点。",
-  "locationTrackGapNote": "相隔超过 {hours} 小时的点不会连线。",
-  "locationTrackClear": "清除轨迹",
-  "locationTrackClearConfirm": "这部手机上记录的所有轨迹都会被删除，且无法恢复。",
-  "locationTrackCleared": "已清除轨迹",
-  "locationTrackLegendNewer": "较新",
-  "locationTrackLegendOlder": "较旧",
-  "locationTrackLegendLatest": "最新位置",
-  "locationTrackLegendStay": "停留地点",
-  "locationTrackTimelineSection": "时间轴",
-  "locationTrackMetricDistance": "移动距离",
-  "locationTrackMetricPlaces": "停留地点",
-  "locationTrackMetricMoving": "移动时间",
-  "locationTrackStayLabel": "停留地点",
-  "locationTrackStayDuration": "停留 {duration}",
-  "locationTrackTripWalking": "步行",
-  "locationTrackTripCycling": "骑行",
-  "locationTrackTripDriving": "移动",
-  "locationTrackPrevDay": "前一天",
-  "locationTrackNextDay": "后一天",
-  "locationTrackPickDate": "选择日期",
-  "locationTrackRecenter": "显示全部轨迹",
-  "locationTrackDurationHoursMinutes": "{hours} 小时 {minutes} 分",
-  "locationTrackDurationHours": "{hours} 小时",
-  "locationTrackDurationMinutes": "{minutes} 分钟",
-  "locationTrackDurationUnderMinute": "不到 1 分钟",
-  "locationTrackDayEmptyAction": "查看最近 7 天",
-  "locationTrackMoreActions": "更多选项",
-  "locationTrackExportCsvGz": "导出轨迹 (.csv.gz)",
-  "locationTrackImportMerge": "导入并合并轨迹",
-  "locationTrackExportFailed": "导出轨迹失败",
-  "locationTrackImportMerged": "已合并 {added} 个新点（共 {total} 个点）",
-  "locationTrackImportEmpty": "文件中没有有效的轨迹数据",
-  "locationTrackImportFailed": "导入轨迹失败",
-  "eewCancelled": "已取消",
-  "eewCancelledNotice": "发布单位已取消此速报",
-  "eewFeedDown": "地震速报连接中断，正在重新连接…",
-  "notifyPresetSection": "快速设置",
-  "notifyPresetRecommended": "推荐",
-  "notifyPresetRecommendedDescription": "本地的地震、天气与防灾警讯，以及海啸消息与公告；略过与震度速报重复的地震报告",
-  "notifyPresetAll": "全部",
-  "notifyPresetAllDescription": "每个频道都接收全部，包括全台各地的地震",
-  "notifyPresetEmergencyOnly": "仅紧急",
-  "notifyPresetEmergencyOnlyDescription": "只在关乎安全时通知：本地震度 4 以上的地震预警、本地的天气与防灾警讯，以及海啸警报",
-  "notifyPresetCustom": "自定义",
-  "notifyPresetCustomDescription": "在下方逐项调整各频道",
-  "notifyPresetConfirmTitle": "应用“{preset}”？",
-  "notifyPresetConfirmBody": "下方每个频道都会改成这个组合，取代你逐项调整的设置。",
-  "notifyPresetApply": "应用",
-  "notifyPresetApplying": "正在应用…",
-  "onboardingNotifyTitle": "通知偏好",
-  "onboardingNotifyBody": "先选一个起点，之后随时可以在“通知设置”中逐项调整。每个选项都会保留地震预警。",
-  "onboardingNotifySkip": "跳过，稍后再设置",
-  "seismometerTitle": "地震仪",
-  "seismometerIntensity": "计测震度",
-  "seismometerCalibrating": "校正中，请保持手机静止（{seconds} 秒）",
-  "seismometerBuffering": "累积数据中 {percent}%",
-  "seismometerMeasuring": "测量中",
-  "seismometerUnavailable": "这台设备没有可用的加速度计",
-  "seismometerSessionMax": "最大震度",
-  "seismometerAcceleration": "加速度",
-  "seismometerPeakAcceleration": "最大加速度",
-  "seismometerSampleRate": "采样率",
-  "seismometerReset": "重置",
-  "seismometerDisclaimer": "请将手机平放在稳固的平面上。手机传感器精度有限，测量结果仅供参考，不代表中央气象署发布的震度。",
-  "seismometerAlgorithm": "依 ES-Net 的 JMA 计测震度算法计算",
-  "waveformLayerSubtitle": "测站最近 5 分钟的实时波形与频谱",
+  "typhoonDataTime": "资料时间\n{time}",
+  "typhoonForecastLead": "预测 +{hours} 小时",
+  "typhoonIntensityIntense": "强烈台风",
+  "typhoonIntensityMild": "轻度台风",
+  "typhoonIntensityModerate": "中度台风",
+  "typhoonIntensityTd": "热带性低气压",
+  "typhoonLabelDirection": "过去移动方向",
+  "typhoonLabelGaleAvg": "七级风平均暴风半径",
+  "typhoonLabelGust": "瞬间最大阵风",
+  "typhoonLabelNe": "东北侧",
+  "typhoonLabelNw": "西北侧",
+  "typhoonLabelPosition": "中心位置",
+  "typhoonLabelPressure": "中心气压",
+  "typhoonLabelProbCircle": "70%概率圆",
+  "typhoonLabelSe": "东南侧",
+  "typhoonLabelSpeed": "过去移动时速",
+  "typhoonLabelStormAvg": "十级风平均暴风半径",
+  "typhoonLabelSw": "西南侧",
+  "typhoonLabelWind": "近中心最大风速",
+  "typhoonLegendCircle15": "七级风暴风圈",
+  "typhoonLegendCircle25": "十级风暴风圈",
+  "typhoonLegendCircleAvg": "平均圆",
+  "typhoonLegendCone": "预测圆锥",
+  "typhoonLegendCurrent": "目前中心",
+  "typhoonLegendForecast": "预测路径",
+  "typhoonLegendForecastPoint": "预测点",
+  "typhoonLegendProbability": "侵袭概率",
+  "typhoonLegendWarningAreas": "警报区域",
+  "typhoonNoActive": "目前无台风",
+  "typhoonOverlayForecastCallouts": "预测点信息",
+  "typhoonOverlayForecastCalloutsTooltip": "放大时显示预测点详细卡片",
+  "typhoonOverlayMenuTooltip": "台风图层选项",
+  "typhoonOverlayProbabilityHint": "会隐藏预测圆锥",
+  "typhoonOverlayProbabilityTooltip": "显示侵袭概率（隐藏预测圆锥）",
+  "typhoonOverlaySectionExtra": "叠加层",
+  "typhoonOverlaySectionStorm": "暴风圈",
+  "typhoonOverlaySectionWeather": "天气底图",
+  "typhoonOverlayStormBandSubtitle": "含平均圆",
+  "typhoonOverlayStormL10Tooltip": "十级风风场 + 平均圆（黄）",
+  "typhoonOverlayStormL7Tooltip": "七级风风场 + 平均圆（紫）",
+  "typhoonOverlayWarningTooltip": "标示发布台风警报的县市",
+  "typhoonOverlayWeatherHint": "对齐报文时间",
+  "typhoonOverlayWeatherNone": "无",
+  "typhoonOverlayWeatherNoneTooltip": "不显示雷达或红外线底图",
+  "typhoonOverlayWeatherRadarTooltip": "最接近台风报文时间的雷达回波",
+  "typhoonOverlayWeatherSatelliteTooltip": "最接近台风报文时间的红外线",
+  "typhoonPickerNamed": "{name} TY {no}",
+  "typhoonPickerTd": "热带性低气压 TD {no}",
+  "typhoonTdNo": "TD {no}",
+  "typhoonTyNo": "TY {no}",
+  "typhoonValueHpa": "{n} 百帕",
+  "typhoonValueKm": "{n} 公里",
+  "typhoonValueLat": "北纬 {lat} 度",
+  "typhoonValueLon": "东经 {lon} 度",
+  "typhoonValueMs": "每秒 {n} 公尺",
+  "typhoonWarningAreas": "警戒区域：{areas}",
+  "typhoonWarningTitle": "台风警报",
+  "updateAvailableBody": "新版本 {version} 已发布。",
+  "updateAvailableStoreBody": "商店已有新的更新可供下载。",
+  "updateAvailableTitle": "有新版本",
+  "updateDownload": "下载更新",
+  "updateNow": "立即更新",
+  "updateOpenAppStore": "App Store",
+  "updateOpenPlayStore": "Play 商店",
+  "updateOpenTestFlight": "TestFlight",
+  "updateSkip": "略过此次",
+  "updateSourceGitHub": "GitHub",
+  "updateVersionChange": "从 {from} 更新至 {to}",
+  "updateViewChangelog": "查看更新内容",
+  "urgentNotificationBypassesDnd": "勿扰模式期间仍允许通知",
+  "urgentNotificationFollowsDnd": "遵循勿扰模式",
   "waveformBand": "垂直向速度，1–10 Hz 滤波",
   "waveformBehind": "延迟 {seconds} 秒",
-  "waveformSite": "{code, select, YOJ{与那国岛} ISG{石垣岛} JMJ2{宫古岛} JOW{冲绳} HKPS{香港} other{{code}}}",
-  "waveformOperator": "{network, select, ET{ExpTech Studio} TW{中央研究院地球科學研究所 (IESAS)} IU{U.S. Geological Survey (USGS)} JP{気象庁 (JMA)} PS{東京大学地震研究所 (ERI)} HK{香港天文台 (HKO)} other{{network}}}",
-  "waveformMore": "用 QuakeNeko 查看更多",
-  "waveformTrace": "波形",
-  "waveformSpectrogram": "频谱图",
-  "waveformQuiet": "弱",
-  "waveformStrong": "强",
-  "waveformUsual": "平时",
+  "waveformDisclaimer": "这是仪器数据，仅供参考，不是官方的地震报告或警报。",
   "waveformDotEmpty": "无数据",
-  "waveformPlotSemanticsLabel": "{station}{plot}，最近 5 分钟",
+  "waveformLayerSubtitle": "测站最近 5 分钟的实时波形与频谱",
+  "waveformMore": "用 QuakeNeko 查看更多",
   "waveformNewest": "最新数据 {time}",
   "waveformNoData": "这个测站目前没有发送数据",
   "waveformNoStations": "目前没有测站在发送数据",
-  "waveformDisclaimer": "这是仪器数据，仅供参考，不是官方的地震报告或警报。",
-  "aiChatTitle": "AI 助手",
-  "aiChatNew": "新对话",
-  "aiChatAbout": "说明",
-  "aiChatInputHint": "问问地震、天气或台风…",
-  "aiChatSend": "发送",
-  "aiChatStop": "停止",
-  "aiChatDisclaimer": "AI 可能出错，紧急时请以官方警报为准。",
-  "aiChatEmptyTitle": "想了解什么？",
-  "aiChatSuggestionQuakes": "最近有地震吗？",
-  "aiChatSuggestionRain": "我这里今天会下雨吗？",
-  "aiChatSuggestionTyphoon": "现在有台风吗？",
-  "aiChatSuggestionAlerts": "目前有哪些灾害警报？",
-  "aiChatThinking": "思考中…",
-  "aiChatWaiting": "等待回复…",
-  "aiChatStopped": "已停止",
-  "aiChatOpenSettings": "打开设置",
-  "aiChatCopied": "已复制",
-  "aiChatSetupTitle": "尚未设置 AI 服务",
-  "aiChatSetupBody": "填入你自己的 AI 服务网址、密钥和模型即可开始。",
-  "aiChatSetupAction": "前往设置",
-  "aiIntroTitle": "AI 助手",
-  "aiIntroBody": "问问最近的地震、明天的天气或台风动态。AI 会先实时查询 DPIP 的数据，再用你的语言回答。",
-  "aiIntroOwnKeyTitle": "使用你自己的 AI 服务",
-  "aiIntroOwnKeyBody": "填入任何兼容 OpenAI 格式、支持工具调用的 AI 服务网址和密钥，例如 OpenAI、Google Gemini、Anthropic、OpenRouter。用量和费用由你的 AI 服务计算。",
-  "aiIntroLocalTitle": "密钥只保存在这部手机上，对话不会保存",
-  "aiIntroLocalBody": "API 密钥保存在系统的密钥库（iOS 钥匙串、Android Keystore），不会上传到 ExpTech，也不会随备份恢复到其他手机。对话不会被保存，关闭 App 后就会消失。",
-  "aiIntroDataTitle": "数据如何传送",
-  "aiIntroDataBody": "你的问题会从手机直接发送到你设置的 AI 服务，不经过 ExpTech。AI 需要数据时，App 会向 DPIP 的公开数据服务器查询，只发送查询条件（例如地区代码或日期），不包含密钥和对话。为了知道“我这里”是哪里，你在 App 里的所在地和收藏的乡镇（只有名称和代码）会一并告诉 AI。",
-  "aiIntroCautionTitle": "AI 可能出错",
-  "aiIntroCautionBody": "AI 的回答仅供参考。可能有危险时，请先保护自己，并以中央气象署和政府发布的官方警报与指示为准。",
-  "aiIntroMcpTitle": "自己动手做",
-  "aiIntroMcpBody": "DPIP 的数据也以 MCP 服务器形式开放，只读、无需密钥。可以接入 Claude、ChatGPT 或其他支持 MCP 的工具，做出你自己的应用。",
-  "aiIntroStart": "开始设置",
-  "aiMcpTitle": "DPIP MCP 服务器",
-  "aiMcpBody": "支持 Streamable HTTP 的 MCP 客户端都可以直接使用这个网址。",
-  "aiMcpCopyUrl": "复制网址",
-  "aiMcpCopyConfig": "复制配置示例",
-  "aiMcpCopied": "已复制",
-  "aiSettingsTitle": "AI 设置",
-  "aiSettingsService": "AI 服务",
-  "aiSettingsServiceBody": "任何兼容 OpenAI 格式（/chat/completions）并支持工具调用的服务都可以。点按下方的服务会自动填入网址。",
-  "aiSettingsBaseUrl": "API 网址",
-  "aiSettingsBaseUrlHelper": "API 的根网址，通常以 /v1 结尾。",
-  "aiSettingsUrlEmpty": "请输入网址",
-  "aiSettingsUrlInvalid": "这不是有效的网址",
-  "aiSettingsUrlInsecure": "请使用 https://。只有连接这部手机本身（localhost）时才能用 http://。",
-  "aiSettingsApiKey": "API 密钥",
-  "aiSettingsApiKeyHelper": "只保存在这部手机的系统密钥库。不需要密钥的服务可以留空。",
-  "aiSettingsApiKeySaved": "已保存密钥。留空则保留原来的密钥；更换服务网址后会删除。",
-  "aiSettingsShowKey": "显示密钥",
-  "aiSettingsHideKey": "隐藏密钥",
-  "aiSettingsRemoveKey": "删除已保存的密钥",
-  "aiSettingsKeyRemoved": "已删除密钥",
-  "aiSettingsModel": "模型",
-  "aiSettingsModelHelper": "需要支持工具调用（function calling）的模型。点按右侧按钮可获取服务的模型列表。",
-  "aiSettingsModelEmpty": "请输入或选择模型",
-  "aiSettingsFetchModels": "获取模型列表",
-  "aiSettingsFilterModels": "搜索模型",
-  "aiSettingsNoModels": "这个服务没有列出任何模型，请直接输入名称。",
-  "aiSettingsSave": "保存",
-  "aiSettingsSaved": "已保存",
-  "aiSettingsSaveFailed": "无法保存设置，请再试一次。",
-  "aiSettingsPrivacy": "隐私",
-  "aiSettingsPrivacyBody": "密钥只保存在这部手机的系统密钥库，不会上传到 ExpTech。对话只在手机和你的 AI 服务之间传送，不会被保存。AI 查询数据时，只有查询条件会发送到 DPIP 的数据服务器。",
-  "aiSettingsForget": "清除所有 AI 设置",
-  "aiSettingsForgetTitle": "清除 AI 设置？",
-  "aiSettingsForgetBody": "将从这部手机删除网址、模型和密钥。",
-  "aiSettingsForgetConfirm": "清除",
-  "aiSettingsForgotten": "已清除 AI 设置",
-  "aiToolEarthquake": "地震数据",
-  "aiToolWeather": "天气数据",
-  "aiToolTyphoon": "台风数据",
-  "aiToolTsunami": "海啸数据",
-  "aiToolNotices": "灾害通知",
-  "aiToolPlaces": "地点",
-  "aiToolTimeline": "数据时间",
-  "aiToolOther": "数据",
-  "aiToolRunning": "正在查询{subject}…",
-  "aiToolDone": "已查询{subject}",
-  "aiToolFailed": "{subject}查询失败",
-  "aiErrorUnauthorized": "API 密钥无效、已过期，或没有使用此模型的权限。",
-  "aiErrorNotFound": "找不到 API 或模型，请检查网址和模型名称。",
-  "aiErrorRateLimited": "已达到 AI 服务的速率限制或额度上限，请稍后再试或检查套餐。",
-  "aiErrorRejected": "AI 服务拒绝了这个请求，所选模型可能不支持工具调用。",
-  "aiErrorServer": "AI 服务暂时出错，请稍后再试。",
-  "aiErrorNetwork": "无法连接 AI 服务，请检查网络。",
-  "aiErrorTimeout": "AI 服务太久没有响应。",
-  "aiErrorBadResponse": "无法识别 AI 服务的响应，这个网址可能不是兼容 OpenAI 格式的 API。",
-  "aiErrorToolsUnavailable": "暂时无法连接 DPIP 数据服务器，请稍后再试。",
-  "aiErrorTooManySteps": "AI 查询了太多次数据仍没有结论，请把问题问得更具体。",
-  "aiErrorServiceSaid": "服务返回：{detail}",
-  "experimentalCategorySound": "音效",
-  "experimentalCategoryGraphics": "图形",
-  "experimentalCategoryTools": "工具",
-  "experimentalSeismometer": "地震仪",
-  "experimentalSeismometerSubtitle": "在资料标签页显示地震仪",
-  "experimentalMeshtastic": "Meshtastic",
-  "experimentalMeshtasticSubtitle": "LoRa 离线通讯（开发中）",
-  "experimentalMeshtasticWarningTitle": "Meshtastic 仍在开发中",
-  "experimentalMeshtasticWarningBody": "这是尚未完善的功能，可能出现问题或无法使用。开启后“更多”中会出现 Mesh 入口，地图也会多一个 Mesh 图层。",
-  "experimentalMeshtasticWarningConfirm": "仍要开启",
-  "trendRainPastHour": "过去 1 小时雨量",
-  "trendRainHourLastReading": "截至该小时最后一笔的 1 小时雨量",
-  "locationModeTitle": "所在地与通知区域",
-  "locationModeAuto": "自动（GPS 定位）",
-  "locationModeAutoSubtitle": "根据手机的位置决定所在地与通知区域，移动时自动更新。建议使用。",
-  "locationModeManual": "手动指定乡镇",
-  "locationModeManualSubtitle": "固定使用你选择的乡镇，并停用 GPS。",
-  "locationModeManualSummary": "手动：{place}",
-  "locationModeManualBanner": "当前为手动设置。所在地与所有通知都固定在{place}，GPS 已停用；你不在这里时，可能收不到所在地的紧急警报。",
-  "locationModeSwitchToAuto": "切回自动（GPS）",
-  "locationModeChangeTown": "更改乡镇",
-  "locationModeWarningTitle": "除非必要，请勿手动设置",
-  "locationModeWarningGpsOff": "GPS 会停用，所在地不再随你移动",
-  "locationModeWarningFixedTown": "地震速报、海啸、警特报等所有通知，都只按你选择的乡镇发送",
-  "locationModeWarningMayMiss": "不在这个乡镇时，可能收不到所在地的紧急警报",
-  "locationModeWarningHint": "除非手机无法定位，否则请保持自动。",
-  "locationModeWarningAcknowledge": "我了解手动设置可能让我收不到所在地的紧急警报",
-  "locationModeWarningContinue": "仍要手动设置",
-  "locationModeKeepAuto": "保持自动",
-  "locationModePickTownTitle": "选择乡镇",
-  "locationModeSwitchedToAuto": "已切回自动，改用 GPS 定位",
-  "homeManualLocationHint": "所在地为手动设置，点此可切回自动",
-  "locationModeWarningDismiss": "关闭，{days} 天后再提醒",
-  "locationModeManualBadge": "所在地为手动设置",
-  "eventHazardEarthquake": "地震",
-  "eventHazardTsunami": "海啸",
-  "eventHazardWind": "强风",
-  "eventHazardHeavyRain": "暴雨",
-  "eventHazardFlood": "内涝",
-  "eventHazardRiverRise": "河流水位",
-  "eventHazardDamRelease": "水库泄洪",
-  "eventHazardSwell": "大浪",
-  "eventHazardDebrisFlow": "泥石流",
-  "eventHazardLandslideDam": "堰塞湖",
-  "eventHazardThunderstorm": "雷雨",
-  "eventHazardFog": "大雾",
-  "eventHazardRoadClosure": "道路封闭",
-  "eventHazardAnnouncement": "公告",
-  "eventHazardClosure": "停工停课",
-  "eventHazardOther": "其他",
-  "eventStatusCancelled": "已撤销",
-  "eventStatusOpenEnded": "结束时间未定",
-  "eventStatusActive": "进行中",
-  "eventStatusEnded": "已结束",
-  "eventReportSerial": "第 {serial} 报",
-  "eventReportKindIssue": "发布",
-  "eventReportKindUpdate": "更新",
-  "eventReportKindCorrect": "已更正",
-  "eventReportKindCancel": "撤销",
-  "eventReportKindUnknown": "未知",
-  "eventDetailTitle": "事件详情",
-  "eventDetailReports": "历次报告",
-  "eventDetailEnds": "结束时间：{time}",
-  "eventDetailEndsUndetermined": "未定",
-  "eventDetailShowOriginal": "显示原文",
-  "eventDetailShowTranslation": "显示译文",
-  "eventDetailShowAll": "显示全部（{count}）",
-  "eventDetailShowLess": "收起",
-  "eventDetailEewLatest": "最新推估",
-  "eventDetailIntensityByArea": "各地震度",
-  "eventDetailMissingStations": "未回传的测站",
-  "eventDetailTsunamiByArea": "各地区预估",
-  "eventDetailTsunamiObserved": "实际观测",
-  "eventDetailAffectedAreas": "影响地区",
-  "eventDetailStations": "测站",
-  "eventFactMagnitude": "规模",
-  "eventFactDepth": "深度",
-  "eventFactMaxIntensity": "最大震度",
-  "eventFactEpicenter": "震中",
-  "eventFactOriginTime": "发震时间",
-  "eventFactSerial": "报数",
-  "eventFactWaveHeight": "浪高",
-  "eventFactArrivalTime": "到达时间",
-  "eventFactRainfall": "小时雨量",
-  "eventFactWindSpeed": "风速",
-  "eventFactGust": "阵风",
-  "eventFactVisibility": "能见度",
-  "eventFactWaterLevel": "水位",
-  "eventFactWarningLevel": "警戒水位",
-  "eventFactLightningStrikes": "雷击次数",
-  "eventFactRoad": "道路",
-  "eventFactLocation": "地点",
-  "eventFactStation": "测站",
-  "eventUntranslatedTag": "尚未翻译",
-  "eventUntranslatedNotice": "这则还没有翻译成你使用的语言，先显示中文原文。",
-  "liveUpdateChannelName": "地震预警实时动态",
-  "liveUpdateChannelDescription": "在状态栏持续显示最新一报与震波抵达倒计时，不会发出声音。",
-  "liveUpdateKindWarning": "紧急地震预警",
-  "liveUpdateKindForecast": "地震预警",
-  "liveUpdateKindCancelled": "取消报",
-  "liveUpdateSerialFinal": "#{serial}(最终)",
-  "liveUpdateSerialCancelled": "#{serial}(取消)",
-  "liveUpdateSourceCwa": "气象署",
-  "liveUpdatePrecisionUsable": "精度可用",
-  "liveUpdatePrecisionLow": "精度低",
-  "liveUpdatePrecisionAssumed": "假定震源",
-  "liveUpdateNoSourceParameters": "无震源参数推定",
-  "liveUpdateLocalRealtime": "所在地・实时",
-  "liveUpdateMaxEstimate": "最大预估",
-  "liveUpdateArrived": "抵达",
-  "liveUpdateCancelledChip": "取消",
-  "liveUpdateNotProvided": "未提供",
-  "liveUpdateNoteCancelled": "刚刚的紧急地震预警已被取消",
-  "liveUpdateNoteFinal": "请注意今后的信息。",
-  "liveUpdateNoteSevere": "紧急地震预警的特别警报，请注意自身安全。",
-  "liveUpdateNoteFirstAlert": "紧急地震预警已发布，请警惕强烈震动。",
-  "liveUpdateNoteNsspe": "因检测到较大的加速度，故预估震度 {intensity}。",
-  "liveUpdateNoteDirect": "根据实时数据，直接估算的预估震度。",
-  "liveUpdateNoteLowPrecision": "仅使用了有限数量的观测点，地震震中的精度可能较低。",
-  "liveUpdateDisclaimer": "最终结果应以气象署发布的内容为准",
-  "liveUpdateIntensityLevelSuffix": "级",
-  "liveUpdateIntensityLowerSuffix": "弱",
-  "liveUpdateIntensityUpperSuffix": "强",
-  "liveUpdateArrivalLabel": "抵达",
-  "notifyVolumeSection": "音量",
-  "notifyVolumeExplain": "闹钟音量在手机静音或振动时通常仍会响；通知音量跟随手机的通知音量，静音或振动时不会响。",
-  "notifyVolumeChoiceAlarm": "闹钟音量",
-  "notifyVolumeChoiceNotification": "通知音量",
-  "notifyVolumeChoiceByLevel": "按警报等级",
-  "notifyVolumeChoiceByLevelDetail": "重大警报用闹钟音量，其他用通知音量",
-  "notifyVolumeChoiceDefault": "{volume}（默认）",
-  "notifyOptionWithVolume": "{option} · {volume}",
-  "homeDetailDewPoint": "露点",
-  "homeDetailRainChance": "降雨概率",
-  "homeDetailRainSummary": "最高 {pop}% · 平均湿度 {humidity}%",
-  "homeDetailRainPeakTime": "降雨高峰 {time}",
-  "homeDetailPeakWind": "最强风 {wind}",
-  "homeDetailFeelsLikeRange": "体感 {min}°–{max}°",
-  "homeDetailElevation": "海拔",
-  "homeDetailBeaufort": "{level} 级",
-  "moreSectionAccount": "账号",
-  "accountTitle": "ExpTech 账号",
-  "accountSignedOut": "未登录",
-  "accountOptional": "登录是可选的。地震速报、天气和通知不需要账号也能使用。",
-  "accountSignIn": "登录或注册",
-  "accountSigningIn": "登录中…",
-  "accountSignInHint": "会打开浏览器。输入邮箱和收到的验证码即可，不需要密码。第一次登录会创建账号。",
-  "accountUserId": "用户 ID {id}",
-  "accountManage": "管理账号",
-  "accountDelete": "删除账号",
-  "accountDeleteHint": "会打开网页，在那里完成删除。",
-  "accountSignOut": "退出登录",
-  "accountSignOutTitle": "要退出 ExpTech 账号吗？",
-  "accountSignOutBody": "会从这部手机移除登录信息，并撤销这部手机的访问权限。",
-  "accountSignOutNotRevoked": "已在这部手机退出登录，但连不上服务器，无法撤销访问权限。你可以到账号管理页删除名为“DPIP”的 Token。",
-  "accountErrorNetwork": "连不上登录服务器，请检查网络后再试一次。",
-  "accountErrorServer": "登录服务器出现问题，请稍后再试。",
-  "accountErrorRejected": "登录没有完成，请再试一次。",
-  "accountErrorTooManyTokens": "这个账号的 API Token 数量已达上限。请到账号管理页删除不用的 Token，再登录一次。",
-  "accountErrorNoBrowser": "无法打开浏览器。",
-  "accountErrorStorage": "这部手机无法安全保存登录信息，所以没有登录。",
-  "accountErrorExpired": "登录已失效，请重新登录。"
+  "waveformOperator": "{network, select, ET{ExpTech Studio} TW{中央研究院地球科學研究所 (IESAS)} IU{U.S. Geological Survey (USGS)} JP{気象庁 (JMA)} PS{東京大学地震研究所 (ERI)} HK{香港天文台 (HKO)} other{{network}}}",
+  "waveformPlotSemanticsLabel": "{station}{plot}，最近 5 分钟",
+  "waveformQuiet": "弱",
+  "waveformSite": "{code, select, YOJ{与那国岛} ISG{石垣岛} JMJ2{宫古岛} JOW{冲绳} HKPS{香港} other{{code}}}",
+  "waveformSpectrogram": "频谱图",
+  "waveformStrong": "强",
+  "waveformTrace": "波形",
+  "waveformUsual": "平时",
+  "weatherDataTime": "{station} ∙ 资料时间 {time}",
+  "weatherDynamicState": "天气动画",
+  "weatherHumidity": "湿度",
+  "weatherModeAuto": "自动",
+  "weatherModeClear": "晴天",
+  "weatherModeCloudy": "多云",
+  "@weatherModeCloudy": {
+    "description": "Label for the weatherModeCloudy option in the experimental backdrop settings."
+  },
+  "weatherModeFog": "大雾",
+  "weatherModeOvercast": "阴天",
+  "@weatherModeOvercast": {
+    "description": "Label for the weatherModeOvercast option in the experimental backdrop settings."
+  },
+  "weatherModeRain": "雨天",
+  "weatherModeSand": "沙尘",
+  "@weatherModeSand": {
+    "description": "Label for the weatherModeSand option in the experimental backdrop settings."
+  },
+  "weatherModeSnow": "下雪",
+  "@weatherModeSnow": {
+    "description": "Label for the weatherModeSnow option in the experimental backdrop settings."
+  },
+  "weatherModeThunderstorm": "雷雨",
+  "weatherPrecipitation": "降水量",
+  "weatherRankingBy": "依",
+  "weatherRankingCurrent": "当前",
+  "weatherRankingEmpty": "目前没有可排序的观测",
+  "weatherRankingExtremeHigh": "今日最高",
+  "weatherRankingExtremeLow": "今日最低",
+  "weatherRankingExtremeRange": "日温差",
+  "weatherRankingGust": "阵风",
+  "weatherRankingLatest": "最新",
+  "weatherRankingMergeCounty": "县市",
+  "weatherRankingMergeTo": "合并至",
+  "weatherRankingMergeTown": "乡镇",
+  "weatherRankingMeta": "资料时间：{time}\n共 {count} 观测点",
+  "weatherRankingPickTime": "选择资料时间",
+  "weatherRankingRainMissingAt": "此时间没有雨量资料",
+  "weatherRankingTempExtremes": "温度极值",
+  "weatherRankingTitle": "观测排行",
+  "weatherRankingWind": "风速",
+  "windForecastCountyOutlineHint": "绘制于风场之上",
+  "@windForecastCountyOutlineHint": {
+    "description": "Hint under the county-border toggle in the wind-forecast overlay menu."
+  },
+  "windForecastGlobalOutlineHint": "各国国界外框",
+  "@windForecastGlobalOutlineHint": {
+    "description": "Hint under the national-border toggle in the wind-forecast overlay menu."
+  },
+  "windForecastOverlayMenuTooltip": "风场预报图层选项",
+  "@windForecastOverlayMenuTooltip": {
+    "description": "Tooltip for the wind-forecast overlay-options chip beside the layer switcher."
+  },
+  "windForecastTownOutlineHint": "更细的网格",
+  "@windForecastTownOutlineHint": {
+    "description": "Hint under the township-border toggle in the wind-forecast overlay menu."
+  },
+  "zodiacDog": "狗",
+  "@zodiacDog": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacDragon": "龙",
+  "@zodiacDragon": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacGoat": "羊",
+  "@zodiacGoat": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacHorse": "马",
+  "@zodiacHorse": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacMonkey": "猴",
+  "@zodiacMonkey": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacOx": "牛",
+  "@zodiacOx": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacPig": "猪",
+  "@zodiacPig": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacRabbit": "兔",
+  "@zodiacRabbit": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacRat": "鼠",
+  "@zodiacRat": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacRooster": "鸡",
+  "@zodiacRooster": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacSnake": "蛇",
+  "@zodiacSnake": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacTiger": "虎",
+  "@zodiacTiger": {
+    "description": "Chinese zodiac animal"
+  }
 }

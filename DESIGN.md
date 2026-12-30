@@ -204,6 +204,11 @@ Every user-facing string goes through `AppLocalizations`
   to the fallback delegates in `core/settings/locale_config.dart`, or the app
   crashes at startup. The home/fallback locale is the constant `kHomeLocale` in
   the same file.
+- **ARB entries are ordered by English-alphabetical key**: within every
+  `app_*.arb`, message entries are listed in alphabetical order of their
+  English key (the message identifier), with each entry's `@`-metadata kept
+  attached to it. Translations follow the template's order exactly — never
+  by translated wording, native script, or feature grouping.
 - **The home-screen widgets have their own strings**, which no ARB reaches:
   `android/app/src/main/res/values*/widget_strings.xml` and
   `ios/DPIPWidgets/*.xcstrings`.
