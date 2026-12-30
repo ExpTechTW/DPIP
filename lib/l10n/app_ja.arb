@@ -1,1854 +1,143 @@
 {
-  "typhoonValueLat": "北緯 {lat} 度",
-  "onboardingSkipBody": "位置情報と通知を許可しないと、DPIP はお近くの地震や災害をリアルタイムでお知らせできません。設定から後で許可することもできます。",
-  "@mapAppCoordinatesCopied": {},
-  "@meshtasticLayerOptions": {
-    "description": "Tooltip for the mesh layer's options chip"
-  },
-  "rainInterval24h": "24時間",
-  "homeRainTrendHeavyStopping": "{minutes}分後に大雨が止む見込みです",
-  "mapTimelineObserved": "観測",
-  "mapTimelineScrubPaused": "操作が速すぎるため、フレーム更新を一時停止しました。速度を落とすと再開します。",
-  "regionSelectTitle": "地域を選択",
-  "skyTimeNoon": "正午",
-  "radarCountyOutlineSubtitle": "レーダーエコーの下でも県市境界が見えるようにします。",
-  "@meshtasticRegionLabel": {
-    "description": "LoRa region"
-  },
-  "mapLayerSatelliteB03": "ひまわり 可視赤(B03)",
-  "reportFilterIntensity": "震度",
-  "mapLayerLightning": "雷",
-  "restroomTypeMale": "男性用トイレ",
-  "meshtasticLastReceived": "最終受信",
-  "reportDetailSortByCounty": "地域順に並べ替え",
-  "@moonDays": {
-    "description": "Day unit for the moon age"
-  },
-  "homeRainTrendScattered": "にわか雨の可能性があります",
-  "meshtasticUptime": "稼働時間",
-  "weatherRankingTempExtremes": "気温極値",
-  "themeLight": "ライト",
-  "mapTerrainReliefHint": "ベースマップに地形の陰影を表示",
-  "meshtasticEmptyMessage": "(空メッセージ)",
-  "moreSectionRegion": "地域",
-  "mapLayerSatellite": "ひまわり 赤外線(B13)",
-  "@meshtasticTapNode": {
-    "description": "Resting state of the map node sheet"
-  },
-  "aedHoursSaturday": "土曜の開館時間",
-  "moonPhaseNew": "新月",
-  "notifySectionEew": "緊急地震速報",
-  "mapResetNorth": "北を上にする",
-  "rainInterval2d": "2日",
-  "mapTownLabelsHint": "拡大すると郷鎮名を表示",
-  "commonCancel": "キャンセル",
-  "notifyOptTsunamiWarning": "津波警報のみ",
-  "mapLayerSatelliteBtdFog": "ひまわり 夜間霧",
-  "@meshtasticSelectDevice": {
-    "description": "Device picker sheet title"
-  },
-  "moreSectionAdvanced": "詳細設定",
-  "moreSectionMesh": "メッシュネットワーク",
-  "@meshtasticLastHeard": {
-    "description": "When a node last transmitted"
-  },
-  "weatherRankingExtremeRange": "日較差",
-  "permissionsTitle": "権限チェック",
-  "permissionsAttention": "権限の確認が必要です",
-  "permissionsBody": "DPIP がすぐに通知するには、これらの権限が必要です。通知が届かない場合、たいていはいずれかが未許可です。",
-  "notifySettingsMenu": "通知設定",
-  "mapAppDefault": "{app}（デフォルト）",
-  "trendRange24h": "24時間",
-  "mapLayerStyleJmaTooltip": "グレースケールをベースに −40 °C 以下を着色し、雲頂高度を強調",
-  "mapLayerRain": "降水量",
-  "mapLayerQpesums": "1時間降水量予報",
-  "@weatherModeSnow": {
-    "description": "Label for the weatherModeSnow option in the experimental backdrop settings."
-  },
-  "@dataSectionAstronomy": {
-    "description": "Astronomy section header in the data catalogue"
-  },
-  "mapOverlaySectionMap": "地図",
-  "mapTerrainRelief": "地形の立体感",
-  "mapLegendCollapse": "凡例を閉じる",
-  "updateAvailableTitle": "新しいバージョン",
-  "updateAvailableBody": "バージョン {version} が公開されました。",
-  "updateAvailableStoreBody": "ストアで新しいアップデートが利用できます。",
-  "updateSkip": "今回はスキップ",
-  "updateViewChangelog": "更新内容を見る",
-  "updateOpenAppStore": "App Store",
-  "updateOpenTestFlight": "TestFlight",
-  "updateOpenPlayStore": "Play ストア",
-  "updateDownload": "ダウンロード",
-  "updateNow": "今すぐアップデート",
-  "updateSourceGitHub": "GitHub",
-  "updateVersionChange": "{from} から {to} へ",
-  "changelogShowSnapshots": "スナップショットを表示",
-  "changelogTitle": "更新履歴",
-  "reportFilterOrderDesc": "降順",
-  "meshtasticExcludeMqttSubtitle": "インターネット経由で橋渡しされたノード(無線では受信していません)",
-  "reportFilterIntensityInfoTitle": "震度の新制と旧制",
-  "mapLayerTyphoon": "台風",
-  "radarOverlayMenuTooltip": "レーダーレイヤー設定",
-  "@meshtasticChannelUse": {
-    "description": "Share of airtime seen busy"
-  },
-  "meshtasticNodes": "ノード",
-  "meshtasticSend": "送信",
-  "typhoonOverlayStormL7Tooltip": "強風域 + 平均円（紫）",
-  "aedType": "種類",
-  "termsOfService": "利用規約",
-  "typhoonLegendCircle25": "暴風域（50kt）",
-  "sponsorTitle": "DPIP を支援",
-  "mapNavSatellite": "衛星",
-  "homeRainTrendUpdated": "更新 {time}",
-  "onboardingNext": "次へ",
-  "weatherRankingMergeTown": "町村",
-  "mapLayerMonitor": "強震モニタ",
-  "moreYoutube": "YouTube",
-  "moreThreads": "DPIP 公式 Threads",
-  "moreInstagram": "DPIP 公式 Instagram",
-  "moreFacebook": "DPIP 公式 Facebook ページ",
-  "sponsorSubscriptions": "サブスクリプション",
-  "typhoonValueLon": "東経 {lon} 度",
-  "skyTime": "空の時刻",
-  "weatherModeCloudy": "曇り",
-  "skyTimeDusk": "薄暮",
-  "@meshtasticExcludeMqttSubtitle": {
-    "description": "What an MQTT node is"
-  },
-  "meshtasticFirmware": "ファームウェア",
-  "@mapLayerMeshtastic": {
-    "description": "Map layer name: mesh nodes"
-  },
-  "reportFilterDateEndNote": "終了日：当日 24:00（台北時間）",
-  "meshtasticSilent": "サイレント",
-  "reportFilterSortMagnitude": "規模",
-  "mapLayerCategoryEarthquake": "地震と津波",
-  "mapLayerSatelliteB12": "ひまわり オゾン(B12)",
-  "restroomCategoryOther": "その他",
-  "@meshtasticRegionConfirm": {
-    "description": "Confirmation before rebooting the radio"
-  },
-  "@skyTimeSunset": {
-    "description": "Label for the skyTimeSunset option in the experimental backdrop settings."
-  },
-  "homeForecastHighLow": "最高 {high}°C · 最低 {low}°C",
-  "homeForecastAxisTemp": "{temp}°C",
-  "@meshtasticChannelFailed": {
-    "description": "The radio rejected the channel write"
-  },
-  "locationBannerFix": "設定を開く",
-  "mapLegendExpand": "凡例",
-  "monitorIntensityRanking": "各地の震度順位",
-  "eewNone": "現在、緊急地震速報はありません",
-  "typhoonTyNo": "TY {no}",
-  "notifyOptTsunamiAll": "津波情報・津波警報",
-  "@windForecastGlobalOutlineHint": {
-    "description": "Hint under the national-border toggle in the wind-forecast overlay menu."
-  },
-  "@skyTimeNight": {
-    "description": "Label for the skyTimeNight option in the experimental backdrop settings."
-  },
-  "@radarCountyOutlineHint": {
-    "description": "Hint under the county-border toggle in the radar overlay menu."
-  },
-  "meshtasticLayerOptions": "ノードオプション",
-  "onboardingAgreeContinue": "同意して続行",
-  "meshtasticNodeId": "ノード ID",
-  "commonRetry": "再試行",
-  "reportDetailNumbered": "No.{number} 顕著有感地震",
-  "typhoonOverlayStormBandSubtitle": "平均円付き",
-  "disasterMapOverlayRestroomTooltip": "トイレを表示",
-  "weatherRankingTitle": "観測ランキング",
-  "homeRainTrendHeavySustained": "今後1時間は大雨が続きます",
-  "notifySectionTsunami": "津波",
-  "restroomCategoryPark": "公園",
-  "moreLinkOpenFailed": "リンクを開けませんでした",
-  "themeDark": "ダーク",
-  "sponsorRestore": "購入を復元",
-  "@meshtasticSilent": {
-    "description": "Legend: node known but not heard recently"
-  },
-  "meshtasticChannelWorking": "DPIP チャンネルを設定中…",
-  "meshtasticRegionSwitch": "TW 地域に切り替え",
-  "@meshtasticLastReceived": {
-    "description": "Age of the last received packet"
-  },
-  "meshtasticTraffic": "トラフィック",
-  "@meshtasticDpipChannel": {
-    "description": "Which channel DPIP payloads use"
-  },
-  "mapLayerStyleBdTooltip": "Dvorak BD カーブ——熱帯低気圧の強度解析に使う階段グレースケール",
-  "disasterMapOverlayAedTooltip": "AEDの位置を表示",
-  "@moonTitle": {
-    "description": "Moon page title"
-  },
-  "mapLayerHumidity": "湿度",
-  "mapLayerSatelliteTransparentNight": "夜間 = 透明、地図が透ける",
-  "meshtasticScanning": "スキャン中…",
-  "@meshtasticDevice": {
-    "description": "Section: device identity"
-  },
-  "regionSelectFull": "地域は最大 {max} 件まで登録できます",
-  "meshtasticNewMessages": "新着",
-  "meshtasticBatteryHistory": "バッテリー履歴",
-  "meshtasticStatAvg": "平均",
-  "meshtasticStatPeak": "ピーク",
-  "meshtasticStatDrain": "消費",
-  "meshtasticStatEta": "残り目安",
-  "meshtasticStatFull": "満充電まで",
-  "meshtasticStatTrend": "傾向",
-  "meshtasticStatCharging": "充電中",
-  "meshtasticStatStable": "安定",
-  "meshtasticNodesTotal": "既知",
-  "meshtasticNodesOnline": "オンライン",
-  "meshtasticRx": "受信",
-  "meshtasticTx": "送信",
-  "meshtasticNodesHistory": "ノード数履歴",
-  "meshtasticTrafficHistory": "トラフィック履歴",
-  "meshtasticEtaHours": "約{n}時間",
-  "meshtasticEtaDays": "約{n}日",
-  "meshtasticTitle": "Meshtastic",
-  "navMore": "その他",
-  "meshtasticDpipChannel": "DPIP チャンネル",
-  "disasterMapOverlaySectionLayers": "レイヤー",
-  "@moonPhaseWaningCrescent": {
-    "description": "Phase: waning crescent"
-  },
-  "mapLayerSatelliteB05": "ひまわり 近赤外(B05)",
-  "@meshtasticNotConnected": {
-    "description": "Empty message log while not connected"
-  },
-  "@weatherModeCloudy": {
-    "description": "Label for the weatherModeCloudy option in the experimental backdrop settings."
-  },
-  "typhoonLabelNe": "北東",
-  "meshtasticCopied": "メッセージをコピーしました",
-  "reportListEmpty": "地震報告はありません",
-  "reportListEnd": "これ以上ありません",
-  "mapLayerSatelliteTruecolor": "ひまわり トゥルーカラー",
-  "typhoonOverlaySectionExtra": "オーバーレイ",
-  "eewSWave": "S波",
-  "meshtasticBusyTitle": "別のアプリがこの無線機を使用中です",
-  "restroomCategoryCultural": "文化・娯楽施設",
-  "typhoonLabelWind": "中心付近の最大風速",
-  "radarGlobalOutlineHint": "各国の国境外枠",
-  "notifyEvacuation": "防災情報",
-  "typhoonLegendCircle15": "強風域（30kt）",
-  "@radarGlobalOutline": {
-    "description": "World-country-border overlay toggle in the map's reference-layer overlay menus."
-  },
-  "@meshtasticRadioSettings": {
-    "description": "Section: LoRa settings"
-  },
-  "dataSectionAstronomy": "天文",
-  "homeRainTrendLightSustained": "今後1時間は小雨が続きます",
-  "commonError": "問題が発生しました",
-  "moonPhaseWaningCrescent": "下弦の月",
-  "meshtasticPower": "電源",
-  "@meshtasticChannelWorking": {
-    "description": "Creating/verifying the DPIP channel"
-  },
-  "mapTimelineNow": "現在",
-  "reportFilterRange": "{start} – {end}",
-  "reportDetailOpenReport": "レポートページ",
-  "trendRange7d": "7日間",
-  "typhoonWarningAreas": "対象地域：{areas}",
-  "rainIntervalSection": "集計時間",
-  "notifyTitle": "通知",
-  "meshtasticTxPower": "TX 出力",
-  "@radarTownOutlineHint": {
-    "description": "Hint under the township-border toggle in the radar overlay menu."
-  },
-  "restroomCategoryLabel": "区分",
-  "sponsorRestoring": "購入を復元しています…",
-  "sponsorIntro": "DPIP はリアルタイムの防災情報の提供に取り組んでおり、広告やその他の収益モデルはありません。皆さまのご支援はサーバーの運用と継続的な開発に役立ちます。",
-  "typhoonLabelStormAvg": "暴風域の平均半径",
-  "@meshtasticHardware": {
-    "description": "Board model"
-  },
-  "restroomCategoryCommercial": "商業・営業施設",
-  "@meshtasticAirtime": {
-    "description": "Share of airtime this radio transmitted"
-  },
-  "aedRegion": "地域",
-  "homeRainTrendLightStopping": "{minutes}分後に小雨が止む見込みです",
-  "reportDetailInfo": "詳細情報",
-  "mapNavWind": "風向",
-  "@meshtasticReceived": {
-    "description": "Packets received this session"
-  },
-  "windForecastOverlayMenuTooltip": "風予報レイヤー設定",
-  "rainInterval6h": "6時間",
-  "homeRainTrendMinute": "{minute}分",
-  "restroomTypeUnspecified": "未設定",
-  "typhoonOverlayProbabilityHint": "予報円を隠します",
-  "mapLayerSatelliteGlobalOutline": "国境線",
-  "mapNavTemperature": "気温",
-  "typhoonLegendForecastPoint": "予報点",
-  "@meshtasticBattery": {
-    "description": "Battery charge"
-  },
-  "reportListYesterday": "昨日",
-  "moreSectionLinks": "関連リンク",
-  "moreWebsiteTitle": "ExpTech 公式サイト",
-  "feedOffline": "接続が切断されました",
-  "freshnessSavedCopy": "接続できません・{age}前のデータを表示中",
-  "freshnessSavedCopyUnknownAge": "接続できません・保存済みのデータを表示中",
-  "durationMinutes": "{count, plural, other{{count}分}}",
-  "durationHours": "{count, plural, other{{count}時間}}",
-  "durationDays": "{count, plural, other{{count}日}}",
-  "feedReplaying": "再生中",
-  "replayEewWaiting": "この時点の速報はまだありません",
-  "replayEewRetrying": "速報データを読み込めませんでした。再試行中",
-  "replayEewUnavailable": "速報データを一時的に取得できません",
-  "replayEewNone": "このリプレイでは速報を検出できませんでした",
-  "replayEewNoneDetail": "イベントの開始・中間・終了をサンプリング済み",
-  "mapLayerStyleBd": "Dvorak BD",
-  "moreSectionDisplay": "表示",
-  "rainInterval3d": "3日",
-  "defaultMapLayerSubtitle": "地図タブを開いたときに表示するレイヤーです。下部ナビのアイコンとラベルもこれに合わせます。",
-  "aedDescription": "備考",
-  "typhoonOverlayWeatherRadarTooltip": "通報時刻に最も近いレーダー",
-  "onboardingPermLocationDesc": "あなたの所在地に合わせて警報を配信します。",
-  "mapLayerSatelliteB16": "ひまわり 二酸化炭素(B16)",
-  "@meshtasticClearMessages": {
-    "description": "Menu action clearing the message log"
-  },
-  "homeActiveEventsEmpty": "発生中の事象はありません",
-  "typhoonLabelPosition": "中心位置",
-  "weatherRankingBy": "並び",
-  "typhoonIntensityMild": "弱い台風",
-  "windForecastGlobalOutlineHint": "各国の国境外枠",
-  "rainInterval1h": "1時間",
-  "eewLocalIntensity": "現在地の推定",
-  "mapLayerRadar": "レーダー合成エコー図",
-  "@radarScanRange": {
-    "description": "Radar scan-range overlay toggle in the map's radar overlay menu."
-  },
-  "restroomCategoryReligious": "宗教・礼拝施設",
-  "meshtasticRole": "ロール",
-  "mapLayerSatelliteCloudCloudy": "雲",
-  "skyTimeSunrise": "日の出",
-  "@mapLayerMeshtasticSubtitle": {
-    "description": "Map layer switcher subtitle"
-  },
-  "meshtasticJumpToLatest": "最新へ移動",
-  "meshtasticNoMessages": "まだメッセージがありません",
-  "onboardingPermNotifyDesc": "地震、天気、災害の発生時に、警報をすぐお届けします。",
-  "radarTownOutline": "市町村境界",
-  "mapLayerStyleSection": "色調",
-  "@moonPhaseNew": {
-    "description": "Phase: new moon"
-  },
-  "disasterMapOverlayMenuTooltip": "防災マップのレイヤー",
-  "moreGooglePlay": "Google Play",
-  "meshtasticOnline": "最近受信あり",
-  "@meshtasticSendHint": {
-    "description": "Message input hint"
-  },
-  "typhoonLabelSw": "南西",
-  "typhoonForecastLead": "予報 +{hours} 時間",
-  "@mapAppOpenFailed": {},
-  "changelogTypeStable": "正式",
-  "mapLayerSatelliteTransparentClear": "晴れ = 透明、地図が透ける",
-  "@skyTimeAuto": {
-    "description": "Label for the skyTimeAuto option in the experimental backdrop settings."
-  },
-  "@meshtasticBusyTitle": {
-    "description": "Another app holds the BLE link"
-  },
-  "@windForecastCountyOutlineHint": {
-    "description": "Hint under the county-border toggle in the wind-forecast overlay menu."
-  },
-  "mapOverlaySectionReference": "参照レイヤー",
-  "mapLayerSatelliteB02": "ひまわり 可視緑(B02)",
-  "weatherRankingEmpty": "並べ替え可能な観測がありません",
-  "notifySectionOther": "その他",
-  "weatherRankingCurrent": "現在",
-  "weatherRankingLatest": "最新",
-  "weatherRankingPickTime": "データ時刻を選択",
-  "weatherRankingRainMissingAt": "この時刻の雨量データはありません",
-  "weatherRankingMeta": "データ時刻：{time}\n観測点 {count}",
-  "onboardingTermsAgree": "サービス利用規約を読み、同意します",
-  "mapLayerSatelliteTransparentNoVegetation": "< 0.1 = 透明(植生なし)",
-  "notifyOptLocalIntensity4": "所在地の震度4以上",
-  "eewArrived": "到達",
-  "meshtasticNoDevices": "Meshtastic デバイスが見つかりません",
-  "mapLayerCategoryLife": "生活",
-  "reportFilterSortIntensity": "震度",
-  "meshtasticStateDisconnected": "切断済み",
-  "typhoonIntensityIntense": "強い台風",
-  "@meshtasticSend": {
-    "description": "Send message button"
-  },
-  "mapLayerOrderTitle": "レイヤーの順番",
-  "mapLayerShow": "レイヤーを表示",
-  "mapLayerHide": "レイヤーを非表示",
-  "mapLayerShowAll": "すべて表示",
-  "mapLayerHideAll": "すべて非表示",
-  "@skyTimeNoon": {
-    "description": "Label for the skyTimeNoon option in the experimental backdrop settings."
-  },
-  "@meshtasticShortName": {
-    "description": "The radio's short name"
-  },
-  "dpmYes": "はい",
-  "meshtasticNoHistory": "履歴がまだ足りません",
-  "reportDetailLocalIntensityUnavailable": "震度情報なし",
-  "mapLayerWindForecastGfs": "GFS",
-  "reportFilterDepth": "深さ",
-  "@meshtasticNoHistory": {
-    "description": "Chart placeholder before two samples exist"
-  },
-  "onboardingScrollHint": "下にスクロールして続行してください",
-  "@meshtasticRadio": {
-    "description": "Radio diagnostics sheet title"
-  },
-  "mapNavQpesums": "予報",
-  "@meshtasticStateError": {
-    "description": "Connection state label"
-  },
-  "@meshtasticVoltage": {
-    "description": "Battery voltage"
-  },
-  "notifyAdvisory": "気象警報・注意報",
-  "@meshtasticNoMessages": {
-    "description": "Empty message log while connected"
-  },
-  "reportFilterReset": "リセット",
-  "mapLayerSatelliteMndwi": "ひまわり MNDWI",
-  "typhoonOverlaySectionStorm": "暴風域",
-  "moonPhaseFull": "満月",
-  "@meshtasticEmptyMessage": {
-    "description": "Placeholder for a text packet with no body"
-  },
-  "meshtasticBinaryPayload": "バイナリデータ · {size}",
-  "@radarGlobalOutlineHint": {
-    "description": "Hint under the national-border toggle in the radar overlay menu."
-  },
-  "moonPhaseWaningGibbous": "下弦の月(虧)",
-  "reportFilterIntensityInfoModernTitle": "新制（2020 年以降）",
-  "@mapAppGoogleMaps": {},
-  "typhoonDataTime": "資料時刻\n{time}",
-  "restroomTypeAccessible": "バリアフリートイレ",
-  "moreSectionAbout": "情報",
-  "meshtasticSelectDevice": "無線機を選択",
-  "onboardingIntroBody": "DPIP はあなたと共にある防災パートナーです。緊急地震速報、地震報告、天気、各種災害情報を統合し、重要な瞬間にすぐお知らせします。\n\n• 地震:緊急地震速報、震度速報、地震報告\n• 天気:雷雨即時情報、気象警報・注意報\n• 津波・防災情報\n\n次に、サービス利用規約をご確認いただき、DPIP がリアルタイムであなたを守れるよう、いくつかの権限の許可をお願いします。",
-  "shelterCapacityLabel": "収容人数",
-  "reportShareTitle": "地震の共有画像",
-  "reportSharePreview": "地震画像のプレビュー",
-  "reportSharePreviewUpdating": "画像プレビューを更新中",
-  "reportShareFormat": "形式",
-  "reportShareStoryFormat": "ストーリーズ",
-  "reportSharePostFormat": "SNS投稿",
-  "reportShareLandscapeFormat": "横長の画像",
-  "reportShareMapMode": "地図",
-  "reportShareTheme": "外観",
-  "reportShareFollowApp": "アプリに合わせる",
-  "reportShareNoMap": "地図なし",
-  "reportShareCluster": "クラスタ",
-  "reportShareStations": "観測点",
-  "reportShareTowns": "市区町村",
-  "reportDetailImageSaveSettingsRequired": "設定で写真へのアクセスを許可してから、もう一度保存してください。",
-  "reportDetailImageSaveRestricted": "この端末では写真へのアクセスが制限されています。",
-  "reportDetailImageSaveUnavailable": "この端末では写真に保存できません。",
-  "reportShareInstagram": "Instagramストーリーズ",
-  "reportShareInstagramAccessibility": "Instagramストーリーズにシェア",
-  "reportShareInstagramUnavailable": "この端末では現在、Instagramストーリーズを利用できません。",
-  "reportShareInstagramOpened": "Instagramを開きました。ストーリーズの編集画面で画像を確認してください。",
-  "reportShareInstagramLaunchFailed": "Instagramストーリーズを開けませんでした。もう一度お試しください。",
-  "reportShareOtherMethods": "その他の共有方法",
-  "reportShareExporting": "画像を書き出し中",
-  "reportShareSend": "共有",
-  "reportShareCopy": "コピー",
-  "reportShareSave": "保存",
-  "reportShareCopied": "画像をコピーしました",
-  "reportShareCopyFailed": "画像をコピーできませんでした",
-  "reportShareUnsupportedLanguage": "地震の共有画像は現在、繁体字中国語（台湾）のみに対応しています。",
-  "reportShareUnsupportedReport": "確認済みのデータが不足しているため、この地震情報の共有画像を作成できません。",
-  "reportShareRendererUnavailable": "このバージョンではネイティブ画像ライブラリを読み込めません。",
-  "reportShareRendererIncompatible": "ネイティブレンダラーがこの形式に対応していません。",
-  "reportShareCoverageTitle": "地図の対応範囲外",
-  "reportShareCoverageMessage": "この地震情報の地図範囲は現在の対応範囲外です。情報カードで地震情報を共有できます。",
-  "reportShareSwitchToInformationCard": "4:5 の情報カードに切り替える",
-  "reportShareTimeout": "画像の作成がタイムアウトしました。もう一度お試しください。",
-  "reportShareRenderFailed": "地震の共有画像を作成できませんでした。もう一度お試しください。",
-  "reportShareExportFailed": "システムの共有画面を開けませんでした。もう一度お試しください。",
-  "reportDetailImage": "地震レポート画像",
-  "reportDetailIntensityMap": "等震度線図",
-  "reportDetailPgaMap": "最大地動加速度分布図",
-  "reportDetailPgvMap": "最大地動速度分布図",
-  "reportDetailIntensityMapUnavailable": "等震度線図はまだ提供されていません",
-  "reportDetailPgaMapUnavailable": "最大地動加速度分布図はまだ提供されていません",
-  "reportDetailPgvMapUnavailable": "最大地動速度分布図はまだ提供されていません",
-  "reportDetailImageLoadFailed": "画像を読み込めませんでした。もう一度お試しください。",
-  "reportDetailImageRetry": "再試行",
-  "meshtasticStateConfiguring": "設定中…",
-  "@moonPhaseLastQuarter": {
-    "description": "Phase: last quarter"
-  },
-  "typhoonLabelGaleAvg": "強風域の平均半径",
-  "onboardingPermNotify": "通知",
-  "meshtasticClearMessages": "メッセージを消去",
-  "meshtasticNotifyMessages": "新しいメッセージで通知",
-  "defaultMapLayerSettings": "地図の初期レイヤー",
-  "mapRecenterTaiwanTitle": "台湾を中央に表示",
-  "mapRecenterTaiwanSubtitle": "地図を開くたびに台湾全体を表示します",
-  "eewSourceSettings": "緊急地震速報の情報源",
-  "eewSourceSubtitle": "表示する緊急地震速報の発表機関を選択します。",
-  "eewSourceAll": "すべての情報源",
-  "eewSourceAllDescription": "すべての発表機関の緊急地震速報を表示します。",
-  "eewSourceCwaOnly": "中央気象署のみ",
-  "eewSourceCwaOnlyDescription": "台湾中央気象署（CWA）が発表した緊急地震速報のみを表示します。",
-  "moreSectionNotify": "通知",
-  "@moonPhaseFull": {
-    "description": "Phase: full moon"
-  },
-  "notifyUnavailable": "プッシュ通知はまだ準備できていません。しばらくしてから再度お試しください。",
-  "mapLayerOrderReset": "既定の順序に戻す",
-  "weatherRankingMergeCounty": "県市",
-  "moreSectionApp": "アプリを入手",
-  "moreSectionBeta": "テスト版",
-  "moreAndroidBeta": "Android テスト版",
-  "moreTestFlight": "iOS テスト版（TestFlight）",
-  "moreSectionPartners": "パートナー",
-  "morePartnersNote": "提携順に表示しています。防災への貢献で DPIP を支えてくださった個人・企業の皆様に感謝します。",
-  "morePartnerGeoscience": "Geoscience",
-  "morePartnerTwds": "TWDS",
-  "morePartnerThinktron": "Thinktron",
-  "morePartnerJimsun": "Jimsun Embedded",
-  "reportFilterIntensityInfoLegacyBody": "震度は 0–7 のみ。5弱／5強／6弱／6強の区分はありません。",
-  "mapLayerSatelliteSst": "ひまわり 海面水温",
-  "qpesumsOverlayMenuTooltip": "定量降水予報レイヤー設定",
-  "@skyTimeAfternoon": {
-    "description": "Label for the skyTimeAfternoon option in the experimental backdrop settings."
-  },
-  "mapTimelineFuture": "未来",
-  "typhoonLegendCircleAvg": "平均円",
-  "reportFilterDepthKm": "{depth} km",
-  "typhoonLabelSe": "南東",
-  "radarTownOutlineHint": "より細かい区分",
-  "eewCountdown": "あと {seconds} 秒",
-  "@meshtasticDisconnect": {
-    "description": "Disconnect from the radio"
-  },
-  "typhoonLabelGust": "最大瞬間風速",
-  "mapAppGoogleMaps": "Google Maps",
-  "sponsorTerms": "利用規約",
-  "restroomTypeGenderNeutral": "ジェンダーニュートラルトイレ",
-  "@skyTimeDusk": {
-    "description": "Label for the skyTimeDusk option in the experimental backdrop settings."
-  },
-  "notifyThunderstorm": "雷雨情報",
-  "skyTimeGolden": "ゴールデンアワー",
-  "moonAge": "月齢",
-  "@windForecastTownOutlineHint": {
-    "description": "Hint under the township-border toggle in the wind-forecast overlay menu."
-  },
-  "meshtasticRadioSettings": "LoRa",
-  "@meshtasticNotifyMessages": {
-    "description": "Toggle: local notification for an incoming mesh message"
-  },
-  "moreGithub": "ExpTech GitHub",
-  "homeForecastUnavailable": "地域を選ぶと予報を表示します",
-  "mapLayers": "レイヤー",
-  "mapImmersive": "没入型マップ",
-  "mapImmersiveExit": "全画面表示を終了",
-  "meshtasticHardware": "ハードウェア",
-  "languageSettings": "言語設定",
-  "@moonNextFullMoon": {
-    "description": "Next full moon date label"
-  },
-  "language": "言語",
-  "homeForecastFeelsLike": "体感 {temp}°",
-  "typhoonOverlayWeatherHint": "通報時刻に合わせる",
-  "@meshtasticHopLimit": {
-    "description": "How many hops a packet may take"
-  },
-  "skyTimeDawn": "夜明け前",
-  "skyTimeAfternoon": "午後",
-  "meshtasticLastHeard": "最終受信",
-  "typhoonWarningTitle": "台風警報",
-  "moreSourceCode": "ソースコード",
-  "mapLayerCategoryWeather": "気象観測",
-  "mapLayerSatelliteB09": "ひまわり 中層水蒸気(B09)",
-  "windForecastTownOutlineHint": "より細かいメッシュ",
-  "mapLayerSatelliteCloudmask": "ひまわり 雲マスク",
-  "mapAppCopyCoordinates": "座標をコピー",
-  "reportFilterIntensityInfoIntro": "気象署は 2020 年 1 月 1 日（台北時間）から新制震度を採用しています。",
-  "mapNavEarthquake": "地震",
-  "restroomGradeAverage": "普通",
-  "@meshtasticNodes": {
-    "description": "Mesh nodes section header"
-  },
-  "mapLayerSatelliteBtdCo2": "ひまわり 巻雲/雲頂高度",
-  "onboardingPermBackgroundDesc": "「常に許可」を選択すると、アプリを閉じていても所在地に合わせて警報を配信できます。",
-  "mapTimelineForecast": "予報",
-  "restroomTypeLabel": "種別",
-  "navEarthquake": "地震",
-  "typhoonOverlayStormL10Tooltip": "暴風域 + 平均円（黄）",
-  "moonPhaseWaxingGibbous": "上弦の月(盈)",
-  "reportDetailTitle": "地震レポート",
-  "moreTremReport": "TREM 検知レポート",
-  "weatherDataTime": "{station} · データ時刻 {time}",
-  "meshtasticNoNodes": "まだノードを検出していません",
-  "meshtasticViaMqtt": "MQTT 経由(インターネット)",
-  "radarCountyOutline": "県市境界",
-  "@mapAppCopyCoordinates": {},
-  "commonClose": "閉じる",
-  "restroomGradeLabel": "等級",
-  "rainIntervalNow": "今日",
-  "changelogCurrentVersion": "現行",
-  "typhoonOverlayForecastCalloutsTooltip": "拡大時に予報点の詳細カードを表示",
-  "typhoonLabelPressure": "中心気圧",
-  "aedOpenRemark": "開館時間メモ",
-  "onboardingPermsBody": "災害が発生した瞬間に DPIP がお知らせできるよう、以下の権限を許可してください。これらはシステム設定でいつでも変更できます。",
-  "typhoonOverlaySectionWeather": "天気下敷き",
-  "@meshtasticStateConnected": {
-    "description": "Connection state label"
-  },
-  "notifyOptWeatherLocal": "現在地のみ",
-  "mapNavRain": "雨量",
-  "moonDays": "日",
-  "mapLegendUnit": "単位：{unit}",
-  "weatherModeClear": "晴れ",
-  "meshtasticRadio": "無線機",
-  "commonEmpty": "表示する項目がありません",
-  "mapLayerSatelliteB01": "ひまわり 可視青(B01)",
-  "meshtasticExternalPower": "外部電源",
-  "moonPhaseLastQuarter": "下弦",
-  "@meshtasticName": {
-    "description": "The radio's long name"
-  },
-  "reportFilterOrderAsc": "昇順",
-  "reportFilterApply": "適用",
-  "reportDetailImageUnavailable": "レポート画像はまだありません",
-  "reportDetailImageSave": "画像を保存",
-  "reportDetailImageSaved": "写真に保存しました",
-  "reportDetailImageSaveFailed": "画像を保存できませんでした",
-  "reportDetailImageSavePermissionDenied": "写真へのアクセスを許可すると保存できます",
-  "@weatherModeSand": {
-    "description": "Label for the weatherModeSand option in the experimental backdrop settings."
-  },
-  "reportDetailReplay": "リプレイ",
-  "mapLayerRestroom": "トイレ",
-  "restroomCategoryWelfare": "社会福祉施設・集会所",
-  "restroomGradeExcellent": "最上級",
-  "meshtasticLastSent": "最終送信",
-  "meshtasticName": "名前",
-  "meshtasticScan": "スキャン",
-  "@radarOverlayMenuTooltip": {
-    "description": "Tooltip for the radar overlay-options chip beside the layer switcher"
-  },
-  "mapLayerCategoryForecast": "数値予報",
-  "meshtasticChannelFailed": "DPIP チャンネルの設定に失敗しました",
-  "themeSystem": "システム",
-  "mapLayerSatelliteNdvi": "ひまわり NDVI",
-  "typhoonLegendForecast": "予報経路",
-  "typhoonValueHpa": "{n} hPa",
-  "weatherPrecipitation": "降水量",
-  "moonNextFullMoon": "次の満月",
-  "dpmSheetEmpty": "地図上のマーカーをタップして詳細を表示",
-  "onboardingSkipLeave": "このままスキップ",
-  "aedPlaceDesc": "設置場所",
-  "@weatherModeOvercast": {
-    "description": "Label for the weatherModeOvercast option in the experimental backdrop settings."
-  },
-  "onboardingSkipTitle": "権限が許可されていません",
-  "restroomTypeFamily": "親子トイレ",
-  "typhoonValueKm": "{n} km",
-  "@radarCountyOutlineSubtitle": {
-    "description": "County-border overlay toggle in the map's radar overlay menu."
-  },
-  "@meshtasticCopied": {
-    "description": "Toast shown after copying a message"
-  },
-  "onboardingPermBattery": "バッテリー最適化の除外",
-  "typhoonLabelNw": "北西",
-  "moonPhaseWaxingCrescent": "上弦",
-  "restroomCategoryLeisure": "レジャー・娯楽施設",
-  "mapLayerTemperature": "気温",
-  "aedCategory": "分類",
-  "@moonTimelineCaption": {
-    "description": "Moon phase timeline caption"
-  },
-  "meshtasticChannels": "チャンネル",
-  "monitorSpectrogramHint": "地震？スペクトログラムで確認",
-  "monitorWaiting": "データ待機中…",
-  "typhoonOverlayForecastCallouts": "予報点の情報",
-  "@meshtasticTitle": {
-    "description": "Meshtastic test page title"
-  },
-  "reportDetailEpicenter": "震央座標",
-  "meshtasticVoltage": "電圧",
-  "mapLayerMeshtasticSubtitle": "無線機で受信した LoRa メッシュノード",
-  "@meshtasticSent": {
-    "description": "Packets sent this session"
-  },
-  "mapLayerWind": "風向",
-  "reportDetailMagnitude": "地震規模",
-  "@meshtasticRole": {
-    "description": "Device role (client, router...)"
-  },
-  "reportDetailAreaIntensity": "地域別震度",
-  "rainInterval12h": "12時間",
-  "reportListMagnitude": "M{magnitude}",
-  "notifyMonitor": "強震モニタ",
-  "onboardingStart": "はじめる",
-  "@meshtasticExternalPower": {
-    "description": "Battery value when mains powered"
-  },
-  "@skyTime": {
-    "description": "Label for the experimental sky time-of-day override."
-  },
-  "sponsorPerMonth": "{price} / 月",
-  "mapLayerPressure": "気圧",
-  "@radarTownOutlineSubtitle": {
-    "description": "Township-border overlay toggle in the map's radar overlay menu."
-  },
-  "mapLayerSatelliteB04": "ひまわり 近赤外(B04)",
-  "mapLayerSatelliteTransparentZero": "差ゼロ = 透明(信号なし)",
-  "shelterIndoorLabel": "屋内収容",
-  "notifyOptOff": "オフ",
-  "reportFilterSortTime": "時間",
-  "mapLayerSatelliteCloudProbablyClear": "おそらく晴れ",
-  "weatherModeThunderstorm": "雷雨",
-  "homeViewOnMap": "地図で見る",
-  "reportFilterIntensityInfoLegacyTitle": "旧制（2020 年より前）",
-  "typhoonLabelSpeed": "これまでの移動速度",
-  "@meshtasticReconnecting": {
-    "description": "The link dropped and is being re-established"
-  },
-  "mapAppOpenFailed": "{app} を開けませんでした",
-  "mapLayerSatelliteRgbComposite": "RGB 合成(JMA レシピ)",
-  "@meshtasticStateDisconnected": {
-    "description": "Connection state label"
-  },
-  "meshtasticReceived": "受信",
-  "weatherRankingExtremeLow": "今日の最低",
-  "@meshtasticRegionSwitch": {
-    "description": "Button applying the DPIP LoRa region"
-  },
-  "mapLayerSatelliteB10": "ひまわり 下層水蒸気(B10)",
-  "mapLayerSatelliteCloudProbablyCloudy": "おそらく雲",
-  "shelterCategoryLabel": "対象災害",
-  "mapLayerSatelliteTransparentNoWater": "≤ 0 = 透明(水域なし)",
-  "meshtasticStateConnecting": "接続中…",
-  "moonTitle": "月",
-  "weatherRankingGust": "突風",
-  "moreAppStore": "App Store",
-  "@meshtasticUndecoded": {
-    "description": "Packets the radio could not decrypt"
-  },
-  "@commonCancel": {
-    "description": "Dismisses a dialog without acting"
-  },
-  "moreServerStatus": "サーバー状態",
-  "notifySectionWeather": "天気",
-  "meshtasticPreset": "モデムプリセット",
-  "dataSectionSeismic": "地震",
-  "changelogBodyEmpty": "このリリースの説明はありません。",
-  "changelogOpenOnGitHub": "GitHub で見る",
-  "radarGlobalOutline": "国境線",
-  "notifyEew": "緊急地震速報",
-  "regionNationwide": "全国",
-  "regionCurrent": "現在地",
-  "meshtasticNotConnected": "無線機に接続されていません",
-  "weatherModeSnow": "雪",
-  "mapLayerMeshtastic": "Meshtastic ノード",
-  "moreDeveloper": "デバッグ情報",
-  "@qpesumsOverlayMenuTooltip": {
-    "description": "Tooltip for the QPESUMS forecast overlay-options chip beside the layer switcher."
-  },
-  "mapLayerSatelliteB14": "ひまわり 長波長赤外線(B14)",
-  "meshtasticChannelUse": "チャンネル使用率",
-  "mapNavLightning": "稲妻",
-  "homeForecastEmpty": "予報データがありません",
-  "sponsorOneTime": "一回限りの支援",
-  "mapLayerSatelliteBtdSplit": "ひまわり スプリットウィンドウ",
-  "onboardingPermBackground": "バックグラウンドの位置情報",
-  "aedEmergencyPhone": "緊急連絡先",
-  "dpmOpenInMaps": "地図アプリで開く",
-  "meshtasticNotifyNodes": "新しいノードで通知",
-  "onboardingPermCriticalDesc": "生命に関わる緊急地震速報を、消音モードやおやすみモードでも鳴らせるようにします。",
-  "@mapAppDefault": {
-    "placeholders": {
-      "app": {
-        "type": "String"
-      }
-    }
-  },
-  "mapLayerSatelliteTransparentWarm": "晴れ(暖域) = 透明、地図が透ける",
-  "meshtasticSent": "送信済み",
-  "homeForecastTitle": "24時間予報",
-  "typhoonLegendWarningAreas": "警報区域",
-  "meshtasticExcludeMqttHidden": "{count} 件を非表示",
-  "notifyOptLocalIntensity1": "所在地の震度1以上",
-  "@skyTimeGolden": {
-    "description": "Label for the skyTimeGolden option in the experimental backdrop settings."
-  },
-  "@meshtasticChannelReady": {
-    "description": "The DPIP channel exists on the radio"
-  },
-  "mapTimelinePast": "過去",
-  "restroomTypeFemale": "女性用トイレ",
-  "reportListToday": "今日",
-  "meshtasticTapNode": "ノードをタップして詳細を表示",
-  "commonLoading": "読み込み中…",
-  "@meshtasticStateConnecting": {
-    "description": "Connection state label"
-  },
-  "typhoonIntensityModerate": "並の台風",
-  "mapLayerSatelliteAsh": "ひまわり 火山灰",
-  "rainInterval3h": "3時間",
-  "meshtasticChannelReady": "DPIP チャンネルの準備ができました",
-  "@meshtasticNotifyNodes": {
-    "description": "Toggle: local notification when a new node is heard"
-  },
-  "mapLayerCategorySatellite": "衛星",
-  "mapLayerSatelliteNightmicrophysics": "ひまわり 夜間微物理",
-  "typhoonIntensityTd": "熱帯低気圧",
-  "reportFilterDate": "日付",
-  "sponsorRestoreUnavailable": "ストアに接続できません。しばらくしてからもう一度お試しください。",
-  "homeForecastPop": "{pop}%",
-  "regionEmpty": "登録地域がありません",
-  "@radarScanRangeSubtitle": {
-    "description": "Radar scan-range overlay toggle in the map's radar overlay menu."
-  },
-  "@moonAge": {
-    "description": "Moon age label"
-  },
-  "onboardingPermBatteryDesc": "DPIP がバックグラウンドで動作し続けられるようにして、警報の遅延や取りこぼしを防ぎます。",
-  "onboardingPermUnusedApp": "アプリを有効に保つ",
-  "onboardingPermUnusedAppDesc": "Android はしばらく開いていないアプリを一時停止し、権限を取り消します。その結果、災害警報が現在地に届かなくなります。",
-  "onboardingPermBackgroundExec": "バックグラウンド動作",
-  "onboardingPermBackgroundExecDesc": "オフにすると、位置を報告するためのアプリ起動が行われません。",
-  "onboardingPermVendorPower": "メーカーの電池設定",
-  "onboardingPermVendorPowerDesc": "{brand} は最近開いていないアプリのバックグラウンド動作を停止します。アプリからは検出も変更もできないため、手動で許可してください。",
-  "mapNavDisaster": "防災",
-  "radarScanRangeSubtitle": "4基のレーダーが実際に観測する範囲を示します。",
-  "aedHoursSunday": "日曜の開館時間",
-  "reportDetailOriginTime": "発震時刻",
-  "trendNoData": "トレンドデータがありません",
-  "onboardingPermLocation": "位置情報",
-  "moreDiscord": "Discord コミュニティ",
-  "mapNavPressure": "気圧",
-  "mapLayerSatelliteB13": "ひまわり 赤外線(B13)",
-  "typhoonTdNo": "TD {no}",
-  "changelogEmpty": "リリースノートはまだありません",
-  "@skyTimeDawn": {
-    "description": "Label for the skyTimeDawn option in the experimental backdrop settings."
-  },
-  "@meshtasticViaMqtt": {
-    "description": "Legend: node reported over an MQTT bridge"
-  },
-  "reportFilterDateStartNote": "開始日：当日 00:00（台北時間）",
-  "eewTitle": "緊急地震速報",
-  "mapLayerWindForecastEcmwf": "ECMWF",
   "@@locale": "ja",
-  "regionSelectCount": "{count}/{max} 件選択中",
-  "@meshtasticRegionMismatch": {
-    "description": "Radio is on another LoRa region than DPIP needs",
-    "placeholders": {
-      "region": {
-        "type": "String"
-      }
-    }
-  },
-  "mapLayerSatelliteBtdSo2": "ひまわり 二酸化硫黄/雲相",
-  "meshtasticStateError": "エラー",
-  "weatherModeOvercast": "本曇り",
-  "@meshtasticScan": {
-    "description": "Start scanning for Meshtastic radios"
-  },
-  "reportDetailDepth": "震源の深さ",
-  "typhoonOverlayWarningTooltip": "台風警報対象の県を強調",
-  "reportFilterDatePick": "日付を選択",
-  "onboardingSkipStay": "戻って許可",
-  "@moonPhaseWaxingCrescent": {
-    "description": "Phase: waxing crescent"
-  },
-  "@meshtasticOnline": {
-    "description": "Legend: node heard within the online window"
-  },
-  "commonFetchFailed": "データを取得できませんでした。しばらくしてから再度お試しください。",
-  "@meshtasticTxPower": {
-    "description": "Transmit power"
-  },
-  "shelterOutdoorLabel": "屋外収容",
-  "meshtasticStateConnected": "接続済み",
-  "mapNavRadar": "レーダー",
-  "mapLayerSatelliteCloudClear": "晴れ",
-  "eewSummary": "M{magnitude}・深さ {depth} km",
-  "locationBannerPermission": "位置情報の許可がオフです。所在地に合わせた警報を配信できません。",
-  "typhoonOverlayWeatherNoneTooltip": "レーダー／赤外線なし",
-  "radarCountyOutlineHint": "エコーの上に描画",
-  "windForecastCountyOutlineHint": "風場の上に描画",
-  "homeRainTrendTitle": "今後1時間の雨",
-  "moonPhaseFirstQuarter": "上弦の月",
-  "mapLayerCategoryTyphoon": "台風",
-  "@windForecastOverlayMenuTooltip": {
-    "description": "Tooltip for the wind-forecast overlay-options chip beside the layer switcher."
-  },
-  "@meshtasticNodeId": {
-    "description": "The radio's node number"
-  },
-  "meshtasticUtilization": "エアタイム(24h)",
-  "restroomTypeMixed": "男女共用トイレ",
-  "restroomGradeGood": "優良",
-  "notifyTsunami": "津波情報",
-  "navData": "データ",
-  "mapLayerSatelliteBtdWvirw": "ひまわり オーバーシューティングトップ",
-  "meshtasticReadingAge": "計測時刻",
-  "@moonPhaseWaningGibbous": {
-    "description": "Phase: waning gibbous"
-  },
-  "mapAppCallFailed": "この端末では通話できません",
-  "@meshtasticPower": {
-    "description": "Section: battery and uptime"
-  },
-  "reportFilterAny": "指定なし",
-  "weatherRankingMergeTo": "統合",
-  "notifyIntensity": "震度速報",
-  "rainIntervalMenu": "累積期間",
-  "reportDetailLocalFelt": "局地的な有感地震",
-  "meshtasticDevice": "デバイス",
-  "onboardingGrant": "許可",
-  "weatherModeRain": "雨",
-  "shelterVulnerableOkLabel": "要配慮者向け収容",
-  "stationSheetEmpty": "観測点をタップして値を表示",
-  "typhoonLegendProbability": "接近確率",
-  "@meshtasticExcludeMqtt": {
-    "description": "Toggle hiding internet-bridged nodes"
-  },
-  "@radarScanRangeHint": {
-    "description": "Hint under the radar scan-range toggle in the radar overlay menu."
-  },
-  "reportFilterMagnitude": "マグニチュード",
-  "skyTimeMorning": "午前",
-  "@meshtasticNoDevices": {
-    "description": "Empty scan result"
-  },
-  "experimentalFeatures": "実験的機能",
-  "experimentalUnlockTapsLeft": "{count, plural, other{あと {count} 回タップすると「実験的機能」に隠しオプションが表示されます}}",
-  "experimentalUnlockDone": "「実験的機能」に隠しオプションを表示しました",
-  "experimentalUnlockAlready": "「実験的機能」の隠しオプションはすでに表示されています",
-  "onboardingTermsBody": "DPIP をご利用になる前に、以下の注意事項を必ずお読みください:\n\n• すべての情報は、台湾中央気象署(CWA)が発表する内容を優先してください。\n\n• ネットワーク、サーバー、アプリ、上流のデータソースの状態によっては、情報を受信できない場合があります。可能な限り回避に努めますが、決して発生しないことを保証するものではありません。\n\n• 強い揺れが、通知より先にあなたの所在地へ到達する場合があります。\n\n• 緊急地震速報は高速に計算された結果であり、大きな誤差を含む可能性があります。この点を理解したうえで、慎重にご利用ください。\n\n• 公的機関に認められていない行為には法的リスクが伴う可能性があります。関連する規定を必ずお守りください。\n\nまた、地域に応じた警報を提供するため、本サービスは、どの警報をあなたに送信するかを判断する目的にのみ、あなたのおおよその位置情報とプッシュ識別子を、フォアグラウンドおよびバックグラウンドで収集・アップロードします。\n\n下部の「同意して続行」をタップすることで、上記を読み、理解し、同意したものとみなされます。",
-  "reportFilterTitle": "絞り込み",
-  "onboardingPermCritical": "重大な通知",
-  "onboardingPermUrgentAndroid": "おやすみモード中の重大通知",
-  "onboardingPermUrgentAndroidDesc": "重大通知の各チャンネルを確認し、Android でおやすみモード中の通知を許可します。消音、音量、現在のモード設定は引き続き適用されます。",
-  "permissionGuideUrgentAndroid": "チャンネル設定で、この通知がおやすみモードを中断できるかを選択してから、DPIP に戻ってください。",
-  "urgentNotificationBypassesDnd": "おやすみモード中も許可",
-  "urgentNotificationFollowsDnd": "おやすみモードに従う",
-  "trendCumulativeTotal": "累計 {total} mm",
-  "languageName": "日本語",
-  "reportListEmptyFiltered": "条件に一致する地震報告はありません",
-  "meshtasticExcludeMqtt": "MQTT ノードを隠す",
-  "mapNavTyphoon": "台風",
-  "weatherModeSand": "砂じん",
-  "@moonPhaseFirstQuarter": {
-    "description": "Phase: first quarter"
-  },
-  "@dpmOpenInMaps": {},
-  "notifyReport": "地震報告",
-  "mapAppCoordinatesCopied": "座標をコピーしました",
-  "skyTimeNight": "夜",
-  "sponsorRecommended": "おすすめ",
-  "mapLayerSatelliteB15": "ひまわり 長波長赤外線(B15)",
-  "weatherRankingWind": "風速",
-  "feedStale": "データが最新でない可能性があります",
-  "homeForecastWind": "{direction} · 風力{level}",
-  "navHome": "ホーム",
-  "meshtasticRegionLabel": "地域",
-  "mapLayerSatelliteCloudtop": "ひまわり 雲頂温度",
-  "moonTimelineCaption": "月相",
-  "@meshtasticChannelNoSlot": {
-    "description": "Every secondary channel slot is taken"
-  },
-  "@meshtasticBusyBody": {
-    "description": "Why two clients on one radio is a problem"
-  },
-  "openSourceLicenses": "オープンソースライセンス",
-  "@meshtasticConnectAnyway": {
-    "description": "Connect despite the other app"
-  },
-  "reportFilterSortDepth": "深さ",
-  "mapTimelineDataTime": "データ時刻 {time}",
-  "mapTimelineSemanticsLabel": "タイムライン",
-  "mapTimelineSemanticsValue": "{era} {time}、{date}",
-  "radarScanRange": "走査範囲を表示",
-  "meshtasticHopLimit": "ホップ数上限",
-  "@meshtasticUptime": {
-    "description": "Time since the radio booted"
-  },
-  "weatherRankingExtremeHigh": "今日の最高",
-  "@meshtasticUtilization": {
-    "description": "Section title for the 24h airtime chart"
-  },
-  "sponsorPrivacy": "プライバシーポリシー",
-  "reportDetailLocalIntensity": "現在地の震度",
-  "mapLayerSatelliteNaturalcolor": "ひまわり ナチュラルカラー",
-  "meshtasticAirtime": "エアタイム(TX)",
-  "shelterCapacityValue": "{n} 人",
-  "lightningLegendCc": "雲間 · {minutes} 分以内",
-  "meshtasticSendHint": "送信するメッセージ",
-  "monitorDelay": "遅延 {value} ms",
-  "@meshtasticFirmware": {
-    "description": "Firmware version"
-  },
-  "dpmNo": "いいえ",
-  "mapLayerSatelliteB08": "ひまわり 上層水蒸気(B08)",
-  "meshtasticReconnecting": "再接続中…",
-  "@mapAppAppleMaps": {},
-  "@meshtasticReadingAge": {
-    "description": "How old the battery/airtime numbers are"
-  },
-  "radarTownOutlineSubtitle": "レーダーエコーの下でも市町村境界が見えるようにします。",
-  "@moonPhaseWaxingGibbous": {
-    "description": "Phase: waxing gibbous"
-  },
-  "typhoonOverlayWeatherSatelliteTooltip": "通報時刻に最も近い赤外線",
-  "radarScanRangeHint": "枠外の空白は未観測",
-  "typhoonPickerTd": "熱帯低気圧 TD {no}",
-  "mapLayerSatelliteWatervapor": "ひまわり 水蒸気",
-  "regionAddButton": "地域を追加",
-  "regionSearchHint": "県市・町村を検索",
-  "regionSearchEmpty": "一致する地域がありません",
-  "regionSearchTownHint": "町村を検索",
-  "regionSearchTownEmpty": "該当する町村がありません",
-  "regionSearchTownsHeader": "町村",
-  "displaySettings": "表示",
-  "restroomGradePoor": "不合格",
-  "restroomCategoryTourist": "観光地・景勝地",
-  "locationBannerServiceOff": "位置情報サービスがオフです。所在地に合わせた警報を配信できません。",
-  "mapLayerStyleTooltip": "色調",
-  "lightningLegendCg": "対地 · {minutes} 分以内",
-  "skyTimeAuto": "自動",
-  "appLogs": "アプリログ",
-  "feedConnecting": "接続中…",
-  "notifyBannerDisabled": "通知がオフです — 災害警報を受け取れません。",
-  "@meshtasticNoNodes": {
-    "description": "Empty node list"
-  },
-  "weatherHumidity": "湿度",
-  "typhoonValueMs": "毎秒 {n} m",
-  "homeForecastHumidity": "湿度 {value}%",
-  "meshtasticBusyBody": "先に別の Meshtastic アプリで無線機を切断してください。1 台の無線機を 2 つのアプリで使うと互いのメッセージを奪い合い、一部が失われます。",
-  "meshtasticChannelNoSlot": "空きチャンネルがありません — 無線機で1つ空けてください",
-  "restroomCategoryTransport": "交通",
-  "meshtasticBattery": "バッテリー",
-  "meshtasticDistance": "距離",
-  "meshtasticSnrTrend": "信号トレンド (SNR)",
-  "meshtasticBatteryTrend": "バッテリー推移",
-  "typhoonOverlayMenuTooltip": "台風オーバーレイ設定",
-  "mapLayerSatelliteBtdOzone": "ひまわり 対流圏界面",
-  "meshtasticRegionMismatch": "無線機の地域は {region} です — DPIP は TW が必要です",
-  "notifySectionEarthquake": "地震",
-  "mapLayerDisasterMap": "防災マップ",
-  "weatherModeFog": "霧",
-  "typhoonPickerNamed": "{name} TY {no}",
-  "mapLayerStyleGrayTooltip": "気象庁の赤外画像の慣例：温度が低いほど白",
-  "moreAnnouncements": "お知らせ",
-  "moreTagline": "防災情報統合プラットフォーム",
-  "moreVersionStable": "正式版",
-  "moreVersionNotes": "今回の更新",
-  "moreVersionNotesHighlightsSubtitle": "このバージョンでの変更点",
-  "releaseHighlightsSeeNotes": "完全なリリースノート",
-  "releaseHighlightsTitle": "{train} まとめ",
-  "releaseHighlightsTabNormal": "変更点",
-  "releaseHighlightsTabAdvanced": "技術詳細",
-  "releaseHighlightsEmpty": "まだコンテンツがありません。",
-  "releaseHighlightsPrev": "前へ",
-  "releaseHighlightsNext": "次へ",
-  "releaseHighlightsDone": "完了",
-  "moreVersionNotesEmpty": "このビルドの更新履歴が見つかりません",
-  "reportNotFound": "この地震報告は見つかりませんでした",
-  "moreVersionSnapshot": "テスト版",
-  "mapLayerSatelliteTransparentNoData": "データなし(陸上) = 透明",
-  "@meshtasticScanning": {
-    "description": "Scan in progress"
-  },
-  "restroomCategoryGovernment": "行政サービス施設",
-  "typhoonLegendCurrent": "現在中心",
+  "accountDelete": "アカウントを削除",
+  "accountDeleteHint": "ウェブサイトを開いて削除を完了します。",
+  "accountErrorExpired": "ログインが無効になりました。もう一度ログインしてください。",
+  "accountErrorNetwork": "ログインサーバーに接続できません。ネットワークを確認して、もう一度お試しください。",
+  "accountErrorNoBrowser": "ブラウザを開けませんでした。",
+  "accountErrorRejected": "ログインが完了しませんでした。もう一度お試しください。",
+  "accountErrorServer": "ログインサーバーで問題が発生しています。しばらくしてからお試しください。",
+  "accountErrorStorage": "このスマートフォンにログイン情報を安全に保存できないため、ログインしていません。",
+  "accountErrorTooManyTokens": "このアカウントの API トークン数が上限に達しています。アカウント管理ページで不要なトークンを削除してから、もう一度ログインしてください。",
+  "accountManage": "アカウントを管理",
+  "accountOptional": "ログインは任意です。地震速報、天気、通知はアカウントがなくても使えます。",
+  "accountSignIn": "ログインまたは登録",
+  "accountSignInHint": "ブラウザが開きます。メールアドレスと届いた確認コードを入力してください。パスワードは不要です。初めてログインするとアカウントが作成されます。",
+  "accountSignOut": "ログアウト",
+  "accountSignOutBody": "このスマートフォンからログイン情報を削除し、アクセス権を取り消します。",
+  "accountSignOutNotRevoked": "このスマートフォンからログアウトしましたが、サーバーに接続できず、アクセス権を取り消せませんでした。アカウント管理ページで「DPIP」という名前のトークンを削除できます。",
+  "accountSignOutTitle": "ExpTech アカウントからログアウトしますか？",
+  "accountSignedOut": "ログインしていません",
+  "accountSigningIn": "ログイン中…",
+  "accountTitle": "ExpTech アカウント",
+  "accountUserId": "ユーザー ID {id}",
   "aedAddress": "住所",
-  "mapLayerAed": "AED",
-  "changelogTypePrerelease": "ベータ",
-  "reportFilterIntensityInfoModernBody": "震度は 0–4、5弱、5強、6弱、6強、7。フィルタは新制に準拠し、それ以前の地震はリストで旧制表記になります。",
-  "typhoonOverlayWeatherNone": "なし",
-  "mapLayerStyleGray": "グレースケール（JMA）",
-  "weatherModeAuto": "自動",
-  "autoResolved": "{auto}（{mode}）",
-  "typhoonLabelProbCircle": "70%確率円",
-  "@radarCountyOutline": {
-    "description": "County-border overlay toggle in the map's radar overlay menu."
-  },
-  "notifyOptAll": "すべて受信",
-  "displayTheme": "テーマ",
-  "mapLayerSatelliteB07": "ひまわり 短波長赤外(B07)",
-  "@skyTimeSunrise": {
-    "description": "Label for the skyTimeSunrise option in the experimental backdrop settings."
-  },
-  "typhoonLabelDirection": "これまでの進行方向",
-  "@meshtasticLastSent": {
-    "description": "Age of the last sent packet"
-  },
-  "regionManageTitle": "登録地域",
-  "regionSaveNote": "通知は GPS または手動で設定した現在地に基づいて送信されます。登録地域は情報の閲覧用で、通知の送信には影響しません。地域の通知を見逃さないよう、手動の現在地は実際の位置に合わせてください。",
-  "@regionSaveNote": {
-    "description": "通知とよく使う地域の仕組みについての説明"
-  },
-  "typhoonLegendCone": "予報円",
-  "moreCwaEew": "中央気象署 緊急地震速報",
-  "onboardingPermsTitle": "権限の許可",
-  "mapLayerStyleJma": "雲頂強調（JMA）",
-  "rainInterval10m": "10分",
-  "meshtasticConnectAnyway": "接続する",
-  "reportListDayCount": "{count}",
-  "mapLayerSatelliteB06": "ひまわり 近赤外(B06)",
-  "mapLayerSatelliteTransparentReflectance": "低反射率・夜間 = 透明、地図が透ける",
-  "chartHourLabel": "{hour}時",
-  "mapLayerShelter": "避難所",
-  "typhoonOverlayProbabilityTooltip": "接近確率を表示（予報円を隠す）",
-  "mapLayerSatelliteNdwi": "ひまわり NDWI",
-  "disasterMapOverlayShelterTooltip": "避難所を表示",
-  "mapNavHumidity": "湿度",
-  "@meshtasticTraffic": {
-    "description": "Section: packet counters"
-  },
-  "reportDetailSortByIntensity": "震度順に並べ替え",
-  "homeRainTrendNoData": "データなし",
-  "mapLayerCategoryRadar": "レーダー",
-  "meshtasticShortName": "短縮名",
-  "@meshtasticStateConfiguring": {
-    "description": "Connection state label"
-  },
-  "mapLayerSatelliteAirmass": "ひまわり エアマス",
-  "@meshtasticPreset": {
-    "description": "LoRa modem preset"
-  },
-  "dataSectionWeather": "気象",
+  "aedCategory": "分類",
+  "aedDescription": "備考",
+  "aedEmergencyPhone": "緊急連絡先",
+  "aedHoursSaturday": "土曜の開館時間",
+  "aedHoursSunday": "日曜の開館時間",
   "aedHoursWeekday": "平日の開館時間",
-  "homeActiveEventsTitle": "発生中の事象",
-  "faq": "よくある質問",
-  "eewSerial": "第 {serial} 報",
-  "@radarTownOutline": {
-    "description": "Township-border overlay toggle in the map's radar overlay menu."
-  },
-  "reportFilterSort": "並び替え",
-  "@skyTimeMorning": {
-    "description": "Label for the skyTimeMorning option in the experimental backdrop settings."
-  },
-  "meshtasticRegionConfirm": "この無線機を TW 地域に切り替えますか?再起動して一時的に切断され、他のチャンネルも移動します。",
-  "dataEarthquakeSubtitle": "地震報告",
-  "typhoonNoActive": "発生中の台風なし",
-  "@meshtasticExcludeMqttHidden": {
-    "description": "How many nodes the filter is hiding",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "mapLayerSatelliteB11": "ひまわり 二酸化硫黄/雲相(B11)",
-  "navEvents": "イベント",
-  "onboardingTermsTitle": "サービス利用規約",
-  "@meshtasticChannels": {
-    "description": "Section: the radio's channel table"
-  },
-  "mapOsmOverlay": "詳細地図",
-  "mapOsmOverlayHint": "道路、建物、地名をより詳しく表示",
-  "mapOsmDetails": "詳細地図のレイヤー",
-  "moreDataSources": "データ提供元",
-  "dataSourceTremNet": "探索智慧科技有限公司 — TREM-Net",
-  "dataSourceCwa": "交通部中央氣象署 (CWA)",
-  "dataSourceJma": "気象庁 (JMA)",
-  "dataSourceNcdr": "國家災害防救科技中心 (NCDR)",
-  "dataSourceEcmwf": "European Centre for Medium-Range Weather Forecasts (ECMWF)",
-  "dataSourceNoaaGfs": "National Oceanic and Atmospheric Administration / National Centers for Environmental Prediction — Global Forecast System (NOAA/NCEP GFS)",
-  "dataSourceGovernmentOpenData": "政府資料開放平臺",
-  "dataSourceOpenStreetMap": "© OpenStreetMap contributors",
-  "dataSourceNasaMoon": "National Aeronautics and Space Administration / Goddard Space Flight Center Scientific Visualization Studio — CGI Moon Kit (NASA/GSFC SVS)",
-  "mapOsmDetailsHint": "{enabled} / {total} レイヤーを有効化",
-  "@mapOsmDetailsHint": {
-    "description": "How many of the OSM layers are enabled",
-    "placeholders": {
-      "enabled": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "mapOsmSurface": "地表",
-  "mapOsmParks": "公園",
-  "mapOsmLandUse": "土地利用",
-  "mapOsmAirportAreas": "空港エリア",
-  "mapOsmWater": "水域",
-  "mapOsmRivers": "河川",
-  "mapOsmBoundaries": "境界",
-  "mapOsmBuildings": "建物",
-  "mapOsmRoads": "道路",
-  "mapOsmRoadNames": "道路名",
-  "mapOsmWaterNames": "水域名",
-  "mapOsmPeaks": "山頂",
-  "mapOsmAirportNames": "空港名",
-  "mapOsmPlaceNames": "地名",
-  "mapOsmPoi": "注目施設",
-  "mapOsmHouseNumbers": "住居表示",
-  "mapOsmRestoreAll": "すべて復元",
-  "mapOsmSectionNatural": "自然地物",
-  "mapOsmSectionRoadsAndBuildings": "道路と建物",
-  "mapOsmSectionLabelsAndPlaces": "ラベルと場所",
-  "mapTownLabels": "郷鎮名",
-  "mapSettingsPanel": "地図設定パネル",
-  "notifySetFailed": "設定を保存できませんでした。もう一度お試しください。",
-  "meshtasticDisconnect": "切断",
-  "meshtasticUndecoded": "復号されていません",
-  "notifyAnnouncement": "お知らせ",
-  "onboardingIntroTitle": "DPIP へようこそ",
-  "regionCurrentUnavailable": "現在地はサービス対象地域外です",
-  "languageSystem": "システムの既定",
-  "skyTimeSunset": "日の入り",
-  "mapLayerSatelliteDust": "ひまわり 黄砂",
-  "mapAppAppleMaps": "Apple Maps",
-  "regionEdit": "変更",
-  "weatherDynamicState": "天気アニメーション",
-  "moonNow": "現在",
-  "@moonNow": {
-    "description": "Returns the moon page to the present moment"
-  },
-  "moonSectionAppearance": "見え方",
-  "@moonSectionAppearance": {
-    "description": "Section header: how the Moon looks at the chosen moment"
-  },
-  "moonSectionRiseSet": "月の出・月の入り",
-  "@moonSectionRiseSet": {
-    "description": "Section header: moonrise and moonset for the user's township"
-  },
-  "moonSectionUpcoming": "次の月相",
-  "@moonSectionUpcoming": {
-    "description": "Section header: the next full and new moons"
-  },
-  "moonSectionCalendar": "月齢カレンダー",
-  "@moonSectionCalendar": {
-    "description": "Section header: the month-at-a-glance phase calendar"
-  },
-  "moonDistance": "距離",
-  "@moonDistance": {
-    "description": "Earth-Moon centre-to-centre distance"
-  },
-  "moonKilometres": "km",
-  "@moonKilometres": {
-    "description": "Unit suffix for the lunar distance"
-  },
-  "moonApparentSize": "視直径",
-  "@moonApparentSize": {
-    "description": "The Moon's apparent angular diameter"
-  },
-  "moonRise": "月の出",
-  "@moonRise": {
-    "description": "Time the Moon rises"
-  },
-  "moonSet": "月の入り",
-  "@moonSet": {
-    "description": "Time the Moon sets"
-  },
-  "moonNextNewMoon": "次の新月",
-  "@moonNextNewMoon": {
-    "description": "Date and time of the next new moon"
-  },
-  "moonAlwaysUp": "終日地平線上",
-  "@moonAlwaysUp": {
-    "description": "Shown when the Moon neither rises nor sets and stays above the horizon"
-  },
-  "moonNoEvent": "この日はなし",
-  "@moonNoEvent": {
-    "description": "Shown when a calendar day has no moonrise or no moonset"
-  },
-  "sunTitle": "太陽",
-  "@sunTitle": {
-    "description": "Sun page title"
-  },
-  "sunSectionDaylight": "日照",
-  "@sunSectionDaylight": {
-    "description": "Section header: sunrise, noon, sunset, day length"
-  },
-  "sunSectionTwilight": "薄明",
-  "@sunSectionTwilight": {
-    "description": "Section header: the three twilight bands"
-  },
-  "sunSectionLight": "光",
-  "@sunSectionLight": {
-    "description": "Section header: golden and blue hour"
-  },
-  "sunSectionSundial": "日時計",
-  "@sunSectionSundial": {
-    "description": "Section header: equation of time and the next solar term"
-  },
-  "sunSectionTerms": "二十四節気",
-  "@sunSectionTerms": {
-    "description": "Section header: the year's twenty-four solar terms"
-  },
-  "sunRise": "日の出",
-  "@sunRise": {
-    "description": "Time the Sun rises"
-  },
-  "sunSet": "日の入り",
-  "@sunSet": {
-    "description": "Time the Sun sets"
-  },
-  "sunNoon": "南中",
-  "@sunNoon": {
-    "description": "Solar noon, the Sun's upper transit"
-  },
-  "sunDayLength": "昼の長さ",
-  "@sunDayLength": {
-    "description": "How long the Sun is above the horizon, as hours:minutes"
-  },
-  "sunTwilightCivil": "市民",
-  "@sunTwilightCivil": {
-    "description": "Civil twilight, the Sun 6 degrees below the horizon"
-  },
-  "sunTwilightNautical": "航海",
-  "@sunTwilightNautical": {
-    "description": "Nautical twilight, 12 degrees below"
-  },
-  "sunTwilightAstronomical": "天文",
-  "@sunTwilightAstronomical": {
-    "description": "Astronomical twilight, 18 degrees below"
-  },
-  "sunGoldenHourMorning": "朝のゴールデンアワー",
-  "@sunGoldenHourMorning": {
-    "description": "Morning golden hour span"
-  },
-  "sunGoldenHourEvening": "夕のゴールデンアワー",
-  "@sunGoldenHourEvening": {
-    "description": "Evening golden hour span"
-  },
-  "sunBlueHour": "ブルーアワー",
-  "@sunBlueHour": {
-    "description": "Blue hour span after sunset"
-  },
-  "sunEquationOfTime": "均時差",
-  "@sunEquationOfTime": {
-    "description": "Apparent solar time minus mean solar time"
-  },
-  "sunMinutes": "分",
-  "@sunMinutes": {
-    "description": "Unit suffix for the equation of time"
-  },
-  "solarTermNext": "次の節気",
-  "@solarTermNext": {
-    "description": "The next of the twenty-four solar terms"
-  },
-  "planetsTitle": "惑星",
-  "@planetsTitle": {
-    "description": "Planets page title"
-  },
-  "planetsSectionTonight": "現在",
-  "@planetsSectionTonight": {
-    "description": "Section header: the planets right now"
-  },
-  "planetUp": "地平線上",
-  "@planetUp": {
-    "description": "Badge: the planet is above the horizon"
-  },
-  "planetDown": "地平線下",
-  "@planetDown": {
-    "description": "Badge: the planet is below the horizon"
-  },
-  "planetInGlare": "太陽に近い",
-  "@planetInGlare": {
-    "description": "Badge: too close to the Sun to be seen"
-  },
-  "planetMagnitude": "等級",
-  "@planetMagnitude": {
-    "description": "Apparent visual magnitude"
-  },
-  "planetElongation": "離角",
-  "@planetElongation": {
-    "description": "Angular distance from the Sun"
-  },
-  "planetSky": "時間帯",
-  "@planetSky": {
-    "description": "Label for whether the planet is an evening or morning object"
-  },
-  "planetEvening": "宵の明星",
-  "@planetEvening": {
-    "description": "Sets after the Sun, so visible in the evening"
-  },
-  "planetMorning": "明けの明星",
-  "@planetMorning": {
-    "description": "Rises before the Sun, so visible before dawn"
-  },
-  "planetDistance": "距離",
-  "@planetDistance": {
-    "description": "Distance from the Earth"
-  },
-  "planetAu": "au",
-  "@planetAu": {
-    "description": "Unit suffix: astronomical units"
-  },
-  "planetAltitude": "高度",
-  "@planetAltitude": {
-    "description": "Height above the horizon right now"
-  },
-  "planetMercury": "水星",
-  "@planetMercury": {
-    "description": "Planet name"
-  },
-  "planetVenus": "金星",
-  "@planetVenus": {
-    "description": "Planet name"
-  },
-  "planetMars": "火星",
-  "@planetMars": {
-    "description": "Planet name"
-  },
-  "planetJupiter": "木星",
-  "@planetJupiter": {
-    "description": "Planet name"
-  },
-  "planetSaturn": "土星",
-  "@planetSaturn": {
-    "description": "Planet name"
-  },
-  "planetUranus": "天王星",
-  "@planetUranus": {
-    "description": "Planet name"
-  },
-  "planetNeptune": "海王星",
-  "@planetNeptune": {
-    "description": "Planet name"
-  },
-  "solarTermVernalEquinox": "春分",
-  "@solarTermVernalEquinox": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermPureBrightness": "清明",
-  "@solarTermPureBrightness": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermGrainRain": "穀雨",
-  "@solarTermGrainRain": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermStartOfSummer": "立夏",
-  "@solarTermStartOfSummer": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermGrainFull": "小満",
-  "@solarTermGrainFull": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermGrainInEar": "芒種",
-  "@solarTermGrainInEar": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermSummerSolstice": "夏至",
-  "@solarTermSummerSolstice": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMinorHeat": "小暑",
-  "@solarTermMinorHeat": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMajorHeat": "大暑",
-  "@solarTermMajorHeat": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermStartOfAutumn": "立秋",
-  "@solarTermStartOfAutumn": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermEndOfHeat": "処暑",
-  "@solarTermEndOfHeat": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermWhiteDew": "白露",
-  "@solarTermWhiteDew": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermAutumnalEquinox": "秋分",
-  "@solarTermAutumnalEquinox": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermColdDew": "寒露",
-  "@solarTermColdDew": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermFrostDescent": "霜降",
-  "@solarTermFrostDescent": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermStartOfWinter": "立冬",
-  "@solarTermStartOfWinter": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMinorSnow": "小雪",
-  "@solarTermMinorSnow": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMajorSnow": "大雪",
-  "@solarTermMajorSnow": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermWinterSolstice": "冬至",
-  "@solarTermWinterSolstice": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMinorCold": "小寒",
-  "@solarTermMinorCold": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMajorCold": "大寒",
-  "@solarTermMajorCold": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermStartOfSpring": "立春",
-  "@solarTermStartOfSpring": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermRainWater": "雨水",
-  "@solarTermRainWater": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermAwakeningOfInsects": "啓蟄",
-  "@solarTermAwakeningOfInsects": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "tonightTitle": "今夜",
-  "@tonightTitle": {
-    "description": "Tonight page title"
-  },
-  "tonightSectionDark": "観測ウィンドウ",
-  "@tonightSectionDark": {
-    "description": "Section header: the observing window"
-  },
-  "tonightAstronomicalNight": "天文薄明終了",
-  "@tonightAstronomicalNight": {
-    "description": "Dusk to dawn with the Sun 18 degrees down"
-  },
-  "tonightNeverDark": "完全に暗くならない",
-  "@tonightNeverDark": {
-    "description": "Shown when the Sun never gets 18 degrees below the horizon"
-  },
-  "tonightDarkWindow": "暗夜の時間帯",
-  "@tonightDarkWindow": {
-    "description": "The longest stretch with no Sun and no Moon"
-  },
-  "tonightMoonAllNight": "月が一晩中出ている",
-  "@tonightMoonAllNight": {
-    "description": "Shown when the Moon is up for the whole night"
-  },
-  "tonightDarkTotal": "暗夜合計",
-  "@tonightDarkTotal": {
-    "description": "Total dark time, hours:minutes"
-  },
-  "tonightMoonlight": "月明かり",
-  "@tonightMoonlight": {
-    "description": "The Moon's illuminated fraction tonight"
-  },
-  "tonightSectionShowers": "流星群",
-  "@tonightSectionShowers": {
-    "description": "Section header: meteor showers running now"
-  },
-  "tonightRadiantDown": "放射点が昇らない",
-  "@tonightRadiantDown": {
-    "description": "The shower's radiant never rises here"
-  },
-  "tonightPerHour": "個/時",
-  "@tonightPerHour": {
-    "description": "Unit: meteors per hour"
-  },
-  "tonightSectionSatellites": "衛星の通過",
-  "@tonightSectionSatellites": {
-    "description": "Section header: visible satellite passes"
-  },
-  "tonightSectionTargets": "今見られる天体",
-  "@tonightSectionTargets": {
-    "description": "Section header: deep-sky objects high enough to observe"
-  },
-  "showerQuadrantids": "しぶんぎ座",
-  "@showerQuadrantids": {
-    "description": "Meteor shower name"
-  },
-  "showerLyrids": "こと座",
-  "@showerLyrids": {
-    "description": "Meteor shower name"
-  },
-  "showerEtaAquariids": "みずがめ座η",
-  "@showerEtaAquariids": {
-    "description": "Meteor shower name"
-  },
-  "showerDeltaAquariids": "みずがめ座δ",
-  "@showerDeltaAquariids": {
-    "description": "Meteor shower name"
-  },
-  "showerPerseids": "ペルセウス座",
-  "@showerPerseids": {
-    "description": "Meteor shower name"
-  },
-  "showerOrionids": "オリオン座",
-  "@showerOrionids": {
-    "description": "Meteor shower name"
-  },
-  "showerSouthernTaurids": "おうし座南",
-  "@showerSouthernTaurids": {
-    "description": "Meteor shower name"
-  },
-  "showerLeonids": "しし座",
-  "@showerLeonids": {
-    "description": "Meteor shower name"
-  },
-  "showerGeminids": "ふたご座",
-  "@showerGeminids": {
-    "description": "Meteor shower name"
-  },
-  "showerUrsids": "こぐま座",
-  "@showerUrsids": {
-    "description": "Meteor shower name"
-  },
-  "deepSkyOpenCluster": "散開星団",
-  "@deepSkyOpenCluster": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyGlobularCluster": "球状星団",
-  "@deepSkyGlobularCluster": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkySpiralGalaxy": "渦巻銀河",
-  "@deepSkySpiralGalaxy": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyEllipticalGalaxy": "楕円銀河",
-  "@deepSkyEllipticalGalaxy": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyIrregularGalaxy": "不規則銀河",
-  "@deepSkyIrregularGalaxy": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyPlanetaryNebula": "惑星状星雲",
-  "@deepSkyPlanetaryNebula": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkySupernovaRemnant": "超新星残骸",
-  "@deepSkySupernovaRemnant": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyEmissionNebula": "散光星雲",
-  "@deepSkyEmissionNebula": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyReflectionNebula": "反射星雲",
-  "@deepSkyReflectionNebula": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyAsterism": "アステリズム",
-  "@deepSkyAsterism": {
-    "description": "Deep-sky object type: a star pattern, not a single object"
-  },
-  "almanacTitle": "暦",
-  "@almanacTitle": {
-    "description": "Almanac page title"
-  },
-  "almanacSectionToday": "今日",
-  "@almanacSectionToday": {
-    "description": "Section header: today's date in both calendars"
-  },
+  "aedOpenRemark": "開館時間メモ",
+  "aedPlaceDesc": "設置場所",
+  "aedRegion": "地域",
+  "aedType": "種類",
+  "aiChatAbout": "説明",
+  "aiChatCopied": "コピーしました",
+  "aiChatDisclaimer": "AIは間違えることがあります。緊急時は公式の警報に従ってください。",
+  "aiChatEmptyTitle": "何を知りたいですか？",
+  "aiChatInputHint": "地震・天気・台風について質問…",
+  "aiChatNew": "新しい会話",
+  "aiChatOpenSettings": "設定を開く",
+  "aiChatSend": "送信",
+  "aiChatSetupAction": "設定する",
+  "aiChatSetupBody": "自分のAIサービスのURL、APIキー、モデルを入力すると使えます。",
+  "aiChatSetupTitle": "AIサービスが未設定です",
+  "aiChatStop": "停止",
+  "aiChatStopped": "停止しました",
+  "aiChatSuggestionAlerts": "現在出ている災害情報は？",
+  "aiChatSuggestionQuakes": "最近地震はありましたか？",
+  "aiChatSuggestionRain": "今日ここは雨が降りますか？",
+  "aiChatSuggestionTyphoon": "今、台風はありますか？",
+  "aiChatThinking": "考え中…",
+  "aiChatTitle": "AIアシスタント",
+  "aiChatWaiting": "応答を待っています…",
+  "aiErrorBadResponse": "AIサービスの応答を読み取れませんでした。このURLはOpenAI互換のAPIではない可能性があります。",
+  "aiErrorNetwork": "AIサービスに接続できません。ネットワークを確認してください。",
+  "aiErrorNotFound": "APIまたはモデルが見つかりません。URLとモデル名を確認してください。",
+  "aiErrorRateLimited": "AIサービスのレート制限または利用枠の上限に達しました。しばらくしてから再試行するか、プランを確認してください。",
+  "aiErrorRejected": "AIサービスがリクエストを拒否しました。モデルがツール呼び出しに対応していない可能性があります。",
+  "aiErrorServer": "AIサービスで一時的なエラーが発生しました。しばらくしてから再試行してください。",
+  "aiErrorServiceSaid": "サービスからのメッセージ：{detail}",
+  "aiErrorTimeout": "AIサービスの応答に時間がかかりすぎています。",
+  "aiErrorTooManySteps": "AIがデータを何度も調べましたが答えが出ませんでした。もっと具体的に質問してください。",
+  "aiErrorToolsUnavailable": "DPIPのデータサーバーに接続できません。しばらくしてから再試行してください。",
+  "aiErrorUnauthorized": "APIキーが無効か期限切れ、またはこのモデルを使う権限がありません。",
+  "aiIntroBody": "最近の地震、明日の天気、台風の進路などを質問できます。AIはまずDPIPのデータをリアルタイムで調べてから、あなたの言語で答えます。",
+  "aiIntroCautionBody": "回答は参考情報です。危険がありそうなときは、まず身の安全を確保し、中央気象署や政府の公式の警報・指示に従ってください。",
+  "aiIntroCautionTitle": "AIは間違えることがあります",
+  "aiIntroDataBody": "質問はこの端末から、設定したAIサービスへ直接送られ、ExpTechを経由しません。AIがデータを必要とするときは、アプリがDPIPの公開データサーバーに問い合わせますが、送るのは検索条件（地域コードや日付など）だけで、キーや会話は含みません。「ここ」がどこかを伝えるため、アプリに登録した現在地と保存した郷鎮（名称とコードのみ）もAIに伝えます。",
+  "aiIntroDataTitle": "データの流れ",
+  "aiIntroLocalBody": "APIキーはシステムのキー保管庫（iOSのキーチェーン、AndroidのKeystore）に保存され、ExpTechにアップロードされることはなく、バックアップで別の端末に移ることもありません。会話は保存されず、アプリを閉じると消えます。",
+  "aiIntroLocalTitle": "キーはこの端末にだけ保存され、会話は保存されません",
+  "aiIntroMcpBody": "DPIPのデータはMCPサーバーとしても公開されています（読み取り専用、キー不要）。Claude、ChatGPT など MCP 対応ツールにつないで、自分だけの使い方ができます。",
+  "aiIntroMcpTitle": "自分で作る",
+  "aiIntroOwnKeyBody": "ツール呼び出しに対応した OpenAI 互換の AI サービス（OpenAI、Google Gemini、Anthropic、OpenRouter など）の URL と API キーを入力します。利用量と料金はそのサービス側で計算されます。",
+  "aiIntroOwnKeyTitle": "自分のAIサービスを使います",
+  "aiIntroStart": "設定を始める",
+  "aiIntroTitle": "AIアシスタント",
+  "aiMcpBody": "Streamable HTTP に対応した MCP クライアントなら、このアドレスをそのまま使えます。",
+  "aiMcpCopied": "コピーしました",
+  "aiMcpCopyConfig": "設定例をコピー",
+  "aiMcpCopyUrl": "URLをコピー",
+  "aiMcpTitle": "DPIP MCPサーバー",
+  "aiSettingsApiKey": "APIキー",
+  "aiSettingsApiKeyHelper": "この端末のキー保管庫にのみ保存されます。キーが不要なサービスでは空欄のままにしてください。",
+  "aiSettingsApiKeySaved": "キーは保存済みです。空欄のままにすると今のキーを使い続けます。サービス URL を変えると削除されます。",
+  "aiSettingsBaseUrl": "API の URL",
+  "aiSettingsBaseUrlHelper": "APIのベースURL。通常は /v1 で終わります。",
+  "aiSettingsFetchModels": "モデル一覧を取得",
+  "aiSettingsFilterModels": "モデルを検索",
+  "aiSettingsForget": "AI設定をすべて消去",
+  "aiSettingsForgetBody": "URL、モデル、キーがこの端末から削除されます。",
+  "aiSettingsForgetConfirm": "消去",
+  "aiSettingsForgetTitle": "AI設定を消去しますか？",
+  "aiSettingsForgotten": "AI設定を消去しました",
+  "aiSettingsHideKey": "キーを隠す",
+  "aiSettingsKeyRemoved": "キーを削除しました",
+  "aiSettingsModel": "モデル",
+  "aiSettingsModelEmpty": "モデルを入力または選択してください",
+  "aiSettingsModelHelper": "ツール呼び出し（function calling）に対応したモデルが必要です。右のボタンでモデル一覧を取得できます。",
+  "aiSettingsNoModels": "このサービスはモデルを公開していません。モデル名を直接入力してください。",
+  "aiSettingsPrivacy": "プライバシー",
+  "aiSettingsPrivacyBody": "キーはこの端末のキー保管庫にのみ保存され、ExpTechにアップロードされることはありません。会話はこの端末とあなたのAIサービスの間だけでやり取りされ、保存されません。AIがデータを調べるときは、検索条件だけがDPIPのデータサーバーに送られます。",
+  "aiSettingsRemoveKey": "保存したキーを削除",
+  "aiSettingsSave": "保存",
+  "aiSettingsSaveFailed": "設定を保存できませんでした。もう一度お試しください。",
+  "aiSettingsSaved": "保存しました",
+  "aiSettingsService": "AIサービス",
+  "aiSettingsServiceBody": "ツール呼び出しに対応した OpenAI 互換サービス（/chat/completions）なら使えます。下のサービスをタップすると URL が入力されます。",
+  "aiSettingsShowKey": "キーを表示",
+  "aiSettingsTitle": "AI設定",
+  "aiSettingsUrlEmpty": "URLを入力してください",
+  "aiSettingsUrlInsecure": "https:// を使ってください。http:// はこの端末自身（localhost）にだけ使えます。",
+  "aiSettingsUrlInvalid": "有効なURLではありません",
+  "aiToolDone": "{subject}を調べました",
+  "aiToolEarthquake": "地震情報",
+  "aiToolFailed": "{subject}を取得できませんでした",
+  "aiToolNotices": "災害情報",
+  "aiToolOther": "データ",
+  "aiToolPlaces": "地点",
+  "aiToolRunning": "{subject}を調べています…",
+  "aiToolTimeline": "データの時刻",
+  "aiToolTsunami": "津波情報",
+  "aiToolTyphoon": "台風情報",
+  "aiToolWeather": "気象情報",
   "almanacGregorian": "西暦",
   "@almanacGregorian": {
     "description": "The Gregorian date"
-  },
-  "almanacLunar": "旧暦",
-  "@almanacLunar": {
-    "description": "The lunisolar date"
-  },
-  "almanacYear": "歳次",
-  "@almanacYear": {
-    "description": "The sexagenary year and its zodiac animal"
-  },
-  "almanacMonthLength": "月の大小",
-  "@almanacMonthLength": {
-    "description": "Whether this lunar month has 29 or 30 days"
-  },
-  "almanacLongMonth": "30日",
-  "@almanacLongMonth": {
-    "description": "A 30-day lunar month"
-  },
-  "almanacShortMonth": "29日",
-  "@almanacShortMonth": {
-    "description": "A 29-day lunar month"
   },
   "almanacLeapPrefix": "閏",
   "@almanacLeapPrefix": {
     "description": "Prefix marking an intercalary lunar month"
   },
-  "almanacSectionLunarEclipses": "月食",
-  "@almanacSectionLunarEclipses": {
-    "description": "Section header: upcoming lunar eclipses"
+  "almanacLongMonth": "30日",
+  "@almanacLongMonth": {
+    "description": "A 30-day lunar month"
   },
-  "almanacSectionSolarEclipses": "日食",
-  "@almanacSectionSolarEclipses": {
-    "description": "Section header: solar eclipses visible from here"
-  },
-  "almanacNoSolarEclipse": "範囲内になし",
-  "@almanacNoSolarEclipse": {
-    "description": "No solar eclipse is visible from here in the search window"
-  },
-  "eclipseTotal": "皆既",
-  "@eclipseTotal": {
-    "description": "Eclipse type"
-  },
-  "eclipsePartial": "部分",
-  "@eclipsePartial": {
-    "description": "Eclipse type"
-  },
-  "eclipseAnnular": "金環",
-  "@eclipseAnnular": {
-    "description": "Eclipse type: a ring of Sun remains"
-  },
-  "eclipsePenumbral": "半影",
-  "@eclipsePenumbral": {
-    "description": "Eclipse type: the Moon only enters the outer shadow"
-  },
-  "zodiacRat": "子",
-  "@zodiacRat": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacOx": "丑",
-  "@zodiacOx": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacTiger": "寅",
-  "@zodiacTiger": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacRabbit": "卯",
-  "@zodiacRabbit": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacDragon": "辰",
-  "@zodiacDragon": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacSnake": "巳",
-  "@zodiacSnake": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacHorse": "午",
-  "@zodiacHorse": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacGoat": "未",
-  "@zodiacGoat": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacMonkey": "申",
-  "@zodiacMonkey": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacRooster": "酉",
-  "@zodiacRooster": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacDog": "戌",
-  "@zodiacDog": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacPig": "亥",
-  "@zodiacPig": {
-    "description": "Chinese zodiac animal"
-  },
-  "tideTitle": "潮汐",
-  "@tideTitle": {
-    "description": "Tide page title"
-  },
-  "tideDisclaimer": "天文起潮力のみで、港湾の潮汐表ではありません。潮位は気象庁の公表値をご覧ください。",
-  "@tideDisclaimer": {
-    "description": "Says plainly that this is the astronomical forcing, not a harbour tide table"
-  },
-  "tideSectionNow": "現在",
-  "@tideSectionNow": {
-    "description": "Section header: the tide-raising force right now"
-  },
-  "tidePhase": "周期",
-  "@tidePhase": {
-    "description": "Where in the spring-neap cycle the tide sits"
-  },
-  "tideSpring": "大潮",
-  "@tideSpring": {
-    "description": "Spring tide: Sun and Moon aligned"
-  },
-  "tideNeap": "小潮",
-  "@tideNeap": {
-    "description": "Neap tide: Sun and Moon at right angles"
-  },
-  "tideMiddling": "中潮",
-  "@tideMiddling": {
-    "description": "Between spring and neap"
-  },
-  "tideLunarDistanceFactor": "月の引力",
-  "@tideLunarDistanceFactor": {
-    "description": "How much stronger the Moon's pull is than at mean distance"
-  },
-  "tideEquilibrium": "平衡潮位",
-  "@tideEquilibrium": {
-    "description": "The equilibrium tide height"
-  },
-  "tideMetres": "m",
-  "@tideMetres": {
-    "description": "Unit: metres"
-  },
-  "tidePerigeanSpring": "次の近地点大潮",
-  "@tidePerigeanSpring": {
-    "description": "The next spring tide at lunar perigee - the highest water"
-  },
-  "tideSectionTurningPoints": "転換点",
-  "@tideSectionTurningPoints": {
-    "description": "Section header: when the forcing peaks and troughs"
-  },
-  "tideHigh": "高",
-  "@tideHigh": {
-    "description": "A high point of the tidal forcing"
-  },
-  "tideLow": "低",
-  "@tideLow": {
-    "description": "A low point of the tidal forcing"
-  },
-  "skyChartTitle": "星図",
-  "@skyChartTitle": {
-    "description": "Sky chart page title"
-  },
-  "skyChartNorth": "北",
-  "@skyChartNorth": {
-    "description": "Compass point on the sky chart"
-  },
-  "skyChartEast": "東",
-  "@skyChartEast": {
-    "description": "Compass point on the sky chart"
-  },
-  "skyChartSouth": "南",
-  "@skyChartSouth": {
-    "description": "Compass point on the sky chart"
-  },
-  "skyChartWest": "西",
-  "@skyChartWest": {
-    "description": "Compass point on the sky chart"
-  },
-  "tonightElementAge": "軌道要素 {days} 日前",
-  "@tonightElementAge": {
-    "description": "How old the bundled satellite element set is, in days",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
+  "almanacLunar": "旧暦",
+  "@almanacLunar": {
+    "description": "The lunisolar date"
   },
   "almanacLunarDate": "{leap}{month} 月 {day} 日",
   "@almanacLunarDate": {
@@ -1865,136 +154,932 @@
       }
     }
   },
-  "tonightNoShowers": "流星群なし",
-  "@tonightNoShowers": {
-    "description": "Shown when no meteor shower is running today"
+  "almanacMonthLength": "月の大小",
+  "@almanacMonthLength": {
+    "description": "Whether this lunar month has 29 or 30 days"
   },
-  "tonightNoPasses": "48 時間以内に可視通過なし",
-  "@tonightNoPasses": {
-    "description": "Shown when no satellite pass is visible in the next two days"
+  "almanacNoSolarEclipse": "範囲内になし",
+  "@almanacNoSolarEclipse": {
+    "description": "No solar eclipse is visible from here in the search window"
   },
-  "tonightSatellitesUnavailable": "軌道データを読み込めません",
-  "@tonightSatellitesUnavailable": {
-    "description": "Shown when the bundled element set could not be read"
+  "almanacSectionLunarEclipses": "月食",
+  "@almanacSectionLunarEclipses": {
+    "description": "Section header: upcoming lunar eclipses"
   },
-  "tonightNoTargets": "十分な高度の天体なし",
-  "@tonightNoTargets": {
-    "description": "Shown when nothing in the catalogue is high enough tonight"
+  "almanacSectionSolarEclipses": "日食",
+  "@almanacSectionSolarEclipses": {
+    "description": "Section header: solar eclipses visible from here"
   },
-  "skyChartUnavailable": "星表を読み込めません",
-  "@skyChartUnavailable": {
-    "description": "Shown when the bundled star catalogue could not be read"
+  "almanacSectionToday": "今日",
+  "@almanacSectionToday": {
+    "description": "Section header: today's date in both calendars"
   },
-  "permissionSettingsTitle": "設定から許可してください",
-  "@permissionSettingsTitle": {
-    "description": "Dialog title: the permission must be granted in system settings"
+  "almanacShortMonth": "29日",
+  "@almanacShortMonth": {
+    "description": "A 29-day lunar month"
   },
-  "permissionSettingsHint": "アプリに戻ると自動で再確認します。",
-  "@permissionSettingsHint": {
-    "description": "Reassures the user they can come back and that the app re-checks on return"
+  "almanacTitle": "暦",
+  "@almanacTitle": {
+    "description": "Almanac page title"
   },
-  "permissionOpenSettings": "設定を開く",
-  "@permissionOpenSettings": {
-    "description": "Button that opens the system settings page"
+  "almanacYear": "歳次",
+  "@almanacYear": {
+    "description": "The sexagenary year and its zodiac animal"
   },
-  "permissionSettingsMessage": "「{what}」は拒否されており、システムは再度確認しません。設定から許可してください。",
-  "permissionGuideNotification": "システム設定から通知を許可してください。",
-  "permissionGuideForegroundLocation": "システム設定から正確な位置情報を許可してください。",
-  "permissionGuideBackgroundLocation": "「{option}」で「常に許可」を選択してください。",
-  "@permissionGuideBackgroundLocation": {
-    "description": "Instruction for background location",
-    "placeholders": {
-      "option": {}
-    }
+  "appLogs": "アプリログ",
+  "autoResolved": "{auto}（{mode}）",
+  "bugTrackerCannotDisplay": "この内容は表示できません — Discord でご確認ください",
+  "bugTrackerDeveloper": "開発者",
+  "bugTrackerEmpty": "報告されたバグはまだありません",
+  "bugTrackerGoToDiscord": "見つからない問題はDiscordで報告してください！",
+  "bugTrackerJoinDiscussion": "Discord で議論に参加する",
+  "bugTrackerNoMatch": "選択したタグに一致する報告はありません",
+  "bugTrackerReplies": "返信",
+  "bugTrackerSortLast": "最新の返信",
+  "bugTrackerSortMostDiscussed": "返信が多い順",
+  "bugTrackerStaff": "スタッフ",
+  "changelogBodyEmpty": "このリリースの説明はありません。",
+  "changelogCurrentVersion": "現行",
+  "changelogEmpty": "リリースノートはまだありません",
+  "changelogOpenOnGitHub": "GitHub で見る",
+  "changelogShowSnapshots": "スナップショットを表示",
+  "changelogTitle": "更新履歴",
+  "changelogTypePrerelease": "ベータ",
+  "changelogTypeStable": "正式",
+  "chartHourLabel": "{hour}時",
+  "commonCancel": "キャンセル",
+  "@commonCancel": {
+    "description": "Dismisses a dialog without acting"
   },
-  "permissionGuideBackgroundExecution": "システム設定でバックグラウンド実行を許可し、通知が停止されないようにしてください。",
-  "permissionGuideUnusedPause": "アプリが「未使用」と表示される場合は、システム設定で「許可」を選択してください。",
-  "permissionGuideUnusedFreeSpace": "ストレージ不足で一時停止された場合は、キャッシュを削除して再度開いてください。",
-  "permissionGuideUnusedRevoke": "アプリの権限が取り消された場合は、システム設定で再度許可してください。",
-  "permissionGuideUnusedPlayProtect": "Play プロテクトが一時停止した場合は、Google Play でアプリの状態を確認してください。",
-  "permissionGuideVendorPower": "「{vendor}」の省電力設定で、このアプリを「制限なし」に設定してください。",
-  "@permissionGuideVendorPower": {
-    "description": "Instruction for vendor power saving",
-    "placeholders": {
-      "vendor": {}
-    }
+  "commonClose": "閉じる",
+  "commonEmpty": "表示する項目がありません",
+  "commonError": "問題が発生しました",
+  "commonFetchFailed": "データを取得できませんでした。しばらくしてから再度お試しください。",
+  "commonLoading": "読み込み中…",
+  "commonRetry": "再試行",
+  "dataEarthquakeSubtitle": "地震報告",
+  "dataSectionAstronomy": "天文",
+  "@dataSectionAstronomy": {
+    "description": "Astronomy section header in the data catalogue"
   },
-  "permissionLiveActivities": "ライブアクティビティ",
-  "permissionLiveActivitiesDesc": "緊急地震速報の発表中、ロック画面とダイナミックアイランドに最新の情報を表示し続けます。オフでも通知は通常どおり届きます。",
-  "permissionGuideLiveActivities": "iOS ではこのスイッチを直接開けません。「設定」の DPIP のページが開くので、そこで「ライブアクティビティ」をオンにしてください。",
-  "permissionTurnOff": "オフにする",
-  "permissionLiveUpdate": "Live Update",
-  "permissionLiveUpdateDesc": "緊急地震速報の発表中、ステータスバーと通知シェードにカウントダウンと最新の情報を表示し続けます。オフでも通知は通常どおり届きます。",
-  "permissionGuideLiveActivitiesOff": "iOS ではこのスイッチを直接開けません。「設定」の DPIP のページが開くので、そこで「ライブアクティビティ」をオフにしてください。",
-  "permissionGuideLiveUpdate": "次に開くシステム設定のページで、DPIP の Live Update を許可してください。",
-  "permissionGuideLiveUpdateOff": "次に開くシステム設定のページで、DPIP の Live Update をオフにしてください。",
-  "permissionSwitchOnTitle": "設定からオンにしてください",
-  "permissionSwitchOffTitle": "設定からオフにしてください",
-  "permissionSwitchOnMessage": "「{what}」はシステム設定でのみオンにできます。",
-  "permissionSwitchOffMessage": "「{what}」はシステム設定でのみオフにできます。オフでも通知は通常どおり届きます。",
-  "notifyLivePresentationOn": "オン ― タップして設定でオフにする",
-  "notifyLivePresentationOff": "オフ ― タップして設定でオンにする",
-  "permissionStillRequired": "まだ必要です。設定から有効にしてください。",
-  "permissionVerifyManually": "システム設定でこの権限が有効かどうか手動で確認してください。",
-  "permissionBackgroundLocationOption": "「常に許可」",
-  "@permissionSettingsMessage": {
-    "description": "Explains that the system will not ask again for this permission",
-    "placeholders": {
-      "what": {
-        "type": "String"
-      }
-    }
+  "dataSectionSeismic": "地震",
+  "dataSectionWeather": "気象",
+  "dataSourceCwa": "交通部中央氣象署 (CWA)",
+  "dataSourceEcmwf": "European Centre for Medium-Range Weather Forecasts (ECMWF)",
+  "dataSourceGovernmentOpenData": "政府資料開放平臺",
+  "dataSourceJma": "気象庁 (JMA)",
+  "dataSourceNasaMoon": "National Aeronautics and Space Administration / Goddard Space Flight Center Scientific Visualization Studio — CGI Moon Kit (NASA/GSFC SVS)",
+  "dataSourceNcdr": "國家災害防救科技中心 (NCDR)",
+  "dataSourceNoaaGfs": "National Oceanic and Atmospheric Administration / National Centers for Environmental Prediction — Global Forecast System (NOAA/NCEP GFS)",
+  "dataSourceOpenStreetMap": "© OpenStreetMap contributors",
+  "dataSourceTremNet": "探索智慧科技有限公司 — TREM-Net",
+  "deepSkyAsterism": "アステリズム",
+  "@deepSkyAsterism": {
+    "description": "Deep-sky object type: a star pattern, not a single object"
   },
+  "deepSkyEllipticalGalaxy": "楕円銀河",
+  "@deepSkyEllipticalGalaxy": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyEmissionNebula": "散光星雲",
+  "@deepSkyEmissionNebula": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyGlobularCluster": "球状星団",
+  "@deepSkyGlobularCluster": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyIrregularGalaxy": "不規則銀河",
+  "@deepSkyIrregularGalaxy": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyOpenCluster": "散開星団",
+  "@deepSkyOpenCluster": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyPlanetaryNebula": "惑星状星雲",
+  "@deepSkyPlanetaryNebula": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyReflectionNebula": "反射星雲",
+  "@deepSkyReflectionNebula": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkySpiralGalaxy": "渦巻銀河",
+  "@deepSkySpiralGalaxy": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkySupernovaRemnant": "超新星残骸",
+  "@deepSkySupernovaRemnant": {
+    "description": "Deep-sky object type"
+  },
+  "defaultMapLayerSettings": "地図の初期レイヤー",
+  "defaultMapLayerSubtitle": "地図タブを開いたときに表示するレイヤーです。下部ナビのアイコンとラベルもこれに合わせます。",
+  "disasterMapOverlayAedTooltip": "AEDの位置を表示",
+  "disasterMapOverlayMenuTooltip": "防災マップのレイヤー",
+  "disasterMapOverlayRestroomTooltip": "トイレを表示",
+  "disasterMapOverlaySectionLayers": "レイヤー",
+  "disasterMapOverlayShelterTooltip": "避難所を表示",
+  "displayColorVision": "色覚調整",
+  "displayColorVisionDesc": "地図の色を含め、アプリ全体の配色を調整します。",
+  "displayColorVisionDeutan": "2型（緑）",
+  "displayColorVisionNone": "なし",
+  "displayColorVisionProtan": "1型（赤）",
+  "displayColorVisionTritan": "3型（青黄）",
+  "displayContrast": "コントラスト",
+  "displayContrastDesc": "コントラストを上げると、文字と背景の区別がはっきりします。",
+  "displayContrastHigh": "高",
+  "displayContrastMedium": "中",
+  "displayContrastStandard": "標準",
+  "displayPreviewSample": "地震情報のサンプル",
+  "displayScaleDefault": "標準",
+  "displayScaleHuge": "特大",
+  "displayScaleLarge": "大",
+  "displayScaleSmall": "小",
+  "displaySettings": "表示",
   "displayTextSize": "文字サイズ",
   "displayTextSizeDesc": "アプリの画面にのみ適用され、地図のラベルの大きさは変わりません。",
   "displayTextWeight": "文字の太さ",
   "displayTextWeightDesc": "文字を太くすると読みやすくなることがあります。",
-  "displayContrast": "コントラスト",
-  "displayContrastDesc": "コントラストを上げると、文字と背景の区別がはっきりします。",
-  "displayColorVision": "色覚調整",
-  "displayColorVisionDesc": "地図の色を含め、アプリ全体の配色を調整します。",
-  "displayColorVisionNone": "なし",
-  "displayColorVisionProtan": "1型（赤）",
-  "displayColorVisionDeutan": "2型（緑）",
-  "displayColorVisionTritan": "3型（青黄）",
-  "displayPreviewSample": "地震情報のサンプル",
-  "displayScaleSmall": "小",
-  "displayScaleDefault": "標準",
-  "displayScaleLarge": "大",
-  "displayScaleHuge": "特大",
-  "displayWeightNormal": "標準",
-  "displayWeightMedium": "やや太い",
+  "displayTheme": "テーマ",
   "displayWeightBold": "太い",
-  "displayContrastStandard": "標準",
-  "displayContrastMedium": "中",
-  "displayContrastHigh": "高",
+  "displayWeightMedium": "やや太い",
+  "displayWeightNormal": "標準",
+  "dpmNo": "いいえ",
+  "dpmOpenInMaps": "地図アプリで開く",
+  "@dpmOpenInMaps": {},
+  "dpmSheetEmpty": "地図上のマーカーをタップして詳細を表示",
+  "dpmYes": "はい",
+  "dumpCopyAgain": "もう一度コピー",
+  "dumpIncludeSensitive": "正確な位置情報を含める",
+  "dumpIncludeSensitiveHint": "ログとバックグラウンド位置情報の座標を含めます。未選択の場合は null に置き換えます",
+  "dumpLinkCopied": "リンクをクリップボードにコピーしました",
+  "dumpUpload": "アップロード",
+  "dumpUploadFailed": "アップロードに失敗しました",
+  "dumpUploaded": "アップロードしました",
+  "durationDays": "{count, plural, other{{count}日}}",
+  "durationHours": "{count, plural, other{{count}時間}}",
+  "durationMinutes": "{count, plural, other{{count}分}}",
+  "eclipseAnnular": "金環",
+  "@eclipseAnnular": {
+    "description": "Eclipse type: a ring of Sun remains"
+  },
+  "eclipsePartial": "部分",
+  "@eclipsePartial": {
+    "description": "Eclipse type"
+  },
+  "eclipsePenumbral": "半影",
+  "@eclipsePenumbral": {
+    "description": "Eclipse type: the Moon only enters the outer shadow"
+  },
+  "eclipseTotal": "皆既",
+  "@eclipseTotal": {
+    "description": "Eclipse type"
+  },
+  "eewArrived": "到達",
+  "eewCancelled": "取り消し",
+  "eewCancelledNotice": "発表元がこの速報を取り消しました",
+  "eewCountdown": "あと {seconds} 秒",
+  "eewFeedDown": "緊急地震速報の接続が切れています。再接続中…",
+  "eewLocalIntensity": "現在地の推定",
+  "eewNone": "現在、緊急地震速報はありません",
+  "eewSWave": "S波",
+  "eewSerial": "第 {serial} 報",
+  "eewSourceAll": "すべての情報源",
+  "eewSourceAllDescription": "すべての発表機関の緊急地震速報を表示します。",
+  "eewSourceCwaOnly": "中央気象署のみ",
+  "eewSourceCwaOnlyDescription": "台湾中央気象署（CWA）が発表した緊急地震速報のみを表示します。",
+  "eewSourceSettings": "緊急地震速報の情報源",
+  "eewSourceSubtitle": "表示する緊急地震速報の発表機関を選択します。",
+  "eewSpokenAnnouncementDescription": "強震モニタを開いているとき、警報音の前に予想震度を音声で読み上げます。",
+  "eewSpokenAnnouncementOff": "オフ",
+  "eewSpokenAnnouncementOn": "オン",
+  "eewSpokenAnnouncementOnDescription": "予想震度を音声で読み上げてから警報音を鳴らします。その分、警報音は読み上げの長さだけ遅れます。",
+  "eewSpokenAnnouncementTitle": "予想震度を読み上げる",
+  "eewSpokenLocalIntensity": "現在地の予想震度、{intensity}。",
+  "eewSpokenMaxIntensity": "予想最大震度、{intensity}。",
+  "eewSummary": "M{magnitude}・深さ {depth} km",
+  "eewTitle": "緊急地震速報",
+  "eventDetailAffectedAreas": "影響地域",
+  "eventDetailEewLatest": "最新の推定",
+  "eventDetailEnds": "終了時刻：{time}",
+  "eventDetailEndsUndetermined": "未定",
+  "eventDetailIntensityByArea": "各地の震度",
+  "eventDetailMissingStations": "未受信の観測点",
+  "eventDetailReports": "すべての報",
+  "eventDetailShowAll": "すべて表示（{count}）",
+  "eventDetailShowLess": "閉じる",
+  "eventDetailShowOriginal": "原文を表示",
+  "eventDetailShowTranslation": "翻訳を表示",
+  "eventDetailStations": "観測点",
+  "eventDetailTitle": "イベント詳細",
+  "eventDetailTsunamiByArea": "地域ごとの予想",
+  "eventDetailTsunamiObserved": "観測値",
+  "eventFactArrivalTime": "到達時刻",
+  "eventFactDepth": "深さ",
+  "eventFactEpicenter": "震央",
+  "eventFactGust": "最大瞬間風速",
+  "eventFactLightningStrikes": "落雷数",
+  "eventFactLocation": "場所",
+  "eventFactMagnitude": "マグニチュード",
+  "eventFactMaxIntensity": "最大震度",
+  "eventFactOriginTime": "発生時刻",
+  "eventFactRainfall": "1時間雨量",
+  "eventFactRoad": "道路",
+  "eventFactSerial": "報数",
+  "eventFactStation": "観測所",
+  "eventFactVisibility": "視程",
+  "eventFactWarningLevel": "警戒水位",
+  "eventFactWaterLevel": "水位",
+  "eventFactWaveHeight": "波の高さ",
+  "eventFactWindSpeed": "風速",
+  "eventHazardAnnouncement": "お知らせ",
+  "eventHazardClosure": "休業・休校",
+  "eventHazardDamRelease": "ダム放流",
+  "eventHazardDebrisFlow": "土石流",
+  "eventHazardEarthquake": "地震",
+  "eventHazardFlood": "浸水",
+  "eventHazardFog": "濃霧",
+  "eventHazardHeavyRain": "大雨",
+  "eventHazardLandslideDam": "天然ダム",
+  "eventHazardOther": "その他",
+  "eventHazardRiverRise": "河川水位",
+  "eventHazardRoadClosure": "通行止め",
+  "eventHazardSwell": "高波",
+  "eventHazardThunderstorm": "雷雨",
+  "eventHazardTsunami": "津波",
+  "eventHazardWind": "強風",
+  "eventReportKindCancel": "取り消し",
+  "eventReportKindCorrect": "訂正済み",
+  "eventReportKindIssue": "発表",
+  "eventReportKindUnknown": "不明",
+  "eventReportKindUpdate": "更新",
+  "eventReportSerial": "第 {serial} 報",
+  "eventStatusActive": "発表中",
+  "eventStatusCancelled": "取り消し済み",
+  "eventStatusEnded": "終了",
+  "eventStatusOpenEnded": "終了時刻未定",
+  "eventUntranslatedNotice": "まだお使いの言語に翻訳されていないため、中国語の原文を表示しています。",
+  "eventUntranslatedTag": "未翻訳",
+  "experimentalCategoryGraphics": "グラフィック",
+  "experimentalCategorySound": "サウンド",
+  "experimentalCategoryTools": "ツール",
+  "experimentalFeatures": "実験的機能",
+  "experimentalMeshtastic": "Meshtastic",
+  "experimentalMeshtasticSubtitle": "LoRa オフグリッド通信（開発中）",
+  "experimentalMeshtasticWarningBody": "まだ未完成の機能です。問題が起きたり、使えない場合があります。オンにすると「その他」に Mesh の項目が現れ、地図にも Mesh レイヤーが追加されます。",
+  "experimentalMeshtasticWarningConfirm": "それでもオンにする",
+  "experimentalMeshtasticWarningTitle": "Meshtastic は開発中です",
+  "experimentalSeismometer": "地震計",
+  "experimentalSeismometerSubtitle": "データタブに地震計を表示します",
+  "experimentalUnlockAlready": "「実験的機能」の隠しオプションはすでに表示されています",
+  "experimentalUnlockDone": "「実験的機能」に隠しオプションを表示しました",
+  "experimentalUnlockTapsLeft": "{count, plural, other{あと {count} 回タップすると「実験的機能」に隠しオプションが表示されます}}",
+  "faq": "よくある質問",
+  "feedConnecting": "接続中…",
+  "feedOffline": "接続が切断されました",
+  "feedReplaying": "再生中",
+  "feedStale": "データが最新でない可能性があります",
+  "freshnessSavedCopy": "接続できません・{age}前のデータを表示中",
+  "freshnessSavedCopyUnknownAge": "接続できません・保存済みのデータを表示中",
+  "homeActiveEventsEmpty": "発生中の事象はありません",
+  "homeActiveEventsTitle": "発生中の事象",
+  "homeDetailBeaufort": "風力 {level}",
+  "homeDetailDewPoint": "露点",
+  "homeDetailElevation": "標高",
+  "homeDetailFeelsLikeRange": "体感 {min}°–{max}°",
+  "homeDetailPeakWind": "最大風 {wind}",
+  "homeDetailRainChance": "降水確率",
+  "homeDetailRainPeakTime": "降水のピーク {time}",
+  "homeDetailRainSummary": "最高 {pop}% · 平均湿度 {humidity}%",
+  "homeForecastAxisTemp": "{temp}°C",
+  "homeForecastEmpty": "予報データがありません",
+  "homeForecastFeelsLike": "体感 {temp}°",
+  "homeForecastHighLow": "最高 {high}°C · 最低 {low}°C",
+  "homeForecastHumidity": "湿度 {value}%",
+  "homeForecastPop": "{pop}%",
+  "homeForecastTitle": "24時間予報",
+  "homeForecastUnavailable": "地域を選ぶと予報を表示します",
+  "homeForecastWind": "{direction} · 風力{level}",
+  "homeManualLocationHint": "現在地は手動設定です。タップすると自動に戻せます",
+  "homeRainTrendHeavyStopping": "{minutes}分後に大雨が止む見込みです",
+  "homeRainTrendHeavySustained": "今後1時間は大雨が続きます",
+  "homeRainTrendLightStopping": "{minutes}分後に小雨が止む見込みです",
+  "homeRainTrendLightSustained": "今後1時間は小雨が続きます",
+  "homeRainTrendMinute": "{minute}分",
+  "homeRainTrendNoData": "データなし",
+  "homeRainTrendScattered": "にわか雨の可能性があります",
+  "homeRainTrendTitle": "今後1時間の雨",
+  "homeRainTrendUpdated": "更新 {time}",
+  "homeViewOnMap": "地図で見る",
+  "language": "言語",
+  "languageName": "日本語",
+  "languageSettings": "言語設定",
+  "languageSystem": "システムの既定",
+  "lightningLegendCc": "雲間 · {minutes} 分以内",
+  "lightningLegendCg": "対地 · {minutes} 分以内",
+  "liveUpdateArrivalLabel": "到達",
+  "liveUpdateArrived": "到達",
+  "liveUpdateCancelledChip": "取消",
+  "liveUpdateChannelDescription": "最新の報と揺れが届くまでのカウントダウンをステータスバーに表示し続けます。音は鳴りません。",
+  "liveUpdateChannelName": "緊急地震速報ライブアップデート",
+  "liveUpdateDisclaimer": "最終的な結果は気象署の発表内容をご確認ください",
+  "liveUpdateIntensityLevelSuffix": "",
+  "liveUpdateIntensityLowerSuffix": "弱",
+  "liveUpdateIntensityUpperSuffix": "強",
+  "liveUpdateKindCancelled": "取消報",
+  "liveUpdateKindForecast": "地震速報",
+  "liveUpdateKindWarning": "緊急地震速報",
+  "liveUpdateLocalRealtime": "現在地・リアルタイム",
+  "liveUpdateMaxEstimate": "最大予想",
+  "liveUpdateNoSourceParameters": "震源要素の推定なし",
+  "liveUpdateNotProvided": "提供なし",
+  "liveUpdateNoteCancelled": "先ほどの緊急地震速報は取り消されました",
+  "liveUpdateNoteDirect": "リアルタイムのデータから直接推定した予想震度です。",
+  "liveUpdateNoteFinal": "今後の情報に注意してください。",
+  "liveUpdateNoteFirstAlert": "緊急地震速報が発表されました。強い揺れに警戒してください。",
+  "liveUpdateNoteLowPrecision": "限られた数の観測点のみを使用しているため、震源の精度が低い可能性があります。",
+  "liveUpdateNoteNsspe": "大きな加速度を検知したため、予想震度を{intensity}としています。",
+  "liveUpdateNoteSevere": "緊急地震速報の特別警報です。身の安全を確保してください。",
+  "liveUpdatePrecisionAssumed": "仮定震源",
+  "liveUpdatePrecisionLow": "精度低",
+  "liveUpdatePrecisionUsable": "精度良好",
+  "liveUpdateSerialCancelled": "#{serial}(取消)",
+  "liveUpdateSerialFinal": "#{serial}(最終)",
+  "liveUpdateSourceCwa": "気象署",
+  "locationBannerFix": "設定を開く",
+  "locationBannerPermission": "位置情報の許可がオフです。所在地に合わせた警報を配信できません。",
+  "locationBannerServiceOff": "位置情報サービスがオフです。所在地に合わせた警報を配信できません。",
+  "locationModeAuto": "自動（GPS）",
+  "locationModeAutoSubtitle": "スマートフォンの位置から現在地と通知エリアを決め、移動すると自動で更新します。おすすめです。",
+  "locationModeChangeTown": "町村を変更",
+  "locationModeKeepAuto": "自動のままにする",
+  "locationModeManual": "町村を手動で指定",
+  "locationModeManualBadge": "現在地を手動で設定中",
+  "locationModeManualBanner": "手動で設定中です。現在地とすべての通知は{place}に固定され、GPS はオフです。そこにいないときは、現在地の緊急警報を受け取れないことがあります。",
+  "locationModeManualSubtitle": "選んだ町村を常に使い、GPS をオフにします。",
+  "locationModeManualSummary": "手動：{place}",
+  "locationModePickTownTitle": "町村を選択",
+  "locationModeSwitchToAuto": "自動（GPS）に戻す",
+  "locationModeSwitchedToAuto": "自動に戻しました。GPS で位置を取得します",
+  "locationModeTitle": "現在地と通知エリア",
+  "locationModeWarningAcknowledge": "手動設定では現在地の緊急警報を受け取れないことがあると理解しました",
+  "locationModeWarningContinue": "それでも手動で設定",
+  "locationModeWarningDismiss": "閉じる（{days} 日後に再表示）",
+  "locationModeWarningFixedTown": "緊急地震速報、津波、各種警報・注意報など、すべての通知は選んだ町村だけを対象に届きます",
+  "locationModeWarningGpsOff": "GPS がオフになり、現在地はあなたの移動に追従しなくなります",
+  "locationModeWarningHint": "スマートフォンで位置を取得できない場合を除き、自動のままにしてください。",
+  "locationModeWarningMayMiss": "その町村にいないときは、現在地の緊急警報を受け取れないことがあります",
+  "locationModeWarningTitle": "必要な場合を除き、手動で設定しないでください",
+  "locationTrackCapacity": "上限は 50 MB で、およそ 300 万地点以上を保存できます。1 日 100〜300 地点の一般的なペースなら、数十年分が目安です。上限に達すると古い地点から削除されます。",
+  "locationTrackClear": "履歴を消去",
+  "locationTrackClearConfirm": "この端末に記録されたすべての移動履歴が削除されます。元に戻すことはできません。",
+  "locationTrackCleared": "履歴を消去しました",
+  "locationTrackDayEmptyAction": "直近7日間を表示",
+  "locationTrackDurationHours": "{hours}時間",
+  "locationTrackDurationHoursMinutes": "{hours}時間{minutes}分",
+  "locationTrackDurationMinutes": "{minutes}分",
+  "locationTrackDurationUnderMinute": "1分未満",
+  "locationTrackEmpty": "まだ記録がありません",
+  "locationTrackEmptyBody": "バックグラウンドでの位置情報を許可すると、この端末の移動が自動的に記録されます。",
+  "locationTrackExportCsvGz": "軌跡をエクスポート (.csv.gz)",
+  "locationTrackExportFailed": "軌跡をエクスポートできませんでした",
+  "locationTrackGapNote": "{hours} 時間以上離れた地点は線で結びません。",
+  "locationTrackImportEmpty": "ファイル内に有効な軌跡データが見つかりませんでした",
+  "locationTrackImportFailed": "軌跡をインポートできませんでした",
+  "locationTrackImportMerge": "軌跡をインポートして統合",
+  "locationTrackImportMerged": "{added} 件の新しい地点を統合しました（合計 {total} 件）",
+  "locationTrackLatest": "最新の地点：{time}",
+  "locationTrackLegendLatest": "最新の位置",
+  "locationTrackLegendNewer": "新しい",
+  "locationTrackLegendOlder": "古い",
+  "locationTrackLegendStay": "滞在場所",
+  "locationTrackLocalOnly": "この端末にのみ保存され、アップロードされることはありません。アプリを削除するか、アプリのデータを消去すると失われます。",
+  "locationTrackMetricDistance": "移動距離",
+  "locationTrackMetricMoving": "移動時間",
+  "locationTrackMetricPlaces": "滞在場所",
+  "locationTrackMoreActions": "その他のオプション",
+  "locationTrackNextDay": "翌日",
+  "locationTrackOldest": "最も古い地点：{date}",
+  "locationTrackPickDate": "日付を選択",
+  "locationTrackPrevDay": "前日",
+  "locationTrackRangeAll": "すべて",
+  "locationTrackRangeDay": "1日",
+  "locationTrackRangeEmpty": "この期間の記録はありません",
+  "locationTrackRangeMonth": "30日間",
+  "locationTrackRangePoints": "{count} 地点",
+  "locationTrackRangeToday": "今日",
+  "locationTrackRangeWeek": "7日間",
+  "locationTrackRecenter": "全体を表示",
+  "locationTrackStayDuration": "{duration} 滞在",
+  "locationTrackStayLabel": "滞在場所",
+  "locationTrackStorage": "ストレージ",
+  "locationTrackStored": "保存済み {count} 地点 · {size}",
+  "locationTrackTimelineSection": "タイムライン",
+  "locationTrackTripCycling": "自転車",
+  "locationTrackTripDriving": "移動",
+  "locationTrackTripWalking": "徒歩",
+  "mapAppAppleMaps": "Apple Maps",
+  "@mapAppAppleMaps": {},
+  "mapAppCallFailed": "この端末では通話できません",
+  "mapAppCoordinatesCopied": "座標をコピーしました",
+  "@mapAppCoordinatesCopied": {},
+  "mapAppCopyCoordinates": "座標をコピー",
+  "@mapAppCopyCoordinates": {},
+  "mapAppDefault": "{app}（デフォルト）",
+  "@mapAppDefault": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "mapAppGoogleMaps": "Google Maps",
+  "@mapAppGoogleMaps": {},
+  "mapAppOpenFailed": "{app} を開けませんでした",
+  "@mapAppOpenFailed": {},
+  "mapImmersive": "没入型マップ",
+  "mapImmersiveExit": "全画面表示を終了",
+  "mapLayerAed": "AED",
+  "mapLayerCategoryEarthquake": "地震と津波",
+  "mapLayerCategoryForecast": "数値予報",
+  "mapLayerCategoryLife": "生活",
+  "mapLayerCategoryRadar": "レーダー",
+  "mapLayerCategorySatellite": "衛星",
+  "mapLayerCategoryTyphoon": "台風",
+  "mapLayerCategoryWeather": "気象観測",
+  "mapLayerDisasterMap": "防災マップ",
+  "mapLayerHide": "レイヤーを非表示",
+  "mapLayerHideAll": "すべて非表示",
+  "mapLayerHumidity": "湿度",
+  "mapLayerLightning": "雷",
+  "mapLayerLocationTrack": "移動履歴",
+  "mapLayerLocationTrackSubtitle": "この端末の移動記録（端末内にのみ保存）",
+  "mapLayerMeshtastic": "Meshtastic ノード",
+  "@mapLayerMeshtastic": {
+    "description": "Map layer name: mesh nodes"
+  },
+  "mapLayerMeshtasticSubtitle": "無線機で受信した LoRa メッシュノード",
+  "@mapLayerMeshtasticSubtitle": {
+    "description": "Map layer switcher subtitle"
+  },
+  "mapLayerMonitor": "強震モニタ",
+  "mapLayerOrderReset": "既定の順序に戻す",
+  "mapLayerOrderTitle": "レイヤーの順番",
+  "mapLayerPressure": "気圧",
+  "mapLayerQpesums": "1時間降水量予報",
+  "mapLayerRadar": "レーダー合成エコー図",
+  "mapLayerRain": "降水量",
+  "mapLayerRestroom": "トイレ",
+  "mapLayerSatellite": "ひまわり 赤外線(B13)",
+  "mapLayerSatelliteAirmass": "ひまわり エアマス",
+  "mapLayerSatelliteAsh": "ひまわり 火山灰",
+  "mapLayerSatelliteB01": "ひまわり 可視青(B01)",
+  "mapLayerSatelliteB02": "ひまわり 可視緑(B02)",
+  "mapLayerSatelliteB03": "ひまわり 可視赤(B03)",
+  "mapLayerSatelliteB04": "ひまわり 近赤外(B04)",
+  "mapLayerSatelliteB05": "ひまわり 近赤外(B05)",
+  "mapLayerSatelliteB06": "ひまわり 近赤外(B06)",
+  "mapLayerSatelliteB07": "ひまわり 短波長赤外(B07)",
+  "mapLayerSatelliteB08": "ひまわり 上層水蒸気(B08)",
+  "mapLayerSatelliteB09": "ひまわり 中層水蒸気(B09)",
+  "mapLayerSatelliteB10": "ひまわり 下層水蒸気(B10)",
+  "mapLayerSatelliteB11": "ひまわり 二酸化硫黄/雲相(B11)",
+  "mapLayerSatelliteB12": "ひまわり オゾン(B12)",
+  "mapLayerSatelliteB13": "ひまわり 赤外線(B13)",
+  "mapLayerSatelliteB14": "ひまわり 長波長赤外線(B14)",
+  "mapLayerSatelliteB15": "ひまわり 長波長赤外線(B15)",
+  "mapLayerSatelliteB16": "ひまわり 二酸化炭素(B16)",
+  "mapLayerSatelliteBtdCo2": "ひまわり 巻雲/雲頂高度",
+  "mapLayerSatelliteBtdFog": "ひまわり 夜間霧",
+  "mapLayerSatelliteBtdOzone": "ひまわり 対流圏界面",
+  "mapLayerSatelliteBtdSo2": "ひまわり 二酸化硫黄/雲相",
+  "mapLayerSatelliteBtdSplit": "ひまわり スプリットウィンドウ",
+  "mapLayerSatelliteBtdWvirw": "ひまわり オーバーシューティングトップ",
+  "mapLayerSatelliteCloudClear": "晴れ",
+  "mapLayerSatelliteCloudCloudy": "雲",
+  "mapLayerSatelliteCloudProbablyClear": "おそらく晴れ",
+  "mapLayerSatelliteCloudProbablyCloudy": "おそらく雲",
+  "mapLayerSatelliteCloudmask": "ひまわり 雲マスク",
+  "mapLayerSatelliteCloudtop": "ひまわり 雲頂温度",
+  "mapLayerSatelliteDust": "ひまわり 黄砂",
+  "mapLayerSatelliteGlobalOutline": "国境線",
+  "mapLayerSatelliteMndwi": "ひまわり MNDWI",
+  "mapLayerSatelliteNaturalcolor": "ひまわり ナチュラルカラー",
+  "mapLayerSatelliteNdvi": "ひまわり NDVI",
+  "mapLayerSatelliteNdwi": "ひまわり NDWI",
+  "mapLayerSatelliteNightmicrophysics": "ひまわり 夜間微物理",
+  "mapLayerSatelliteRgbComposite": "RGB 合成(JMA レシピ)",
+  "mapLayerSatelliteSst": "ひまわり 海面水温",
+  "mapLayerSatelliteTransparentClear": "晴れ = 透明、地図が透ける",
+  "mapLayerSatelliteTransparentNight": "夜間 = 透明、地図が透ける",
+  "mapLayerSatelliteTransparentNoData": "データなし(陸上) = 透明",
+  "mapLayerSatelliteTransparentNoVegetation": "< 0.1 = 透明(植生なし)",
+  "mapLayerSatelliteTransparentNoWater": "≤ 0 = 透明(水域なし)",
+  "mapLayerSatelliteTransparentReflectance": "低反射率・夜間 = 透明、地図が透ける",
+  "mapLayerSatelliteTransparentWarm": "晴れ(暖域) = 透明、地図が透ける",
+  "mapLayerSatelliteTransparentZero": "差ゼロ = 透明(信号なし)",
+  "mapLayerSatelliteTruecolor": "ひまわり トゥルーカラー",
+  "mapLayerSatelliteWatervapor": "ひまわり 水蒸気",
+  "mapLayerShelter": "避難所",
+  "mapLayerShow": "レイヤーを表示",
+  "mapLayerShowAll": "すべて表示",
+  "mapLayerStyleBd": "Dvorak BD",
+  "mapLayerStyleBdTooltip": "Dvorak BD カーブ——熱帯低気圧の強度解析に使う階段グレースケール",
+  "mapLayerStyleGray": "グレースケール（JMA）",
+  "mapLayerStyleGrayTooltip": "気象庁の赤外画像の慣例：温度が低いほど白",
+  "mapLayerStyleJma": "雲頂強調（JMA）",
+  "mapLayerStyleJmaTooltip": "グレースケールをベースに −40 °C 以下を着色し、雲頂高度を強調",
+  "mapLayerStyleSection": "色調",
+  "mapLayerStyleTooltip": "色調",
+  "mapLayerTemperature": "気温",
+  "mapLayerTsunami": "津波警報",
+  "@mapLayerTsunami": {
+    "description": "Tsunami feature string: mapLayerTsunami"
+  },
+  "mapLayerTyphoon": "台風",
+  "mapLayerWind": "風向",
+  "mapLayerWindForecastEcmwf": "ECMWF",
+  "mapLayerWindForecastGfs": "GFS",
+  "mapLayers": "レイヤー",
+  "mapLegendCollapse": "凡例を閉じる",
+  "mapLegendExpand": "凡例",
+  "mapLegendUnit": "単位：{unit}",
+  "mapNavDisaster": "防災",
+  "mapNavEarthquake": "地震",
+  "mapNavHumidity": "湿度",
+  "mapNavLightning": "稲妻",
+  "mapNavPressure": "気圧",
+  "mapNavQpesums": "予報",
+  "mapNavRadar": "レーダー",
+  "mapNavRain": "雨量",
+  "mapNavSatellite": "衛星",
+  "mapNavTemperature": "気温",
+  "mapNavTyphoon": "台風",
+  "mapNavWind": "風向",
+  "mapOsmAirportAreas": "空港エリア",
+  "mapOsmAirportNames": "空港名",
+  "mapOsmBoundaries": "境界",
+  "mapOsmBuildings": "建物",
+  "mapOsmDetails": "詳細地図のレイヤー",
+  "mapOsmDetailsHint": "{enabled} / {total} レイヤーを有効化",
+  "@mapOsmDetailsHint": {
+    "description": "How many of the OSM layers are enabled",
+    "placeholders": {
+      "enabled": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mapOsmHouseNumbers": "住居表示",
+  "mapOsmLandUse": "土地利用",
+  "mapOsmOverlay": "詳細地図",
+  "mapOsmOverlayHint": "道路、建物、地名をより詳しく表示",
+  "mapOsmParks": "公園",
+  "mapOsmPeaks": "山頂",
+  "mapOsmPlaceNames": "地名",
+  "mapOsmPoi": "注目施設",
+  "mapOsmRestoreAll": "すべて復元",
+  "mapOsmRivers": "河川",
+  "mapOsmRoadNames": "道路名",
+  "mapOsmRoads": "道路",
+  "mapOsmSectionLabelsAndPlaces": "ラベルと場所",
+  "mapOsmSectionNatural": "自然地物",
+  "mapOsmSectionRoadsAndBuildings": "道路と建物",
+  "mapOsmSurface": "地表",
+  "mapOsmWater": "水域",
+  "mapOsmWaterNames": "水域名",
+  "mapOverlaySectionData": "データレイヤー",
+  "mapOverlaySectionMap": "地図",
+  "mapOverlaySectionReference": "参照レイヤー",
+  "mapRecenterTaiwanSubtitle": "地図を開くたびに台湾全体を表示します",
+  "mapRecenterTaiwanTitle": "台湾を中央に表示",
+  "mapResetNorth": "北を上にする",
+  "mapSettingsPanel": "地図設定パネル",
+  "mapTerrainRelief": "地形の立体感",
+  "mapTerrainReliefHint": "ベースマップに地形の陰影を表示",
+  "mapTimelineDataTime": "データ時刻 {time}",
+  "mapTimelineForecast": "予報",
+  "mapTimelineFuture": "未来",
+  "mapTimelineNow": "現在",
+  "mapTimelineObserved": "観測",
+  "mapTimelinePast": "過去",
+  "mapTimelineScrubPaused": "操作が速すぎるため、フレーム更新を一時停止しました。速度を落とすと再開します。",
+  "mapTimelineSemanticsLabel": "タイムライン",
+  "mapTimelineSemanticsValue": "{era} {time}、{date}",
+  "mapTownLabels": "郷鎮名",
+  "mapTownLabelsHint": "拡大すると郷鎮名を表示",
+  "meshtasticAirtime": "エアタイム(TX)",
+  "@meshtasticAirtime": {
+    "description": "Share of airtime this radio transmitted"
+  },
+  "meshtasticBattery": "バッテリー",
+  "@meshtasticBattery": {
+    "description": "Battery charge"
+  },
+  "meshtasticBatteryHistory": "バッテリー履歴",
+  "meshtasticBatteryTrend": "バッテリー推移",
+  "meshtasticBinaryPayload": "バイナリデータ · {size}",
+  "meshtasticBusyBody": "先に別の Meshtastic アプリで無線機を切断してください。1 台の無線機を 2 つのアプリで使うと互いのメッセージを奪い合い、一部が失われます。",
+  "@meshtasticBusyBody": {
+    "description": "Why two clients on one radio is a problem"
+  },
+  "meshtasticBusyTitle": "別のアプリがこの無線機を使用中です",
+  "@meshtasticBusyTitle": {
+    "description": "Another app holds the BLE link"
+  },
+  "meshtasticChannelFailed": "DPIP チャンネルの設定に失敗しました",
+  "@meshtasticChannelFailed": {
+    "description": "The radio rejected the channel write"
+  },
+  "meshtasticChannelNoSlot": "空きチャンネルがありません — 無線機で1つ空けてください",
+  "@meshtasticChannelNoSlot": {
+    "description": "Every secondary channel slot is taken"
+  },
+  "meshtasticChannelReady": "DPIP チャンネルの準備ができました",
+  "@meshtasticChannelReady": {
+    "description": "The DPIP channel exists on the radio"
+  },
+  "meshtasticChannelUse": "チャンネル使用率",
+  "@meshtasticChannelUse": {
+    "description": "Share of airtime seen busy"
+  },
+  "meshtasticChannelWorking": "DPIP チャンネルを設定中…",
+  "@meshtasticChannelWorking": {
+    "description": "Creating/verifying the DPIP channel"
+  },
+  "meshtasticChannels": "チャンネル",
+  "@meshtasticChannels": {
+    "description": "Section: the radio's channel table"
+  },
+  "meshtasticClearMessages": "メッセージを消去",
+  "@meshtasticClearMessages": {
+    "description": "Menu action clearing the message log"
+  },
+  "meshtasticConnectAnyway": "接続する",
+  "@meshtasticConnectAnyway": {
+    "description": "Connect despite the other app"
+  },
+  "meshtasticCopied": "メッセージをコピーしました",
+  "@meshtasticCopied": {
+    "description": "Toast shown after copying a message"
+  },
+  "meshtasticDevice": "デバイス",
+  "@meshtasticDevice": {
+    "description": "Section: device identity"
+  },
   "meshtasticDirect": "直接",
+  "meshtasticDisconnect": "切断",
+  "@meshtasticDisconnect": {
+    "description": "Disconnect from the radio"
+  },
+  "meshtasticDistance": "距離",
+  "meshtasticDpipChannel": "DPIP チャンネル",
+  "@meshtasticDpipChannel": {
+    "description": "Which channel DPIP payloads use"
+  },
+  "meshtasticEmptyMessage": "(空メッセージ)",
+  "@meshtasticEmptyMessage": {
+    "description": "Placeholder for a text packet with no body"
+  },
+  "meshtasticEtaDays": "約{n}日",
+  "meshtasticEtaHours": "約{n}時間",
+  "meshtasticExcludeMqtt": "MQTT ノードを隠す",
+  "@meshtasticExcludeMqtt": {
+    "description": "Toggle hiding internet-bridged nodes"
+  },
+  "meshtasticExcludeMqttHidden": "{count} 件を非表示",
+  "@meshtasticExcludeMqttHidden": {
+    "description": "How many nodes the filter is hiding",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meshtasticExcludeMqttSubtitle": "インターネット経由で橋渡しされたノード(無線では受信していません)",
+  "@meshtasticExcludeMqttSubtitle": {
+    "description": "What an MQTT node is"
+  },
+  "meshtasticExternalPower": "外部電源",
+  "@meshtasticExternalPower": {
+    "description": "Battery value when mains powered"
+  },
+  "meshtasticFirmware": "ファームウェア",
+  "@meshtasticFirmware": {
+    "description": "Firmware version"
+  },
+  "meshtasticHardware": "ハードウェア",
+  "@meshtasticHardware": {
+    "description": "Board model"
+  },
+  "meshtasticHopLimit": "ホップ数上限",
+  "@meshtasticHopLimit": {
+    "description": "How many hops a packet may take"
+  },
   "meshtasticHopsAway": "{n}ホップ",
-  "meshtasticStatRelayShare": "他ノードの中継",
-  "meshtasticStatRelayShareHint": "送信量に占める割合",
-  "meshtasticStatRelayValue": "中継の完了率",
-  "meshtasticStatRelaySolePath": "唯一の経路になりがち — メッシュがこのノードに依存",
-  "meshtasticStatRelayRedundant": "他ノードも同じ経路を担う",
-  "meshtasticStatRedundancy": "重複受信",
-  "meshtasticStatThinEdge": "予備経路が少ない — 中継1つの停止で孤立の恐れ",
-  "meshtasticStatWellCovered": "複数の経路が届いている",
+  "meshtasticJumpToLatest": "最新へ移動",
+  "meshtasticLastHeard": "最終受信",
+  "@meshtasticLastHeard": {
+    "description": "When a node last transmitted"
+  },
+  "meshtasticLastReceived": "最終受信",
+  "@meshtasticLastReceived": {
+    "description": "Age of the last received packet"
+  },
+  "meshtasticLastSent": "最終送信",
+  "@meshtasticLastSent": {
+    "description": "Age of the last sent packet"
+  },
+  "meshtasticLayerOptions": "ノードオプション",
+  "@meshtasticLayerOptions": {
+    "description": "Tooltip for the mesh layer's options chip"
+  },
+  "meshtasticName": "名前",
+  "@meshtasticName": {
+    "description": "The radio's long name"
+  },
+  "meshtasticNewMessages": "新着",
+  "meshtasticNoDevices": "Meshtastic デバイスが見つかりません",
+  "@meshtasticNoDevices": {
+    "description": "Empty scan result"
+  },
+  "meshtasticNoHistory": "履歴がまだ足りません",
+  "@meshtasticNoHistory": {
+    "description": "Chart placeholder before two samples exist"
+  },
+  "meshtasticNoMessages": "まだメッセージがありません",
+  "@meshtasticNoMessages": {
+    "description": "Empty message log while connected"
+  },
+  "meshtasticNoNodes": "まだノードを検出していません",
+  "@meshtasticNoNodes": {
+    "description": "Empty node list"
+  },
+  "meshtasticNodeId": "ノード ID",
+  "@meshtasticNodeId": {
+    "description": "The radio's node number"
+  },
+  "meshtasticNodes": "ノード",
+  "@meshtasticNodes": {
+    "description": "Mesh nodes section header"
+  },
+  "meshtasticNodesHistory": "ノード数履歴",
+  "meshtasticNodesOnline": "オンライン",
+  "meshtasticNodesTotal": "既知",
+  "meshtasticNotConnected": "無線機に接続されていません",
+  "@meshtasticNotConnected": {
+    "description": "Empty message log while not connected"
+  },
+  "meshtasticNotifyMessages": "新しいメッセージで通知",
+  "@meshtasticNotifyMessages": {
+    "description": "Toggle: local notification for an incoming mesh message"
+  },
+  "meshtasticNotifyNodes": "新しいノードで通知",
+  "@meshtasticNotifyNodes": {
+    "description": "Toggle: local notification when a new node is heard"
+  },
+  "meshtasticOnline": "最近受信あり",
+  "@meshtasticOnline": {
+    "description": "Legend: node heard within the online window"
+  },
+  "meshtasticPower": "電源",
+  "@meshtasticPower": {
+    "description": "Section: battery and uptime"
+  },
+  "meshtasticPreset": "モデムプリセット",
+  "@meshtasticPreset": {
+    "description": "LoRa modem preset"
+  },
+  "meshtasticRadio": "無線機",
+  "@meshtasticRadio": {
+    "description": "Radio diagnostics sheet title"
+  },
+  "meshtasticRadioSettings": "LoRa",
+  "@meshtasticRadioSettings": {
+    "description": "Section: LoRa settings"
+  },
+  "meshtasticReadingAge": "計測時刻",
+  "@meshtasticReadingAge": {
+    "description": "How old the battery/airtime numbers are"
+  },
+  "meshtasticReceived": "受信",
+  "@meshtasticReceived": {
+    "description": "Packets received this session"
+  },
+  "meshtasticReconnecting": "再接続中…",
+  "@meshtasticReconnecting": {
+    "description": "The link dropped and is being re-established"
+  },
+  "meshtasticRegionConfirm": "この無線機を TW 地域に切り替えますか?再起動して一時的に切断され、他のチャンネルも移動します。",
+  "@meshtasticRegionConfirm": {
+    "description": "Confirmation before rebooting the radio"
+  },
+  "meshtasticRegionLabel": "地域",
+  "@meshtasticRegionLabel": {
+    "description": "LoRa region"
+  },
+  "meshtasticRegionMismatch": "無線機の地域は {region} です — DPIP は TW が必要です",
+  "@meshtasticRegionMismatch": {
+    "description": "Radio is on another LoRa region than DPIP needs",
+    "placeholders": {
+      "region": {
+        "type": "String"
+      }
+    }
+  },
+  "meshtasticRegionSwitch": "TW 地域に切り替え",
+  "@meshtasticRegionSwitch": {
+    "description": "Button applying the DPIP LoRa region"
+  },
+  "meshtasticRole": "ロール",
+  "@meshtasticRole": {
+    "description": "Device role (client, router...)"
+  },
+  "meshtasticRx": "受信",
+  "meshtasticScan": "スキャン",
+  "@meshtasticScan": {
+    "description": "Start scanning for Meshtastic radios"
+  },
+  "meshtasticScanning": "スキャン中…",
+  "@meshtasticScanning": {
+    "description": "Scan in progress"
+  },
+  "meshtasticSelectDevice": "無線機を選択",
+  "@meshtasticSelectDevice": {
+    "description": "Device picker sheet title"
+  },
+  "meshtasticSend": "送信",
+  "@meshtasticSend": {
+    "description": "Send message button"
+  },
+  "meshtasticSendHint": "送信するメッセージ",
+  "@meshtasticSendHint": {
+    "description": "Message input hint"
+  },
+  "meshtasticSent": "送信済み",
+  "@meshtasticSent": {
+    "description": "Packets sent this session"
+  },
+  "meshtasticShortName": "短縮名",
+  "@meshtasticShortName": {
+    "description": "The radio's short name"
+  },
+  "meshtasticSilent": "サイレント",
+  "@meshtasticSilent": {
+    "description": "Legend: node known but not heard recently"
+  },
+  "meshtasticSnrTrend": "信号トレンド (SNR)",
+  "meshtasticStatAvg": "平均",
+  "meshtasticStatCharging": "充電中",
+  "meshtasticStatDrain": "消費",
   "meshtasticStatErrorRate": "受信エラー率",
   "meshtasticStatErrorRateHint": "送信時間が横ばいで上昇＝混信",
-  "meshtasticTraceRoute": "ルート追跡",
-  "@meshtasticTraceRoute": {
-    "description": "Sheet action: ask the mesh how this node is reached"
+  "meshtasticStatEta": "残り目安",
+  "meshtasticStatFull": "満充電まで",
+  "meshtasticStatPeak": "ピーク",
+  "meshtasticStatRedundancy": "重複受信",
+  "meshtasticStatRelayRedundant": "他ノードも同じ経路を担う",
+  "meshtasticStatRelayShare": "他ノードの中継",
+  "meshtasticStatRelayShareHint": "送信量に占める割合",
+  "meshtasticStatRelaySolePath": "唯一の経路になりがち — メッシュがこのノードに依存",
+  "meshtasticStatRelayValue": "中継の完了率",
+  "meshtasticStatStable": "安定",
+  "meshtasticStatThinEdge": "予備経路が少ない — 中継1つの停止で孤立の恐れ",
+  "meshtasticStatTrend": "傾向",
+  "meshtasticStatWellCovered": "複数の経路が届いている",
+  "meshtasticStateConfiguring": "設定中…",
+  "@meshtasticStateConfiguring": {
+    "description": "Connection state label"
   },
-  "meshtasticTracing": "追跡中…",
-  "@meshtasticTracing": {
-    "description": "Sheet button while a traceroute probe is in flight"
+  "meshtasticStateConnected": "接続済み",
+  "@meshtasticStateConnected": {
+    "description": "Connection state label"
   },
-  "meshtasticTraceUnreadable": "応答を解読できません",
-  "meshtasticTraceOffline": "無線機に未接続",
+  "meshtasticStateConnecting": "接続中…",
+  "@meshtasticStateConnecting": {
+    "description": "Connection state label"
+  },
+  "meshtasticStateDisconnected": "切断済み",
+  "@meshtasticStateDisconnected": {
+    "description": "Connection state label"
+  },
+  "meshtasticStateError": "エラー",
+  "@meshtasticStateError": {
+    "description": "Connection state label"
+  },
+  "meshtasticTapNode": "ノードをタップして詳細を表示",
+  "@meshtasticTapNode": {
+    "description": "Resting state of the map node sheet"
+  },
+  "meshtasticTitle": "Meshtastic",
+  "@meshtasticTitle": {
+    "description": "Meshtastic test page title"
+  },
   "meshtasticTraceCooldown": "無線機は30秒に1回まで",
-  "meshtasticTraceNoReply": "応答なし — 圏外または別のキー",
-  "@meshtasticTraceNoReply": {
-    "description": "Traceroute outcome when the destination never answers"
-  },
   "meshtasticTraceDirect": "直接到達 — 中継なし",
   "@meshtasticTraceDirect": {
     "description": "Traceroute outcome for a one-hop route"
@@ -2008,98 +1093,1143 @@
       }
     }
   },
+  "meshtasticTraceNoReply": "応答なし — 圏外または別のキー",
+  "@meshtasticTraceNoReply": {
+    "description": "Traceroute outcome when the destination never answers"
+  },
+  "meshtasticTraceOffline": "無線機に未接続",
+  "meshtasticTraceRoute": "ルート追跡",
+  "@meshtasticTraceRoute": {
+    "description": "Sheet action: ask the mesh how this node is reached"
+  },
+  "meshtasticTraceUnreadable": "応答を解読できません",
+  "meshtasticTracing": "追跡中…",
+  "@meshtasticTracing": {
+    "description": "Sheet button while a traceroute probe is in flight"
+  },
+  "meshtasticTraffic": "トラフィック",
+  "@meshtasticTraffic": {
+    "description": "Section: packet counters"
+  },
+  "meshtasticTrafficHistory": "トラフィック履歴",
+  "meshtasticTx": "送信",
+  "meshtasticTxPower": "TX 出力",
+  "@meshtasticTxPower": {
+    "description": "Transmit power"
+  },
+  "meshtasticUndecoded": "復号されていません",
+  "@meshtasticUndecoded": {
+    "description": "Packets the radio could not decrypt"
+  },
+  "meshtasticUptime": "稼働時間",
+  "@meshtasticUptime": {
+    "description": "Time since the radio booted"
+  },
+  "meshtasticUtilization": "エアタイム(24h)",
+  "@meshtasticUtilization": {
+    "description": "Section title for the 24h airtime chart"
+  },
+  "meshtasticViaMqtt": "MQTT 経由(インターネット)",
+  "@meshtasticViaMqtt": {
+    "description": "Legend: node reported over an MQTT bridge"
+  },
+  "meshtasticVoltage": "電圧",
+  "@meshtasticVoltage": {
+    "description": "Battery voltage"
+  },
+  "monitorDelay": "遅延 {value} ms",
+  "monitorIntensityRanking": "各地の震度順位",
+  "monitorSpectrogramHint": "地震？スペクトログラムで確認",
+  "monitorWaiting": "データ待機中…",
+  "moonAge": "月齢",
+  "@moonAge": {
+    "description": "Moon age label"
+  },
+  "moonAlwaysUp": "終日地平線上",
+  "@moonAlwaysUp": {
+    "description": "Shown when the Moon neither rises nor sets and stays above the horizon"
+  },
+  "moonApparentSize": "視直径",
+  "@moonApparentSize": {
+    "description": "The Moon's apparent angular diameter"
+  },
+  "moonDays": "日",
+  "@moonDays": {
+    "description": "Day unit for the moon age"
+  },
+  "moonDistance": "距離",
+  "@moonDistance": {
+    "description": "Earth-Moon centre-to-centre distance"
+  },
+  "moonKilometres": "km",
+  "@moonKilometres": {
+    "description": "Unit suffix for the lunar distance"
+  },
+  "moonNextFullMoon": "次の満月",
+  "@moonNextFullMoon": {
+    "description": "Next full moon date label"
+  },
+  "moonNextNewMoon": "次の新月",
+  "@moonNextNewMoon": {
+    "description": "Date and time of the next new moon"
+  },
+  "moonNoEvent": "この日はなし",
+  "@moonNoEvent": {
+    "description": "Shown when a calendar day has no moonrise or no moonset"
+  },
+  "moonNow": "現在",
+  "@moonNow": {
+    "description": "Returns the moon page to the present moment"
+  },
+  "moonPhaseFirstQuarter": "上弦の月",
+  "@moonPhaseFirstQuarter": {
+    "description": "Phase: first quarter"
+  },
+  "moonPhaseFull": "満月",
+  "@moonPhaseFull": {
+    "description": "Phase: full moon"
+  },
+  "moonPhaseLastQuarter": "下弦",
+  "@moonPhaseLastQuarter": {
+    "description": "Phase: last quarter"
+  },
+  "moonPhaseNew": "新月",
+  "@moonPhaseNew": {
+    "description": "Phase: new moon"
+  },
+  "moonPhaseWaningCrescent": "下弦の月",
+  "@moonPhaseWaningCrescent": {
+    "description": "Phase: waning crescent"
+  },
+  "moonPhaseWaningGibbous": "下弦の月(虧)",
+  "@moonPhaseWaningGibbous": {
+    "description": "Phase: waning gibbous"
+  },
+  "moonPhaseWaxingCrescent": "上弦",
+  "@moonPhaseWaxingCrescent": {
+    "description": "Phase: waxing crescent"
+  },
+  "moonPhaseWaxingGibbous": "上弦の月(盈)",
+  "@moonPhaseWaxingGibbous": {
+    "description": "Phase: waxing gibbous"
+  },
+  "moonRise": "月の出",
+  "@moonRise": {
+    "description": "Time the Moon rises"
+  },
+  "moonSectionAppearance": "見え方",
+  "@moonSectionAppearance": {
+    "description": "Section header: how the Moon looks at the chosen moment"
+  },
+  "moonSectionCalendar": "月齢カレンダー",
+  "@moonSectionCalendar": {
+    "description": "Section header: the month-at-a-glance phase calendar"
+  },
+  "moonSectionRiseSet": "月の出・月の入り",
+  "@moonSectionRiseSet": {
+    "description": "Section header: moonrise and moonset for the user's township"
+  },
+  "moonSectionUpcoming": "次の月相",
+  "@moonSectionUpcoming": {
+    "description": "Section header: the next full and new moons"
+  },
+  "moonSet": "月の入り",
+  "@moonSet": {
+    "description": "Time the Moon sets"
+  },
+  "moonTimelineCaption": "月相",
+  "@moonTimelineCaption": {
+    "description": "Moon phase timeline caption"
+  },
+  "moonTitle": "月",
+  "@moonTitle": {
+    "description": "Moon page title"
+  },
+  "moreAndroidBeta": "Android テスト版",
+  "moreAnnouncements": "お知らせ",
+  "moreAppStore": "App Store",
+  "moreBugReports": "報告済みのバグ",
+  "moreCwaEew": "中央気象署 緊急地震速報",
+  "moreDataSources": "データ提供元",
+  "moreDeveloper": "デバッグ情報",
+  "moreDiscord": "Discord コミュニティ",
   "moreDumpDiagnostics": "デバッグ情報とログを送信",
   "moreDumpDiagnosticsHint": "アップロードしてリンクをコピーします",
-  "dumpIncludeSensitive": "正確な位置情報を含める",
-  "dumpIncludeSensitiveHint": "ログとバックグラウンド位置情報の座標を含めます。未選択の場合は null に置き換えます",
-  "dumpUpload": "アップロード",
-  "dumpUploaded": "アップロードしました",
-  "dumpLinkCopied": "リンクをクリップボードにコピーしました",
-  "dumpCopyAgain": "もう一度コピー",
-  "dumpUploadFailed": "アップロードに失敗しました",
-  "rainScaleSection": "色階の間隔",
-  "rainScaleFine": "細かい",
-  "rainScaleCoarse": "粗い",
-  "notifyTestTitle": "通知テスト",
-  "notifyTestIntro": "行をタップすると、そのアラートが実際に送信されます。重大な警報は最大音量で鳴り、消音スイッチとおやすみモードを貫通します。",
-  "notifyTestCriticalDenied": "この端末では「緊急アラート」が許可されていないため、重大な警報も消音時には音が鳴りません。",
-  "notifyTestPermissionOff": "通知がオフのため、テストしても何も表示されません。",
-  "notifyTestBehaviourOverrides": "消音・おやすみモードを貫通",
+  "moreFacebook": "DPIP 公式 Facebook ページ",
+  "moreGithub": "ExpTech GitHub",
+  "moreGooglePlay": "Google Play",
+  "moreInstagram": "DPIP 公式 Instagram",
+  "moreLinkOpenFailed": "リンクを開けませんでした",
+  "morePartnerGeoscience": "Geoscience",
+  "morePartnerJimsun": "Jimsun Embedded",
+  "morePartnerThinktron": "Thinktron",
+  "morePartnerTwds": "TWDS",
+  "morePartnersNote": "提携順に表示しています。防災への貢献で DPIP を支えてくださった個人・企業の皆様に感謝します。",
+  "moreSectionAbout": "情報",
+  "moreSectionAccessibility": "アクセシビリティ",
+  "moreSectionAccount": "アカウント",
+  "moreSectionAdvanced": "詳細設定",
+  "moreSectionApp": "アプリを入手",
+  "moreSectionBeta": "テスト版",
+  "moreSectionDisplay": "表示",
+  "moreSectionLinks": "関連リンク",
+  "moreSectionMesh": "メッシュネットワーク",
+  "moreSectionNotify": "通知",
+  "moreSectionPartners": "パートナー",
+  "moreSectionRegion": "地域",
+  "moreServerStatus": "サーバー状態",
+  "moreSourceCode": "ソースコード",
+  "moreTagline": "防災情報統合プラットフォーム",
+  "moreTestFlight": "iOS テスト版（TestFlight）",
+  "moreThreads": "DPIP 公式 Threads",
+  "moreTremReport": "TREM 検知レポート",
+  "moreVersionNotes": "今回の更新",
+  "moreVersionNotesEmpty": "このビルドの更新履歴が見つかりません",
+  "moreVersionNotesHighlightsSubtitle": "このバージョンでの変更点",
+  "moreVersionSnapshot": "テスト版",
+  "moreVersionStable": "正式版",
+  "moreWebsiteTitle": "ExpTech 公式サイト",
+  "moreYoutube": "YouTube",
+  "navData": "データ",
+  "navEarthquake": "地震",
+  "navEvents": "イベント",
+  "navHome": "ホーム",
+  "navMore": "その他",
+  "notifyAdvisory": "気象警報・注意報",
+  "notifyAnnouncement": "お知らせ",
+  "notifyBannerDisabled": "通知がオフです — 災害警報を受け取れません。",
+  "notifyEew": "緊急地震速報",
+  "notifyEvacuation": "防災情報",
+  "notifyIntensity": "震度速報",
+  "notifyLivePresentationOff": "オフ ― タップして設定でオンにする",
+  "notifyLivePresentationOn": "オン ― タップして設定でオフにする",
+  "notifyMonitor": "強震モニタ",
+  "notifyOptAll": "すべて受信",
+  "notifyOptLocalIntensity1": "所在地の震度1以上",
+  "notifyOptLocalIntensity4": "所在地の震度4以上",
+  "notifyOptOff": "オフ",
+  "notifyOptTsunamiAll": "津波情報・津波警報",
+  "notifyOptTsunamiWarning": "津波警報のみ",
+  "notifyOptWeatherLocal": "現在地のみ",
+  "notifyOptionWithVolume": "{option} · {volume}",
+  "notifyPresetAll": "すべて",
+  "notifyPresetAllDescription": "すべてのチャンネルですべて受信。台湾全域の地震も含みます",
+  "notifyPresetApply": "適用",
+  "notifyPresetApplying": "適用しています…",
+  "notifyPresetConfirmBody": "下の各チャンネルがこの組み合わせに変わり、個別に選んだ設定は置き換えられます。",
+  "notifyPresetConfirmTitle": "「{preset}」を適用しますか？",
+  "notifyPresetCustom": "カスタム",
+  "notifyPresetCustomDescription": "下で各チャンネルを個別に設定",
+  "notifyPresetEmergencyOnly": "緊急のみ",
+  "notifyPresetEmergencyOnlyDescription": "安全に関わるときだけ通知：所在地の震度4以上の緊急地震速報、所在地の気象・防災の警報、津波警報",
+  "notifyPresetRecommended": "おすすめ",
+  "notifyPresetRecommendedDescription": "所在地の地震・気象・防災の警報に加え、津波情報とお知らせ。震度速報と重複する地震報告は除きます",
+  "notifyPresetSection": "プリセット",
+  "notifyReport": "地震報告",
+  "notifySectionEarthquake": "地震",
+  "notifySectionEew": "緊急地震速報",
+  "notifySectionOther": "その他",
+  "notifySectionTsunami": "津波",
+  "notifySectionWeather": "天気",
+  "notifySetFailed": "設定を保存できませんでした。もう一度お試しください。",
+  "notifySettingsMenu": "通知設定",
   "notifyTestBehaviourAlerts": "音とバナー（消音中は鳴りません）",
-  "notifyTestBehaviourSounds": "音のみ、バナーなし（消音中は鳴りません）",
+  "notifyTestBehaviourOverrides": "消音・おやすみモードを貫通",
   "notifyTestBehaviourSilent": "無音 — 通知センターのみ",
+  "notifyTestBehaviourSounds": "音のみ、バナーなし（消音中は鳴りません）",
+  "notifyTestCriticalDenied": "この端末では「緊急アラート」が許可されていないため、重大な警報も消音時には音が鳴りません。",
   "notifyTestFailed": "テスト通知を送信できませんでした。",
-  "notifyTestLiveActivityIos": "ライブアクティビティ",
+  "notifyTestIntro": "行をタップすると、そのアラートが実際に送信されます。重大な警報は最大音量で鳴り、消音スイッチとおやすみモードを貫通します。",
   "notifyTestLiveActivityAndroid": "Live Update",
-  "notifyTestLiveActivityHint": "タップすると約30秒のテスト地震を再生します。カードが表示されてから、ロック画面またはダイナミックアイランドで確認してください。震央には「（測試）」と表示されます。",
   "notifyTestLiveActivityBackground": "アプリがバックグラウンドにある間は新しいライブアクティビティを開始できません。カードがすべて表示されるまでアプリ内でお待ちください。",
+  "notifyTestLiveActivityHint": "タップすると約30秒のテスト地震を再生します。カードが表示されてから、ロック画面またはダイナミックアイランドで確認してください。震央には「（測試）」と表示されます。",
+  "notifyTestLiveActivityIos": "ライブアクティビティ",
   "notifyTestLiveUpdateHint": "タップすると約30秒のテスト地震を再生します。ステータスバーか通知シェードで確認してください。震央には「（測試）」と表示されます。",
+  "notifyTestPermissionOff": "通知がオフのため、テストしても何も表示されません。",
   "notifyTestScenarioCwaReports": "気象署 地震速報",
   "notifyTestScenarioCwaUpgrade": "気象署 緊急地震速報への切り替え",
-  "notifyTestScenarioTremPrecision": "TREM 精度の向上",
+  "notifyTestScenarioTremCancel": "TREM 取消報",
+  "notifyTestScenarioTremFinal": "TREM 強い地震から最終報まで",
   "notifyTestScenarioTremLocalOverride": "TREM 現在地をリアルタイムデータで推定",
   "notifyTestScenarioTremNoSource": "TREM 震源要素の推定なし",
-  "notifyTestScenarioTremFinal": "TREM 強い地震から最終報まで",
-  "notifyTestScenarioTremCancel": "TREM 取消報",
+  "notifyTestScenarioTremPrecision": "TREM 精度の向上",
   "notifyTestScenarioTremTwoQuakes": "TREM 同時に2つの地震",
-  "moreBugReports": "報告済みのバグ",
-  "bugTrackerEmpty": "報告されたバグはまだありません",
-  "bugTrackerReplies": "返信",
-  "bugTrackerGoToDiscord": "見つからない問題はDiscordで報告してください！",
-  "bugTrackerNoMatch": "選択したタグに一致する報告はありません",
-  "bugTrackerDeveloper": "開発者",
-  "bugTrackerCannotDisplay": "この内容は表示できません — Discord でご確認ください",
-  "bugTrackerJoinDiscussion": "Discord で議論に参加する",
-  "bugTrackerSortLast": "最新の返信",
-  "bugTrackerSortMostDiscussed": "返信が多い順",
-  "bugTrackerStaff": "スタッフ",
-  "eewSpokenLocalIntensity": "現在地の予想震度、{intensity}。",
-  "eewSpokenMaxIntensity": "予想最大震度、{intensity}。",
-  "eewSpokenAnnouncementTitle": "予想震度を読み上げる",
-  "eewSpokenAnnouncementDescription": "強震モニタを開いているとき、警報音の前に予想震度を音声で読み上げます。",
-  "mapOverlaySectionData": "データレイヤー",
+  "notifyTestTitle": "通知テスト",
+  "notifyThunderstorm": "雷雨情報",
+  "notifyTitle": "通知",
+  "notifyTsunami": "津波情報",
+  "notifyUnavailable": "プッシュ通知はまだ準備できていません。しばらくしてから再度お試しください。",
+  "notifyVolumeChoiceAlarm": "アラームの音量",
+  "notifyVolumeChoiceByLevel": "警報のレベルに応じて",
+  "notifyVolumeChoiceByLevelDetail": "重大な警報はアラームの音量、それ以外は通知の音量",
+  "notifyVolumeChoiceDefault": "{volume}（デフォルト）",
+  "notifyVolumeChoiceNotification": "通知の音量",
+  "notifyVolumeExplain": "アラームの音量は、マナーモードやバイブレーションのときも通常は鳴ります。通知の音量は端末の通知音量に従い、消音中は鳴りません。",
+  "notifyVolumeSection": "音量",
+  "onboardingAgreeContinue": "同意して続行",
+  "onboardingGrant": "許可",
+  "onboardingIntroBody": "DPIP はあなたと共にある防災パートナーです。緊急地震速報、地震報告、天気、各種災害情報を統合し、重要な瞬間にすぐお知らせします。\n\n• 地震:緊急地震速報、震度速報、地震報告\n• 天気:雷雨即時情報、気象警報・注意報\n• 津波・防災情報\n\n次に、サービス利用規約をご確認いただき、DPIP がリアルタイムであなたを守れるよう、いくつかの権限の許可をお願いします。",
+  "onboardingIntroTitle": "DPIP へようこそ",
+  "onboardingNext": "次へ",
+  "onboardingNotifyBody": "まずは出発点を選んでください。各チャンネルは「通知設定」でいつでも個別に調整でき、どの選択肢でも緊急地震速報は受け取れます。",
+  "onboardingNotifySkip": "あとで設定する",
+  "onboardingNotifyTitle": "通知の受け取り方",
+  "onboardingPermBackground": "バックグラウンドの位置情報",
+  "onboardingPermBackgroundDesc": "「常に許可」を選択すると、アプリを閉じていても所在地に合わせて警報を配信できます。",
+  "onboardingPermBackgroundExec": "バックグラウンド動作",
+  "onboardingPermBackgroundExecDesc": "オフにすると、位置を報告するためのアプリ起動が行われません。",
+  "onboardingPermBattery": "バッテリー最適化の除外",
+  "onboardingPermBatteryDesc": "DPIP がバックグラウンドで動作し続けられるようにして、警報の遅延や取りこぼしを防ぎます。",
+  "onboardingPermCritical": "重大な通知",
+  "onboardingPermCriticalDesc": "生命に関わる緊急地震速報を、消音モードやおやすみモードでも鳴らせるようにします。",
+  "onboardingPermLocation": "位置情報",
+  "onboardingPermLocationDesc": "あなたの所在地に合わせて警報を配信します。",
+  "onboardingPermNotify": "通知",
+  "onboardingPermNotifyDesc": "地震、天気、災害の発生時に、警報をすぐお届けします。",
+  "onboardingPermUnusedApp": "アプリを有効に保つ",
+  "onboardingPermUnusedAppDesc": "Android はしばらく開いていないアプリを一時停止し、権限を取り消します。その結果、災害警報が現在地に届かなくなります。",
+  "onboardingPermUrgentAndroid": "おやすみモード中の重大通知",
+  "onboardingPermUrgentAndroidDesc": "重大通知の各チャンネルを確認し、Android でおやすみモード中の通知を許可します。消音、音量、現在のモード設定は引き続き適用されます。",
+  "onboardingPermVendorPower": "メーカーの電池設定",
+  "onboardingPermVendorPowerDesc": "{brand} は最近開いていないアプリのバックグラウンド動作を停止します。アプリからは検出も変更もできないため、手動で許可してください。",
+  "onboardingPermsBody": "災害が発生した瞬間に DPIP がお知らせできるよう、以下の権限を許可してください。これらはシステム設定でいつでも変更できます。",
+  "onboardingPermsTitle": "権限の許可",
+  "onboardingScrollHint": "下にスクロールして続行してください",
+  "onboardingSkipBody": "位置情報と通知を許可しないと、DPIP はお近くの地震や災害をリアルタイムでお知らせできません。設定から後で許可することもできます。",
+  "onboardingSkipLeave": "このままスキップ",
+  "onboardingSkipStay": "戻って許可",
+  "onboardingSkipTitle": "権限が許可されていません",
+  "onboardingStart": "はじめる",
+  "onboardingTermsAgree": "サービス利用規約を読み、同意します",
+  "onboardingTermsBody": "DPIP をご利用になる前に、以下の注意事項を必ずお読みください:\n\n• すべての情報は、台湾中央気象署(CWA)が発表する内容を優先してください。\n\n• ネットワーク、サーバー、アプリ、上流のデータソースの状態によっては、情報を受信できない場合があります。可能な限り回避に努めますが、決して発生しないことを保証するものではありません。\n\n• 強い揺れが、通知より先にあなたの所在地へ到達する場合があります。\n\n• 緊急地震速報は高速に計算された結果であり、大きな誤差を含む可能性があります。この点を理解したうえで、慎重にご利用ください。\n\n• 公的機関に認められていない行為には法的リスクが伴う可能性があります。関連する規定を必ずお守りください。\n\nまた、地域に応じた警報を提供するため、本サービスは、どの警報をあなたに送信するかを判断する目的にのみ、あなたのおおよその位置情報とプッシュ識別子を、フォアグラウンドおよびバックグラウンドで収集・アップロードします。\n\n下部の「同意して続行」をタップすることで、上記を読み、理解し、同意したものとみなされます。",
+  "onboardingTermsTitle": "サービス利用規約",
+  "openSourceLicenses": "オープンソースライセンス",
+  "permissionBackgroundLocationOption": "「常に許可」",
+  "permissionGuideBackgroundExecution": "システム設定でバックグラウンド実行を許可し、通知が停止されないようにしてください。",
+  "permissionGuideBackgroundLocation": "「{option}」で「常に許可」を選択してください。",
+  "@permissionGuideBackgroundLocation": {
+    "description": "Instruction for background location",
+    "placeholders": {
+      "option": {}
+    }
+  },
+  "permissionGuideForegroundLocation": "システム設定から正確な位置情報を許可してください。",
+  "permissionGuideLiveActivities": "iOS ではこのスイッチを直接開けません。「設定」の DPIP のページが開くので、そこで「ライブアクティビティ」をオンにしてください。",
+  "permissionGuideLiveActivitiesOff": "iOS ではこのスイッチを直接開けません。「設定」の DPIP のページが開くので、そこで「ライブアクティビティ」をオフにしてください。",
+  "permissionGuideLiveUpdate": "次に開くシステム設定のページで、DPIP の Live Update を許可してください。",
+  "permissionGuideLiveUpdateOff": "次に開くシステム設定のページで、DPIP の Live Update をオフにしてください。",
+  "permissionGuideNotification": "システム設定から通知を許可してください。",
+  "permissionGuideUnusedFreeSpace": "ストレージ不足で一時停止された場合は、キャッシュを削除して再度開いてください。",
+  "permissionGuideUnusedPause": "アプリが「未使用」と表示される場合は、システム設定で「許可」を選択してください。",
+  "permissionGuideUnusedPlayProtect": "Play プロテクトが一時停止した場合は、Google Play でアプリの状態を確認してください。",
+  "permissionGuideUnusedRevoke": "アプリの権限が取り消された場合は、システム設定で再度許可してください。",
+  "permissionGuideUrgentAndroid": "チャンネル設定で、この通知がおやすみモードを中断できるかを選択してから、DPIP に戻ってください。",
+  "permissionGuideVendorPower": "「{vendor}」の省電力設定で、このアプリを「制限なし」に設定してください。",
+  "@permissionGuideVendorPower": {
+    "description": "Instruction for vendor power saving",
+    "placeholders": {
+      "vendor": {}
+    }
+  },
+  "permissionLiveActivities": "ライブアクティビティ",
+  "permissionLiveActivitiesDesc": "緊急地震速報の発表中、ロック画面とダイナミックアイランドに最新の情報を表示し続けます。オフでも通知は通常どおり届きます。",
+  "permissionLiveUpdate": "Live Update",
+  "permissionLiveUpdateDesc": "緊急地震速報の発表中、ステータスバーと通知シェードにカウントダウンと最新の情報を表示し続けます。オフでも通知は通常どおり届きます。",
+  "permissionOpenSettings": "設定を開く",
+  "@permissionOpenSettings": {
+    "description": "Button that opens the system settings page"
+  },
+  "permissionSettingsHint": "アプリに戻ると自動で再確認します。",
+  "@permissionSettingsHint": {
+    "description": "Reassures the user they can come back and that the app re-checks on return"
+  },
+  "permissionSettingsMessage": "「{what}」は拒否されており、システムは再度確認しません。設定から許可してください。",
+  "@permissionSettingsMessage": {
+    "description": "Explains that the system will not ask again for this permission",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "permissionSettingsTitle": "設定から許可してください",
+  "@permissionSettingsTitle": {
+    "description": "Dialog title: the permission must be granted in system settings"
+  },
+  "permissionStillRequired": "まだ必要です。設定から有効にしてください。",
+  "permissionSwitchOffMessage": "「{what}」はシステム設定でのみオフにできます。オフでも通知は通常どおり届きます。",
+  "permissionSwitchOffTitle": "設定からオフにしてください",
+  "permissionSwitchOnMessage": "「{what}」はシステム設定でのみオンにできます。",
+  "permissionSwitchOnTitle": "設定からオンにしてください",
+  "permissionTurnOff": "オフにする",
+  "permissionVerifyManually": "システム設定でこの権限が有効かどうか手動で確認してください。",
+  "permissionsAttention": "権限の確認が必要です",
+  "permissionsBody": "DPIP がすぐに通知するには、これらの権限が必要です。通知が届かない場合、たいていはいずれかが未許可です。",
+  "permissionsTitle": "権限チェック",
+  "planetAltitude": "高度",
+  "@planetAltitude": {
+    "description": "Height above the horizon right now"
+  },
+  "planetAu": "au",
+  "@planetAu": {
+    "description": "Unit suffix: astronomical units"
+  },
+  "planetDistance": "距離",
+  "@planetDistance": {
+    "description": "Distance from the Earth"
+  },
+  "planetDown": "地平線下",
+  "@planetDown": {
+    "description": "Badge: the planet is below the horizon"
+  },
+  "planetElongation": "離角",
+  "@planetElongation": {
+    "description": "Angular distance from the Sun"
+  },
+  "planetEvening": "宵の明星",
+  "@planetEvening": {
+    "description": "Sets after the Sun, so visible in the evening"
+  },
+  "planetInGlare": "太陽に近い",
+  "@planetInGlare": {
+    "description": "Badge: too close to the Sun to be seen"
+  },
+  "planetJupiter": "木星",
+  "@planetJupiter": {
+    "description": "Planet name"
+  },
+  "planetMagnitude": "等級",
+  "@planetMagnitude": {
+    "description": "Apparent visual magnitude"
+  },
+  "planetMars": "火星",
+  "@planetMars": {
+    "description": "Planet name"
+  },
+  "planetMercury": "水星",
+  "@planetMercury": {
+    "description": "Planet name"
+  },
+  "planetMorning": "明けの明星",
+  "@planetMorning": {
+    "description": "Rises before the Sun, so visible before dawn"
+  },
+  "planetNeptune": "海王星",
+  "@planetNeptune": {
+    "description": "Planet name"
+  },
+  "planetSaturn": "土星",
+  "@planetSaturn": {
+    "description": "Planet name"
+  },
+  "planetSky": "時間帯",
+  "@planetSky": {
+    "description": "Label for whether the planet is an evening or morning object"
+  },
+  "planetUp": "地平線上",
+  "@planetUp": {
+    "description": "Badge: the planet is above the horizon"
+  },
+  "planetUranus": "天王星",
+  "@planetUranus": {
+    "description": "Planet name"
+  },
+  "planetVenus": "金星",
+  "@planetVenus": {
+    "description": "Planet name"
+  },
+  "planetsSectionTonight": "現在",
+  "@planetsSectionTonight": {
+    "description": "Section header: the planets right now"
+  },
+  "planetsTitle": "惑星",
+  "@planetsTitle": {
+    "description": "Planets page title"
+  },
+  "qpesumsOverlayMenuTooltip": "定量降水予報レイヤー設定",
+  "@qpesumsOverlayMenuTooltip": {
+    "description": "Tooltip for the QPESUMS forecast overlay-options chip beside the layer switcher."
+  },
+  "radarCountyOutline": "県市境界",
+  "@radarCountyOutline": {
+    "description": "County-border overlay toggle in the map's radar overlay menu."
+  },
+  "radarCountyOutlineHint": "エコーの上に描画",
+  "@radarCountyOutlineHint": {
+    "description": "Hint under the county-border toggle in the radar overlay menu."
+  },
+  "radarCountyOutlineSubtitle": "レーダーエコーの下でも県市境界が見えるようにします。",
+  "@radarCountyOutlineSubtitle": {
+    "description": "County-border overlay toggle in the map's radar overlay menu."
+  },
+  "radarGlobalOutline": "国境線",
+  "@radarGlobalOutline": {
+    "description": "World-country-border overlay toggle in the map's reference-layer overlay menus."
+  },
+  "radarGlobalOutlineHint": "各国の国境外枠",
+  "@radarGlobalOutlineHint": {
+    "description": "Hint under the national-border toggle in the radar overlay menu."
+  },
   "radarLightningOverlay": "雷を表示",
   "radarLightningOverlayHint": "表示中のエコーと同時刻の落雷",
   "radarLightningOverlaySubtitle": "表示中のレーダーエコーと同じ時刻の落雷を重ねて表示します。",
+  "radarOverlayMenuTooltip": "レーダーレイヤー設定",
+  "@radarOverlayMenuTooltip": {
+    "description": "Tooltip for the radar overlay-options chip beside the layer switcher"
+  },
+  "radarScanRange": "走査範囲を表示",
+  "@radarScanRange": {
+    "description": "Radar scan-range overlay toggle in the map's radar overlay menu."
+  },
+  "radarScanRangeHint": "枠外の空白は未観測",
+  "@radarScanRangeHint": {
+    "description": "Hint under the radar scan-range toggle in the radar overlay menu."
+  },
+  "radarScanRangeSubtitle": "4基のレーダーが実際に観測する範囲を示します。",
+  "@radarScanRangeSubtitle": {
+    "description": "Radar scan-range overlay toggle in the map's radar overlay menu."
+  },
+  "radarTownOutline": "市町村境界",
+  "@radarTownOutline": {
+    "description": "Township-border overlay toggle in the map's radar overlay menu."
+  },
+  "radarTownOutlineHint": "より細かい区分",
+  "@radarTownOutlineHint": {
+    "description": "Hint under the township-border toggle in the radar overlay menu."
+  },
+  "radarTownOutlineSubtitle": "レーダーエコーの下でも市町村境界が見えるようにします。",
+  "@radarTownOutlineSubtitle": {
+    "description": "Township-border overlay toggle in the map's radar overlay menu."
+  },
   "radarWindOverlay": "風向を表示",
   "radarWindOverlayHint": "表示中のエコーと同時刻の観測風向",
   "radarWindOverlaySubtitle": "表示中のレーダーエコーと同じ時刻の観測所の風向・風速を重ねて表示します。",
-  "moreSectionAccessibility": "アクセシビリティ",
-  "eewSpokenAnnouncementOn": "オン",
-  "eewSpokenAnnouncementOnDescription": "予想震度を音声で読み上げてから警報音を鳴らします。その分、警報音は読み上げの長さだけ遅れます。",
-  "eewSpokenAnnouncementOff": "オフ",
-  "mapLayerTsunami": "津波警報",
-  "@mapLayerTsunami": {
-    "description": "Tsunami feature string: mapLayerTsunami"
+  "rainInterval10m": "10分",
+  "rainInterval12h": "12時間",
+  "rainInterval1h": "1時間",
+  "rainInterval24h": "24時間",
+  "rainInterval2d": "2日",
+  "rainInterval3d": "3日",
+  "rainInterval3h": "3時間",
+  "rainInterval6h": "6時間",
+  "rainIntervalMenu": "累積期間",
+  "rainIntervalNow": "今日",
+  "rainIntervalSection": "集計時間",
+  "rainScaleCoarse": "粗い",
+  "rainScaleFine": "細かい",
+  "rainScaleSection": "色階の間隔",
+  "regionAddButton": "地域を追加",
+  "regionCurrent": "現在地",
+  "regionCurrentUnavailable": "現在地はサービス対象地域外です",
+  "regionEdit": "変更",
+  "regionEmpty": "登録地域がありません",
+  "regionManageTitle": "登録地域",
+  "regionNationwide": "全国",
+  "regionSaveNote": "通知は GPS または手動で設定した現在地に基づいて送信されます。登録地域は情報の閲覧用で、通知の送信には影響しません。地域の通知を見逃さないよう、手動の現在地は実際の位置に合わせてください。",
+  "@regionSaveNote": {
+    "description": "通知とよく使う地域の仕組みについての説明"
   },
-  "tsunamiCurrent": "現在",
-  "@tsunamiCurrent": {
-    "description": "Tab label for current tsunami information"
+  "regionSearchEmpty": "一致する地域がありません",
+  "regionSearchHint": "県市・町村を検索",
+  "regionSearchTownEmpty": "該当する町村がありません",
+  "regionSearchTownHint": "町村を検索",
+  "regionSearchTownsHeader": "町村",
+  "regionSelectCount": "{count}/{max} 件選択中",
+  "regionSelectFull": "地域は最大 {max} 件まで登録できます",
+  "regionSelectTitle": "地域を選択",
+  "releaseHighlightsDone": "完了",
+  "releaseHighlightsEmpty": "まだコンテンツがありません。",
+  "releaseHighlightsNext": "次へ",
+  "releaseHighlightsPrev": "前へ",
+  "releaseHighlightsSeeNotes": "完全なリリースノート",
+  "releaseHighlightsTabAdvanced": "技術詳細",
+  "releaseHighlightsTabNormal": "変更点",
+  "releaseHighlightsTitle": "{train} まとめ",
+  "replayEewNone": "このリプレイでは速報を検出できませんでした",
+  "replayEewNoneDetail": "イベントの開始・中間・終了をサンプリング済み",
+  "replayEewRetrying": "速報データを読み込めませんでした。再試行中",
+  "replayEewUnavailable": "速報データを一時的に取得できません",
+  "replayEewWaiting": "この時点の速報はまだありません",
+  "reportDetailAreaIntensity": "地域別震度",
+  "reportDetailDepth": "震源の深さ",
+  "reportDetailEpicenter": "震央座標",
+  "reportDetailImage": "地震レポート画像",
+  "reportDetailImageLoadFailed": "画像を読み込めませんでした。もう一度お試しください。",
+  "reportDetailImageRetry": "再試行",
+  "reportDetailImageSave": "画像を保存",
+  "reportDetailImageSaveFailed": "画像を保存できませんでした",
+  "reportDetailImageSavePermissionDenied": "写真へのアクセスを許可すると保存できます",
+  "reportDetailImageSaveRestricted": "この端末では写真へのアクセスが制限されています。",
+  "reportDetailImageSaveSettingsRequired": "設定で写真へのアクセスを許可してから、もう一度保存してください。",
+  "reportDetailImageSaveUnavailable": "この端末では写真に保存できません。",
+  "reportDetailImageSaved": "写真に保存しました",
+  "reportDetailImageUnavailable": "レポート画像はまだありません",
+  "reportDetailInfo": "詳細情報",
+  "reportDetailIntensityMap": "等震度線図",
+  "reportDetailIntensityMapUnavailable": "等震度線図はまだ提供されていません",
+  "reportDetailLocalFelt": "局地的な有感地震",
+  "reportDetailLocalIntensity": "現在地の震度",
+  "reportDetailLocalIntensityUnavailable": "震度情報なし",
+  "reportDetailMagnitude": "地震規模",
+  "reportDetailNumbered": "No.{number} 顕著有感地震",
+  "reportDetailOpenReport": "レポートページ",
+  "reportDetailOriginTime": "発震時刻",
+  "reportDetailPgaMap": "最大地動加速度分布図",
+  "reportDetailPgaMapUnavailable": "最大地動加速度分布図はまだ提供されていません",
+  "reportDetailPgvMap": "最大地動速度分布図",
+  "reportDetailPgvMapUnavailable": "最大地動速度分布図はまだ提供されていません",
+  "reportDetailReplay": "リプレイ",
+  "reportDetailSortByCounty": "地域順に並べ替え",
+  "reportDetailSortByIntensity": "震度順に並べ替え",
+  "reportDetailTitle": "地震レポート",
+  "reportFilterAny": "指定なし",
+  "reportFilterApply": "適用",
+  "reportFilterDate": "日付",
+  "reportFilterDateEndNote": "終了日：当日 24:00（台北時間）",
+  "reportFilterDatePick": "日付を選択",
+  "reportFilterDateStartNote": "開始日：当日 00:00（台北時間）",
+  "reportFilterDepth": "深さ",
+  "reportFilterDepthKm": "{depth} km",
+  "reportFilterIntensity": "震度",
+  "reportFilterIntensityInfoIntro": "気象署は 2020 年 1 月 1 日（台北時間）から新制震度を採用しています。",
+  "reportFilterIntensityInfoLegacyBody": "震度は 0–7 のみ。5弱／5強／6弱／6強の区分はありません。",
+  "reportFilterIntensityInfoLegacyTitle": "旧制（2020 年より前）",
+  "reportFilterIntensityInfoModernBody": "震度は 0–4、5弱、5強、6弱、6強、7。フィルタは新制に準拠し、それ以前の地震はリストで旧制表記になります。",
+  "reportFilterIntensityInfoModernTitle": "新制（2020 年以降）",
+  "reportFilterIntensityInfoTitle": "震度の新制と旧制",
+  "reportFilterMagnitude": "マグニチュード",
+  "reportFilterOrderAsc": "昇順",
+  "reportFilterOrderDesc": "降順",
+  "reportFilterRange": "{start} – {end}",
+  "reportFilterReset": "リセット",
+  "reportFilterSort": "並び替え",
+  "reportFilterSortDepth": "深さ",
+  "reportFilterSortIntensity": "震度",
+  "reportFilterSortMagnitude": "規模",
+  "reportFilterSortTime": "時間",
+  "reportFilterTitle": "絞り込み",
+  "reportListDayCount": "{count}",
+  "reportListEmpty": "地震報告はありません",
+  "reportListEmptyFiltered": "条件に一致する地震報告はありません",
+  "reportListEnd": "これ以上ありません",
+  "reportListMagnitude": "M{magnitude}",
+  "reportListToday": "今日",
+  "reportListYesterday": "昨日",
+  "reportNotFound": "この地震報告は見つかりませんでした",
+  "reportShareCluster": "クラスタ",
+  "reportShareCopied": "画像をコピーしました",
+  "reportShareCopy": "コピー",
+  "reportShareCopyFailed": "画像をコピーできませんでした",
+  "reportShareCoverageMessage": "この地震情報の地図範囲は現在の対応範囲外です。情報カードで地震情報を共有できます。",
+  "reportShareCoverageTitle": "地図の対応範囲外",
+  "reportShareExportFailed": "システムの共有画面を開けませんでした。もう一度お試しください。",
+  "reportShareExporting": "画像を書き出し中",
+  "reportShareFollowApp": "アプリに合わせる",
+  "reportShareFormat": "形式",
+  "reportShareInstagram": "Instagramストーリーズ",
+  "reportShareInstagramAccessibility": "Instagramストーリーズにシェア",
+  "reportShareInstagramLaunchFailed": "Instagramストーリーズを開けませんでした。もう一度お試しください。",
+  "reportShareInstagramOpened": "Instagramを開きました。ストーリーズの編集画面で画像を確認してください。",
+  "reportShareInstagramUnavailable": "この端末では現在、Instagramストーリーズを利用できません。",
+  "reportShareLandscapeFormat": "横長の画像",
+  "reportShareMapMode": "地図",
+  "reportShareNoMap": "地図なし",
+  "reportShareOtherMethods": "その他の共有方法",
+  "reportSharePostFormat": "SNS投稿",
+  "reportSharePreview": "地震画像のプレビュー",
+  "reportSharePreviewUpdating": "画像プレビューを更新中",
+  "reportShareRenderFailed": "地震の共有画像を作成できませんでした。もう一度お試しください。",
+  "reportShareRendererIncompatible": "ネイティブレンダラーがこの形式に対応していません。",
+  "reportShareRendererUnavailable": "このバージョンではネイティブ画像ライブラリを読み込めません。",
+  "reportShareSave": "保存",
+  "reportShareSend": "共有",
+  "reportShareStations": "観測点",
+  "reportShareStoryFormat": "ストーリーズ",
+  "reportShareSwitchToInformationCard": "4:5 の情報カードに切り替える",
+  "reportShareTheme": "外観",
+  "reportShareTimeout": "画像の作成がタイムアウトしました。もう一度お試しください。",
+  "reportShareTitle": "地震の共有画像",
+  "reportShareTowns": "市区町村",
+  "reportShareUnsupportedLanguage": "地震の共有画像は現在、繁体字中国語（台湾）のみに対応しています。",
+  "reportShareUnsupportedReport": "確認済みのデータが不足しているため、この地震情報の共有画像を作成できません。",
+  "restroomCategoryCommercial": "商業・営業施設",
+  "restroomCategoryCultural": "文化・娯楽施設",
+  "restroomCategoryGovernment": "行政サービス施設",
+  "restroomCategoryLabel": "区分",
+  "restroomCategoryLeisure": "レジャー・娯楽施設",
+  "restroomCategoryOther": "その他",
+  "restroomCategoryPark": "公園",
+  "restroomCategoryReligious": "宗教・礼拝施設",
+  "restroomCategoryTourist": "観光地・景勝地",
+  "restroomCategoryTransport": "交通",
+  "restroomCategoryWelfare": "社会福祉施設・集会所",
+  "restroomGradeAverage": "普通",
+  "restroomGradeExcellent": "最上級",
+  "restroomGradeGood": "優良",
+  "restroomGradeLabel": "等級",
+  "restroomGradePoor": "不合格",
+  "restroomTypeAccessible": "バリアフリートイレ",
+  "restroomTypeFamily": "親子トイレ",
+  "restroomTypeFemale": "女性用トイレ",
+  "restroomTypeGenderNeutral": "ジェンダーニュートラルトイレ",
+  "restroomTypeLabel": "種別",
+  "restroomTypeMale": "男性用トイレ",
+  "restroomTypeMixed": "男女共用トイレ",
+  "restroomTypeUnspecified": "未設定",
+  "seismometerAcceleration": "加速度",
+  "seismometerAlgorithm": "ES-Net が用いる気象庁の計測震度の方法で計算しています",
+  "seismometerBuffering": "データを収集中 {percent}%",
+  "seismometerCalibrating": "校正中です。スマートフォンを動かさないでください（残り{seconds}秒）",
+  "seismometerDisclaimer": "スマートフォンを安定した平らな面に置いてください。端末のセンサー精度には限界があるため、この値は参考であり、中央気象署が発表する震度ではありません。",
+  "seismometerIntensity": "計測震度",
+  "seismometerMeasuring": "計測中",
+  "seismometerPeakAcceleration": "最大加速度",
+  "seismometerReset": "リセット",
+  "seismometerSampleRate": "サンプリングレート",
+  "seismometerSessionMax": "最大震度",
+  "seismometerTitle": "地震計",
+  "seismometerUnavailable": "この端末には使える加速度センサーがありません",
+  "shelterCapacityLabel": "収容人数",
+  "shelterCapacityValue": "{n} 人",
+  "shelterCategoryLabel": "対象災害",
+  "shelterIndoorLabel": "屋内収容",
+  "shelterOutdoorLabel": "屋外収容",
+  "shelterVulnerableOkLabel": "要配慮者向け収容",
+  "showerDeltaAquariids": "みずがめ座δ",
+  "@showerDeltaAquariids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiHistory": "履歴",
-  "@tsunamiHistory": {
-    "description": "Tab label for historical tsunami information"
+  "showerEtaAquariids": "みずがめ座η",
+  "@showerEtaAquariids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiLegendEpicenter": "震央",
-  "@tsunamiLegendEpicenter": {
-    "description": "Tsunami feature string: tsunamiLegendEpicenter"
+  "showerGeminids": "ふたご座",
+  "@showerGeminids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiEarthquake": "地震情報",
-  "@tsunamiEarthquake": {
-    "description": "Tsunami feature string: tsunamiEarthquake"
+  "showerLeonids": "しし座",
+  "@showerLeonids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiPredictions": "予想される津波の到達時刻と高さ",
-  "@tsunamiPredictions": {
-    "description": "Tsunami feature string: tsunamiPredictions"
+  "showerLyrids": "こと座",
+  "@showerLyrids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiObservations": "各地で観測された津波",
-  "@tsunamiObservations": {
-    "description": "Tsunami feature string: tsunamiObservations"
+  "showerOrionids": "オリオン座",
+  "@showerOrionids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiBandOver3m": "3 m 超",
-  "@tsunamiBandOver3m": {
-    "description": "Tsunami feature string: tsunamiBandOver3m"
+  "showerPerseids": "ペルセウス座",
+  "@showerPerseids": {
+    "description": "Meteor shower name"
   },
+  "showerQuadrantids": "しぶんぎ座",
+  "@showerQuadrantids": {
+    "description": "Meteor shower name"
+  },
+  "showerSouthernTaurids": "おうし座南",
+  "@showerSouthernTaurids": {
+    "description": "Meteor shower name"
+  },
+  "showerUrsids": "こぐま座",
+  "@showerUrsids": {
+    "description": "Meteor shower name"
+  },
+  "skyChartEast": "東",
+  "@skyChartEast": {
+    "description": "Compass point on the sky chart"
+  },
+  "skyChartNorth": "北",
+  "@skyChartNorth": {
+    "description": "Compass point on the sky chart"
+  },
+  "skyChartSouth": "南",
+  "@skyChartSouth": {
+    "description": "Compass point on the sky chart"
+  },
+  "skyChartTitle": "星図",
+  "@skyChartTitle": {
+    "description": "Sky chart page title"
+  },
+  "skyChartUnavailable": "星表を読み込めません",
+  "@skyChartUnavailable": {
+    "description": "Shown when the bundled star catalogue could not be read"
+  },
+  "skyChartWest": "西",
+  "@skyChartWest": {
+    "description": "Compass point on the sky chart"
+  },
+  "skyTime": "空の時刻",
+  "@skyTime": {
+    "description": "Label for the experimental sky time-of-day override."
+  },
+  "skyTimeAfternoon": "午後",
+  "@skyTimeAfternoon": {
+    "description": "Label for the skyTimeAfternoon option in the experimental backdrop settings."
+  },
+  "skyTimeAuto": "自動",
+  "@skyTimeAuto": {
+    "description": "Label for the skyTimeAuto option in the experimental backdrop settings."
+  },
+  "skyTimeDawn": "夜明け前",
+  "@skyTimeDawn": {
+    "description": "Label for the skyTimeDawn option in the experimental backdrop settings."
+  },
+  "skyTimeDusk": "薄暮",
+  "@skyTimeDusk": {
+    "description": "Label for the skyTimeDusk option in the experimental backdrop settings."
+  },
+  "skyTimeGolden": "ゴールデンアワー",
+  "@skyTimeGolden": {
+    "description": "Label for the skyTimeGolden option in the experimental backdrop settings."
+  },
+  "skyTimeMorning": "午前",
+  "@skyTimeMorning": {
+    "description": "Label for the skyTimeMorning option in the experimental backdrop settings."
+  },
+  "skyTimeNight": "夜",
+  "@skyTimeNight": {
+    "description": "Label for the skyTimeNight option in the experimental backdrop settings."
+  },
+  "skyTimeNoon": "正午",
+  "@skyTimeNoon": {
+    "description": "Label for the skyTimeNoon option in the experimental backdrop settings."
+  },
+  "skyTimeSunrise": "日の出",
+  "@skyTimeSunrise": {
+    "description": "Label for the skyTimeSunrise option in the experimental backdrop settings."
+  },
+  "skyTimeSunset": "日の入り",
+  "@skyTimeSunset": {
+    "description": "Label for the skyTimeSunset option in the experimental backdrop settings."
+  },
+  "solarTermAutumnalEquinox": "秋分",
+  "@solarTermAutumnalEquinox": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermAwakeningOfInsects": "啓蟄",
+  "@solarTermAwakeningOfInsects": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermColdDew": "寒露",
+  "@solarTermColdDew": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermEndOfHeat": "処暑",
+  "@solarTermEndOfHeat": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermFrostDescent": "霜降",
+  "@solarTermFrostDescent": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermGrainFull": "小満",
+  "@solarTermGrainFull": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermGrainInEar": "芒種",
+  "@solarTermGrainInEar": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermGrainRain": "穀雨",
+  "@solarTermGrainRain": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMajorCold": "大寒",
+  "@solarTermMajorCold": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMajorHeat": "大暑",
+  "@solarTermMajorHeat": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMajorSnow": "大雪",
+  "@solarTermMajorSnow": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMinorCold": "小寒",
+  "@solarTermMinorCold": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMinorHeat": "小暑",
+  "@solarTermMinorHeat": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMinorSnow": "小雪",
+  "@solarTermMinorSnow": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermNext": "次の節気",
+  "@solarTermNext": {
+    "description": "The next of the twenty-four solar terms"
+  },
+  "solarTermPureBrightness": "清明",
+  "@solarTermPureBrightness": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermRainWater": "雨水",
+  "@solarTermRainWater": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermStartOfAutumn": "立秋",
+  "@solarTermStartOfAutumn": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermStartOfSpring": "立春",
+  "@solarTermStartOfSpring": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermStartOfSummer": "立夏",
+  "@solarTermStartOfSummer": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermStartOfWinter": "立冬",
+  "@solarTermStartOfWinter": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermSummerSolstice": "夏至",
+  "@solarTermSummerSolstice": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermVernalEquinox": "春分",
+  "@solarTermVernalEquinox": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermWhiteDew": "白露",
+  "@solarTermWhiteDew": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermWinterSolstice": "冬至",
+  "@solarTermWinterSolstice": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "sponsorIntro": "DPIP はリアルタイムの防災情報の提供に取り組んでおり、広告やその他の収益モデルはありません。皆さまのご支援はサーバーの運用と継続的な開発に役立ちます。",
+  "sponsorOneTime": "一回限りの支援",
+  "sponsorPerMonth": "{price} / 月",
+  "sponsorPrivacy": "プライバシーポリシー",
+  "sponsorRecommended": "おすすめ",
+  "sponsorRestore": "購入を復元",
+  "sponsorRestoreUnavailable": "ストアに接続できません。しばらくしてからもう一度お試しください。",
+  "sponsorRestoring": "購入を復元しています…",
+  "sponsorSubscriptions": "サブスクリプション",
+  "sponsorTerms": "利用規約",
+  "sponsorTitle": "DPIP を支援",
+  "stationSheetEmpty": "観測点をタップして値を表示",
+  "sunBlueHour": "ブルーアワー",
+  "@sunBlueHour": {
+    "description": "Blue hour span after sunset"
+  },
+  "sunDayLength": "昼の長さ",
+  "@sunDayLength": {
+    "description": "How long the Sun is above the horizon, as hours:minutes"
+  },
+  "sunEquationOfTime": "均時差",
+  "@sunEquationOfTime": {
+    "description": "Apparent solar time minus mean solar time"
+  },
+  "sunGoldenHourEvening": "夕のゴールデンアワー",
+  "@sunGoldenHourEvening": {
+    "description": "Evening golden hour span"
+  },
+  "sunGoldenHourMorning": "朝のゴールデンアワー",
+  "@sunGoldenHourMorning": {
+    "description": "Morning golden hour span"
+  },
+  "sunMinutes": "分",
+  "@sunMinutes": {
+    "description": "Unit suffix for the equation of time"
+  },
+  "sunNoon": "南中",
+  "@sunNoon": {
+    "description": "Solar noon, the Sun's upper transit"
+  },
+  "sunRise": "日の出",
+  "@sunRise": {
+    "description": "Time the Sun rises"
+  },
+  "sunSectionDaylight": "日照",
+  "@sunSectionDaylight": {
+    "description": "Section header: sunrise, noon, sunset, day length"
+  },
+  "sunSectionLight": "光",
+  "@sunSectionLight": {
+    "description": "Section header: golden and blue hour"
+  },
+  "sunSectionSundial": "日時計",
+  "@sunSectionSundial": {
+    "description": "Section header: equation of time and the next solar term"
+  },
+  "sunSectionTerms": "二十四節気",
+  "@sunSectionTerms": {
+    "description": "Section header: the year's twenty-four solar terms"
+  },
+  "sunSectionTwilight": "薄明",
+  "@sunSectionTwilight": {
+    "description": "Section header: the three twilight bands"
+  },
+  "sunSet": "日の入り",
+  "@sunSet": {
+    "description": "Time the Sun sets"
+  },
+  "sunTitle": "太陽",
+  "@sunTitle": {
+    "description": "Sun page title"
+  },
+  "sunTwilightAstronomical": "天文",
+  "@sunTwilightAstronomical": {
+    "description": "Astronomical twilight, 18 degrees below"
+  },
+  "sunTwilightCivil": "市民",
+  "@sunTwilightCivil": {
+    "description": "Civil twilight, the Sun 6 degrees below the horizon"
+  },
+  "sunTwilightNautical": "航海",
+  "@sunTwilightNautical": {
+    "description": "Nautical twilight, 12 degrees below"
+  },
+  "termsOfService": "利用規約",
+  "themeDark": "ダーク",
+  "themeLight": "ライト",
+  "themeSystem": "システム",
+  "tideDisclaimer": "天文起潮力のみで、港湾の潮汐表ではありません。潮位は気象庁の公表値をご覧ください。",
+  "@tideDisclaimer": {
+    "description": "Says plainly that this is the astronomical forcing, not a harbour tide table"
+  },
+  "tideEquilibrium": "平衡潮位",
+  "@tideEquilibrium": {
+    "description": "The equilibrium tide height"
+  },
+  "tideHigh": "高",
+  "@tideHigh": {
+    "description": "A high point of the tidal forcing"
+  },
+  "tideLow": "低",
+  "@tideLow": {
+    "description": "A low point of the tidal forcing"
+  },
+  "tideLunarDistanceFactor": "月の引力",
+  "@tideLunarDistanceFactor": {
+    "description": "How much stronger the Moon's pull is than at mean distance"
+  },
+  "tideMetres": "m",
+  "@tideMetres": {
+    "description": "Unit: metres"
+  },
+  "tideMiddling": "中潮",
+  "@tideMiddling": {
+    "description": "Between spring and neap"
+  },
+  "tideNeap": "小潮",
+  "@tideNeap": {
+    "description": "Neap tide: Sun and Moon at right angles"
+  },
+  "tidePerigeanSpring": "次の近地点大潮",
+  "@tidePerigeanSpring": {
+    "description": "The next spring tide at lunar perigee - the highest water"
+  },
+  "tidePhase": "周期",
+  "@tidePhase": {
+    "description": "Where in the spring-neap cycle the tide sits"
+  },
+  "tideSectionNow": "現在",
+  "@tideSectionNow": {
+    "description": "Section header: the tide-raising force right now"
+  },
+  "tideSectionTurningPoints": "転換点",
+  "@tideSectionTurningPoints": {
+    "description": "Section header: when the forcing peaks and troughs"
+  },
+  "tideSpring": "大潮",
+  "@tideSpring": {
+    "description": "Spring tide: Sun and Moon aligned"
+  },
+  "tideTitle": "潮汐",
+  "@tideTitle": {
+    "description": "Tide page title"
+  },
+  "tonightAstronomicalNight": "天文薄明終了",
+  "@tonightAstronomicalNight": {
+    "description": "Dusk to dawn with the Sun 18 degrees down"
+  },
+  "tonightDarkTotal": "暗夜合計",
+  "@tonightDarkTotal": {
+    "description": "Total dark time, hours:minutes"
+  },
+  "tonightDarkWindow": "暗夜の時間帯",
+  "@tonightDarkWindow": {
+    "description": "The longest stretch with no Sun and no Moon"
+  },
+  "tonightElementAge": "軌道要素 {days} 日前",
+  "@tonightElementAge": {
+    "description": "How old the bundled satellite element set is, in days",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "tonightMoonAllNight": "月が一晩中出ている",
+  "@tonightMoonAllNight": {
+    "description": "Shown when the Moon is up for the whole night"
+  },
+  "tonightMoonlight": "月明かり",
+  "@tonightMoonlight": {
+    "description": "The Moon's illuminated fraction tonight"
+  },
+  "tonightNeverDark": "完全に暗くならない",
+  "@tonightNeverDark": {
+    "description": "Shown when the Sun never gets 18 degrees below the horizon"
+  },
+  "tonightNoPasses": "48 時間以内に可視通過なし",
+  "@tonightNoPasses": {
+    "description": "Shown when no satellite pass is visible in the next two days"
+  },
+  "tonightNoShowers": "流星群なし",
+  "@tonightNoShowers": {
+    "description": "Shown when no meteor shower is running today"
+  },
+  "tonightNoTargets": "十分な高度の天体なし",
+  "@tonightNoTargets": {
+    "description": "Shown when nothing in the catalogue is high enough tonight"
+  },
+  "tonightPerHour": "個/時",
+  "@tonightPerHour": {
+    "description": "Unit: meteors per hour"
+  },
+  "tonightRadiantDown": "放射点が昇らない",
+  "@tonightRadiantDown": {
+    "description": "The shower's radiant never rises here"
+  },
+  "tonightSatellitesUnavailable": "軌道データを読み込めません",
+  "@tonightSatellitesUnavailable": {
+    "description": "Shown when the bundled element set could not be read"
+  },
+  "tonightSectionDark": "観測ウィンドウ",
+  "@tonightSectionDark": {
+    "description": "Section header: the observing window"
+  },
+  "tonightSectionSatellites": "衛星の通過",
+  "@tonightSectionSatellites": {
+    "description": "Section header: visible satellite passes"
+  },
+  "tonightSectionShowers": "流星群",
+  "@tonightSectionShowers": {
+    "description": "Section header: meteor showers running now"
+  },
+  "tonightSectionTargets": "今見られる天体",
+  "@tonightSectionTargets": {
+    "description": "Section header: deep-sky objects high enough to observe"
+  },
+  "tonightTitle": "今夜",
+  "@tonightTitle": {
+    "description": "Tonight page title"
+  },
+  "trendCumulativeTotal": "累計 {total} mm",
+  "trendNoData": "トレンドデータがありません",
+  "trendRainHourLastReading": "この時間帯の最終観測までの1時間雨量",
+  "trendRainPastHour": "過去1時間の雨量",
+  "trendRange24h": "24時間",
+  "trendRange7d": "7日間",
   "tsunamiBand1To3m": "1〜3 m",
   "@tsunamiBand1To3m": {
     "description": "Tsunami feature string: tsunamiBand1To3m"
@@ -2108,9 +2238,21 @@
   "@tsunamiBand30cmTo1m": {
     "description": "Tsunami feature string: tsunamiBand30cmTo1m"
   },
+  "tsunamiBandOver3m": "3 m 超",
+  "@tsunamiBandOver3m": {
+    "description": "Tsunami feature string: tsunamiBandOver3m"
+  },
   "tsunamiBandUnder30cm": "0.3 m 未満",
   "@tsunamiBandUnder30cm": {
     "description": "Tsunami feature string: tsunamiBandUnder30cm"
+  },
+  "tsunamiCurrent": "現在",
+  "@tsunamiCurrent": {
+    "description": "Tab label for current tsunami information"
+  },
+  "tsunamiEarthquake": "地震情報",
+  "@tsunamiEarthquake": {
+    "description": "Tsunami feature string: tsunamiEarthquake"
   },
   "tsunamiEmpty": "現在、津波に関する情報はありません",
   "@tsunamiEmpty": {
@@ -2120,13 +2262,29 @@
   "@tsunamiEvent": {
     "description": "Tsunami feature string: tsunamiEvent"
   },
+  "tsunamiHistory": "履歴",
+  "@tsunamiHistory": {
+    "description": "Tab label for historical tsunami information"
+  },
   "tsunamiHistoryEmpty": "過去の津波情報はありません",
   "@tsunamiHistoryEmpty": {
     "description": "Tsunami feature string: tsunamiHistoryEmpty"
   },
+  "tsunamiLegendEpicenter": "震央",
+  "@tsunamiLegendEpicenter": {
+    "description": "Tsunami feature string: tsunamiLegendEpicenter"
+  },
   "tsunamiNoCurrent": "過去 7 日間に津波警報の事象はありません",
   "@tsunamiNoCurrent": {
     "description": "Tsunami feature string: tsunamiNoCurrent"
+  },
+  "tsunamiObservations": "各地で観測された津波",
+  "@tsunamiObservations": {
+    "description": "Tsunami feature string: tsunamiObservations"
+  },
+  "tsunamiPredictions": "予想される津波の到達時刻と高さ",
+  "@tsunamiPredictions": {
+    "description": "Tsunami feature string: tsunamiPredictions"
   },
   "tsunamiReportNumber": "第 {n} 報",
   "@tsunamiReportNumber": {
@@ -2146,356 +2304,198 @@
       }
     }
   },
-  "mapLayerLocationTrack": "移動履歴",
-  "mapLayerLocationTrackSubtitle": "この端末の移動記録（端末内にのみ保存）",
-  "locationTrackRangeToday": "今日",
-  "locationTrackRangeDay": "1日",
-  "locationTrackRangeWeek": "7日間",
-  "locationTrackRangeMonth": "30日間",
-  "locationTrackRangeAll": "すべて",
-  "locationTrackRangePoints": "{count} 地点",
-  "locationTrackRangeEmpty": "この期間の記録はありません",
-  "locationTrackLocalOnly": "この端末にのみ保存され、アップロードされることはありません。アプリを削除するか、アプリのデータを消去すると失われます。",
-  "locationTrackEmpty": "まだ記録がありません",
-  "locationTrackEmptyBody": "バックグラウンドでの位置情報を許可すると、この端末の移動が自動的に記録されます。",
-  "locationTrackStorage": "ストレージ",
-  "locationTrackStored": "保存済み {count} 地点 · {size}",
-  "locationTrackOldest": "最も古い地点：{date}",
-  "locationTrackLatest": "最新の地点：{time}",
-  "locationTrackCapacity": "上限は 50 MB で、およそ 300 万地点以上を保存できます。1 日 100〜300 地点の一般的なペースなら、数十年分が目安です。上限に達すると古い地点から削除されます。",
-  "locationTrackGapNote": "{hours} 時間以上離れた地点は線で結びません。",
-  "locationTrackClear": "履歴を消去",
-  "locationTrackClearConfirm": "この端末に記録されたすべての移動履歴が削除されます。元に戻すことはできません。",
-  "locationTrackCleared": "履歴を消去しました",
-  "locationTrackLegendNewer": "新しい",
-  "locationTrackLegendOlder": "古い",
-  "locationTrackLegendLatest": "最新の位置",
-  "locationTrackLegendStay": "滞在場所",
-  "locationTrackTimelineSection": "タイムライン",
-  "locationTrackMetricDistance": "移動距離",
-  "locationTrackMetricPlaces": "滞在場所",
-  "locationTrackMetricMoving": "移動時間",
-  "locationTrackStayLabel": "滞在場所",
-  "locationTrackStayDuration": "{duration} 滞在",
-  "locationTrackTripWalking": "徒歩",
-  "locationTrackTripCycling": "自転車",
-  "locationTrackTripDriving": "移動",
-  "locationTrackPrevDay": "前日",
-  "locationTrackNextDay": "翌日",
-  "locationTrackPickDate": "日付を選択",
-  "locationTrackRecenter": "全体を表示",
-  "locationTrackDurationHoursMinutes": "{hours}時間{minutes}分",
-  "locationTrackDurationHours": "{hours}時間",
-  "locationTrackDurationMinutes": "{minutes}分",
-  "locationTrackDurationUnderMinute": "1分未満",
-  "locationTrackDayEmptyAction": "直近7日間を表示",
-  "locationTrackMoreActions": "その他のオプション",
-  "locationTrackExportCsvGz": "軌跡をエクスポート (.csv.gz)",
-  "locationTrackImportMerge": "軌跡をインポートして統合",
-  "locationTrackExportFailed": "軌跡をエクスポートできませんでした",
-  "locationTrackImportMerged": "{added} 件の新しい地点を統合しました（合計 {total} 件）",
-  "locationTrackImportEmpty": "ファイル内に有効な軌跡データが見つかりませんでした",
-  "locationTrackImportFailed": "軌跡をインポートできませんでした",
-  "eewCancelled": "取り消し",
-  "eewCancelledNotice": "発表元がこの速報を取り消しました",
-  "eewFeedDown": "緊急地震速報の接続が切れています。再接続中…",
-  "notifyPresetSection": "プリセット",
-  "notifyPresetRecommended": "おすすめ",
-  "notifyPresetRecommendedDescription": "所在地の地震・気象・防災の警報に加え、津波情報とお知らせ。震度速報と重複する地震報告は除きます",
-  "notifyPresetAll": "すべて",
-  "notifyPresetAllDescription": "すべてのチャンネルですべて受信。台湾全域の地震も含みます",
-  "notifyPresetEmergencyOnly": "緊急のみ",
-  "notifyPresetEmergencyOnlyDescription": "安全に関わるときだけ通知：所在地の震度4以上の緊急地震速報、所在地の気象・防災の警報、津波警報",
-  "notifyPresetCustom": "カスタム",
-  "notifyPresetCustomDescription": "下で各チャンネルを個別に設定",
-  "notifyPresetConfirmTitle": "「{preset}」を適用しますか？",
-  "notifyPresetConfirmBody": "下の各チャンネルがこの組み合わせに変わり、個別に選んだ設定は置き換えられます。",
-  "notifyPresetApply": "適用",
-  "notifyPresetApplying": "適用しています…",
-  "onboardingNotifyTitle": "通知の受け取り方",
-  "onboardingNotifyBody": "まずは出発点を選んでください。各チャンネルは「通知設定」でいつでも個別に調整でき、どの選択肢でも緊急地震速報は受け取れます。",
-  "onboardingNotifySkip": "あとで設定する",
-  "seismometerTitle": "地震計",
-  "seismometerIntensity": "計測震度",
-  "seismometerCalibrating": "校正中です。スマートフォンを動かさないでください（残り{seconds}秒）",
-  "seismometerBuffering": "データを収集中 {percent}%",
-  "seismometerMeasuring": "計測中",
-  "seismometerUnavailable": "この端末には使える加速度センサーがありません",
-  "seismometerSessionMax": "最大震度",
-  "seismometerAcceleration": "加速度",
-  "seismometerPeakAcceleration": "最大加速度",
-  "seismometerSampleRate": "サンプリングレート",
-  "seismometerReset": "リセット",
-  "seismometerDisclaimer": "スマートフォンを安定した平らな面に置いてください。端末のセンサー精度には限界があるため、この値は参考であり、中央気象署が発表する震度ではありません。",
-  "seismometerAlgorithm": "ES-Net が用いる気象庁の計測震度の方法で計算しています",
-  "waveformLayerSubtitle": "観測点のリアルタイム波形とスペクトログラム（直近5分間）",
+  "typhoonDataTime": "資料時刻\n{time}",
+  "typhoonForecastLead": "予報 +{hours} 時間",
+  "typhoonIntensityIntense": "強い台風",
+  "typhoonIntensityMild": "弱い台風",
+  "typhoonIntensityModerate": "並の台風",
+  "typhoonIntensityTd": "熱帯低気圧",
+  "typhoonLabelDirection": "これまでの進行方向",
+  "typhoonLabelGaleAvg": "強風域の平均半径",
+  "typhoonLabelGust": "最大瞬間風速",
+  "typhoonLabelNe": "北東",
+  "typhoonLabelNw": "北西",
+  "typhoonLabelPosition": "中心位置",
+  "typhoonLabelPressure": "中心気圧",
+  "typhoonLabelProbCircle": "70%確率円",
+  "typhoonLabelSe": "南東",
+  "typhoonLabelSpeed": "これまでの移動速度",
+  "typhoonLabelStormAvg": "暴風域の平均半径",
+  "typhoonLabelSw": "南西",
+  "typhoonLabelWind": "中心付近の最大風速",
+  "typhoonLegendCircle15": "強風域（30kt）",
+  "typhoonLegendCircle25": "暴風域（50kt）",
+  "typhoonLegendCircleAvg": "平均円",
+  "typhoonLegendCone": "予報円",
+  "typhoonLegendCurrent": "現在中心",
+  "typhoonLegendForecast": "予報経路",
+  "typhoonLegendForecastPoint": "予報点",
+  "typhoonLegendProbability": "接近確率",
+  "typhoonLegendWarningAreas": "警報区域",
+  "typhoonNoActive": "発生中の台風なし",
+  "typhoonOverlayForecastCallouts": "予報点の情報",
+  "typhoonOverlayForecastCalloutsTooltip": "拡大時に予報点の詳細カードを表示",
+  "typhoonOverlayMenuTooltip": "台風オーバーレイ設定",
+  "typhoonOverlayProbabilityHint": "予報円を隠します",
+  "typhoonOverlayProbabilityTooltip": "接近確率を表示（予報円を隠す）",
+  "typhoonOverlaySectionExtra": "オーバーレイ",
+  "typhoonOverlaySectionStorm": "暴風域",
+  "typhoonOverlaySectionWeather": "天気下敷き",
+  "typhoonOverlayStormBandSubtitle": "平均円付き",
+  "typhoonOverlayStormL10Tooltip": "暴風域 + 平均円（黄）",
+  "typhoonOverlayStormL7Tooltip": "強風域 + 平均円（紫）",
+  "typhoonOverlayWarningTooltip": "台風警報対象の県を強調",
+  "typhoonOverlayWeatherHint": "通報時刻に合わせる",
+  "typhoonOverlayWeatherNone": "なし",
+  "typhoonOverlayWeatherNoneTooltip": "レーダー／赤外線なし",
+  "typhoonOverlayWeatherRadarTooltip": "通報時刻に最も近いレーダー",
+  "typhoonOverlayWeatherSatelliteTooltip": "通報時刻に最も近い赤外線",
+  "typhoonPickerNamed": "{name} TY {no}",
+  "typhoonPickerTd": "熱帯低気圧 TD {no}",
+  "typhoonTdNo": "TD {no}",
+  "typhoonTyNo": "TY {no}",
+  "typhoonValueHpa": "{n} hPa",
+  "typhoonValueKm": "{n} km",
+  "typhoonValueLat": "北緯 {lat} 度",
+  "typhoonValueLon": "東経 {lon} 度",
+  "typhoonValueMs": "毎秒 {n} m",
+  "typhoonWarningAreas": "対象地域：{areas}",
+  "typhoonWarningTitle": "台風警報",
+  "updateAvailableBody": "バージョン {version} が公開されました。",
+  "updateAvailableStoreBody": "ストアで新しいアップデートが利用できます。",
+  "updateAvailableTitle": "新しいバージョン",
+  "updateDownload": "ダウンロード",
+  "updateNow": "今すぐアップデート",
+  "updateOpenAppStore": "App Store",
+  "updateOpenPlayStore": "Play ストア",
+  "updateOpenTestFlight": "TestFlight",
+  "updateSkip": "今回はスキップ",
+  "updateSourceGitHub": "GitHub",
+  "updateVersionChange": "{from} から {to} へ",
+  "updateViewChangelog": "更新内容を見る",
+  "urgentNotificationBypassesDnd": "おやすみモード中も許可",
+  "urgentNotificationFollowsDnd": "おやすみモードに従う",
   "waveformBand": "上下動の速度、1～10 Hz",
   "waveformBehind": "{seconds}秒遅れ",
-  "waveformSite": "{code, select, YOJ{与那国島} ISG{石垣島} JMJ2{宮古島} JOW{沖縄} HKPS{香港} other{{code}}}",
-  "waveformOperator": "{network, select, ET{ExpTech Studio} TW{中央研究院地球科學研究所 (IESAS)} IU{U.S. Geological Survey (USGS)} JP{気象庁 (JMA)} PS{東京大学地震研究所 (ERI)} HK{香港天文台 (HKO)} other{{network}}}",
-  "waveformMore": "QuakeNekoでもっと見る",
-  "waveformTrace": "波形",
-  "waveformSpectrogram": "スペクトログラム",
-  "waveformQuiet": "弱",
-  "waveformStrong": "強",
-  "waveformUsual": "平常",
+  "waveformDisclaimer": "計器の観測データで、参考用です。公式の地震情報や警報ではありません。",
   "waveformDotEmpty": "データなし",
-  "waveformPlotSemanticsLabel": "{station}の{plot}、直近5分間",
+  "waveformLayerSubtitle": "観測点のリアルタイム波形とスペクトログラム（直近5分間）",
+  "waveformMore": "QuakeNekoでもっと見る",
   "waveformNewest": "最新データ {time}",
   "waveformNoData": "この観測点は現在データを送信していません",
   "waveformNoStations": "現在データを送信している観測点はありません",
-  "waveformDisclaimer": "計器の観測データで、参考用です。公式の地震情報や警報ではありません。",
-  "aiChatTitle": "AIアシスタント",
-  "aiChatNew": "新しい会話",
-  "aiChatAbout": "説明",
-  "aiChatInputHint": "地震・天気・台風について質問…",
-  "aiChatSend": "送信",
-  "aiChatStop": "停止",
-  "aiChatDisclaimer": "AIは間違えることがあります。緊急時は公式の警報に従ってください。",
-  "aiChatEmptyTitle": "何を知りたいですか？",
-  "aiChatSuggestionQuakes": "最近地震はありましたか？",
-  "aiChatSuggestionRain": "今日ここは雨が降りますか？",
-  "aiChatSuggestionTyphoon": "今、台風はありますか？",
-  "aiChatSuggestionAlerts": "現在出ている災害情報は？",
-  "aiChatThinking": "考え中…",
-  "aiChatWaiting": "応答を待っています…",
-  "aiChatStopped": "停止しました",
-  "aiChatOpenSettings": "設定を開く",
-  "aiChatCopied": "コピーしました",
-  "aiChatSetupTitle": "AIサービスが未設定です",
-  "aiChatSetupBody": "自分のAIサービスのURL、APIキー、モデルを入力すると使えます。",
-  "aiChatSetupAction": "設定する",
-  "aiIntroTitle": "AIアシスタント",
-  "aiIntroBody": "最近の地震、明日の天気、台風の進路などを質問できます。AIはまずDPIPのデータをリアルタイムで調べてから、あなたの言語で答えます。",
-  "aiIntroOwnKeyTitle": "自分のAIサービスを使います",
-  "aiIntroOwnKeyBody": "ツール呼び出しに対応した OpenAI 互換の AI サービス（OpenAI、Google Gemini、Anthropic、OpenRouter など）の URL と API キーを入力します。利用量と料金はそのサービス側で計算されます。",
-  "aiIntroLocalTitle": "キーはこの端末にだけ保存され、会話は保存されません",
-  "aiIntroLocalBody": "APIキーはシステムのキー保管庫（iOSのキーチェーン、AndroidのKeystore）に保存され、ExpTechにアップロードされることはなく、バックアップで別の端末に移ることもありません。会話は保存されず、アプリを閉じると消えます。",
-  "aiIntroDataTitle": "データの流れ",
-  "aiIntroDataBody": "質問はこの端末から、設定したAIサービスへ直接送られ、ExpTechを経由しません。AIがデータを必要とするときは、アプリがDPIPの公開データサーバーに問い合わせますが、送るのは検索条件（地域コードや日付など）だけで、キーや会話は含みません。「ここ」がどこかを伝えるため、アプリに登録した現在地と保存した郷鎮（名称とコードのみ）もAIに伝えます。",
-  "aiIntroCautionTitle": "AIは間違えることがあります",
-  "aiIntroCautionBody": "回答は参考情報です。危険がありそうなときは、まず身の安全を確保し、中央気象署や政府の公式の警報・指示に従ってください。",
-  "aiIntroMcpTitle": "自分で作る",
-  "aiIntroMcpBody": "DPIPのデータはMCPサーバーとしても公開されています（読み取り専用、キー不要）。Claude、ChatGPT など MCP 対応ツールにつないで、自分だけの使い方ができます。",
-  "aiIntroStart": "設定を始める",
-  "aiMcpTitle": "DPIP MCPサーバー",
-  "aiMcpBody": "Streamable HTTP に対応した MCP クライアントなら、このアドレスをそのまま使えます。",
-  "aiMcpCopyUrl": "URLをコピー",
-  "aiMcpCopyConfig": "設定例をコピー",
-  "aiMcpCopied": "コピーしました",
-  "aiSettingsTitle": "AI設定",
-  "aiSettingsService": "AIサービス",
-  "aiSettingsServiceBody": "ツール呼び出しに対応した OpenAI 互換サービス（/chat/completions）なら使えます。下のサービスをタップすると URL が入力されます。",
-  "aiSettingsBaseUrl": "API の URL",
-  "aiSettingsBaseUrlHelper": "APIのベースURL。通常は /v1 で終わります。",
-  "aiSettingsUrlEmpty": "URLを入力してください",
-  "aiSettingsUrlInvalid": "有効なURLではありません",
-  "aiSettingsUrlInsecure": "https:// を使ってください。http:// はこの端末自身（localhost）にだけ使えます。",
-  "aiSettingsApiKey": "APIキー",
-  "aiSettingsApiKeyHelper": "この端末のキー保管庫にのみ保存されます。キーが不要なサービスでは空欄のままにしてください。",
-  "aiSettingsApiKeySaved": "キーは保存済みです。空欄のままにすると今のキーを使い続けます。サービス URL を変えると削除されます。",
-  "aiSettingsShowKey": "キーを表示",
-  "aiSettingsHideKey": "キーを隠す",
-  "aiSettingsRemoveKey": "保存したキーを削除",
-  "aiSettingsKeyRemoved": "キーを削除しました",
-  "aiSettingsModel": "モデル",
-  "aiSettingsModelHelper": "ツール呼び出し（function calling）に対応したモデルが必要です。右のボタンでモデル一覧を取得できます。",
-  "aiSettingsModelEmpty": "モデルを入力または選択してください",
-  "aiSettingsFetchModels": "モデル一覧を取得",
-  "aiSettingsFilterModels": "モデルを検索",
-  "aiSettingsNoModels": "このサービスはモデルを公開していません。モデル名を直接入力してください。",
-  "aiSettingsSave": "保存",
-  "aiSettingsSaved": "保存しました",
-  "aiSettingsSaveFailed": "設定を保存できませんでした。もう一度お試しください。",
-  "aiSettingsPrivacy": "プライバシー",
-  "aiSettingsPrivacyBody": "キーはこの端末のキー保管庫にのみ保存され、ExpTechにアップロードされることはありません。会話はこの端末とあなたのAIサービスの間だけでやり取りされ、保存されません。AIがデータを調べるときは、検索条件だけがDPIPのデータサーバーに送られます。",
-  "aiSettingsForget": "AI設定をすべて消去",
-  "aiSettingsForgetTitle": "AI設定を消去しますか？",
-  "aiSettingsForgetBody": "URL、モデル、キーがこの端末から削除されます。",
-  "aiSettingsForgetConfirm": "消去",
-  "aiSettingsForgotten": "AI設定を消去しました",
-  "aiToolEarthquake": "地震情報",
-  "aiToolWeather": "気象情報",
-  "aiToolTyphoon": "台風情報",
-  "aiToolTsunami": "津波情報",
-  "aiToolNotices": "災害情報",
-  "aiToolPlaces": "地点",
-  "aiToolTimeline": "データの時刻",
-  "aiToolOther": "データ",
-  "aiToolRunning": "{subject}を調べています…",
-  "aiToolDone": "{subject}を調べました",
-  "aiToolFailed": "{subject}を取得できませんでした",
-  "aiErrorUnauthorized": "APIキーが無効か期限切れ、またはこのモデルを使う権限がありません。",
-  "aiErrorNotFound": "APIまたはモデルが見つかりません。URLとモデル名を確認してください。",
-  "aiErrorRateLimited": "AIサービスのレート制限または利用枠の上限に達しました。しばらくしてから再試行するか、プランを確認してください。",
-  "aiErrorRejected": "AIサービスがリクエストを拒否しました。モデルがツール呼び出しに対応していない可能性があります。",
-  "aiErrorServer": "AIサービスで一時的なエラーが発生しました。しばらくしてから再試行してください。",
-  "aiErrorNetwork": "AIサービスに接続できません。ネットワークを確認してください。",
-  "aiErrorTimeout": "AIサービスの応答に時間がかかりすぎています。",
-  "aiErrorBadResponse": "AIサービスの応答を読み取れませんでした。このURLはOpenAI互換のAPIではない可能性があります。",
-  "aiErrorToolsUnavailable": "DPIPのデータサーバーに接続できません。しばらくしてから再試行してください。",
-  "aiErrorTooManySteps": "AIがデータを何度も調べましたが答えが出ませんでした。もっと具体的に質問してください。",
-  "aiErrorServiceSaid": "サービスからのメッセージ：{detail}",
-  "experimentalCategorySound": "サウンド",
-  "experimentalCategoryGraphics": "グラフィック",
-  "experimentalCategoryTools": "ツール",
-  "experimentalSeismometer": "地震計",
-  "experimentalSeismometerSubtitle": "データタブに地震計を表示します",
-  "experimentalMeshtastic": "Meshtastic",
-  "experimentalMeshtasticSubtitle": "LoRa オフグリッド通信（開発中）",
-  "experimentalMeshtasticWarningTitle": "Meshtastic は開発中です",
-  "experimentalMeshtasticWarningBody": "まだ未完成の機能です。問題が起きたり、使えない場合があります。オンにすると「その他」に Mesh の項目が現れ、地図にも Mesh レイヤーが追加されます。",
-  "experimentalMeshtasticWarningConfirm": "それでもオンにする",
-  "trendRainPastHour": "過去1時間の雨量",
-  "trendRainHourLastReading": "この時間帯の最終観測までの1時間雨量",
-  "locationModeTitle": "現在地と通知エリア",
-  "locationModeAuto": "自動（GPS）",
-  "locationModeAutoSubtitle": "スマートフォンの位置から現在地と通知エリアを決め、移動すると自動で更新します。おすすめです。",
-  "locationModeManual": "町村を手動で指定",
-  "locationModeManualSubtitle": "選んだ町村を常に使い、GPS をオフにします。",
-  "locationModeManualSummary": "手動：{place}",
-  "locationModeManualBanner": "手動で設定中です。現在地とすべての通知は{place}に固定され、GPS はオフです。そこにいないときは、現在地の緊急警報を受け取れないことがあります。",
-  "locationModeSwitchToAuto": "自動（GPS）に戻す",
-  "locationModeChangeTown": "町村を変更",
-  "locationModeWarningTitle": "必要な場合を除き、手動で設定しないでください",
-  "locationModeWarningGpsOff": "GPS がオフになり、現在地はあなたの移動に追従しなくなります",
-  "locationModeWarningFixedTown": "緊急地震速報、津波、各種警報・注意報など、すべての通知は選んだ町村だけを対象に届きます",
-  "locationModeWarningMayMiss": "その町村にいないときは、現在地の緊急警報を受け取れないことがあります",
-  "locationModeWarningHint": "スマートフォンで位置を取得できない場合を除き、自動のままにしてください。",
-  "locationModeWarningAcknowledge": "手動設定では現在地の緊急警報を受け取れないことがあると理解しました",
-  "locationModeWarningContinue": "それでも手動で設定",
-  "locationModeKeepAuto": "自動のままにする",
-  "locationModePickTownTitle": "町村を選択",
-  "locationModeSwitchedToAuto": "自動に戻しました。GPS で位置を取得します",
-  "homeManualLocationHint": "現在地は手動設定です。タップすると自動に戻せます",
-  "locationModeWarningDismiss": "閉じる（{days} 日後に再表示）",
-  "locationModeManualBadge": "現在地を手動で設定中",
-  "eventHazardEarthquake": "地震",
-  "eventHazardTsunami": "津波",
-  "eventHazardWind": "強風",
-  "eventHazardHeavyRain": "大雨",
-  "eventHazardFlood": "浸水",
-  "eventHazardRiverRise": "河川水位",
-  "eventHazardDamRelease": "ダム放流",
-  "eventHazardSwell": "高波",
-  "eventHazardDebrisFlow": "土石流",
-  "eventHazardLandslideDam": "天然ダム",
-  "eventHazardThunderstorm": "雷雨",
-  "eventHazardFog": "濃霧",
-  "eventHazardRoadClosure": "通行止め",
-  "eventHazardAnnouncement": "お知らせ",
-  "eventHazardClosure": "休業・休校",
-  "eventHazardOther": "その他",
-  "eventStatusCancelled": "取り消し済み",
-  "eventStatusOpenEnded": "終了時刻未定",
-  "eventStatusActive": "発表中",
-  "eventStatusEnded": "終了",
-  "eventReportSerial": "第 {serial} 報",
-  "eventReportKindIssue": "発表",
-  "eventReportKindUpdate": "更新",
-  "eventReportKindCorrect": "訂正済み",
-  "eventReportKindCancel": "取り消し",
-  "eventReportKindUnknown": "不明",
-  "eventDetailTitle": "イベント詳細",
-  "eventDetailReports": "すべての報",
-  "eventDetailEnds": "終了時刻：{time}",
-  "eventDetailEndsUndetermined": "未定",
-  "eventDetailShowOriginal": "原文を表示",
-  "eventDetailShowTranslation": "翻訳を表示",
-  "eventDetailShowAll": "すべて表示（{count}）",
-  "eventDetailShowLess": "閉じる",
-  "eventDetailEewLatest": "最新の推定",
-  "eventDetailIntensityByArea": "各地の震度",
-  "eventDetailMissingStations": "未受信の観測点",
-  "eventDetailTsunamiByArea": "地域ごとの予想",
-  "eventDetailTsunamiObserved": "観測値",
-  "eventDetailAffectedAreas": "影響地域",
-  "eventDetailStations": "観測点",
-  "eventFactMagnitude": "マグニチュード",
-  "eventFactDepth": "深さ",
-  "eventFactMaxIntensity": "最大震度",
-  "eventFactEpicenter": "震央",
-  "eventFactOriginTime": "発生時刻",
-  "eventFactSerial": "報数",
-  "eventFactWaveHeight": "波の高さ",
-  "eventFactArrivalTime": "到達時刻",
-  "eventFactRainfall": "1時間雨量",
-  "eventFactWindSpeed": "風速",
-  "eventFactGust": "最大瞬間風速",
-  "eventFactVisibility": "視程",
-  "eventFactWaterLevel": "水位",
-  "eventFactWarningLevel": "警戒水位",
-  "eventFactLightningStrikes": "落雷数",
-  "eventFactRoad": "道路",
-  "eventFactLocation": "場所",
-  "eventFactStation": "観測所",
-  "eventUntranslatedTag": "未翻訳",
-  "eventUntranslatedNotice": "まだお使いの言語に翻訳されていないため、中国語の原文を表示しています。",
-  "liveUpdateChannelName": "緊急地震速報ライブアップデート",
-  "liveUpdateChannelDescription": "最新の報と揺れが届くまでのカウントダウンをステータスバーに表示し続けます。音は鳴りません。",
-  "liveUpdateKindWarning": "緊急地震速報",
-  "liveUpdateKindForecast": "地震速報",
-  "liveUpdateKindCancelled": "取消報",
-  "liveUpdateSerialFinal": "#{serial}(最終)",
-  "liveUpdateSerialCancelled": "#{serial}(取消)",
-  "liveUpdateSourceCwa": "気象署",
-  "liveUpdatePrecisionUsable": "精度良好",
-  "liveUpdatePrecisionLow": "精度低",
-  "liveUpdatePrecisionAssumed": "仮定震源",
-  "liveUpdateNoSourceParameters": "震源要素の推定なし",
-  "liveUpdateLocalRealtime": "現在地・リアルタイム",
-  "liveUpdateMaxEstimate": "最大予想",
-  "liveUpdateArrived": "到達",
-  "liveUpdateCancelledChip": "取消",
-  "liveUpdateNotProvided": "提供なし",
-  "liveUpdateNoteCancelled": "先ほどの緊急地震速報は取り消されました",
-  "liveUpdateNoteFinal": "今後の情報に注意してください。",
-  "liveUpdateNoteSevere": "緊急地震速報の特別警報です。身の安全を確保してください。",
-  "liveUpdateNoteFirstAlert": "緊急地震速報が発表されました。強い揺れに警戒してください。",
-  "liveUpdateNoteNsspe": "大きな加速度を検知したため、予想震度を{intensity}としています。",
-  "liveUpdateNoteDirect": "リアルタイムのデータから直接推定した予想震度です。",
-  "liveUpdateNoteLowPrecision": "限られた数の観測点のみを使用しているため、震源の精度が低い可能性があります。",
-  "liveUpdateDisclaimer": "最終的な結果は気象署の発表内容をご確認ください",
-  "liveUpdateIntensityLevelSuffix": "",
-  "liveUpdateIntensityLowerSuffix": "弱",
-  "liveUpdateIntensityUpperSuffix": "強",
-  "liveUpdateArrivalLabel": "到達",
-  "notifyVolumeSection": "音量",
-  "notifyVolumeExplain": "アラームの音量は、マナーモードやバイブレーションのときも通常は鳴ります。通知の音量は端末の通知音量に従い、消音中は鳴りません。",
-  "notifyVolumeChoiceAlarm": "アラームの音量",
-  "notifyVolumeChoiceNotification": "通知の音量",
-  "notifyVolumeChoiceByLevel": "警報のレベルに応じて",
-  "notifyVolumeChoiceByLevelDetail": "重大な警報はアラームの音量、それ以外は通知の音量",
-  "notifyVolumeChoiceDefault": "{volume}（デフォルト）",
-  "notifyOptionWithVolume": "{option} · {volume}",
-  "homeDetailDewPoint": "露点",
-  "homeDetailRainChance": "降水確率",
-  "homeDetailRainSummary": "最高 {pop}% · 平均湿度 {humidity}%",
-  "homeDetailRainPeakTime": "降水のピーク {time}",
-  "homeDetailPeakWind": "最大風 {wind}",
-  "homeDetailFeelsLikeRange": "体感 {min}°–{max}°",
-  "homeDetailElevation": "標高",
-  "homeDetailBeaufort": "風力 {level}",
-  "moreSectionAccount": "アカウント",
-  "accountTitle": "ExpTech アカウント",
-  "accountSignedOut": "ログインしていません",
-  "accountOptional": "ログインは任意です。地震速報、天気、通知はアカウントがなくても使えます。",
-  "accountSignIn": "ログインまたは登録",
-  "accountSigningIn": "ログイン中…",
-  "accountSignInHint": "ブラウザが開きます。メールアドレスと届いた確認コードを入力してください。パスワードは不要です。初めてログインするとアカウントが作成されます。",
-  "accountUserId": "ユーザー ID {id}",
-  "accountManage": "アカウントを管理",
-  "accountDelete": "アカウントを削除",
-  "accountDeleteHint": "ウェブサイトを開いて削除を完了します。",
-  "accountSignOut": "ログアウト",
-  "accountSignOutTitle": "ExpTech アカウントからログアウトしますか？",
-  "accountSignOutBody": "このスマートフォンからログイン情報を削除し、アクセス権を取り消します。",
-  "accountSignOutNotRevoked": "このスマートフォンからログアウトしましたが、サーバーに接続できず、アクセス権を取り消せませんでした。アカウント管理ページで「DPIP」という名前のトークンを削除できます。",
-  "accountErrorNetwork": "ログインサーバーに接続できません。ネットワークを確認して、もう一度お試しください。",
-  "accountErrorServer": "ログインサーバーで問題が発生しています。しばらくしてからお試しください。",
-  "accountErrorRejected": "ログインが完了しませんでした。もう一度お試しください。",
-  "accountErrorTooManyTokens": "このアカウントの API トークン数が上限に達しています。アカウント管理ページで不要なトークンを削除してから、もう一度ログインしてください。",
-  "accountErrorNoBrowser": "ブラウザを開けませんでした。",
-  "accountErrorStorage": "このスマートフォンにログイン情報を安全に保存できないため、ログインしていません。",
-  "accountErrorExpired": "ログインが無効になりました。もう一度ログインしてください。"
+  "waveformOperator": "{network, select, ET{ExpTech Studio} TW{中央研究院地球科學研究所 (IESAS)} IU{U.S. Geological Survey (USGS)} JP{気象庁 (JMA)} PS{東京大学地震研究所 (ERI)} HK{香港天文台 (HKO)} other{{network}}}",
+  "waveformPlotSemanticsLabel": "{station}の{plot}、直近5分間",
+  "waveformQuiet": "弱",
+  "waveformSite": "{code, select, YOJ{与那国島} ISG{石垣島} JMJ2{宮古島} JOW{沖縄} HKPS{香港} other{{code}}}",
+  "waveformSpectrogram": "スペクトログラム",
+  "waveformStrong": "強",
+  "waveformTrace": "波形",
+  "waveformUsual": "平常",
+  "weatherDataTime": "{station} · データ時刻 {time}",
+  "weatherDynamicState": "天気アニメーション",
+  "weatherHumidity": "湿度",
+  "weatherModeAuto": "自動",
+  "weatherModeClear": "晴れ",
+  "weatherModeCloudy": "曇り",
+  "@weatherModeCloudy": {
+    "description": "Label for the weatherModeCloudy option in the experimental backdrop settings."
+  },
+  "weatherModeFog": "霧",
+  "weatherModeOvercast": "本曇り",
+  "@weatherModeOvercast": {
+    "description": "Label for the weatherModeOvercast option in the experimental backdrop settings."
+  },
+  "weatherModeRain": "雨",
+  "weatherModeSand": "砂じん",
+  "@weatherModeSand": {
+    "description": "Label for the weatherModeSand option in the experimental backdrop settings."
+  },
+  "weatherModeSnow": "雪",
+  "@weatherModeSnow": {
+    "description": "Label for the weatherModeSnow option in the experimental backdrop settings."
+  },
+  "weatherModeThunderstorm": "雷雨",
+  "weatherPrecipitation": "降水量",
+  "weatherRankingBy": "並び",
+  "weatherRankingCurrent": "現在",
+  "weatherRankingEmpty": "並べ替え可能な観測がありません",
+  "weatherRankingExtremeHigh": "今日の最高",
+  "weatherRankingExtremeLow": "今日の最低",
+  "weatherRankingExtremeRange": "日較差",
+  "weatherRankingGust": "突風",
+  "weatherRankingLatest": "最新",
+  "weatherRankingMergeCounty": "県市",
+  "weatherRankingMergeTo": "統合",
+  "weatherRankingMergeTown": "町村",
+  "weatherRankingMeta": "データ時刻：{time}\n観測点 {count}",
+  "weatherRankingPickTime": "データ時刻を選択",
+  "weatherRankingRainMissingAt": "この時刻の雨量データはありません",
+  "weatherRankingTempExtremes": "気温極値",
+  "weatherRankingTitle": "観測ランキング",
+  "weatherRankingWind": "風速",
+  "windForecastCountyOutlineHint": "風場の上に描画",
+  "@windForecastCountyOutlineHint": {
+    "description": "Hint under the county-border toggle in the wind-forecast overlay menu."
+  },
+  "windForecastGlobalOutlineHint": "各国の国境外枠",
+  "@windForecastGlobalOutlineHint": {
+    "description": "Hint under the national-border toggle in the wind-forecast overlay menu."
+  },
+  "windForecastOverlayMenuTooltip": "風予報レイヤー設定",
+  "@windForecastOverlayMenuTooltip": {
+    "description": "Tooltip for the wind-forecast overlay-options chip beside the layer switcher."
+  },
+  "windForecastTownOutlineHint": "より細かいメッシュ",
+  "@windForecastTownOutlineHint": {
+    "description": "Hint under the township-border toggle in the wind-forecast overlay menu."
+  },
+  "zodiacDog": "戌",
+  "@zodiacDog": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacDragon": "辰",
+  "@zodiacDragon": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacGoat": "未",
+  "@zodiacGoat": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacHorse": "午",
+  "@zodiacHorse": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacMonkey": "申",
+  "@zodiacMonkey": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacOx": "丑",
+  "@zodiacOx": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacPig": "亥",
+  "@zodiacPig": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacRabbit": "卯",
+  "@zodiacRabbit": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacRat": "子",
+  "@zodiacRat": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacRooster": "酉",
+  "@zodiacRooster": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacSnake": "巳",
+  "@zodiacSnake": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacTiger": "寅",
+  "@zodiacTiger": {
+    "description": "Chinese zodiac animal"
+  }
 }

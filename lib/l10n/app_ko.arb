@@ -1,1854 +1,143 @@
 {
-  "typhoonValueLat": "{lat}°N",
-  "onboardingSkipBody": "위치 및 알림 권한이 없으면 DPIP가 주변의 지진과 재난을 실시간으로 알려드릴 수 없습니다. 나중에 설정에서 권한을 허용할 수 있습니다.",
-  "@mapAppCoordinatesCopied": {},
-  "@meshtasticLayerOptions": {
-    "description": "Tooltip for the mesh layer's options chip"
-  },
-  "rainInterval24h": "24시간",
-  "homeRainTrendHeavyStopping": "{minutes}분 후에 강한 비가 그칠 것으로 예상돼요",
-  "mapTimelineObserved": "관측",
-  "mapTimelineScrubPaused": "너무 빠르게 이동하여 프레임 업데이트가 일시 중지되었습니다. 속도를 늦추면 다시 시작됩니다.",
-  "regionSelectTitle": "지역 선택",
-  "skyTimeNoon": "정오",
-  "radarCountyOutlineSubtitle": "레이더 에코 아래에서도 경계가 보이도록 합니다.",
-  "@meshtasticRegionLabel": {
-    "description": "LoRa region"
-  },
-  "mapLayerSatelliteB03": "히마와리 가시 적색(B03)",
-  "reportFilterIntensity": "진도",
-  "mapLayerLightning": "번개",
-  "restroomTypeMale": "남자 화장실",
-  "meshtasticLastReceived": "마지막 수신",
-  "reportDetailSortByCounty": "지역순 정렬",
-  "@moonDays": {
-    "description": "Day unit for the moon age"
-  },
-  "homeRainTrendScattered": "약한 비가 올 수 있어요",
-  "meshtasticUptime": "가동 시간",
-  "weatherRankingTempExtremes": "기온 극값",
-  "themeLight": "라이트",
-  "mapTerrainReliefHint": "기본 지도에 지형 음영 표시",
-  "meshtasticEmptyMessage": "(빈 메시지)",
-  "moreSectionRegion": "지역",
-  "mapLayerSatellite": "히마와리 적외(B13)",
-  "@meshtasticTapNode": {
-    "description": "Resting state of the map node sheet"
-  },
-  "aedHoursSaturday": "토요일 운영시간",
-  "moonPhaseNew": "신월",
-  "notifySectionEew": "지진 조기경보",
-  "mapResetNorth": "북쪽으로 되돌리기",
-  "rainInterval2d": "2일",
-  "mapTownLabelsHint": "확대하면 읍면동 이름 표시",
-  "commonCancel": "취소",
-  "notifyOptTsunamiWarning": "지진해일 경보만",
-  "mapLayerSatelliteBtdFog": "히마와리 야간 안개",
-  "@meshtasticSelectDevice": {
-    "description": "Device picker sheet title"
-  },
-  "moreSectionAdvanced": "고급",
-  "moreSectionMesh": "메시 네트워크",
-  "@meshtasticLastHeard": {
-    "description": "When a node last transmitted"
-  },
-  "weatherRankingExtremeRange": "일교차",
-  "permissionsTitle": "권한 확인",
-  "permissionsAttention": "권한을 확인해야 합니다",
-  "permissionsBody": "DPIP가 제때 알리려면 이 권한들이 필요합니다. 알림이 오지 않는 이유는 대개 이 중 하나가 꺼져 있기 때문입니다.",
-  "notifySettingsMenu": "알림 설정",
-  "mapAppDefault": "{app} (기본)",
-  "trendRange24h": "24시간",
-  "mapLayerStyleJmaTooltip": "그레이스케일 바탕에 −40 °C 이하를 채색, 운정 고도 강조",
-  "mapLayerRain": "강수량",
-  "mapLayerQpesums": "1시간 강수 예보",
-  "@weatherModeSnow": {
-    "description": "Label for the weatherModeSnow option in the experimental backdrop settings."
-  },
-  "@dataSectionAstronomy": {
-    "description": "Astronomy section header in the data catalogue"
-  },
-  "mapOverlaySectionMap": "지도",
-  "mapTerrainRelief": "지형 입체감",
-  "mapLegendCollapse": "범례 숨기기",
-  "updateAvailableTitle": "새 버전",
-  "updateAvailableBody": "버전 {version} 이(가) 나왔습니다.",
-  "updateAvailableStoreBody": "스토어에서 새 업데이트를 사용할 수 있습니다.",
-  "updateSkip": "이번은 건너뛰기",
-  "updateViewChangelog": "변경 내용 보기",
-  "updateOpenAppStore": "App Store",
-  "updateOpenTestFlight": "TestFlight",
-  "updateOpenPlayStore": "Play 스토어",
-  "updateDownload": "다운로드",
-  "updateNow": "지금 업데이트",
-  "updateSourceGitHub": "GitHub",
-  "updateVersionChange": "{from}에서 {to}(으)로",
-  "changelogShowSnapshots": "스냅샷 표시",
-  "changelogTitle": "변경 로그",
-  "reportFilterOrderDesc": "내림차순",
-  "meshtasticExcludeMqttSubtitle": "인터넷으로 연결된 노드(무선으로는 수신되지 않음)",
-  "reportFilterIntensityInfoTitle": "진도 신제·구제",
-  "mapLayerTyphoon": "태풍",
-  "radarOverlayMenuTooltip": "레이더 레이어 옵션",
-  "@meshtasticChannelUse": {
-    "description": "Share of airtime seen busy"
-  },
-  "meshtasticNodes": "노드",
-  "meshtasticSend": "보내기",
-  "typhoonOverlayStormL7Tooltip": "레벨 7 바람장 + 평균 반경(보라색)",
-  "aedType": "유형",
-  "termsOfService": "서비스 약관",
-  "typhoonLegendCircle25": "폭풍권 (10급)",
-  "sponsorTitle": "DPIP 후원하기",
-  "mapNavSatellite": "위성",
-  "homeRainTrendUpdated": "업데이트 {time}",
-  "onboardingNext": "다음",
-  "weatherRankingMergeTown": "향진",
-  "mapLayerMonitor": "실시간 지진 모니터",
-  "moreYoutube": "YouTube",
-  "moreThreads": "DPIP 공식 Threads",
-  "moreInstagram": "DPIP 공식 Instagram",
-  "moreFacebook": "DPIP 공식 Facebook 페이지",
-  "sponsorSubscriptions": "구독",
-  "typhoonValueLon": "{lon}°E",
-  "skyTime": "하늘 시각",
-  "weatherModeCloudy": "구름 많음",
-  "skyTimeDusk": "땅거미",
-  "@meshtasticExcludeMqttSubtitle": {
-    "description": "What an MQTT node is"
-  },
-  "meshtasticFirmware": "펌웨어",
-  "@mapLayerMeshtastic": {
-    "description": "Map layer name: mesh nodes"
-  },
-  "reportFilterDateEndNote": "종료일: 당일 24:00（타이베이）",
-  "meshtasticSilent": "무음",
-  "reportFilterSortMagnitude": "규모",
-  "mapLayerCategoryEarthquake": "지진과 쓰나미",
-  "mapLayerSatelliteB12": "히마와리 오존(B12)",
-  "restroomCategoryOther": "기타",
-  "@meshtasticRegionConfirm": {
-    "description": "Confirmation before rebooting the radio"
-  },
-  "@skyTimeSunset": {
-    "description": "Label for the skyTimeSunset option in the experimental backdrop settings."
-  },
-  "homeForecastHighLow": "최고 {high}°C · 최저 {low}°C",
-  "homeForecastAxisTemp": "{temp}°C",
-  "@meshtasticChannelFailed": {
-    "description": "The radio rejected the channel write"
-  },
-  "locationBannerFix": "설정 열기",
-  "mapLegendExpand": "범례",
-  "monitorIntensityRanking": "지역별 진도 순위",
-  "eewNone": "현재 지진 조기경보가 없습니다",
-  "typhoonTyNo": "TY {no}",
-  "notifyOptTsunamiAll": "지진해일 주의보 및 경보",
-  "@windForecastGlobalOutlineHint": {
-    "description": "Hint under the national-border toggle in the wind-forecast overlay menu."
-  },
-  "@skyTimeNight": {
-    "description": "Label for the skyTimeNight option in the experimental backdrop settings."
-  },
-  "@radarCountyOutlineHint": {
-    "description": "Hint under the county-border toggle in the radar overlay menu."
-  },
-  "meshtasticLayerOptions": "노드 옵션",
-  "onboardingAgreeContinue": "동의하고 계속",
-  "meshtasticNodeId": "노드 ID",
-  "commonRetry": "다시 시도",
-  "reportDetailNumbered": "번호 {number} 유의미 유감지진",
-  "typhoonOverlayStormBandSubtitle": "평균 반경 포함",
-  "disasterMapOverlayRestroomTooltip": "공중화장실 표시",
-  "weatherRankingTitle": "관측 순위",
-  "homeRainTrendHeavySustained": "앞으로 1시간 동안 강한 비가 이어질 거예요",
-  "notifySectionTsunami": "지진해일",
-  "restroomCategoryPark": "공원",
-  "moreLinkOpenFailed": "링크를 열 수 없습니다",
-  "themeDark": "다크",
-  "sponsorRestore": "구매 복원",
-  "@meshtasticSilent": {
-    "description": "Legend: node known but not heard recently"
-  },
-  "meshtasticChannelWorking": "DPIP 채널 설정 중…",
-  "meshtasticRegionSwitch": "TW 지역으로 전환",
-  "@meshtasticLastReceived": {
-    "description": "Age of the last received packet"
-  },
-  "meshtasticTraffic": "트래픽",
-  "@meshtasticDpipChannel": {
-    "description": "Which channel DPIP payloads use"
-  },
-  "mapLayerStyleBdTooltip": "Dvorak BD 커브——열대저기압 강도 분석용 계단 그레이스케일",
-  "disasterMapOverlayAedTooltip": "AED 위치 표시",
-  "@moonTitle": {
-    "description": "Moon page title"
-  },
-  "mapLayerHumidity": "습도",
-  "mapLayerSatelliteTransparentNight": "야간 = 투명,배경 지도 표시",
-  "meshtasticScanning": "스캔 중…",
-  "@meshtasticDevice": {
-    "description": "Section: device identity"
-  },
-  "regionSelectFull": "최대 {max}개 지역까지 저장할 수 있습니다",
-  "meshtasticNewMessages": "새 메시지",
-  "meshtasticBatteryHistory": "배터리 기록",
-  "meshtasticStatAvg": "평균",
-  "meshtasticStatPeak": "최고",
-  "meshtasticStatDrain": "소모",
-  "meshtasticStatEta": "예상 지속",
-  "meshtasticStatFull": "완충까지",
-  "meshtasticStatTrend": "추세",
-  "meshtasticStatCharging": "충전 중",
-  "meshtasticStatStable": "안정",
-  "meshtasticNodesTotal": "알려짐",
-  "meshtasticNodesOnline": "온라인",
-  "meshtasticRx": "수신",
-  "meshtasticTx": "송신",
-  "meshtasticNodesHistory": "노드 수 기록",
-  "meshtasticTrafficHistory": "트래픽 기록",
-  "meshtasticEtaHours": "약 {n}시간",
-  "meshtasticEtaDays": "약 {n}일",
-  "meshtasticTitle": "Meshtastic",
-  "navMore": "더보기",
-  "meshtasticDpipChannel": "DPIP 채널",
-  "disasterMapOverlaySectionLayers": "레이어",
-  "@moonPhaseWaningCrescent": {
-    "description": "Phase: waning crescent"
-  },
-  "mapLayerSatelliteB05": "히마와리 근적외(B05)",
-  "@meshtasticNotConnected": {
-    "description": "Empty message log while not connected"
-  },
-  "@weatherModeCloudy": {
-    "description": "Label for the weatherModeCloudy option in the experimental backdrop settings."
-  },
-  "typhoonLabelNe": "NE",
-  "meshtasticCopied": "메시지를 복사했습니다",
-  "reportListEmpty": "지진 보고서가 없습니다",
-  "reportListEnd": "마지막입니다",
-  "mapLayerSatelliteTruecolor": "히마와리 트루컬러",
-  "typhoonOverlaySectionExtra": "오버레이",
-  "eewSWave": "S파",
-  "meshtasticBusyTitle": "다른 앱이 이 무전기를 사용 중입니다",
-  "restroomCategoryCultural": "문화·여가 시설",
-  "typhoonLabelWind": "중심 부근 최대 지속 풍속",
-  "radarGlobalOutlineHint": "각국 국경선",
-  "notifyEvacuation": "재난 정보",
-  "typhoonLegendCircle15": "강풍권 (7급)",
-  "@radarGlobalOutline": {
-    "description": "World-country-border overlay toggle in the map's reference-layer overlay menus."
-  },
-  "@meshtasticRadioSettings": {
-    "description": "Section: LoRa settings"
-  },
-  "dataSectionAstronomy": "천문",
-  "homeRainTrendLightSustained": "앞으로 1시간 동안 약한 비가 이어질 거예요",
-  "commonError": "문제가 발생했습니다",
-  "moonPhaseWaningCrescent": "그믐달",
-  "meshtasticPower": "전원",
-  "@meshtasticChannelWorking": {
-    "description": "Creating/verifying the DPIP channel"
-  },
-  "mapTimelineNow": "현재",
-  "reportFilterRange": "{start} – {end}",
-  "reportDetailOpenReport": "보고서 페이지",
-  "trendRange7d": "7일",
-  "typhoonWarningAreas": "대상 지역: {areas}",
-  "rainIntervalSection": "집계 시간",
-  "notifyTitle": "알림",
-  "meshtasticTxPower": "TX 전력",
-  "@radarTownOutlineHint": {
-    "description": "Hint under the township-border toggle in the radar overlay menu."
-  },
-  "restroomCategoryLabel": "구분",
-  "sponsorRestoring": "구매를 복원하는 중…",
-  "sponsorIntro": "DPIP는 실시간 재난 예방 정보를 제공하는 데 전념하며, 광고나 다른 수익 모델이 없습니다. 여러분의 후원은 서버 운영과 지속적인 개발에 도움이 됩니다.",
-  "typhoonLabelStormAvg": "보퍼트 10 풍속 평균 반경",
-  "@meshtasticHardware": {
-    "description": "Board model"
-  },
-  "restroomCategoryCommercial": "상업·영업 시설",
-  "@meshtasticAirtime": {
-    "description": "Share of airtime this radio transmitted"
-  },
-  "aedRegion": "지역",
-  "homeRainTrendLightStopping": "{minutes}분 후에 비가 그칠 것으로 예상돼요",
-  "reportDetailInfo": "상세 정보",
-  "mapNavWind": "풍향",
-  "@meshtasticReceived": {
-    "description": "Packets received this session"
-  },
-  "windForecastOverlayMenuTooltip": "바람 예보 레이어 옵션",
-  "rainInterval6h": "6시간",
-  "homeRainTrendMinute": "{minute}분",
-  "restroomTypeUnspecified": "미설정",
-  "typhoonOverlayProbabilityHint": "예상 이동 경로를 숨깁니다",
-  "mapLayerSatelliteGlobalOutline": "국경선",
-  "mapNavTemperature": "온도",
-  "typhoonLegendForecastPoint": "예보 지점",
-  "@meshtasticBattery": {
-    "description": "Battery charge"
-  },
-  "reportListYesterday": "어제",
-  "moreSectionLinks": "링크",
-  "moreWebsiteTitle": "ExpTech 공식 웹사이트",
-  "feedOffline": "연결이 끊어졌습니다",
-  "freshnessSavedCopy": "연결할 수 없음 · {age} 전 데이터 표시 중",
-  "freshnessSavedCopyUnknownAge": "연결할 수 없음 · 저장된 데이터 표시 중",
-  "durationMinutes": "{count, plural, other{{count}분}}",
-  "durationHours": "{count, plural, other{{count}시간}}",
-  "durationDays": "{count, plural, other{{count}일}}",
-  "feedReplaying": "재생 중",
-  "replayEewWaiting": "이 시점의 속보가 아직 없습니다",
-  "replayEewRetrying": "속보 데이터를 불러오지 못했습니다. 다시 시도 중",
-  "replayEewUnavailable": "속보 데이터를 일시적으로 가져올 수 없습니다",
-  "replayEewNone": "이 재생에서 속보를 찾지 못했습니다",
-  "replayEewNoneDetail": "이벤트의 시작·중간·끝을 샘플링했습니다",
-  "mapLayerStyleBd": "Dvorak BD",
-  "moreSectionDisplay": "표시",
-  "rainInterval3d": "3일",
-  "defaultMapLayerSubtitle": "지도 탭을 열 때 표시할 레이어입니다. 하단 탐색 아이콘과 라벨도 함께 바뀝니다.",
-  "aedDescription": "비고",
-  "typhoonOverlayWeatherRadarTooltip": "태풍 정보 시간과 가장 가까운 레이더 에코",
-  "onboardingPermLocationDesc": "현재 위치에 맞춰 경보를 전달합니다.",
-  "mapLayerSatelliteB16": "히마와리 이산화탄소(B16)",
-  "@meshtasticClearMessages": {
-    "description": "Menu action clearing the message log"
-  },
-  "homeActiveEventsEmpty": "발효 중인 이벤트가 없습니다",
-  "typhoonLabelPosition": "중심 위치",
-  "weatherRankingBy": "정렬",
-  "typhoonIntensityMild": "약한 태풍",
-  "windForecastGlobalOutlineHint": "각국 국경선",
-  "rainInterval1h": "1시간",
-  "eewLocalIntensity": "현재 위치 예상",
-  "mapLayerRadar": "레이더 합성 에코",
-  "@radarScanRange": {
-    "description": "Radar scan-range overlay toggle in the map's radar overlay menu."
-  },
-  "restroomCategoryReligious": "종교·의례 시설",
-  "meshtasticRole": "역할",
-  "mapLayerSatelliteCloudCloudy": "구름",
-  "skyTimeSunrise": "일출",
-  "@mapLayerMeshtasticSubtitle": {
-    "description": "Map layer switcher subtitle"
-  },
-  "meshtasticJumpToLatest": "최신으로 이동",
-  "meshtasticNoMessages": "아직 메시지가 없습니다",
-  "onboardingPermNotifyDesc": "지진, 날씨, 재해가 발생하는 즉시 경보를 전달합니다.",
-  "radarTownOutline": "읍·면·동 경계",
-  "mapLayerStyleSection": "색상 스타일",
-  "@moonPhaseNew": {
-    "description": "Phase: new moon"
-  },
-  "disasterMapOverlayMenuTooltip": "방재 지도 레이어",
-  "moreGooglePlay": "Google Play",
-  "meshtasticOnline": "최근 수신됨",
-  "@meshtasticSendHint": {
-    "description": "Message input hint"
-  },
-  "typhoonLabelSw": "SW",
-  "typhoonForecastLead": "Forecast +{hours} h",
-  "@mapAppOpenFailed": {},
-  "changelogTypeStable": "정식",
-  "mapLayerSatelliteTransparentClear": "맑음 = 투명,배경 지도 표시",
-  "@skyTimeAuto": {
-    "description": "Label for the skyTimeAuto option in the experimental backdrop settings."
-  },
-  "@meshtasticBusyTitle": {
-    "description": "Another app holds the BLE link"
-  },
-  "@windForecastCountyOutlineHint": {
-    "description": "Hint under the county-border toggle in the wind-forecast overlay menu."
-  },
-  "mapOverlaySectionReference": "참조 레이어",
-  "mapLayerSatelliteB02": "히마와리 가시 녹색(B02)",
-  "weatherRankingEmpty": "정렬할 관측이 없습니다",
-  "notifySectionOther": "기타",
-  "weatherRankingCurrent": "현재",
-  "weatherRankingLatest": "최신",
-  "weatherRankingPickTime": "자료 시각 선택",
-  "weatherRankingRainMissingAt": "이 시각의 강수 자료가 없습니다",
-  "weatherRankingMeta": "자료 시각: {time}\n관측점 {count}",
-  "onboardingTermsAgree": "서비스 약관을 읽었으며 이에 동의합니다",
-  "mapLayerSatelliteTransparentNoVegetation": "< 0.1 = 투명(식생 없음)",
-  "notifyOptLocalIntensity4": "현재 위치 진도 4 이상",
-  "eewArrived": "도달",
-  "meshtasticNoDevices": "Meshtastic 기기를 찾을 수 없습니다",
-  "mapLayerCategoryLife": "생활",
-  "reportFilterSortIntensity": "진도",
-  "meshtasticStateDisconnected": "연결 해제됨",
-  "typhoonIntensityIntense": "강한 태풍",
-  "@meshtasticSend": {
-    "description": "Send message button"
-  },
-  "mapLayerOrderTitle": "레이어 순서",
-  "mapLayerShow": "레이어 표시",
-  "mapLayerHide": "레이어 숨기기",
-  "mapLayerShowAll": "전체 표시",
-  "mapLayerHideAll": "전체 숨기기",
-  "@skyTimeNoon": {
-    "description": "Label for the skyTimeNoon option in the experimental backdrop settings."
-  },
-  "@meshtasticShortName": {
-    "description": "The radio's short name"
-  },
-  "dpmYes": "예",
-  "meshtasticNoHistory": "아직 기록이 부족합니다",
-  "reportDetailLocalIntensityUnavailable": "진도 정보 없음",
-  "mapLayerWindForecastGfs": "GFS",
-  "reportFilterDepth": "깊이",
-  "@meshtasticNoHistory": {
-    "description": "Chart placeholder before two samples exist"
-  },
-  "onboardingScrollHint": "계속하려면 아래로 스크롤하세요",
-  "@meshtasticRadio": {
-    "description": "Radio diagnostics sheet title"
-  },
-  "mapNavQpesums": "예보",
-  "@meshtasticStateError": {
-    "description": "Connection state label"
-  },
-  "@meshtasticVoltage": {
-    "description": "Battery voltage"
-  },
-  "notifyAdvisory": "기상 특보",
-  "@meshtasticNoMessages": {
-    "description": "Empty message log while connected"
-  },
-  "reportFilterReset": "초기화",
-  "mapLayerSatelliteMndwi": "히마와리 MNDWI",
-  "typhoonOverlaySectionStorm": "폭풍 바람",
-  "moonPhaseFull": "보름달",
-  "@meshtasticEmptyMessage": {
-    "description": "Placeholder for a text packet with no body"
-  },
-  "meshtasticBinaryPayload": "바이너리 데이터 · {size}",
-  "@radarGlobalOutlineHint": {
-    "description": "Hint under the national-border toggle in the radar overlay menu."
-  },
-  "moonPhaseWaningGibbous": "하현망월",
-  "reportFilterIntensityInfoModernTitle": "신제(2020년 이후)",
-  "@mapAppGoogleMaps": {},
-  "typhoonDataTime": "자료 시간\n{time}",
-  "restroomTypeAccessible": "장애인 화장실",
-  "moreSectionAbout": "정보",
-  "meshtasticSelectDevice": "무전기 선택",
-  "onboardingIntroBody": "DPIP는 여러분과 함께하는 방재 파트너입니다. 지진 조기경보, 지진 보고, 날씨, 각종 재해 정보를 통합하여 중요한 순간에 실시간으로 알려드립니다.\n\n• 지진: 지진 조기경보, 진도 속보, 상세 지진 보고\n• 날씨: 뇌우 실시간 메시지, 기상 특보\n• 지진해일 및 재난 정보\n\n다음으로, 서비스 약관을 확인하고 DPIP가 실시간으로 여러분을 보호할 수 있도록 몇 가지 권한을 허용해 주시기 바랍니다.",
-  "shelterCapacityLabel": "수용 인원",
-  "reportShareTitle": "지진 공유 이미지",
-  "reportSharePreview": "지진 이미지 미리보기",
-  "reportSharePreviewUpdating": "이미지 미리보기 업데이트 중",
-  "reportShareFormat": "형식",
-  "reportShareStoryFormat": "스토리",
-  "reportSharePostFormat": "SNS 게시물",
-  "reportShareLandscapeFormat": "가로 이미지",
-  "reportShareMapMode": "지도",
-  "reportShareTheme": "화면 모드",
-  "reportShareFollowApp": "앱 설정 따르기",
-  "reportShareNoMap": "지도 없음",
-  "reportShareCluster": "군집",
-  "reportShareStations": "관측소",
-  "reportShareTowns": "읍면",
-  "reportDetailImageSaveSettingsRequired": "설정에서 사진 접근을 허용한 뒤 다시 저장해 주세요.",
-  "reportDetailImageSaveRestricted": "이 기기에서는 사진 접근이 제한되어 있습니다.",
-  "reportDetailImageSaveUnavailable": "이 기기에서는 사진에 저장할 수 없습니다.",
-  "reportShareInstagram": "Instagram 스토리",
-  "reportShareInstagramAccessibility": "Instagram 스토리에 공유",
-  "reportShareInstagramUnavailable": "이 기기에서는 현재 Instagram 스토리를 사용할 수 없습니다.",
-  "reportShareInstagramOpened": "Instagram을 열었습니다. 스토리 편집기에서 이미지를 확인하세요.",
-  "reportShareInstagramLaunchFailed": "Instagram 스토리를 열 수 없습니다. 다시 시도해 주세요.",
-  "reportShareOtherMethods": "다른 공유 방법",
-  "reportShareExporting": "이미지 내보내는 중",
-  "reportShareSend": "공유",
-  "reportShareCopy": "복사",
-  "reportShareSave": "저장",
-  "reportShareCopied": "이미지를 복사했습니다",
-  "reportShareCopyFailed": "이미지를 복사할 수 없습니다",
-  "reportShareUnsupportedLanguage": "지진 공유 이미지는 현재 중국어 번체(대만)만 지원합니다.",
-  "reportShareUnsupportedReport": "확인된 데이터가 부족하여 이 지진 보고서의 공유 이미지를 만들 수 없습니다.",
-  "reportShareRendererUnavailable": "이 버전에서는 네이티브 이미지 라이브러리를 불러올 수 없습니다.",
-  "reportShareRendererIncompatible": "네이티브 렌더러에서 이 형식을 지원하지 않습니다.",
-  "reportShareCoverageTitle": "지도 지원 범위 밖",
-  "reportShareCoverageMessage": "이 지진 보고서의 지도 범위는 현재 지원 영역을 벗어납니다. 정보 카드로 지진 정보를 공유할 수 있습니다.",
-  "reportShareSwitchToInformationCard": "4:5 정보 카드로 전환",
-  "reportShareTimeout": "이미지를 만드는 시간이 초과되었습니다. 다시 시도해 주세요.",
-  "reportShareRenderFailed": "지진 공유 이미지를 만들 수 없습니다. 다시 시도해 주세요.",
-  "reportShareExportFailed": "시스템 공유 화면을 열 수 없습니다. 다시 시도해 주세요.",
-  "reportDetailImage": "지진 보고서 이미지",
-  "reportDetailIntensityMap": "등진도선도",
-  "reportDetailPgaMap": "최대 지반 가속도 지도",
-  "reportDetailPgvMap": "최대 지반 속도 지도",
-  "reportDetailIntensityMapUnavailable": "등진도선도가 아직 제공되지 않았습니다",
-  "reportDetailPgaMapUnavailable": "최대 지반 가속도 지도가 아직 제공되지 않았습니다",
-  "reportDetailPgvMapUnavailable": "최대 지반 속도 지도가 아직 제공되지 않았습니다",
-  "reportDetailImageLoadFailed": "이미지를 불러오지 못했습니다. 다시 시도해 주세요.",
-  "reportDetailImageRetry": "다시 시도",
-  "meshtasticStateConfiguring": "구성 중…",
-  "@moonPhaseLastQuarter": {
-    "description": "Phase: last quarter"
-  },
-  "typhoonLabelGaleAvg": "보퍼트 7 풍속 평균 반경",
-  "onboardingPermNotify": "알림",
-  "meshtasticClearMessages": "메시지 지우기",
-  "meshtasticNotifyMessages": "새 메시지 알림",
-  "defaultMapLayerSettings": "지도 기본 레이어",
-  "mapRecenterTaiwanTitle": "대만 중앙 맞춤",
-  "mapRecenterTaiwanSubtitle": "지도를 열 때마다 대만 전체를 다시 보여 줍니다",
-  "eewSourceSettings": "지진 조기경보 출처",
-  "eewSourceSubtitle": "표시할 지진 조기경보 발표 기관을 선택하세요.",
-  "eewSourceAll": "모든 출처",
-  "eewSourceAllDescription": "모든 발표 기관의 지진 조기경보를 표시합니다.",
-  "eewSourceCwaOnly": "중앙기상서만",
-  "eewSourceCwaOnlyDescription": "대만 중앙기상서(CWA)가 발표한 지진 조기경보만 표시합니다.",
-  "moreSectionNotify": "알림",
-  "@moonPhaseFull": {
-    "description": "Phase: full moon"
-  },
-  "notifyUnavailable": "푸시 알림이 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.",
-  "mapLayerOrderReset": "기본 순서로 재설정",
-  "weatherRankingMergeCounty": "현시",
-  "moreSectionApp": "앱 다운로드",
-  "moreSectionBeta": "테스트 버전",
-  "moreAndroidBeta": "Android 테스트 버전",
-  "moreTestFlight": "iOS 테스트 버전 (TestFlight)",
-  "moreSectionPartners": "파트너",
-  "morePartnersNote": "파트너십 순서대로 표시됩니다. 재난 예방에 기여한 개인과 기업에 감사드립니다. 그들의 기여 더봉에 DPIP가 가능했습니다.",
-  "morePartnerGeoscience": "Geoscience",
-  "morePartnerTwds": "TWDS",
-  "morePartnerThinktron": "Thinktron",
-  "morePartnerJimsun": "Jimsun Embedded",
-  "reportFilterIntensityInfoLegacyBody": "진도는 0–7만 있으며 5약/5강/6약/6강 구분이 없습니다.",
-  "mapLayerSatelliteSst": "히마와리 해수면 온도",
-  "qpesumsOverlayMenuTooltip": "정량 강수 예보 레이어 옵션",
-  "@skyTimeAfternoon": {
-    "description": "Label for the skyTimeAfternoon option in the experimental backdrop settings."
-  },
-  "mapTimelineFuture": "미래",
-  "typhoonLegendCircleAvg": "평균 반경",
-  "reportFilterDepthKm": "{depth} km",
-  "typhoonLabelSe": "SE",
-  "radarTownOutlineHint": "더 세밀한 구획",
-  "eewCountdown": "{seconds}초",
-  "@meshtasticDisconnect": {
-    "description": "Disconnect from the radio"
-  },
-  "typhoonLabelGust": "최대 돌풍",
-  "mapAppGoogleMaps": "Google Maps",
-  "sponsorTerms": "이용약관",
-  "restroomTypeGenderNeutral": "성중립 화장실",
-  "@skyTimeDusk": {
-    "description": "Label for the skyTimeDusk option in the experimental backdrop settings."
-  },
-  "notifyThunderstorm": "뇌우 알림",
-  "skyTimeGolden": "골든아워",
-  "moonAge": "월령",
-  "@windForecastTownOutlineHint": {
-    "description": "Hint under the township-border toggle in the wind-forecast overlay menu."
-  },
-  "meshtasticRadioSettings": "LoRa",
-  "@meshtasticNotifyMessages": {
-    "description": "Toggle: local notification for an incoming mesh message"
-  },
-  "moreGithub": "ExpTech GitHub",
-  "homeForecastUnavailable": "지역을 선택하면 예보를 볼 수 있습니다",
-  "mapLayers": "레이어",
-  "mapImmersive": "몰입형 지도",
-  "mapImmersiveExit": "몰입 모드 종료",
-  "meshtasticHardware": "하드웨어",
-  "languageSettings": "언어",
-  "@moonNextFullMoon": {
-    "description": "Next full moon date label"
-  },
-  "language": "언어",
-  "homeForecastFeelsLike": "체감 {temp}°",
-  "typhoonOverlayWeatherHint": "정보 시간에 맞춤",
-  "@meshtasticHopLimit": {
-    "description": "How many hops a packet may take"
-  },
-  "skyTimeDawn": "여명",
-  "skyTimeAfternoon": "오후",
-  "meshtasticLastHeard": "마지막 수신",
-  "typhoonWarningTitle": "태풍 경보",
-  "moreSourceCode": "소스 코드",
-  "mapLayerCategoryWeather": "기상 관측",
-  "mapLayerSatelliteB09": "히마와리 중층 수증기(B09)",
-  "windForecastTownOutlineHint": "더 촘촘한 망",
-  "mapLayerSatelliteCloudmask": "히마와리 구름 마스크",
-  "mapAppCopyCoordinates": "좌표 복사",
-  "reportFilterIntensityInfoIntro": "기상서는 2020년 1월 1일(타이베이 시간)부터 신제 진도를 사용합니다.",
-  "mapNavEarthquake": "지진",
-  "restroomGradeAverage": "보통",
-  "@meshtasticNodes": {
-    "description": "Mesh nodes section header"
-  },
-  "mapLayerSatelliteBtdCo2": "히마와리 권운/운고",
-  "onboardingPermBackgroundDesc": "“항상 허용”을 선택하면 앱이 종료된 상태에서도 위치 맞춤 경보를 받을 수 있습니다.",
-  "mapTimelineForecast": "예보",
-  "restroomTypeLabel": "유형",
-  "navEarthquake": "지진",
-  "typhoonOverlayStormL10Tooltip": "레벨 10 바람장 + 평균 반경(노란색)",
-  "moonPhaseWaxingGibbous": "상현망월",
-  "reportDetailTitle": "지진 보고서",
-  "moreTremReport": "TREM 탐지 보고",
-  "weatherDataTime": "{station} · 데이터 시간 {time}",
-  "meshtasticNoNodes": "아직 노드가 감지되지 않았습니다",
-  "meshtasticViaMqtt": "MQTT 경유(인터넷)",
-  "radarCountyOutline": "시·군 경계",
-  "@mapAppCopyCoordinates": {},
-  "commonClose": "닫기",
-  "restroomGradeLabel": "등급",
-  "rainIntervalNow": "오늘",
-  "changelogCurrentVersion": "현재",
-  "typhoonOverlayForecastCalloutsTooltip": "확대 시 예상 지점 상세 카드 표시",
-  "typhoonLabelPressure": "중심 기압",
-  "aedOpenRemark": "운영시간 비고",
-  "onboardingPermsBody": "재해가 발생하는 즉시 알려드릴 수 있도록 다음 권한을 허용해 주세요. 시스템 설정에서 언제든지 변경할 수 있습니다.",
-  "typhoonOverlaySectionWeather": "날씨 배경",
-  "@meshtasticStateConnected": {
-    "description": "Connection state label"
-  },
-  "notifyOptWeatherLocal": "현재 위치만",
-  "mapNavRain": "강우",
-  "moonDays": "일",
-  "mapLegendUnit": "단위: {unit}",
-  "weatherModeClear": "맑음",
-  "meshtasticRadio": "무전기",
-  "commonEmpty": "표시할 내용이 없습니다",
-  "mapLayerSatelliteB01": "히마와리 가시 청색(B01)",
-  "meshtasticExternalPower": "외부 전원",
-  "moonPhaseLastQuarter": "하현",
-  "@meshtasticName": {
-    "description": "The radio's long name"
-  },
-  "reportFilterOrderAsc": "오름차순",
-  "reportFilterApply": "적용",
-  "reportDetailImageUnavailable": "보고서 이미지가 아직 없습니다",
-  "reportDetailImageSave": "이미지 저장",
-  "reportDetailImageSaved": "사진에 저장했습니다",
-  "reportDetailImageSaveFailed": "이미지를 저장하지 못했습니다",
-  "reportDetailImageSavePermissionDenied": "사진 접근을 허용하면 저장할 수 있습니다",
-  "@weatherModeSand": {
-    "description": "Label for the weatherModeSand option in the experimental backdrop settings."
-  },
-  "reportDetailReplay": "다시 보기",
-  "mapLayerRestroom": "공중화장실",
-  "restroomCategoryWelfare": "사회복지 기관·집회 시설",
-  "restroomGradeExcellent": "최우수",
-  "meshtasticLastSent": "마지막 전송",
-  "meshtasticName": "이름",
-  "meshtasticScan": "스캔",
-  "@radarOverlayMenuTooltip": {
-    "description": "Tooltip for the radar overlay-options chip beside the layer switcher"
-  },
-  "mapLayerCategoryForecast": "수치 예보",
-  "meshtasticChannelFailed": "DPIP 채널을 설정하지 못했습니다",
-  "themeSystem": "시스템",
-  "mapLayerSatelliteNdvi": "히마와리 NDVI",
-  "typhoonLegendForecast": "예보 경로",
-  "typhoonValueHpa": "{n} hPa",
-  "weatherPrecipitation": "강수량",
-  "moonNextFullMoon": "다음 보름달",
-  "dpmSheetEmpty": "지도에서 마커를 눌러 상세 보기",
-  "onboardingSkipLeave": "그래도 건너뛰기",
-  "aedPlaceDesc": "설치 위치",
-  "@weatherModeOvercast": {
-    "description": "Label for the weatherModeOvercast option in the experimental backdrop settings."
-  },
-  "onboardingSkipTitle": "권한이 허용되지 않았습니다",
-  "restroomTypeFamily": "가족 화장실",
-  "typhoonValueKm": "{n} km",
-  "@radarCountyOutlineSubtitle": {
-    "description": "County-border overlay toggle in the map's radar overlay menu."
-  },
-  "@meshtasticCopied": {
-    "description": "Toast shown after copying a message"
-  },
-  "onboardingPermBattery": "배터리 최적화 제외",
-  "typhoonLabelNw": "NW",
-  "moonPhaseWaxingCrescent": "초승달",
-  "restroomCategoryLeisure": "휴양·오락 시설",
-  "mapLayerTemperature": "기온",
-  "aedCategory": "분류",
-  "@moonTimelineCaption": {
-    "description": "Moon phase timeline caption"
-  },
-  "meshtasticChannels": "채널",
-  "monitorSpectrogramHint": "지진인가요? 스펙트로그램으로 확인",
-  "monitorWaiting": "데이터 대기 중…",
-  "typhoonOverlayForecastCallouts": "예상 도구 설명",
-  "@meshtasticTitle": {
-    "description": "Meshtastic test page title"
-  },
-  "reportDetailEpicenter": "진앙 좌표",
-  "meshtasticVoltage": "전압",
-  "mapLayerMeshtasticSubtitle": "무전기로 들은 LoRa 메시 노드",
-  "@meshtasticSent": {
-    "description": "Packets sent this session"
-  },
-  "mapLayerWind": "바람",
-  "reportDetailMagnitude": "지진 규모",
-  "@meshtasticRole": {
-    "description": "Device role (client, router...)"
-  },
-  "reportDetailAreaIntensity": "지역별 진도",
-  "rainInterval12h": "12시간",
-  "reportListMagnitude": "M{magnitude}",
-  "notifyMonitor": "강진 감시기",
-  "onboardingStart": "시작하기",
-  "@meshtasticExternalPower": {
-    "description": "Battery value when mains powered"
-  },
-  "@skyTime": {
-    "description": "Label for the experimental sky time-of-day override."
-  },
-  "sponsorPerMonth": "{price} / 월",
-  "mapLayerPressure": "기압",
-  "@radarTownOutlineSubtitle": {
-    "description": "Township-border overlay toggle in the map's radar overlay menu."
-  },
-  "mapLayerSatelliteB04": "히마와리 근적외(B04)",
-  "mapLayerSatelliteTransparentZero": "차이 0 = 투명(신호 없음)",
-  "shelterIndoorLabel": "실내 수용",
-  "notifyOptOff": "끄기",
-  "reportFilterSortTime": "시간",
-  "mapLayerSatelliteCloudProbablyClear": "아마 맑음",
-  "weatherModeThunderstorm": "뇌우",
-  "homeViewOnMap": "지도에서 보기",
-  "reportFilterIntensityInfoLegacyTitle": "구제(2020년 이전)",
-  "typhoonLabelSpeed": "이동 속도",
-  "@meshtasticReconnecting": {
-    "description": "The link dropped and is being re-established"
-  },
-  "mapAppOpenFailed": "{app}을(를) 열 수 없습니다",
-  "mapLayerSatelliteRgbComposite": "RGB 합성(JMA 레시피)",
-  "@meshtasticStateDisconnected": {
-    "description": "Connection state label"
-  },
-  "meshtasticReceived": "수신",
-  "weatherRankingExtremeLow": "오늘 최저",
-  "@meshtasticRegionSwitch": {
-    "description": "Button applying the DPIP LoRa region"
-  },
-  "mapLayerSatelliteB10": "히마와리 하층 수증기(B10)",
-  "mapLayerSatelliteCloudProbablyCloudy": "아마 구름",
-  "shelterCategoryLabel": "적용 재해",
-  "mapLayerSatelliteTransparentNoWater": "≤ 0 = 투명(수역 없음)",
-  "meshtasticStateConnecting": "연결 중…",
-  "moonTitle": "달",
-  "weatherRankingGust": "돌풍",
-  "moreAppStore": "App Store",
-  "@meshtasticUndecoded": {
-    "description": "Packets the radio could not decrypt"
-  },
-  "@commonCancel": {
-    "description": "Dismisses a dialog without acting"
-  },
-  "moreServerStatus": "서버 상태",
-  "notifySectionWeather": "날씨",
-  "meshtasticPreset": "모뎀 프리셋",
-  "dataSectionSeismic": "지진",
-  "changelogBodyEmpty": "이 릴리스에 대한 설명이 없습니다.",
-  "changelogOpenOnGitHub": "GitHub에서 보기",
-  "radarGlobalOutline": "국경",
-  "notifyEew": "긴급 지진 경보",
-  "regionNationwide": "전국",
-  "regionCurrent": "현재 위치",
-  "meshtasticNotConnected": "무전기에 연결되지 않음",
-  "weatherModeSnow": "눈",
-  "mapLayerMeshtastic": "Meshtastic 노드",
-  "moreDeveloper": "디버그 정보",
-  "@qpesumsOverlayMenuTooltip": {
-    "description": "Tooltip for the QPESUMS forecast overlay-options chip beside the layer switcher."
-  },
-  "mapLayerSatelliteB14": "히마와리 장파 적외(B14)",
-  "meshtasticChannelUse": "채널 사용률",
-  "mapNavLightning": "번개",
-  "homeForecastEmpty": "예보 데이터가 없습니다",
-  "sponsorOneTime": "일회성 후원",
-  "mapLayerSatelliteBtdSplit": "히마와리 스플릿 윈도우",
-  "onboardingPermBackground": "백그라운드 위치",
-  "aedEmergencyPhone": "비상 연락처",
-  "dpmOpenInMaps": "지도에서 열기",
-  "meshtasticNotifyNodes": "새 노드 알림",
-  "onboardingPermCriticalDesc": "생명을 위협하는 지진 경보가 무음 모드나 방해 금지 모드에서도 소리를 낼 수 있도록 합니다.",
-  "@mapAppDefault": {
-    "placeholders": {
-      "app": {
-        "type": "String"
-      }
-    }
-  },
-  "mapLayerSatelliteTransparentWarm": "맑음(고온부) = 투명,배경 지도 표시",
-  "meshtasticSent": "전송됨",
-  "homeForecastTitle": "24시간 예보",
-  "typhoonLegendWarningAreas": "경보 지역",
-  "meshtasticExcludeMqttHidden": "{count}개 숨김",
-  "notifyOptLocalIntensity1": "현재 위치 진도 1 이상",
-  "@skyTimeGolden": {
-    "description": "Label for the skyTimeGolden option in the experimental backdrop settings."
-  },
-  "@meshtasticChannelReady": {
-    "description": "The DPIP channel exists on the radio"
-  },
-  "mapTimelinePast": "과거",
-  "restroomTypeFemale": "여자 화장실",
-  "reportListToday": "오늘",
-  "meshtasticTapNode": "노드를 탭하여 자세히 보기",
-  "commonLoading": "불러오는 중…",
-  "@meshtasticStateConnecting": {
-    "description": "Connection state label"
-  },
-  "typhoonIntensityModerate": "중간 강도 태풍",
-  "mapLayerSatelliteAsh": "히마와리 화산재",
-  "rainInterval3h": "3시간",
-  "meshtasticChannelReady": "DPIP 채널 준비 완료",
-  "@meshtasticNotifyNodes": {
-    "description": "Toggle: local notification when a new node is heard"
-  },
-  "mapLayerCategorySatellite": "위성",
-  "mapLayerSatelliteNightmicrophysics": "히마와리 야간 미세물리",
-  "typhoonIntensityTd": "열대 저기압",
-  "reportFilterDate": "날짜",
-  "sponsorRestoreUnavailable": "스토어에 연결할 수 없습니다. 나중에 다시 시도해 주세요.",
-  "homeForecastPop": "{pop}%",
-  "regionEmpty": "저장된 지역이 없습니다",
-  "@radarScanRangeSubtitle": {
-    "description": "Radar scan-range overlay toggle in the map's radar overlay menu."
-  },
-  "@moonAge": {
-    "description": "Moon age label"
-  },
-  "onboardingPermBatteryDesc": "DPIP가 백그라운드에서 계속 실행되어 경보가 지연되거나 누락되지 않도록 허용합니다.",
-  "onboardingPermUnusedApp": "앱 활성 상태 유지",
-  "onboardingPermUnusedAppDesc": "Android는 한동안 열지 않은 앱을 일시 중지하고 권한을 해제합니다. 그러면 재난 경보가 현재 위치로 전달되지 않습니다.",
-  "onboardingPermBackgroundExec": "백그라운드 실행",
-  "onboardingPermBackgroundExecDesc": "꺼져 있으면 위치를 보고하기 위해 앱이 깨어나지 않습니다.",
-  "onboardingPermVendorPower": "제조사 배터리 설정",
-  "onboardingPermVendorPowerDesc": "{brand}은(는) 최근에 열지 않은 앱의 백그라운드 작업을 중지합니다. 앱에서 감지하거나 변경할 수 없으므로 직접 허용해 주세요.",
-  "mapNavDisaster": "방재",
-  "radarScanRangeSubtitle": "레이더 4기가 실제로 관측하는 범위를 표시합니다.",
-  "aedHoursSunday": "일요일 운영시간",
-  "reportDetailOriginTime": "발생 시각",
-  "trendNoData": "추세 데이터 없음",
-  "onboardingPermLocation": "위치",
-  "moreDiscord": "Discord 커뮤니티",
-  "mapNavPressure": "기압",
-  "mapLayerSatelliteB13": "히마와리 적외(B13)",
-  "typhoonTdNo": "TD {no}",
-  "changelogEmpty": "아직 릴리스 노트가 없습니다",
-  "@skyTimeDawn": {
-    "description": "Label for the skyTimeDawn option in the experimental backdrop settings."
-  },
-  "@meshtasticViaMqtt": {
-    "description": "Legend: node reported over an MQTT bridge"
-  },
-  "reportFilterDateStartNote": "시작일: 당일 00:00（타이베이）",
-  "eewTitle": "지진 조기경보",
-  "mapLayerWindForecastEcmwf": "ECMWF",
   "@@locale": "ko",
-  "regionSelectCount": "{count}/{max} 선택됨",
-  "@meshtasticRegionMismatch": {
-    "description": "Radio is on another LoRa region than DPIP needs",
-    "placeholders": {
-      "region": {
-        "type": "String"
-      }
-    }
-  },
-  "mapLayerSatelliteBtdSo2": "히마와리 이산화황/구름상",
-  "meshtasticStateError": "오류",
-  "weatherModeOvercast": "흐림",
-  "@meshtasticScan": {
-    "description": "Start scanning for Meshtastic radios"
-  },
-  "reportDetailDepth": "진원 깊이",
-  "typhoonOverlayWarningTooltip": "태풍 경보 지역 강조",
-  "reportFilterDatePick": "날짜 선택",
-  "onboardingSkipStay": "돌아가기",
-  "@moonPhaseWaxingCrescent": {
-    "description": "Phase: waxing crescent"
-  },
-  "@meshtasticOnline": {
-    "description": "Legend: node heard within the online window"
-  },
-  "commonFetchFailed": "데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
-  "@meshtasticTxPower": {
-    "description": "Transmit power"
-  },
-  "shelterOutdoorLabel": "실외 수용",
-  "meshtasticStateConnected": "연결됨",
-  "mapNavRadar": "레이더",
-  "mapLayerSatelliteCloudClear": "맑음",
-  "eewSummary": "규모 {magnitude} · 깊이 {depth} km",
-  "locationBannerPermission": "위치 권한이 꺼져 있어 지역 맞춤 경보를 받을 수 없습니다.",
-  "typhoonOverlayWeatherNoneTooltip": "레이더 또는 적외선 배경 없음",
-  "radarCountyOutlineHint": "에코 위에 표시",
-  "windForecastCountyOutlineHint": "바람장 위에 표시",
-  "homeRainTrendTitle": "향후 1시간 강수",
-  "moonPhaseFirstQuarter": "상현",
-  "mapLayerCategoryTyphoon": "태풍",
-  "@windForecastOverlayMenuTooltip": {
-    "description": "Tooltip for the wind-forecast overlay-options chip beside the layer switcher."
-  },
-  "@meshtasticNodeId": {
-    "description": "The radio's node number"
-  },
-  "meshtasticUtilization": "에어타임(24시간)",
-  "restroomTypeMixed": "남녀 공용 화장실",
-  "restroomGradeGood": "우수",
-  "notifyTsunami": "지진해일 정보",
-  "navData": "자료",
-  "mapLayerSatelliteBtdWvirw": "히마와리 오버슈팅 탑",
-  "meshtasticReadingAge": "측정 시각",
-  "@moonPhaseWaningGibbous": {
-    "description": "Phase: waning gibbous"
-  },
-  "mapAppCallFailed": "이 기기에서는 전화를 걸 수 없습니다",
-  "@meshtasticPower": {
-    "description": "Section: battery and uptime"
-  },
-  "reportFilterAny": "전체",
-  "weatherRankingMergeTo": "병합",
-  "notifyIntensity": "진도 속보",
-  "rainIntervalMenu": "누적 구간",
-  "reportDetailLocalFelt": "국지적 유감지진",
-  "meshtasticDevice": "기기",
-  "onboardingGrant": "허용",
-  "weatherModeRain": "비",
-  "shelterVulnerableOkLabel": "취약계층 수용 가능",
-  "stationSheetEmpty": "관측소를 눌러 관측값 보기",
-  "typhoonLegendProbability": "내습 확률",
-  "@meshtasticExcludeMqtt": {
-    "description": "Toggle hiding internet-bridged nodes"
-  },
-  "@radarScanRangeHint": {
-    "description": "Hint under the radar scan-range toggle in the radar overlay menu."
-  },
-  "reportFilterMagnitude": "규모",
-  "skyTimeMorning": "오전",
-  "@meshtasticNoDevices": {
-    "description": "Empty scan result"
-  },
-  "experimentalFeatures": "실험적 기능",
-  "experimentalUnlockTapsLeft": "{count, plural, other{{count}번 더 탭하면 '실험적 기능'에 숨겨진 옵션이 표시됩니다}}",
-  "experimentalUnlockDone": "이제 '실험적 기능'에 숨겨진 옵션이 표시됩니다",
-  "experimentalUnlockAlready": "'실험적 기능'에 숨겨진 옵션이 이미 표시되어 있습니다",
-  "onboardingTermsBody": "DPIP를 사용하기 전에 다음 유의 사항을 반드시 읽어 주세요:\n\n• 모든 정보는 중앙기상청(CWA)에서 발표한 내용을 기준으로 합니다.\n\n• 네트워크, 서버, 애플리케이션, 상위 데이터 출처의 상태에 따라 정보를 받지 못할 수 있습니다. 이러한 상황을 방지하기 위해 최선을 다하고 있으나, 절대 발생하지 않는다고 보장할 수는 없습니다.\n\n• 강한 흔들림이 알림보다 먼저 귀하의 위치에 도달할 수 있습니다.\n\n• 지진 조기경보는 빠르게 계산된 결과로 상당한 오차가 있을 수 있으므로, 이를 이해하고 신중하게 사용하시기 바랍니다.\n\n• 당국이 승인하지 않은 모든 행위는 법적 위험을 수반할 수 있으니, 관련 규정을 반드시 준수해 주세요.\n\n또한 지역 맞춤형 경보를 제공하기 위해, 본 서비스는 귀하에게 어떤 경보를 보낼지 결정하기 위한 목적으로만 포그라운드 및 백그라운드에서 귀하의 대략적인 위치와 푸시 식별자를 수집하여 업로드합니다.\n\n하단의 “동의하고 계속”을 누르면 위 사항을 읽고 이해했으며 이에 동의함을 확인하는 것입니다.",
-  "reportFilterTitle": "필터",
-  "onboardingPermCritical": "중요 알림",
-  "onboardingPermUrgentAndroid": "방해 금지 모드의 중요 알림",
-  "onboardingPermUrgentAndroidDesc": "각 중요 알림 채널을 확인하여 Android가 방해 금지 모드에서도 허용하도록 설정하세요. 무음, 음량 및 현재 모드 설정은 계속 적용됩니다.",
-  "permissionGuideUrgentAndroid": "채널 설정에서 이 알림이 방해 금지 모드를 중단할 수 있는지 선택한 후 DPIP로 돌아오세요.",
-  "urgentNotificationBypassesDnd": "방해 금지 모드에서도 허용",
-  "urgentNotificationFollowsDnd": "방해 금지 모드 따름",
-  "trendCumulativeTotal": "누적 {total} mm",
-  "languageName": "한국어",
-  "reportListEmptyFiltered": "조건에 맞는 지진 보고서가 없습니다",
-  "meshtasticExcludeMqtt": "MQTT 노드 숨기기",
-  "mapNavTyphoon": "태풍",
-  "weatherModeSand": "황사",
-  "@moonPhaseFirstQuarter": {
-    "description": "Phase: first quarter"
-  },
-  "@dpmOpenInMaps": {},
-  "notifyReport": "지진 보고",
-  "mapAppCoordinatesCopied": "좌표가 복사되었습니다",
-  "skyTimeNight": "밤",
-  "sponsorRecommended": "추천",
-  "mapLayerSatelliteB15": "히마와리 장파 적외(B15)",
-  "weatherRankingWind": "풍속",
-  "feedStale": "데이터가 오래되었을 수 있습니다",
-  "homeForecastWind": "{direction} · 풍력 {level}",
-  "navHome": "홈",
-  "meshtasticRegionLabel": "지역",
-  "mapLayerSatelliteCloudtop": "히마와리 운정 온도",
-  "moonTimelineCaption": "위상",
-  "@meshtasticChannelNoSlot": {
-    "description": "Every secondary channel slot is taken"
-  },
-  "@meshtasticBusyBody": {
-    "description": "Why two clients on one radio is a problem"
-  },
-  "openSourceLicenses": "오픈소스 라이선스",
-  "@meshtasticConnectAnyway": {
-    "description": "Connect despite the other app"
-  },
-  "reportFilterSortDepth": "깊이",
-  "mapTimelineDataTime": "데이터 시간 {time}",
-  "mapTimelineSemanticsLabel": "타임라인",
-  "mapTimelineSemanticsValue": "{era} {time}, {date}",
-  "radarScanRange": "스캔 범위 표시",
-  "meshtasticHopLimit": "홉 제한",
-  "@meshtasticUptime": {
-    "description": "Time since the radio booted"
-  },
-  "weatherRankingExtremeHigh": "오늘 최고",
-  "@meshtasticUtilization": {
-    "description": "Section title for the 24h airtime chart"
-  },
-  "sponsorPrivacy": "개인정보 처리방침",
-  "reportDetailLocalIntensity": "내 위치의 진도",
-  "mapLayerSatelliteNaturalcolor": "히마와리 내추럴컬러",
-  "meshtasticAirtime": "에어타임(TX)",
-  "shelterCapacityValue": "{n} 명",
-  "lightningLegendCc": "구름 사이 · {minutes}분 이내",
-  "meshtasticSendHint": "브로드캐스트할 메시지",
-  "monitorDelay": "지연 {value} ms",
-  "@meshtasticFirmware": {
-    "description": "Firmware version"
-  },
-  "dpmNo": "아니요",
-  "mapLayerSatelliteB08": "히마와리 상층 수증기(B08)",
-  "meshtasticReconnecting": "다시 연결 중…",
-  "@mapAppAppleMaps": {},
-  "@meshtasticReadingAge": {
-    "description": "How old the battery/airtime numbers are"
-  },
-  "radarTownOutlineSubtitle": "레이더 에코 아래에서도 읍·면·동 경계가 보이도록 합니다.",
-  "@moonPhaseWaxingGibbous": {
-    "description": "Phase: waxing gibbous"
-  },
-  "typhoonOverlayWeatherSatelliteTooltip": "태풍 정보 시간과 가장 가까운 적외선",
-  "radarScanRangeHint": "범위 밖 공백은 미관측",
-  "typhoonPickerTd": "열대 저기압 TD {no}",
-  "mapLayerSatelliteWatervapor": "히마와리 수증기",
-  "regionAddButton": "지역 추가",
-  "regionSearchHint": "시·도 또는 읍·면·동 검색",
-  "regionSearchEmpty": "일치하는 지역이 없습니다",
-  "regionSearchTownHint": "읍·면·동 검색",
-  "regionSearchTownEmpty": "일치하는 읍·면·동이 없습니다",
-  "regionSearchTownsHeader": "읍·면·동",
-  "displaySettings": "화면",
-  "restroomGradePoor": "불합격",
-  "restroomCategoryTourist": "관광 지역·경치 구역",
-  "locationBannerServiceOff": "위치 서비스가 꺼져 있어 지역 맞춤 경보를 받을 수 없습니다.",
-  "mapLayerStyleTooltip": "색상 스타일",
-  "lightningLegendCg": "대지로 · {minutes}분 이내",
-  "skyTimeAuto": "자동",
-  "appLogs": "앱 로그",
-  "feedConnecting": "연결 중…",
-  "notifyBannerDisabled": "알림이 꺼져 있어 재난 경보를 받을 수 없습니다.",
-  "@meshtasticNoNodes": {
-    "description": "Empty node list"
-  },
-  "weatherHumidity": "습도",
-  "typhoonValueMs": "{n} m/s",
-  "homeForecastHumidity": "습도 {value}%",
-  "meshtasticBusyBody": "먼저 다른 Meshtastic 앱에서 무전기를 연결 해제하세요. 무전기 하나를 두 앱이 함께 쓰면 서로의 메시지를 가로채 일부가 유실됩니다.",
-  "meshtasticChannelNoSlot": "빈 채널 슬롯이 없습니다 — 무전기에서 하나를 비우세요",
-  "restroomCategoryTransport": "교통",
-  "meshtasticBattery": "배터리",
-  "meshtasticDistance": "거리",
-  "meshtasticSnrTrend": "신호 추이 (SNR)",
-  "meshtasticBatteryTrend": "배터리 추이",
-  "typhoonOverlayMenuTooltip": "태풍 오버레이 옵션",
-  "mapLayerSatelliteBtdOzone": "히마와리 대류권계면",
-  "meshtasticRegionMismatch": "무전기 지역은 {region}입니다 — DPIP는 TW가 필요합니다",
-  "notifySectionEarthquake": "지진",
-  "mapLayerDisasterMap": "방재 지도",
-  "weatherModeFog": "안개",
-  "typhoonPickerNamed": "{name} TY {no}",
-  "mapLayerStyleGrayTooltip": "기상청 적외 영상 관례：온도가 낮을수록 흰색",
-  "moreAnnouncements": "공지사항",
-  "moreTagline": "재해 정보 통합 플랫폼",
-  "moreVersionStable": "정식 버전",
-  "moreVersionNotes": "이번 업데이트",
-  "moreVersionNotesHighlightsSubtitle": "이번 버전의 변경 사항",
-  "releaseHighlightsSeeNotes": "전체 릴리스 노트",
-  "releaseHighlightsTitle": "{train} 주요 내용",
-  "releaseHighlightsTabNormal": "변경된 점",
-  "releaseHighlightsTabAdvanced": "기술 세부",
-  "releaseHighlightsEmpty": "아직 내용이 없습니다.",
-  "releaseHighlightsPrev": "이전",
-  "releaseHighlightsNext": "다음",
-  "releaseHighlightsDone": "완료",
-  "moreVersionNotesEmpty": "이 빌드의 업데이트 내역을 찾을 수 없습니다",
-  "reportNotFound": "해당 지진 보고서를 찾을 수 없습니다",
-  "moreVersionSnapshot": "테스트 버전",
-  "mapLayerSatelliteTransparentNoData": "데이터 없음(육지) = 투명",
-  "@meshtasticScanning": {
-    "description": "Scan in progress"
-  },
-  "restroomCategoryGovernment": "민원 업무 시설",
-  "typhoonLegendCurrent": "현재 중심",
+  "accountDelete": "계정 삭제",
+  "accountDeleteHint": "웹사이트에서 삭제를 완료합니다.",
+  "accountErrorExpired": "로그인이 더 이상 유효하지 않습니다. 다시 로그인하세요.",
+  "accountErrorNetwork": "로그인 서버에 연결할 수 없습니다. 네트워크를 확인한 후 다시 시도하세요.",
+  "accountErrorNoBrowser": "브라우저를 열 수 없습니다.",
+  "accountErrorRejected": "로그인이 완료되지 않았습니다. 다시 시도하세요.",
+  "accountErrorServer": "로그인 서버에 문제가 있습니다. 나중에 다시 시도하세요.",
+  "accountErrorStorage": "이 휴대전화에 로그인 정보를 안전하게 저장할 수 없어 로그인하지 않았습니다.",
+  "accountErrorTooManyTokens": "이 계정의 API 토큰 수가 한도에 도달했습니다. 계정 관리 페이지에서 사용하지 않는 토큰을 삭제한 후 다시 로그인하세요.",
+  "accountManage": "계정 관리",
+  "accountOptional": "로그인은 선택 사항입니다. 지진 속보, 날씨, 알림은 계정 없이도 사용할 수 있습니다.",
+  "accountSignIn": "로그인 또는 가입",
+  "accountSignInHint": "브라우저가 열립니다. 이메일과 받은 인증 코드를 입력하세요. 비밀번호는 필요 없습니다. 처음 로그인하면 계정이 만들어집니다.",
+  "accountSignOut": "로그아웃",
+  "accountSignOutBody": "이 휴대전화에서 로그인 정보를 삭제하고 접근 권한을 취소합니다.",
+  "accountSignOutNotRevoked": "이 휴대전화에서 로그아웃했지만 서버에 연결할 수 없어 접근 권한을 취소하지 못했습니다. 계정 관리 페이지에서 이름이 ‘DPIP’인 토큰을 삭제할 수 있습니다.",
+  "accountSignOutTitle": "ExpTech 계정에서 로그아웃할까요?",
+  "accountSignedOut": "로그인하지 않음",
+  "accountSigningIn": "로그인 중…",
+  "accountTitle": "ExpTech 계정",
+  "accountUserId": "사용자 ID {id}",
   "aedAddress": "주소",
-  "mapLayerAed": "AED",
-  "changelogTypePrerelease": "베타",
-  "reportFilterIntensityInfoModernBody": "진도는 0–4, 5약, 5강, 6약, 6강, 7입니다. 필터는 신제를 따르며, 이전 지진은 목록에서 구제 표기로 표시됩니다.",
-  "typhoonOverlayWeatherNone": "없음",
-  "mapLayerStyleGray": "그레이스케일（JMA）",
-  "weatherModeAuto": "자동",
-  "autoResolved": "{auto} ({mode})",
-  "typhoonLabelProbCircle": "70% 확률 원",
-  "@radarCountyOutline": {
-    "description": "County-border overlay toggle in the map's radar overlay menu."
-  },
-  "notifyOptAll": "전체 수신",
-  "displayTheme": "테마",
-  "mapLayerSatelliteB07": "히마와리 단파 적외(B07)",
-  "@skyTimeSunrise": {
-    "description": "Label for the skyTimeSunrise option in the experimental backdrop settings."
-  },
-  "typhoonLabelDirection": "이동 방향",
-  "@meshtasticLastSent": {
-    "description": "Age of the last sent packet"
-  },
-  "regionManageTitle": "저장한 지역",
-  "regionSaveNote": "알림은 GPS 또는 수동으로 설정한 현재 위치를 기준으로 발송됩니다. 저장한 지역은 정보 확인용이며 알림 발송에 영향을 주지 않습니다. 현지 알림을 놓치지 않도록 수동 위치를 실제 위치와 일치시켜 주세요.",
-  "@regionSaveNote": {
-    "description": "알림과 자주 가는 지역의 관계에 대한 설명"
-  },
-  "typhoonLegendCone": "예보 원추",
-  "moreCwaEew": "중앙기상청(CWA) 지진 조기경보",
-  "onboardingPermsTitle": "권한 허용",
-  "mapLayerStyleJma": "운정 강조（JMA）",
-  "rainInterval10m": "10분",
-  "meshtasticConnectAnyway": "그래도 연결",
-  "reportListDayCount": "{count}",
-  "mapLayerSatelliteB06": "히마와리 근적외(B06)",
-  "mapLayerSatelliteTransparentReflectance": "낮은 반사율/야간 = 투명,배경 지도 표시",
-  "chartHourLabel": "{hour}시",
-  "mapLayerShelter": "대피소",
-  "typhoonOverlayProbabilityTooltip": "강타 확률 표시(예상 이동 경로 숨김)",
-  "mapLayerSatelliteNdwi": "히마와리 NDWI",
-  "disasterMapOverlayShelterTooltip": "대피소 표시",
-  "mapNavHumidity": "습도",
-  "@meshtasticTraffic": {
-    "description": "Section: packet counters"
-  },
-  "reportDetailSortByIntensity": "진도순 정렬",
-  "homeRainTrendNoData": "데이터 없음",
-  "mapLayerCategoryRadar": "레이더",
-  "meshtasticShortName": "짧은 이름",
-  "@meshtasticStateConfiguring": {
-    "description": "Connection state label"
-  },
-  "mapLayerSatelliteAirmass": "히마와리 에어매스",
-  "@meshtasticPreset": {
-    "description": "LoRa modem preset"
-  },
-  "dataSectionWeather": "기상",
+  "aedCategory": "분류",
+  "aedDescription": "비고",
+  "aedEmergencyPhone": "비상 연락처",
+  "aedHoursSaturday": "토요일 운영시간",
+  "aedHoursSunday": "일요일 운영시간",
   "aedHoursWeekday": "평일 운영시간",
-  "homeActiveEventsTitle": "발효 중 이벤트",
-  "faq": "자주 묻는 질문",
-  "eewSerial": "제 {serial} 보",
-  "@radarTownOutline": {
-    "description": "Township-border overlay toggle in the map's radar overlay menu."
-  },
-  "reportFilterSort": "정렬",
-  "@skyTimeMorning": {
-    "description": "Label for the skyTimeMorning option in the experimental backdrop settings."
-  },
-  "meshtasticRegionConfirm": "이 무전기를 TW 지역으로 전환할까요? 잠시 재시작되고 연결이 끊기며, 다른 모든 채널도 이동합니다.",
-  "dataEarthquakeSubtitle": "지진 보고서",
-  "typhoonNoActive": "활성 태풍 없음",
-  "@meshtasticExcludeMqttHidden": {
-    "description": "How many nodes the filter is hiding",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "mapLayerSatelliteB11": "히마와리 이산화황/구름상(B11)",
-  "navEvents": "이벤트",
-  "onboardingTermsTitle": "서비스 약관",
-  "@meshtasticChannels": {
-    "description": "Section: the radio's channel table"
-  },
-  "mapOsmOverlay": "상세 지도",
-  "mapOsmOverlayHint": "도로, 건물 및 지명을 더 자세히 표시",
-  "mapOsmDetails": "상세 지도 레이어",
-  "moreDataSources": "데이터 출처",
-  "dataSourceTremNet": "探索智慧科技有限公司 — TREM-Net",
-  "dataSourceCwa": "交通部中央氣象署 (CWA)",
-  "dataSourceJma": "気象庁 (JMA)",
-  "dataSourceNcdr": "國家災害防救科技中心 (NCDR)",
-  "dataSourceEcmwf": "European Centre for Medium-Range Weather Forecasts (ECMWF)",
-  "dataSourceNoaaGfs": "National Oceanic and Atmospheric Administration / National Centers for Environmental Prediction — Global Forecast System (NOAA/NCEP GFS)",
-  "dataSourceGovernmentOpenData": "政府資料開放平臺",
-  "dataSourceOpenStreetMap": "© OpenStreetMap contributors",
-  "dataSourceNasaMoon": "National Aeronautics and Space Administration / Goddard Space Flight Center Scientific Visualization Studio — CGI Moon Kit (NASA/GSFC SVS)",
-  "mapOsmDetailsHint": "{enabled} / {total}개 레이어 사용 중",
-  "@mapOsmDetailsHint": {
-    "description": "How many of the OSM layers are enabled",
-    "placeholders": {
-      "enabled": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "mapOsmSurface": "지표면",
-  "mapOsmParks": "공원",
-  "mapOsmLandUse": "토지 이용",
-  "mapOsmAirportAreas": "공항 지역",
-  "mapOsmWater": "수역",
-  "mapOsmRivers": "하천",
-  "mapOsmBoundaries": "경계",
-  "mapOsmBuildings": "건물",
-  "mapOsmRoads": "도로",
-  "mapOsmRoadNames": "도로명",
-  "mapOsmWaterNames": "수역 이름",
-  "mapOsmPeaks": "봉우리",
-  "mapOsmAirportNames": "공항 이름",
-  "mapOsmPlaceNames": "지명",
-  "mapOsmPoi": "관심 지점",
-  "mapOsmHouseNumbers": "건물 번호",
-  "mapOsmRestoreAll": "모두 복원",
-  "mapOsmSectionNatural": "자연 지형",
-  "mapOsmSectionRoadsAndBuildings": "도로 및 건물",
-  "mapOsmSectionLabelsAndPlaces": "레이블 및 장소",
-  "mapTownLabels": "읍면동 이름",
-  "mapSettingsPanel": "지도 설정 패널",
-  "notifySetFailed": "설정을 저장하지 못했습니다. 다시 시도해 주세요.",
-  "meshtasticDisconnect": "연결 해제",
-  "meshtasticUndecoded": "복호화되지 않음",
-  "notifyAnnouncement": "공지사항",
-  "onboardingIntroTitle": "DPIP에 오신 것을 환영합니다",
-  "regionCurrentUnavailable": "현재 위치가 서비스 지역 밖입니다",
-  "languageSystem": "시스템 기본값",
-  "skyTimeSunset": "일몰",
-  "mapLayerSatelliteDust": "히마와리 황사",
-  "mapAppAppleMaps": "Apple Maps",
-  "regionEdit": "수정",
-  "weatherDynamicState": "날씨 애니메이션",
-  "moonNow": "지금",
-  "@moonNow": {
-    "description": "Returns the moon page to the present moment"
-  },
-  "moonSectionAppearance": "겉모습",
-  "@moonSectionAppearance": {
-    "description": "Section header: how the Moon looks at the chosen moment"
-  },
-  "moonSectionRiseSet": "월출·월몰",
-  "@moonSectionRiseSet": {
-    "description": "Section header: moonrise and moonset for the user's township"
-  },
-  "moonSectionUpcoming": "다음 위상",
-  "@moonSectionUpcoming": {
-    "description": "Section header: the next full and new moons"
-  },
-  "moonSectionCalendar": "달력",
-  "@moonSectionCalendar": {
-    "description": "Section header: the month-at-a-glance phase calendar"
-  },
-  "moonDistance": "거리",
-  "@moonDistance": {
-    "description": "Earth-Moon centre-to-centre distance"
-  },
-  "moonKilometres": "km",
-  "@moonKilometres": {
-    "description": "Unit suffix for the lunar distance"
-  },
-  "moonApparentSize": "시직경",
-  "@moonApparentSize": {
-    "description": "The Moon's apparent angular diameter"
-  },
-  "moonRise": "월출",
-  "@moonRise": {
-    "description": "Time the Moon rises"
-  },
-  "moonSet": "월몰",
-  "@moonSet": {
-    "description": "Time the Moon sets"
-  },
-  "moonNextNewMoon": "다음 삭",
-  "@moonNextNewMoon": {
-    "description": "Date and time of the next new moon"
-  },
-  "moonAlwaysUp": "종일 지평선 위",
-  "@moonAlwaysUp": {
-    "description": "Shown when the Moon neither rises nor sets and stays above the horizon"
-  },
-  "moonNoEvent": "해당 없음",
-  "@moonNoEvent": {
-    "description": "Shown when a calendar day has no moonrise or no moonset"
-  },
-  "sunTitle": "태양",
-  "@sunTitle": {
-    "description": "Sun page title"
-  },
-  "sunSectionDaylight": "일조",
-  "@sunSectionDaylight": {
-    "description": "Section header: sunrise, noon, sunset, day length"
-  },
-  "sunSectionTwilight": "박명",
-  "@sunSectionTwilight": {
-    "description": "Section header: the three twilight bands"
-  },
-  "sunSectionLight": "빛",
-  "@sunSectionLight": {
-    "description": "Section header: golden and blue hour"
-  },
-  "sunSectionSundial": "해시계",
-  "@sunSectionSundial": {
-    "description": "Section header: equation of time and the next solar term"
-  },
-  "sunSectionTerms": "절기",
-  "@sunSectionTerms": {
-    "description": "Section header: the year's twenty-four solar terms"
-  },
-  "sunRise": "일출",
-  "@sunRise": {
-    "description": "Time the Sun rises"
-  },
-  "sunSet": "일몰",
-  "@sunSet": {
-    "description": "Time the Sun sets"
-  },
-  "sunNoon": "남중",
-  "@sunNoon": {
-    "description": "Solar noon, the Sun's upper transit"
-  },
-  "sunDayLength": "낮 길이",
-  "@sunDayLength": {
-    "description": "How long the Sun is above the horizon, as hours:minutes"
-  },
-  "sunTwilightCivil": "시민",
-  "@sunTwilightCivil": {
-    "description": "Civil twilight, the Sun 6 degrees below the horizon"
-  },
-  "sunTwilightNautical": "항해",
-  "@sunTwilightNautical": {
-    "description": "Nautical twilight, 12 degrees below"
-  },
-  "sunTwilightAstronomical": "천문",
-  "@sunTwilightAstronomical": {
-    "description": "Astronomical twilight, 18 degrees below"
-  },
-  "sunGoldenHourMorning": "아침 골든아워",
-  "@sunGoldenHourMorning": {
-    "description": "Morning golden hour span"
-  },
-  "sunGoldenHourEvening": "저녁 골든아워",
-  "@sunGoldenHourEvening": {
-    "description": "Evening golden hour span"
-  },
-  "sunBlueHour": "블루아워",
-  "@sunBlueHour": {
-    "description": "Blue hour span after sunset"
-  },
-  "sunEquationOfTime": "균시차",
-  "@sunEquationOfTime": {
-    "description": "Apparent solar time minus mean solar time"
-  },
-  "sunMinutes": "분",
-  "@sunMinutes": {
-    "description": "Unit suffix for the equation of time"
-  },
-  "solarTermNext": "다음 절기",
-  "@solarTermNext": {
-    "description": "The next of the twenty-four solar terms"
-  },
-  "planetsTitle": "행성",
-  "@planetsTitle": {
-    "description": "Planets page title"
-  },
-  "planetsSectionTonight": "현재",
-  "@planetsSectionTonight": {
-    "description": "Section header: the planets right now"
-  },
-  "planetUp": "지평선 위",
-  "@planetUp": {
-    "description": "Badge: the planet is above the horizon"
-  },
-  "planetDown": "지평선 아래",
-  "@planetDown": {
-    "description": "Badge: the planet is below the horizon"
-  },
-  "planetInGlare": "태양에 근접",
-  "@planetInGlare": {
-    "description": "Badge: too close to the Sun to be seen"
-  },
-  "planetMagnitude": "등급",
-  "@planetMagnitude": {
-    "description": "Apparent visual magnitude"
-  },
-  "planetElongation": "이각",
-  "@planetElongation": {
-    "description": "Angular distance from the Sun"
-  },
-  "planetSky": "시간대",
-  "@planetSky": {
-    "description": "Label for whether the planet is an evening or morning object"
-  },
-  "planetEvening": "초저녁",
-  "@planetEvening": {
-    "description": "Sets after the Sun, so visible in the evening"
-  },
-  "planetMorning": "새벽",
-  "@planetMorning": {
-    "description": "Rises before the Sun, so visible before dawn"
-  },
-  "planetDistance": "거리",
-  "@planetDistance": {
-    "description": "Distance from the Earth"
-  },
-  "planetAu": "au",
-  "@planetAu": {
-    "description": "Unit suffix: astronomical units"
-  },
-  "planetAltitude": "고도",
-  "@planetAltitude": {
-    "description": "Height above the horizon right now"
-  },
-  "planetMercury": "수성",
-  "@planetMercury": {
-    "description": "Planet name"
-  },
-  "planetVenus": "금성",
-  "@planetVenus": {
-    "description": "Planet name"
-  },
-  "planetMars": "화성",
-  "@planetMars": {
-    "description": "Planet name"
-  },
-  "planetJupiter": "목성",
-  "@planetJupiter": {
-    "description": "Planet name"
-  },
-  "planetSaturn": "토성",
-  "@planetSaturn": {
-    "description": "Planet name"
-  },
-  "planetUranus": "천왕성",
-  "@planetUranus": {
-    "description": "Planet name"
-  },
-  "planetNeptune": "해왕성",
-  "@planetNeptune": {
-    "description": "Planet name"
-  },
-  "solarTermVernalEquinox": "춘분",
-  "@solarTermVernalEquinox": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermPureBrightness": "청명",
-  "@solarTermPureBrightness": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermGrainRain": "곡우",
-  "@solarTermGrainRain": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermStartOfSummer": "입하",
-  "@solarTermStartOfSummer": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermGrainFull": "소만",
-  "@solarTermGrainFull": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermGrainInEar": "망종",
-  "@solarTermGrainInEar": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermSummerSolstice": "하지",
-  "@solarTermSummerSolstice": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMinorHeat": "소서",
-  "@solarTermMinorHeat": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMajorHeat": "대서",
-  "@solarTermMajorHeat": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermStartOfAutumn": "입추",
-  "@solarTermStartOfAutumn": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermEndOfHeat": "처서",
-  "@solarTermEndOfHeat": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermWhiteDew": "백로",
-  "@solarTermWhiteDew": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermAutumnalEquinox": "추분",
-  "@solarTermAutumnalEquinox": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermColdDew": "한로",
-  "@solarTermColdDew": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermFrostDescent": "상강",
-  "@solarTermFrostDescent": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermStartOfWinter": "입동",
-  "@solarTermStartOfWinter": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMinorSnow": "소설",
-  "@solarTermMinorSnow": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMajorSnow": "대설",
-  "@solarTermMajorSnow": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermWinterSolstice": "동지",
-  "@solarTermWinterSolstice": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMinorCold": "소한",
-  "@solarTermMinorCold": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermMajorCold": "대한",
-  "@solarTermMajorCold": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermStartOfSpring": "입춘",
-  "@solarTermStartOfSpring": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermRainWater": "우수",
-  "@solarTermRainWater": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "solarTermAwakeningOfInsects": "경칩",
-  "@solarTermAwakeningOfInsects": {
-    "description": "One of the twenty-four solar terms"
-  },
-  "tonightTitle": "오늘 밤",
-  "@tonightTitle": {
-    "description": "Tonight page title"
-  },
-  "tonightSectionDark": "관측 가능 시간",
-  "@tonightSectionDark": {
-    "description": "Section header: the observing window"
-  },
-  "tonightAstronomicalNight": "천문박명 종료",
-  "@tonightAstronomicalNight": {
-    "description": "Dusk to dawn with the Sun 18 degrees down"
-  },
-  "tonightNeverDark": "완전히 어두워지지 않음",
-  "@tonightNeverDark": {
-    "description": "Shown when the Sun never gets 18 degrees below the horizon"
-  },
-  "tonightDarkWindow": "암흑 시간대",
-  "@tonightDarkWindow": {
-    "description": "The longest stretch with no Sun and no Moon"
-  },
-  "tonightMoonAllNight": "달이 밤새 떠 있음",
-  "@tonightMoonAllNight": {
-    "description": "Shown when the Moon is up for the whole night"
-  },
-  "tonightDarkTotal": "총 암흑 시간",
-  "@tonightDarkTotal": {
-    "description": "Total dark time, hours:minutes"
-  },
-  "tonightMoonlight": "달빛",
-  "@tonightMoonlight": {
-    "description": "The Moon's illuminated fraction tonight"
-  },
-  "tonightSectionShowers": "유성우",
-  "@tonightSectionShowers": {
-    "description": "Section header: meteor showers running now"
-  },
-  "tonightRadiantDown": "복사점이 뜨지 않음",
-  "@tonightRadiantDown": {
-    "description": "The shower's radiant never rises here"
-  },
-  "tonightPerHour": "개/시",
-  "@tonightPerHour": {
-    "description": "Unit: meteors per hour"
-  },
-  "tonightSectionSatellites": "위성 통과",
-  "@tonightSectionSatellites": {
-    "description": "Section header: visible satellite passes"
-  },
-  "tonightSectionTargets": "지금 볼 수 있는 천체",
-  "@tonightSectionTargets": {
-    "description": "Section header: deep-sky objects high enough to observe"
-  },
-  "showerQuadrantids": "사분의자리",
-  "@showerQuadrantids": {
-    "description": "Meteor shower name"
-  },
-  "showerLyrids": "거문고자리",
-  "@showerLyrids": {
-    "description": "Meteor shower name"
-  },
-  "showerEtaAquariids": "물병자리 에타",
-  "@showerEtaAquariids": {
-    "description": "Meteor shower name"
-  },
-  "showerDeltaAquariids": "물병자리 델타",
-  "@showerDeltaAquariids": {
-    "description": "Meteor shower name"
-  },
-  "showerPerseids": "페르세우스자리",
-  "@showerPerseids": {
-    "description": "Meteor shower name"
-  },
-  "showerOrionids": "오리온자리",
-  "@showerOrionids": {
-    "description": "Meteor shower name"
-  },
-  "showerSouthernTaurids": "황소자리 남",
-  "@showerSouthernTaurids": {
-    "description": "Meteor shower name"
-  },
-  "showerLeonids": "사자자리",
-  "@showerLeonids": {
-    "description": "Meteor shower name"
-  },
-  "showerGeminids": "쌍둥이자리",
-  "@showerGeminids": {
-    "description": "Meteor shower name"
-  },
-  "showerUrsids": "작은곰자리",
-  "@showerUrsids": {
-    "description": "Meteor shower name"
-  },
-  "deepSkyOpenCluster": "산개성단",
-  "@deepSkyOpenCluster": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyGlobularCluster": "구상성단",
-  "@deepSkyGlobularCluster": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkySpiralGalaxy": "나선은하",
-  "@deepSkySpiralGalaxy": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyEllipticalGalaxy": "타원은하",
-  "@deepSkyEllipticalGalaxy": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyIrregularGalaxy": "불규칙은하",
-  "@deepSkyIrregularGalaxy": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyPlanetaryNebula": "행성상성운",
-  "@deepSkyPlanetaryNebula": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkySupernovaRemnant": "초신성 잔해",
-  "@deepSkySupernovaRemnant": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyEmissionNebula": "발광성운",
-  "@deepSkyEmissionNebula": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyReflectionNebula": "반사성운",
-  "@deepSkyReflectionNebula": {
-    "description": "Deep-sky object type"
-  },
-  "deepSkyAsterism": "성군",
-  "@deepSkyAsterism": {
-    "description": "Deep-sky object type: a star pattern, not a single object"
-  },
-  "almanacTitle": "역법",
-  "@almanacTitle": {
-    "description": "Almanac page title"
-  },
-  "almanacSectionToday": "오늘",
-  "@almanacSectionToday": {
-    "description": "Section header: today's date in both calendars"
-  },
+  "aedOpenRemark": "운영시간 비고",
+  "aedPlaceDesc": "설치 위치",
+  "aedRegion": "지역",
+  "aedType": "유형",
+  "aiChatAbout": "안내",
+  "aiChatCopied": "복사했습니다",
+  "aiChatDisclaimer": "AI는 틀릴 수 있습니다. 긴급 시에는 공식 경보를 따르세요.",
+  "aiChatEmptyTitle": "무엇이 궁금하세요?",
+  "aiChatInputHint": "지진, 날씨, 태풍에 대해 물어보세요…",
+  "aiChatNew": "새 대화",
+  "aiChatOpenSettings": "설정 열기",
+  "aiChatSend": "보내기",
+  "aiChatSetupAction": "설정하기",
+  "aiChatSetupBody": "사용 중인 AI 서비스의 URL, 키, 모델을 입력하면 시작할 수 있습니다.",
+  "aiChatSetupTitle": "AI 서비스가 설정되지 않았습니다",
+  "aiChatStop": "중지",
+  "aiChatStopped": "중지됨",
+  "aiChatSuggestionAlerts": "현재 발효 중인 재난 경보는?",
+  "aiChatSuggestionQuakes": "최근에 지진이 있었나요?",
+  "aiChatSuggestionRain": "오늘 여기 비가 올까요?",
+  "aiChatSuggestionTyphoon": "지금 태풍이 있나요?",
+  "aiChatThinking": "생각 중…",
+  "aiChatTitle": "AI 어시스턴트",
+  "aiChatWaiting": "응답을 기다리는 중…",
+  "aiErrorBadResponse": "AI 서비스의 응답을 읽을 수 없습니다. 이 URL은 OpenAI 호환 API가 아닐 수 있습니다.",
+  "aiErrorNetwork": "AI 서비스에 연결할 수 없습니다. 네트워크를 확인하세요.",
+  "aiErrorNotFound": "API 또는 모델을 찾을 수 없습니다. URL과 모델 이름을 확인하세요.",
+  "aiErrorRateLimited": "AI 서비스의 요청 한도나 사용량 한도에 도달했습니다. 잠시 후 다시 시도하거나 요금제를 확인하세요.",
+  "aiErrorRejected": "AI 서비스가 요청을 거부했습니다. 선택한 모델이 도구 호출을 지원하지 않을 수 있습니다.",
+  "aiErrorServer": "AI 서비스에 일시적인 문제가 발생했습니다. 잠시 후 다시 시도하세요.",
+  "aiErrorServiceSaid": "서비스 메시지: {detail}",
+  "aiErrorTimeout": "AI 서비스의 응답이 너무 오래 걸립니다.",
+  "aiErrorTooManySteps": "AI가 데이터를 너무 여러 번 조회했지만 답을 내지 못했습니다. 더 구체적으로 질문해 보세요.",
+  "aiErrorToolsUnavailable": "DPIP 데이터 서버에 연결할 수 없습니다. 잠시 후 다시 시도하세요.",
+  "aiErrorUnauthorized": "API 키가 잘못되었거나 만료되었거나, 이 모델을 사용할 권한이 없습니다.",
+  "aiIntroBody": "최근 지진, 내일 날씨, 태풍 진로 등을 물어보세요. AI가 먼저 DPIP 데이터를 실시간으로 조회한 뒤 사용자의 언어로 답합니다.",
+  "aiIntroCautionBody": "답변은 참고용입니다. 위험할 수 있을 때는 먼저 자신을 보호하고, 중앙기상서와 정부의 공식 경보와 지시를 따르세요.",
+  "aiIntroCautionTitle": "AI는 틀릴 수 있습니다",
+  "aiIntroDataBody": "질문은 이 기기에서 설정한 AI 서비스로 바로 전송되며 ExpTech를 거치지 않습니다. AI에 데이터가 필요하면 앱이 DPIP 공개 데이터 서버에 조회하며, 조회 조건(지역 코드나 날짜 등)만 보내고 키나 대화 내용은 보내지 않습니다. ‘여기’가 어디인지 알 수 있도록 앱에 설정된 현재 위치와 저장한 향진(이름과 코드만)을 AI에 알려 줍니다.",
+  "aiIntroDataTitle": "데이터 전송 방식",
+  "aiIntroLocalBody": "API 키는 시스템 키 저장소(iOS 키체인, Android Keystore)에 보관되며 ExpTech에 업로드되지 않고, 백업을 통해 다른 기기로 옮겨지지도 않습니다. 대화는 저장되지 않으며 앱을 닫으면 사라집니다.",
+  "aiIntroLocalTitle": "키는 이 기기에만 저장되고, 대화는 저장되지 않습니다",
+  "aiIntroMcpBody": "DPIP 데이터는 MCP 서버로도 공개되어 있습니다(읽기 전용, 키 불필요). Claude, ChatGPT 등 MCP를 지원하는 도구에 연결해 나만의 활용법을 만들어 보세요.",
+  "aiIntroMcpTitle": "직접 만들어 보기",
+  "aiIntroOwnKeyBody": "도구 호출을 지원하는 OpenAI 호환 AI 서비스(OpenAI, Google Gemini, Anthropic, OpenRouter 등)의 URL과 키를 입력하세요. 사용량과 요금은 해당 AI 서비스에서 계산됩니다.",
+  "aiIntroOwnKeyTitle": "자신의 AI 서비스를 사용합니다",
+  "aiIntroStart": "설정 시작",
+  "aiIntroTitle": "AI 어시스턴트",
+  "aiMcpBody": "Streamable HTTP를 지원하는 MCP 클라이언트라면 이 주소를 바로 사용할 수 있습니다.",
+  "aiMcpCopied": "복사했습니다",
+  "aiMcpCopyConfig": "설정 예시 복사",
+  "aiMcpCopyUrl": "URL 복사",
+  "aiMcpTitle": "DPIP MCP 서버",
+  "aiSettingsApiKey": "API 키",
+  "aiSettingsApiKeyHelper": "이 기기의 키 저장소에만 저장됩니다. 키가 필요 없는 서비스라면 비워 두세요.",
+  "aiSettingsApiKeySaved": "키가 저장되어 있습니다. 비워 두면 기존 키를 유지하며, 서비스 URL을 바꾸면 삭제됩니다.",
+  "aiSettingsBaseUrl": "API URL",
+  "aiSettingsBaseUrlHelper": "API의 기본 URL로, 보통 /v1로 끝납니다.",
+  "aiSettingsFetchModels": "모델 목록 가져오기",
+  "aiSettingsFilterModels": "모델 검색",
+  "aiSettingsForget": "AI 설정 모두 지우기",
+  "aiSettingsForgetBody": "이 기기에서 URL, 모델, 키가 삭제됩니다.",
+  "aiSettingsForgetConfirm": "지우기",
+  "aiSettingsForgetTitle": "AI 설정을 지울까요?",
+  "aiSettingsForgotten": "AI 설정을 지웠습니다",
+  "aiSettingsHideKey": "키 숨기기",
+  "aiSettingsKeyRemoved": "키를 삭제했습니다",
+  "aiSettingsModel": "모델",
+  "aiSettingsModelEmpty": "모델을 입력하거나 선택하세요",
+  "aiSettingsModelHelper": "도구 호출(function calling)을 지원하는 모델이어야 합니다. 오른쪽 버튼으로 모델 목록을 불러올 수 있습니다.",
+  "aiSettingsNoModels": "이 서비스는 모델 목록을 제공하지 않습니다. 모델 이름을 직접 입력하세요.",
+  "aiSettingsPrivacy": "개인정보",
+  "aiSettingsPrivacyBody": "키는 이 기기의 키 저장소에만 보관되며 ExpTech에 업로드되지 않습니다. 대화는 이 기기와 AI 서비스 사이에서만 오가며 저장되지 않습니다. AI가 데이터를 조회할 때는 조회 조건만 DPIP 데이터 서버로 전송됩니다.",
+  "aiSettingsRemoveKey": "저장된 키 삭제",
+  "aiSettingsSave": "저장",
+  "aiSettingsSaveFailed": "설정을 저장하지 못했습니다. 다시 시도하세요.",
+  "aiSettingsSaved": "저장했습니다",
+  "aiSettingsService": "AI 서비스",
+  "aiSettingsServiceBody": "도구 호출을 지원하는 OpenAI 호환 서비스(/chat/completions)라면 사용할 수 있습니다. 아래 서비스를 누르면 URL이 입력됩니다.",
+  "aiSettingsShowKey": "키 표시",
+  "aiSettingsTitle": "AI 설정",
+  "aiSettingsUrlEmpty": "URL을 입력하세요",
+  "aiSettingsUrlInsecure": "https://를 사용하세요. http://는 이 기기 자체(localhost)에만 사용할 수 있습니다.",
+  "aiSettingsUrlInvalid": "올바른 URL이 아닙니다",
+  "aiToolDone": "{subject} 조회 완료",
+  "aiToolEarthquake": "지진 정보",
+  "aiToolFailed": "{subject} 조회 실패",
+  "aiToolNotices": "재난 알림",
+  "aiToolOther": "데이터",
+  "aiToolPlaces": "지역",
+  "aiToolRunning": "{subject} 조회 중…",
+  "aiToolTimeline": "데이터 시각",
+  "aiToolTsunami": "쓰나미 정보",
+  "aiToolTyphoon": "태풍 정보",
+  "aiToolWeather": "날씨 정보",
   "almanacGregorian": "양력",
   "@almanacGregorian": {
     "description": "The Gregorian date"
-  },
-  "almanacLunar": "음력",
-  "@almanacLunar": {
-    "description": "The lunisolar date"
-  },
-  "almanacYear": "세차",
-  "@almanacYear": {
-    "description": "The sexagenary year and its zodiac animal"
-  },
-  "almanacMonthLength": "월 대소",
-  "@almanacMonthLength": {
-    "description": "Whether this lunar month has 29 or 30 days"
-  },
-  "almanacLongMonth": "30일",
-  "@almanacLongMonth": {
-    "description": "A 30-day lunar month"
-  },
-  "almanacShortMonth": "29일",
-  "@almanacShortMonth": {
-    "description": "A 29-day lunar month"
   },
   "almanacLeapPrefix": "윤",
   "@almanacLeapPrefix": {
     "description": "Prefix marking an intercalary lunar month"
   },
-  "almanacSectionLunarEclipses": "월식",
-  "@almanacSectionLunarEclipses": {
-    "description": "Section header: upcoming lunar eclipses"
+  "almanacLongMonth": "30일",
+  "@almanacLongMonth": {
+    "description": "A 30-day lunar month"
   },
-  "almanacSectionSolarEclipses": "일식",
-  "@almanacSectionSolarEclipses": {
-    "description": "Section header: solar eclipses visible from here"
-  },
-  "almanacNoSolarEclipse": "범위 내 없음",
-  "@almanacNoSolarEclipse": {
-    "description": "No solar eclipse is visible from here in the search window"
-  },
-  "eclipseTotal": "개기",
-  "@eclipseTotal": {
-    "description": "Eclipse type"
-  },
-  "eclipsePartial": "부분",
-  "@eclipsePartial": {
-    "description": "Eclipse type"
-  },
-  "eclipseAnnular": "금환",
-  "@eclipseAnnular": {
-    "description": "Eclipse type: a ring of Sun remains"
-  },
-  "eclipsePenumbral": "반영",
-  "@eclipsePenumbral": {
-    "description": "Eclipse type: the Moon only enters the outer shadow"
-  },
-  "zodiacRat": "쥐",
-  "@zodiacRat": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacOx": "소",
-  "@zodiacOx": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacTiger": "호랑이",
-  "@zodiacTiger": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacRabbit": "토끼",
-  "@zodiacRabbit": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacDragon": "용",
-  "@zodiacDragon": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacSnake": "뱀",
-  "@zodiacSnake": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacHorse": "말",
-  "@zodiacHorse": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacGoat": "양",
-  "@zodiacGoat": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacMonkey": "원숭이",
-  "@zodiacMonkey": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacRooster": "닭",
-  "@zodiacRooster": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacDog": "개",
-  "@zodiacDog": {
-    "description": "Chinese zodiac animal"
-  },
-  "zodiacPig": "돼지",
-  "@zodiacPig": {
-    "description": "Chinese zodiac animal"
-  },
-  "tideTitle": "조석",
-  "@tideTitle": {
-    "description": "Tide page title"
-  },
-  "tideDisclaimer": "천문 기조력만이며 항만 조석표가 아닙니다. 수위는 기상청 발표를 참고하세요.",
-  "@tideDisclaimer": {
-    "description": "Says plainly that this is the astronomical forcing, not a harbour tide table"
-  },
-  "tideSectionNow": "현재",
-  "@tideSectionNow": {
-    "description": "Section header: the tide-raising force right now"
-  },
-  "tidePhase": "주기",
-  "@tidePhase": {
-    "description": "Where in the spring-neap cycle the tide sits"
-  },
-  "tideSpring": "사리",
-  "@tideSpring": {
-    "description": "Spring tide: Sun and Moon aligned"
-  },
-  "tideNeap": "조금",
-  "@tideNeap": {
-    "description": "Neap tide: Sun and Moon at right angles"
-  },
-  "tideMiddling": "중조",
-  "@tideMiddling": {
-    "description": "Between spring and neap"
-  },
-  "tideLunarDistanceFactor": "달의 인력",
-  "@tideLunarDistanceFactor": {
-    "description": "How much stronger the Moon's pull is than at mean distance"
-  },
-  "tideEquilibrium": "평형 조위",
-  "@tideEquilibrium": {
-    "description": "The equilibrium tide height"
-  },
-  "tideMetres": "m",
-  "@tideMetres": {
-    "description": "Unit: metres"
-  },
-  "tidePerigeanSpring": "다음 근지점 사리",
-  "@tidePerigeanSpring": {
-    "description": "The next spring tide at lunar perigee - the highest water"
-  },
-  "tideSectionTurningPoints": "전환점",
-  "@tideSectionTurningPoints": {
-    "description": "Section header: when the forcing peaks and troughs"
-  },
-  "tideHigh": "고",
-  "@tideHigh": {
-    "description": "A high point of the tidal forcing"
-  },
-  "tideLow": "저",
-  "@tideLow": {
-    "description": "A low point of the tidal forcing"
-  },
-  "skyChartTitle": "성도",
-  "@skyChartTitle": {
-    "description": "Sky chart page title"
-  },
-  "skyChartNorth": "북",
-  "@skyChartNorth": {
-    "description": "Compass point on the sky chart"
-  },
-  "skyChartEast": "동",
-  "@skyChartEast": {
-    "description": "Compass point on the sky chart"
-  },
-  "skyChartSouth": "남",
-  "@skyChartSouth": {
-    "description": "Compass point on the sky chart"
-  },
-  "skyChartWest": "서",
-  "@skyChartWest": {
-    "description": "Compass point on the sky chart"
-  },
-  "tonightElementAge": "궤도 요소 {days}일 전",
-  "@tonightElementAge": {
-    "description": "How old the bundled satellite element set is, in days",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
+  "almanacLunar": "음력",
+  "@almanacLunar": {
+    "description": "The lunisolar date"
   },
   "almanacLunarDate": "{leap}{month}월 {day}일",
   "@almanacLunarDate": {
@@ -1865,136 +154,932 @@
       }
     }
   },
-  "tonightNoShowers": "진행 중인 유성우 없음",
-  "@tonightNoShowers": {
-    "description": "Shown when no meteor shower is running today"
+  "almanacMonthLength": "월 대소",
+  "@almanacMonthLength": {
+    "description": "Whether this lunar month has 29 or 30 days"
   },
-  "tonightNoPasses": "48시간 내 가시 통과 없음",
-  "@tonightNoPasses": {
-    "description": "Shown when no satellite pass is visible in the next two days"
+  "almanacNoSolarEclipse": "범위 내 없음",
+  "@almanacNoSolarEclipse": {
+    "description": "No solar eclipse is visible from here in the search window"
   },
-  "tonightSatellitesUnavailable": "궤도 데이터를 읽을 수 없음",
-  "@tonightSatellitesUnavailable": {
-    "description": "Shown when the bundled element set could not be read"
+  "almanacSectionLunarEclipses": "월식",
+  "@almanacSectionLunarEclipses": {
+    "description": "Section header: upcoming lunar eclipses"
   },
-  "tonightNoTargets": "충분히 높은 천체 없음",
-  "@tonightNoTargets": {
-    "description": "Shown when nothing in the catalogue is high enough tonight"
+  "almanacSectionSolarEclipses": "일식",
+  "@almanacSectionSolarEclipses": {
+    "description": "Section header: solar eclipses visible from here"
   },
-  "skyChartUnavailable": "성표를 읽을 수 없음",
-  "@skyChartUnavailable": {
-    "description": "Shown when the bundled star catalogue could not be read"
+  "almanacSectionToday": "오늘",
+  "@almanacSectionToday": {
+    "description": "Section header: today's date in both calendars"
   },
-  "permissionSettingsTitle": "설정에서 허용해 주세요",
-  "@permissionSettingsTitle": {
-    "description": "Dialog title: the permission must be granted in system settings"
+  "almanacShortMonth": "29일",
+  "@almanacShortMonth": {
+    "description": "A 29-day lunar month"
   },
-  "permissionSettingsHint": "앱으로 돌아오면 자동으로 다시 확인합니다.",
-  "@permissionSettingsHint": {
-    "description": "Reassures the user they can come back and that the app re-checks on return"
+  "almanacTitle": "역법",
+  "@almanacTitle": {
+    "description": "Almanac page title"
   },
-  "permissionOpenSettings": "설정 열기",
-  "@permissionOpenSettings": {
-    "description": "Button that opens the system settings page"
+  "almanacYear": "세차",
+  "@almanacYear": {
+    "description": "The sexagenary year and its zodiac animal"
   },
-  "permissionSettingsMessage": "「{what}」이(가) 거부되어 시스템이 다시 묻지 않습니다. 설정에서 허용해 주세요.",
-  "permissionGuideNotification": "시스템 설정에서 알림을 허용해 주세요.",
-  "permissionGuideForegroundLocation": "시스템 설정에서 정확한 위치를 허용해 주세요.",
-  "permissionGuideBackgroundLocation": "「{option}」에서 「항상 허용」을 선택하세요.",
-  "@permissionGuideBackgroundLocation": {
-    "description": "Instruction for background location",
-    "placeholders": {
-      "option": {}
-    }
+  "appLogs": "앱 로그",
+  "autoResolved": "{auto} ({mode})",
+  "bugTrackerCannotDisplay": "이 내용을 표시할 수 없습니다 — Discord에서 확인하세요",
+  "bugTrackerDeveloper": "개발자",
+  "bugTrackerEmpty": "아직 보고된 버그가 없습니다",
+  "bugTrackerGoToDiscord": "문제를 찾을 수 없나요? Discord에서 신고해 주세요!",
+  "bugTrackerJoinDiscussion": "Discord에서 논의에 참여하기",
+  "bugTrackerNoMatch": "선택한 태그와 일치하는 버그가 없습니다",
+  "bugTrackerReplies": "답글",
+  "bugTrackerSortLast": "최근 활동",
+  "bugTrackerSortMostDiscussed": "답글 많은 순",
+  "bugTrackerStaff": "스태프",
+  "changelogBodyEmpty": "이 릴리스에 대한 설명이 없습니다.",
+  "changelogCurrentVersion": "현재",
+  "changelogEmpty": "아직 릴리스 노트가 없습니다",
+  "changelogOpenOnGitHub": "GitHub에서 보기",
+  "changelogShowSnapshots": "스냅샷 표시",
+  "changelogTitle": "변경 로그",
+  "changelogTypePrerelease": "베타",
+  "changelogTypeStable": "정식",
+  "chartHourLabel": "{hour}시",
+  "commonCancel": "취소",
+  "@commonCancel": {
+    "description": "Dismisses a dialog without acting"
   },
-  "permissionGuideBackgroundExecution": "시스템 설정에서 백그라운드 실행을 허용하여 알림이 중지되지 않게 하세요.",
-  "permissionGuideUnusedPause": "앱이 「사용 안 함」으로 표시되면 시스템 설정에서 「허용」을 선택하세요.",
-  "permissionGuideUnusedFreeSpace": "저장 공간 부족으로 일시중지된 경우 캐시를 지우고 다시 여세요.",
-  "permissionGuideUnusedRevoke": "앱 권한이 취소된 경우 시스템 설정에서 다시 허용하세요.",
-  "permissionGuideUnusedPlayProtect": "Play 프로텍트가 앱을 일시중지한 경우 Google Play에서 상태를 확인하세요.",
-  "permissionGuideVendorPower": "「{vendor}」의 절전 설정에서 이 앱을 「제한 없음」으로 설정하세요.",
-  "@permissionGuideVendorPower": {
-    "description": "Instruction for vendor power saving",
-    "placeholders": {
-      "vendor": {}
-    }
+  "commonClose": "닫기",
+  "commonEmpty": "표시할 내용이 없습니다",
+  "commonError": "문제가 발생했습니다",
+  "commonFetchFailed": "데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  "commonLoading": "불러오는 중…",
+  "commonRetry": "다시 시도",
+  "dataEarthquakeSubtitle": "지진 보고서",
+  "dataSectionAstronomy": "천문",
+  "@dataSectionAstronomy": {
+    "description": "Astronomy section header in the data catalogue"
   },
-  "permissionLiveActivities": "실시간 현황",
-  "permissionLiveActivitiesDesc": "지진 경보가 발령된 동안 잠금 화면과 Dynamic Island에 최신 정보를 계속 표시합니다. 꺼져 있어도 경보는 알림으로 정상적으로 도착합니다.",
-  "permissionGuideLiveActivities": "iOS에서는 이 스위치를 바로 열 수 없습니다. 「설정」의 DPIP 페이지가 열리면 그곳에서 「실시간 현황」을 켜 주세요.",
-  "permissionTurnOff": "끄기",
-  "permissionLiveUpdate": "Live Update",
-  "permissionLiveUpdateDesc": "지진 경보가 발령된 동안 상태 표시줄과 알림 창에 카운트다운과 최신 정보를 계속 표시합니다. 꺼져 있어도 경보는 알림으로 정상적으로 도착합니다.",
-  "permissionGuideLiveActivitiesOff": "iOS에서는 이 스위치를 바로 열 수 없습니다. 「설정」의 DPIP 페이지가 열리면 그곳에서 「실시간 현황」을 꺼 주세요.",
-  "permissionGuideLiveUpdate": "다음에 열리는 시스템 설정 페이지에서 DPIP의 Live Update를 허용해 주세요.",
-  "permissionGuideLiveUpdateOff": "다음에 열리는 시스템 설정 페이지에서 DPIP의 Live Update를 꺼 주세요.",
-  "permissionSwitchOnTitle": "설정에서 켜 주세요",
-  "permissionSwitchOffTitle": "설정에서 꺼 주세요",
-  "permissionSwitchOnMessage": "「{what}」은(는) 시스템 설정에서만 켤 수 있습니다.",
-  "permissionSwitchOffMessage": "「{what}」은(는) 시스템 설정에서만 끌 수 있습니다. 꺼도 경보는 알림으로 정상적으로 도착합니다.",
-  "notifyLivePresentationOn": "켜짐 — 탭하여 설정에서 끄기",
-  "notifyLivePresentationOff": "꺼짐 — 탭하여 설정에서 켜기",
-  "permissionStillRequired": "아직 필요합니다. 설정에서 활성화하세요.",
-  "permissionVerifyManually": "시스템 설정에서 이 권한이 활성화되어 있는지 직접 확인하세요.",
-  "permissionBackgroundLocationOption": "「항상 허용」",
-  "@permissionSettingsMessage": {
-    "description": "Explains that the system will not ask again for this permission",
-    "placeholders": {
-      "what": {
-        "type": "String"
-      }
-    }
+  "dataSectionSeismic": "지진",
+  "dataSectionWeather": "기상",
+  "dataSourceCwa": "交通部中央氣象署 (CWA)",
+  "dataSourceEcmwf": "European Centre for Medium-Range Weather Forecasts (ECMWF)",
+  "dataSourceGovernmentOpenData": "政府資料開放平臺",
+  "dataSourceJma": "気象庁 (JMA)",
+  "dataSourceNasaMoon": "National Aeronautics and Space Administration / Goddard Space Flight Center Scientific Visualization Studio — CGI Moon Kit (NASA/GSFC SVS)",
+  "dataSourceNcdr": "國家災害防救科技中心 (NCDR)",
+  "dataSourceNoaaGfs": "National Oceanic and Atmospheric Administration / National Centers for Environmental Prediction — Global Forecast System (NOAA/NCEP GFS)",
+  "dataSourceOpenStreetMap": "© OpenStreetMap contributors",
+  "dataSourceTremNet": "探索智慧科技有限公司 — TREM-Net",
+  "deepSkyAsterism": "성군",
+  "@deepSkyAsterism": {
+    "description": "Deep-sky object type: a star pattern, not a single object"
   },
+  "deepSkyEllipticalGalaxy": "타원은하",
+  "@deepSkyEllipticalGalaxy": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyEmissionNebula": "발광성운",
+  "@deepSkyEmissionNebula": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyGlobularCluster": "구상성단",
+  "@deepSkyGlobularCluster": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyIrregularGalaxy": "불규칙은하",
+  "@deepSkyIrregularGalaxy": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyOpenCluster": "산개성단",
+  "@deepSkyOpenCluster": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyPlanetaryNebula": "행성상성운",
+  "@deepSkyPlanetaryNebula": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkyReflectionNebula": "반사성운",
+  "@deepSkyReflectionNebula": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkySpiralGalaxy": "나선은하",
+  "@deepSkySpiralGalaxy": {
+    "description": "Deep-sky object type"
+  },
+  "deepSkySupernovaRemnant": "초신성 잔해",
+  "@deepSkySupernovaRemnant": {
+    "description": "Deep-sky object type"
+  },
+  "defaultMapLayerSettings": "지도 기본 레이어",
+  "defaultMapLayerSubtitle": "지도 탭을 열 때 표시할 레이어입니다. 하단 탐색 아이콘과 라벨도 함께 바뀝니다.",
+  "disasterMapOverlayAedTooltip": "AED 위치 표시",
+  "disasterMapOverlayMenuTooltip": "방재 지도 레이어",
+  "disasterMapOverlayRestroomTooltip": "공중화장실 표시",
+  "disasterMapOverlaySectionLayers": "레이어",
+  "disasterMapOverlayShelterTooltip": "대피소 표시",
+  "displayColorVision": "색각 보정",
+  "displayColorVisionDesc": "지도 색상을 포함해 앱 전체의 색상이 조정됩니다.",
+  "displayColorVisionDeutan": "녹색약",
+  "displayColorVisionNone": "없음",
+  "displayColorVisionProtan": "적색약",
+  "displayColorVisionTritan": "청황색약",
+  "displayContrast": "대비",
+  "displayContrastDesc": "대비를 높이면 글자와 배경이 더 뚜렷하게 구분됩니다.",
+  "displayContrastHigh": "높음",
+  "displayContrastMedium": "중간",
+  "displayContrastStandard": "표준",
+  "displayPreviewSample": "지진 정보 예시",
+  "displayScaleDefault": "기본",
+  "displayScaleHuge": "아주 크게",
+  "displayScaleLarge": "크게",
+  "displayScaleSmall": "작게",
+  "displaySettings": "화면",
   "displayTextSize": "글자 크기",
   "displayTextSizeDesc": "앱 화면의 글자에만 적용되며 지도 라벨 크기는 바뀌지 않습니다.",
   "displayTextWeight": "글자 굵기",
   "displayTextWeightDesc": "글자를 굵게 하면 읽기가 더 쉬워질 수 있습니다.",
-  "displayContrast": "대비",
-  "displayContrastDesc": "대비를 높이면 글자와 배경이 더 뚜렷하게 구분됩니다.",
-  "displayColorVision": "색각 보정",
-  "displayColorVisionDesc": "지도 색상을 포함해 앱 전체의 색상이 조정됩니다.",
-  "displayColorVisionNone": "없음",
-  "displayColorVisionProtan": "적색약",
-  "displayColorVisionDeutan": "녹색약",
-  "displayColorVisionTritan": "청황색약",
-  "displayPreviewSample": "지진 정보 예시",
-  "displayScaleSmall": "작게",
-  "displayScaleDefault": "기본",
-  "displayScaleLarge": "크게",
-  "displayScaleHuge": "아주 크게",
-  "displayWeightNormal": "보통",
-  "displayWeightMedium": "중간",
+  "displayTheme": "테마",
   "displayWeightBold": "굵게",
-  "displayContrastStandard": "표준",
-  "displayContrastMedium": "중간",
-  "displayContrastHigh": "높음",
+  "displayWeightMedium": "중간",
+  "displayWeightNormal": "보통",
+  "dpmNo": "아니요",
+  "dpmOpenInMaps": "지도에서 열기",
+  "@dpmOpenInMaps": {},
+  "dpmSheetEmpty": "지도에서 마커를 눌러 상세 보기",
+  "dpmYes": "예",
+  "dumpCopyAgain": "다시 복사",
+  "dumpIncludeSensitive": "정확한 위치 포함",
+  "dumpIncludeSensitiveHint": "로그 및 백그라운드 위치의 좌표를 포함합니다. 선택하지 않으면 null로 대체됩니다",
+  "dumpLinkCopied": "링크를 클립보드에 복사했습니다",
+  "dumpUpload": "업로드",
+  "dumpUploadFailed": "업로드하지 못했습니다",
+  "dumpUploaded": "업로드됨",
+  "durationDays": "{count, plural, other{{count}일}}",
+  "durationHours": "{count, plural, other{{count}시간}}",
+  "durationMinutes": "{count, plural, other{{count}분}}",
+  "eclipseAnnular": "금환",
+  "@eclipseAnnular": {
+    "description": "Eclipse type: a ring of Sun remains"
+  },
+  "eclipsePartial": "부분",
+  "@eclipsePartial": {
+    "description": "Eclipse type"
+  },
+  "eclipsePenumbral": "반영",
+  "@eclipsePenumbral": {
+    "description": "Eclipse type: the Moon only enters the outer shadow"
+  },
+  "eclipseTotal": "개기",
+  "@eclipseTotal": {
+    "description": "Eclipse type"
+  },
+  "eewArrived": "도달",
+  "eewCancelled": "취소됨",
+  "eewCancelledNotice": "발표 기관이 이 경보를 취소했습니다",
+  "eewCountdown": "{seconds}초",
+  "eewFeedDown": "지진 속보 연결이 끊겼습니다. 다시 연결하는 중…",
+  "eewLocalIntensity": "현재 위치 예상",
+  "eewNone": "현재 지진 조기경보가 없습니다",
+  "eewSWave": "S파",
+  "eewSerial": "제 {serial} 보",
+  "eewSourceAll": "모든 출처",
+  "eewSourceAllDescription": "모든 발표 기관의 지진 조기경보를 표시합니다.",
+  "eewSourceCwaOnly": "중앙기상서만",
+  "eewSourceCwaOnlyDescription": "대만 중앙기상서(CWA)가 발표한 지진 조기경보만 표시합니다.",
+  "eewSourceSettings": "지진 조기경보 출처",
+  "eewSourceSubtitle": "표시할 지진 조기경보 발표 기관을 선택하세요.",
+  "eewSpokenAnnouncementDescription": "지진 모니터를 열었을 때 경보음보다 먼저 예상 진도를 음성으로 안내합니다.",
+  "eewSpokenAnnouncementOff": "끄기",
+  "eewSpokenAnnouncementOn": "켜기",
+  "eewSpokenAnnouncementOnDescription": "예상 진도를 음성으로 먼저 안내한 뒤 경보음이 울립니다. 그만큼 경보음이 늦어집니다.",
+  "eewSpokenAnnouncementTitle": "예상 진도 음성 안내",
+  "eewSpokenLocalIntensity": "현재 위치 예상 진도, {intensity}.",
+  "eewSpokenMaxIntensity": "예상 최대 진도, {intensity}.",
+  "eewSummary": "규모 {magnitude} · 깊이 {depth} km",
+  "eewTitle": "지진 조기경보",
+  "eventDetailAffectedAreas": "영향 지역",
+  "eventDetailEewLatest": "최신 추정",
+  "eventDetailEnds": "종료 시각: {time}",
+  "eventDetailEndsUndetermined": "미정",
+  "eventDetailIntensityByArea": "지역별 진도",
+  "eventDetailMissingStations": "미수신 관측소",
+  "eventDetailReports": "전체 보고",
+  "eventDetailShowAll": "모두 보기 ({count})",
+  "eventDetailShowLess": "접기",
+  "eventDetailShowOriginal": "원문 보기",
+  "eventDetailShowTranslation": "번역 보기",
+  "eventDetailStations": "관측소",
+  "eventDetailTitle": "이벤트 상세",
+  "eventDetailTsunamiByArea": "지역별 예상",
+  "eventDetailTsunamiObserved": "실제 관측",
+  "eventFactArrivalTime": "도달 시각",
+  "eventFactDepth": "깊이",
+  "eventFactEpicenter": "진앙",
+  "eventFactGust": "돌풍",
+  "eventFactLightningStrikes": "낙뢰 횟수",
+  "eventFactLocation": "위치",
+  "eventFactMagnitude": "규모",
+  "eventFactMaxIntensity": "최대 진도",
+  "eventFactOriginTime": "발생 시각",
+  "eventFactRainfall": "시간 강우량",
+  "eventFactRoad": "도로",
+  "eventFactSerial": "회차",
+  "eventFactStation": "관측소",
+  "eventFactVisibility": "시정",
+  "eventFactWarningLevel": "경계 수위",
+  "eventFactWaterLevel": "수위",
+  "eventFactWaveHeight": "파고",
+  "eventFactWindSpeed": "풍속",
+  "eventHazardAnnouncement": "공지",
+  "eventHazardClosure": "휴업·휴교",
+  "eventHazardDamRelease": "댐 방류",
+  "eventHazardDebrisFlow": "토석류",
+  "eventHazardEarthquake": "지진",
+  "eventHazardFlood": "침수",
+  "eventHazardFog": "짙은 안개",
+  "eventHazardHeavyRain": "호우",
+  "eventHazardLandslideDam": "언색호",
+  "eventHazardOther": "기타",
+  "eventHazardRiverRise": "하천 수위",
+  "eventHazardRoadClosure": "도로 통제",
+  "eventHazardSwell": "높은 파도",
+  "eventHazardThunderstorm": "뇌우",
+  "eventHazardTsunami": "쓰나미",
+  "eventHazardWind": "강풍",
+  "eventReportKindCancel": "취소",
+  "eventReportKindCorrect": "정정됨",
+  "eventReportKindIssue": "발표",
+  "eventReportKindUnknown": "알 수 없음",
+  "eventReportKindUpdate": "갱신",
+  "eventReportSerial": "제 {serial} 보",
+  "eventStatusActive": "발효 중",
+  "eventStatusCancelled": "취소됨",
+  "eventStatusEnded": "종료됨",
+  "eventStatusOpenEnded": "종료 시각 미정",
+  "eventUntranslatedNotice": "아직 사용 중인 언어로 번역되지 않아 중국어 원문을 표시합니다.",
+  "eventUntranslatedTag": "번역 전",
+  "experimentalCategoryGraphics": "그래픽",
+  "experimentalCategorySound": "사운드",
+  "experimentalCategoryTools": "도구",
+  "experimentalFeatures": "실험적 기능",
+  "experimentalMeshtastic": "Meshtastic",
+  "experimentalMeshtasticSubtitle": "LoRa 오프그리드 통신 (개발 중)",
+  "experimentalMeshtasticWarningBody": "아직 완성되지 않은 기능입니다. 문제가 생기거나 사용할 수 없을 수 있습니다. 켜면 '더 보기'에 Mesh 항목이 나타나고 지도에 Mesh 레이어가 추가됩니다.",
+  "experimentalMeshtasticWarningConfirm": "그래도 켜기",
+  "experimentalMeshtasticWarningTitle": "Meshtastic은 아직 개발 중입니다",
+  "experimentalSeismometer": "지진계",
+  "experimentalSeismometerSubtitle": "자료 탭에 지진계를 표시합니다",
+  "experimentalUnlockAlready": "'실험적 기능'에 숨겨진 옵션이 이미 표시되어 있습니다",
+  "experimentalUnlockDone": "이제 '실험적 기능'에 숨겨진 옵션이 표시됩니다",
+  "experimentalUnlockTapsLeft": "{count, plural, other{{count}번 더 탭하면 '실험적 기능'에 숨겨진 옵션이 표시됩니다}}",
+  "faq": "자주 묻는 질문",
+  "feedConnecting": "연결 중…",
+  "feedOffline": "연결이 끊어졌습니다",
+  "feedReplaying": "재생 중",
+  "feedStale": "데이터가 오래되었을 수 있습니다",
+  "freshnessSavedCopy": "연결할 수 없음 · {age} 전 데이터 표시 중",
+  "freshnessSavedCopyUnknownAge": "연결할 수 없음 · 저장된 데이터 표시 중",
+  "homeActiveEventsEmpty": "발효 중인 이벤트가 없습니다",
+  "homeActiveEventsTitle": "발효 중 이벤트",
+  "homeDetailBeaufort": "{level}급",
+  "homeDetailDewPoint": "이슬점",
+  "homeDetailElevation": "고도",
+  "homeDetailFeelsLikeRange": "체감 {min}°–{max}°",
+  "homeDetailPeakWind": "최대 풍속 {wind}",
+  "homeDetailRainChance": "강수 확률",
+  "homeDetailRainPeakTime": "강수 최고 {time}",
+  "homeDetailRainSummary": "최고 {pop}% · 평균 습도 {humidity}%",
+  "homeForecastAxisTemp": "{temp}°C",
+  "homeForecastEmpty": "예보 데이터가 없습니다",
+  "homeForecastFeelsLike": "체감 {temp}°",
+  "homeForecastHighLow": "최고 {high}°C · 최저 {low}°C",
+  "homeForecastHumidity": "습도 {value}%",
+  "homeForecastPop": "{pop}%",
+  "homeForecastTitle": "24시간 예보",
+  "homeForecastUnavailable": "지역을 선택하면 예보를 볼 수 있습니다",
+  "homeForecastWind": "{direction} · 풍력 {level}",
+  "homeManualLocationHint": "현재 위치가 직접 지정되어 있습니다. 탭하면 자동으로 되돌릴 수 있습니다",
+  "homeRainTrendHeavyStopping": "{minutes}분 후에 강한 비가 그칠 것으로 예상돼요",
+  "homeRainTrendHeavySustained": "앞으로 1시간 동안 강한 비가 이어질 거예요",
+  "homeRainTrendLightStopping": "{minutes}분 후에 비가 그칠 것으로 예상돼요",
+  "homeRainTrendLightSustained": "앞으로 1시간 동안 약한 비가 이어질 거예요",
+  "homeRainTrendMinute": "{minute}분",
+  "homeRainTrendNoData": "데이터 없음",
+  "homeRainTrendScattered": "약한 비가 올 수 있어요",
+  "homeRainTrendTitle": "향후 1시간 강수",
+  "homeRainTrendUpdated": "업데이트 {time}",
+  "homeViewOnMap": "지도에서 보기",
+  "language": "언어",
+  "languageName": "한국어",
+  "languageSettings": "언어",
+  "languageSystem": "시스템 기본값",
+  "lightningLegendCc": "구름 사이 · {minutes}분 이내",
+  "lightningLegendCg": "대지로 · {minutes}분 이내",
+  "liveUpdateArrivalLabel": "도달",
+  "liveUpdateArrived": "도달",
+  "liveUpdateCancelledChip": "취소",
+  "liveUpdateChannelDescription": "최신 보고와 흔들림 도달까지의 카운트다운을 상태 표시줄에 계속 표시합니다. 소리는 나지 않습니다.",
+  "liveUpdateChannelName": "지진 조기경보 실시간 업데이트",
+  "liveUpdateDisclaimer": "최종 결과는 기상서 발표 내용을 기준으로 합니다",
+  "liveUpdateIntensityLevelSuffix": "",
+  "liveUpdateIntensityLowerSuffix": "약",
+  "liveUpdateIntensityUpperSuffix": "강",
+  "liveUpdateKindCancelled": "취소 보고",
+  "liveUpdateKindForecast": "지진 조기경보",
+  "liveUpdateKindWarning": "긴급 지진 경보",
+  "liveUpdateLocalRealtime": "현재 위치·실시간",
+  "liveUpdateMaxEstimate": "최대 예상",
+  "liveUpdateNoSourceParameters": "진원 요소 추정 없음",
+  "liveUpdateNotProvided": "미제공",
+  "liveUpdateNoteCancelled": "방금 발표된 긴급 지진 경보가 취소되었습니다",
+  "liveUpdateNoteDirect": "실시간 데이터로 직접 추정한 예상 진도입니다.",
+  "liveUpdateNoteFinal": "앞으로의 정보에 주의하십시오.",
+  "liveUpdateNoteFirstAlert": "긴급 지진 경보가 발표되었습니다. 강한 흔들림에 경계하십시오.",
+  "liveUpdateNoteLowPrecision": "제한된 수의 관측점만 사용되어 진앙의 정밀도가 낮을 수 있습니다.",
+  "liveUpdateNoteNsspe": "큰 가속도가 감지되어 예상 진도를 {intensity}(으)로 추정합니다.",
+  "liveUpdateNoteSevere": "긴급 지진 경보의 특별 경보입니다. 자신의 안전에 주의하십시오.",
+  "liveUpdatePrecisionAssumed": "가정 진원",
+  "liveUpdatePrecisionLow": "정밀도 낮음",
+  "liveUpdatePrecisionUsable": "정밀도 양호",
+  "liveUpdateSerialCancelled": "#{serial}(취소)",
+  "liveUpdateSerialFinal": "#{serial}(최종)",
+  "liveUpdateSourceCwa": "기상서",
+  "locationBannerFix": "설정 열기",
+  "locationBannerPermission": "위치 권한이 꺼져 있어 지역 맞춤 경보를 받을 수 없습니다.",
+  "locationBannerServiceOff": "위치 서비스가 꺼져 있어 지역 맞춤 경보를 받을 수 없습니다.",
+  "locationModeAuto": "자동(GPS)",
+  "locationModeAutoSubtitle": "휴대전화 위치에 따라 현재 위치와 알림 지역을 정하고, 이동하면 자동으로 업데이트합니다. 권장합니다.",
+  "locationModeChangeTown": "읍·면·동 변경",
+  "locationModeKeepAuto": "자동으로 유지",
+  "locationModeManual": "읍·면·동 직접 지정",
+  "locationModeManualBadge": "위치를 직접 지정함",
+  "locationModeManualBanner": "직접 지정 중입니다. 현재 위치와 모든 알림이 {place}(으)로 고정되며 GPS는 꺼져 있습니다. 그곳에 있지 않으면 현재 위치의 긴급 경보를 받지 못할 수 있습니다.",
+  "locationModeManualSubtitle": "선택한 읍·면·동을 항상 사용하고 GPS를 끕니다.",
+  "locationModeManualSummary": "직접 지정: {place}",
+  "locationModePickTownTitle": "읍·면·동 선택",
+  "locationModeSwitchToAuto": "자동(GPS)으로 되돌리기",
+  "locationModeSwitchedToAuto": "자동으로 되돌렸습니다. GPS로 위치를 확인합니다",
+  "locationModeTitle": "현재 위치 및 알림 지역",
+  "locationModeWarningAcknowledge": "직접 지정하면 현재 위치의 긴급 경보를 받지 못할 수 있음을 이해했습니다",
+  "locationModeWarningContinue": "그래도 직접 지정",
+  "locationModeWarningDismiss": "닫기({days}일 후 다시 표시)",
+  "locationModeWarningFixedTown": "지진 조기경보, 쓰나미, 각종 기상 특보 등 모든 알림이 선택한 읍·면·동 기준으로만 발송됩니다",
+  "locationModeWarningGpsOff": "GPS가 꺼지고, 위치가 더 이상 이동에 따라 바뀌지 않습니다",
+  "locationModeWarningHint": "휴대전화로 위치를 확인할 수 없는 경우가 아니라면 자동으로 두세요.",
+  "locationModeWarningMayMiss": "그 지역에 있지 않으면 현재 위치의 긴급 경보를 받지 못할 수 있습니다",
+  "locationModeWarningTitle": "꼭 필요한 경우가 아니면 직접 지정하지 마세요",
+  "locationTrackCapacity": "최대 50MB까지 보관하며, 약 300만 개 이상의 지점을 저장할 수 있습니다. 하루 100~300개 정도라면 대략 수십 년 분량입니다. 가득 차면 가장 오래된 지점부터 삭제됩니다.",
+  "locationTrackClear": "이동 경로 지우기",
+  "locationTrackClearConfirm": "이 기기에 기록된 모든 이동 경로가 삭제되며 되돌릴 수 없습니다.",
+  "locationTrackCleared": "이동 경로를 지웠습니다",
+  "locationTrackDayEmptyAction": "최근 7일 보기",
+  "locationTrackDurationHours": "{hours}시간",
+  "locationTrackDurationHoursMinutes": "{hours}시간 {minutes}분",
+  "locationTrackDurationMinutes": "{minutes}분",
+  "locationTrackDurationUnderMinute": "1분 미만",
+  "locationTrackEmpty": "아직 이동 경로가 없습니다",
+  "locationTrackEmptyBody": "백그라운드 위치를 허용하면 이 기기의 이동 경로가 자동으로 기록됩니다.",
+  "locationTrackExportCsvGz": "이동 경로 내보내기 (.csv.gz)",
+  "locationTrackExportFailed": "이동 경로를 내보내지 못했습니다",
+  "locationTrackGapNote": "{hours}시간 넘게 떨어진 지점은 선으로 잇지 않습니다.",
+  "locationTrackImportEmpty": "파일에서 유효한 이동 경로 데이터를 찾지 못했습니다",
+  "locationTrackImportFailed": "이동 경로를 가져오지 못했습니다",
+  "locationTrackImportMerge": "이동 경로 가져오기 및 병합",
+  "locationTrackImportMerged": "새 지점 {added}개를 병합했습니다 (총 {total}개)",
+  "locationTrackLatest": "가장 최근 지점: {time}",
+  "locationTrackLegendLatest": "마지막 위치",
+  "locationTrackLegendNewer": "최근",
+  "locationTrackLegendOlder": "이전",
+  "locationTrackLegendStay": "머문 장소",
+  "locationTrackLocalOnly": "이 기기에만 저장되며 업로드되지 않습니다. 앱을 삭제하거나 앱 데이터를 지우면 사라집니다.",
+  "locationTrackMetricDistance": "이동 거리",
+  "locationTrackMetricMoving": "이동 시간",
+  "locationTrackMetricPlaces": "머문 장소",
+  "locationTrackMoreActions": "더보기",
+  "locationTrackNextDay": "다음 날",
+  "locationTrackOldest": "가장 오래된 지점: {date}",
+  "locationTrackPickDate": "날짜 선택",
+  "locationTrackPrevDay": "이전 날",
+  "locationTrackRangeAll": "전체",
+  "locationTrackRangeDay": "일간",
+  "locationTrackRangeEmpty": "이 기간에는 기록이 없습니다",
+  "locationTrackRangeMonth": "30일",
+  "locationTrackRangePoints": "{count}개 지점",
+  "locationTrackRangeToday": "오늘",
+  "locationTrackRangeWeek": "7일",
+  "locationTrackRecenter": "전체 경로 보기",
+  "locationTrackStayDuration": "{duration} 머무름",
+  "locationTrackStayLabel": "머문 장소",
+  "locationTrackStorage": "저장 공간",
+  "locationTrackStored": "저장된 지점 {count}개 · {size}",
+  "locationTrackTimelineSection": "타임라인",
+  "locationTrackTripCycling": "자전거",
+  "locationTrackTripDriving": "이동",
+  "locationTrackTripWalking": "도보",
+  "mapAppAppleMaps": "Apple Maps",
+  "@mapAppAppleMaps": {},
+  "mapAppCallFailed": "이 기기에서는 전화를 걸 수 없습니다",
+  "mapAppCoordinatesCopied": "좌표가 복사되었습니다",
+  "@mapAppCoordinatesCopied": {},
+  "mapAppCopyCoordinates": "좌표 복사",
+  "@mapAppCopyCoordinates": {},
+  "mapAppDefault": "{app} (기본)",
+  "@mapAppDefault": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "mapAppGoogleMaps": "Google Maps",
+  "@mapAppGoogleMaps": {},
+  "mapAppOpenFailed": "{app}을(를) 열 수 없습니다",
+  "@mapAppOpenFailed": {},
+  "mapImmersive": "몰입형 지도",
+  "mapImmersiveExit": "몰입 모드 종료",
+  "mapLayerAed": "AED",
+  "mapLayerCategoryEarthquake": "지진과 쓰나미",
+  "mapLayerCategoryForecast": "수치 예보",
+  "mapLayerCategoryLife": "생활",
+  "mapLayerCategoryRadar": "레이더",
+  "mapLayerCategorySatellite": "위성",
+  "mapLayerCategoryTyphoon": "태풍",
+  "mapLayerCategoryWeather": "기상 관측",
+  "mapLayerDisasterMap": "방재 지도",
+  "mapLayerHide": "레이어 숨기기",
+  "mapLayerHideAll": "전체 숨기기",
+  "mapLayerHumidity": "습도",
+  "mapLayerLightning": "번개",
+  "mapLayerLocationTrack": "이동 경로",
+  "mapLayerLocationTrackSubtitle": "이 기기가 다녀온 곳, 기기에만 저장",
+  "mapLayerMeshtastic": "Meshtastic 노드",
+  "@mapLayerMeshtastic": {
+    "description": "Map layer name: mesh nodes"
+  },
+  "mapLayerMeshtasticSubtitle": "무전기로 들은 LoRa 메시 노드",
+  "@mapLayerMeshtasticSubtitle": {
+    "description": "Map layer switcher subtitle"
+  },
+  "mapLayerMonitor": "실시간 지진 모니터",
+  "mapLayerOrderReset": "기본 순서로 재설정",
+  "mapLayerOrderTitle": "레이어 순서",
+  "mapLayerPressure": "기압",
+  "mapLayerQpesums": "1시간 강수 예보",
+  "mapLayerRadar": "레이더 합성 에코",
+  "mapLayerRain": "강수량",
+  "mapLayerRestroom": "공중화장실",
+  "mapLayerSatellite": "히마와리 적외(B13)",
+  "mapLayerSatelliteAirmass": "히마와리 에어매스",
+  "mapLayerSatelliteAsh": "히마와리 화산재",
+  "mapLayerSatelliteB01": "히마와리 가시 청색(B01)",
+  "mapLayerSatelliteB02": "히마와리 가시 녹색(B02)",
+  "mapLayerSatelliteB03": "히마와리 가시 적색(B03)",
+  "mapLayerSatelliteB04": "히마와리 근적외(B04)",
+  "mapLayerSatelliteB05": "히마와리 근적외(B05)",
+  "mapLayerSatelliteB06": "히마와리 근적외(B06)",
+  "mapLayerSatelliteB07": "히마와리 단파 적외(B07)",
+  "mapLayerSatelliteB08": "히마와리 상층 수증기(B08)",
+  "mapLayerSatelliteB09": "히마와리 중층 수증기(B09)",
+  "mapLayerSatelliteB10": "히마와리 하층 수증기(B10)",
+  "mapLayerSatelliteB11": "히마와리 이산화황/구름상(B11)",
+  "mapLayerSatelliteB12": "히마와리 오존(B12)",
+  "mapLayerSatelliteB13": "히마와리 적외(B13)",
+  "mapLayerSatelliteB14": "히마와리 장파 적외(B14)",
+  "mapLayerSatelliteB15": "히마와리 장파 적외(B15)",
+  "mapLayerSatelliteB16": "히마와리 이산화탄소(B16)",
+  "mapLayerSatelliteBtdCo2": "히마와리 권운/운고",
+  "mapLayerSatelliteBtdFog": "히마와리 야간 안개",
+  "mapLayerSatelliteBtdOzone": "히마와리 대류권계면",
+  "mapLayerSatelliteBtdSo2": "히마와리 이산화황/구름상",
+  "mapLayerSatelliteBtdSplit": "히마와리 스플릿 윈도우",
+  "mapLayerSatelliteBtdWvirw": "히마와리 오버슈팅 탑",
+  "mapLayerSatelliteCloudClear": "맑음",
+  "mapLayerSatelliteCloudCloudy": "구름",
+  "mapLayerSatelliteCloudProbablyClear": "아마 맑음",
+  "mapLayerSatelliteCloudProbablyCloudy": "아마 구름",
+  "mapLayerSatelliteCloudmask": "히마와리 구름 마스크",
+  "mapLayerSatelliteCloudtop": "히마와리 운정 온도",
+  "mapLayerSatelliteDust": "히마와리 황사",
+  "mapLayerSatelliteGlobalOutline": "국경선",
+  "mapLayerSatelliteMndwi": "히마와리 MNDWI",
+  "mapLayerSatelliteNaturalcolor": "히마와리 내추럴컬러",
+  "mapLayerSatelliteNdvi": "히마와리 NDVI",
+  "mapLayerSatelliteNdwi": "히마와리 NDWI",
+  "mapLayerSatelliteNightmicrophysics": "히마와리 야간 미세물리",
+  "mapLayerSatelliteRgbComposite": "RGB 합성(JMA 레시피)",
+  "mapLayerSatelliteSst": "히마와리 해수면 온도",
+  "mapLayerSatelliteTransparentClear": "맑음 = 투명,배경 지도 표시",
+  "mapLayerSatelliteTransparentNight": "야간 = 투명,배경 지도 표시",
+  "mapLayerSatelliteTransparentNoData": "데이터 없음(육지) = 투명",
+  "mapLayerSatelliteTransparentNoVegetation": "< 0.1 = 투명(식생 없음)",
+  "mapLayerSatelliteTransparentNoWater": "≤ 0 = 투명(수역 없음)",
+  "mapLayerSatelliteTransparentReflectance": "낮은 반사율/야간 = 투명,배경 지도 표시",
+  "mapLayerSatelliteTransparentWarm": "맑음(고온부) = 투명,배경 지도 표시",
+  "mapLayerSatelliteTransparentZero": "차이 0 = 투명(신호 없음)",
+  "mapLayerSatelliteTruecolor": "히마와리 트루컬러",
+  "mapLayerSatelliteWatervapor": "히마와리 수증기",
+  "mapLayerShelter": "대피소",
+  "mapLayerShow": "레이어 표시",
+  "mapLayerShowAll": "전체 표시",
+  "mapLayerStyleBd": "Dvorak BD",
+  "mapLayerStyleBdTooltip": "Dvorak BD 커브——열대저기압 강도 분석용 계단 그레이스케일",
+  "mapLayerStyleGray": "그레이스케일（JMA）",
+  "mapLayerStyleGrayTooltip": "기상청 적외 영상 관례：온도가 낮을수록 흰색",
+  "mapLayerStyleJma": "운정 강조（JMA）",
+  "mapLayerStyleJmaTooltip": "그레이스케일 바탕에 −40 °C 이하를 채색, 운정 고도 강조",
+  "mapLayerStyleSection": "색상 스타일",
+  "mapLayerStyleTooltip": "색상 스타일",
+  "mapLayerTemperature": "기온",
+  "mapLayerTsunami": "지진해일 경보",
+  "@mapLayerTsunami": {
+    "description": "Tsunami feature string: mapLayerTsunami"
+  },
+  "mapLayerTyphoon": "태풍",
+  "mapLayerWind": "바람",
+  "mapLayerWindForecastEcmwf": "ECMWF",
+  "mapLayerWindForecastGfs": "GFS",
+  "mapLayers": "레이어",
+  "mapLegendCollapse": "범례 숨기기",
+  "mapLegendExpand": "범례",
+  "mapLegendUnit": "단위: {unit}",
+  "mapNavDisaster": "방재",
+  "mapNavEarthquake": "지진",
+  "mapNavHumidity": "습도",
+  "mapNavLightning": "번개",
+  "mapNavPressure": "기압",
+  "mapNavQpesums": "예보",
+  "mapNavRadar": "레이더",
+  "mapNavRain": "강우",
+  "mapNavSatellite": "위성",
+  "mapNavTemperature": "온도",
+  "mapNavTyphoon": "태풍",
+  "mapNavWind": "풍향",
+  "mapOsmAirportAreas": "공항 지역",
+  "mapOsmAirportNames": "공항 이름",
+  "mapOsmBoundaries": "경계",
+  "mapOsmBuildings": "건물",
+  "mapOsmDetails": "상세 지도 레이어",
+  "mapOsmDetailsHint": "{enabled} / {total}개 레이어 사용 중",
+  "@mapOsmDetailsHint": {
+    "description": "How many of the OSM layers are enabled",
+    "placeholders": {
+      "enabled": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mapOsmHouseNumbers": "건물 번호",
+  "mapOsmLandUse": "토지 이용",
+  "mapOsmOverlay": "상세 지도",
+  "mapOsmOverlayHint": "도로, 건물 및 지명을 더 자세히 표시",
+  "mapOsmParks": "공원",
+  "mapOsmPeaks": "봉우리",
+  "mapOsmPlaceNames": "지명",
+  "mapOsmPoi": "관심 지점",
+  "mapOsmRestoreAll": "모두 복원",
+  "mapOsmRivers": "하천",
+  "mapOsmRoadNames": "도로명",
+  "mapOsmRoads": "도로",
+  "mapOsmSectionLabelsAndPlaces": "레이블 및 장소",
+  "mapOsmSectionNatural": "자연 지형",
+  "mapOsmSectionRoadsAndBuildings": "도로 및 건물",
+  "mapOsmSurface": "지표면",
+  "mapOsmWater": "수역",
+  "mapOsmWaterNames": "수역 이름",
+  "mapOverlaySectionData": "데이터 레이어",
+  "mapOverlaySectionMap": "지도",
+  "mapOverlaySectionReference": "참조 레이어",
+  "mapRecenterTaiwanSubtitle": "지도를 열 때마다 대만 전체를 다시 보여 줍니다",
+  "mapRecenterTaiwanTitle": "대만 중앙 맞춤",
+  "mapResetNorth": "북쪽으로 되돌리기",
+  "mapSettingsPanel": "지도 설정 패널",
+  "mapTerrainRelief": "지형 입체감",
+  "mapTerrainReliefHint": "기본 지도에 지형 음영 표시",
+  "mapTimelineDataTime": "데이터 시간 {time}",
+  "mapTimelineForecast": "예보",
+  "mapTimelineFuture": "미래",
+  "mapTimelineNow": "현재",
+  "mapTimelineObserved": "관측",
+  "mapTimelinePast": "과거",
+  "mapTimelineScrubPaused": "너무 빠르게 이동하여 프레임 업데이트가 일시 중지되었습니다. 속도를 늦추면 다시 시작됩니다.",
+  "mapTimelineSemanticsLabel": "타임라인",
+  "mapTimelineSemanticsValue": "{era} {time}, {date}",
+  "mapTownLabels": "읍면동 이름",
+  "mapTownLabelsHint": "확대하면 읍면동 이름 표시",
+  "meshtasticAirtime": "에어타임(TX)",
+  "@meshtasticAirtime": {
+    "description": "Share of airtime this radio transmitted"
+  },
+  "meshtasticBattery": "배터리",
+  "@meshtasticBattery": {
+    "description": "Battery charge"
+  },
+  "meshtasticBatteryHistory": "배터리 기록",
+  "meshtasticBatteryTrend": "배터리 추이",
+  "meshtasticBinaryPayload": "바이너리 데이터 · {size}",
+  "meshtasticBusyBody": "먼저 다른 Meshtastic 앱에서 무전기를 연결 해제하세요. 무전기 하나를 두 앱이 함께 쓰면 서로의 메시지를 가로채 일부가 유실됩니다.",
+  "@meshtasticBusyBody": {
+    "description": "Why two clients on one radio is a problem"
+  },
+  "meshtasticBusyTitle": "다른 앱이 이 무전기를 사용 중입니다",
+  "@meshtasticBusyTitle": {
+    "description": "Another app holds the BLE link"
+  },
+  "meshtasticChannelFailed": "DPIP 채널을 설정하지 못했습니다",
+  "@meshtasticChannelFailed": {
+    "description": "The radio rejected the channel write"
+  },
+  "meshtasticChannelNoSlot": "빈 채널 슬롯이 없습니다 — 무전기에서 하나를 비우세요",
+  "@meshtasticChannelNoSlot": {
+    "description": "Every secondary channel slot is taken"
+  },
+  "meshtasticChannelReady": "DPIP 채널 준비 완료",
+  "@meshtasticChannelReady": {
+    "description": "The DPIP channel exists on the radio"
+  },
+  "meshtasticChannelUse": "채널 사용률",
+  "@meshtasticChannelUse": {
+    "description": "Share of airtime seen busy"
+  },
+  "meshtasticChannelWorking": "DPIP 채널 설정 중…",
+  "@meshtasticChannelWorking": {
+    "description": "Creating/verifying the DPIP channel"
+  },
+  "meshtasticChannels": "채널",
+  "@meshtasticChannels": {
+    "description": "Section: the radio's channel table"
+  },
+  "meshtasticClearMessages": "메시지 지우기",
+  "@meshtasticClearMessages": {
+    "description": "Menu action clearing the message log"
+  },
+  "meshtasticConnectAnyway": "그래도 연결",
+  "@meshtasticConnectAnyway": {
+    "description": "Connect despite the other app"
+  },
+  "meshtasticCopied": "메시지를 복사했습니다",
+  "@meshtasticCopied": {
+    "description": "Toast shown after copying a message"
+  },
+  "meshtasticDevice": "기기",
+  "@meshtasticDevice": {
+    "description": "Section: device identity"
+  },
   "meshtasticDirect": "직접",
+  "meshtasticDisconnect": "연결 해제",
+  "@meshtasticDisconnect": {
+    "description": "Disconnect from the radio"
+  },
+  "meshtasticDistance": "거리",
+  "meshtasticDpipChannel": "DPIP 채널",
+  "@meshtasticDpipChannel": {
+    "description": "Which channel DPIP payloads use"
+  },
+  "meshtasticEmptyMessage": "(빈 메시지)",
+  "@meshtasticEmptyMessage": {
+    "description": "Placeholder for a text packet with no body"
+  },
+  "meshtasticEtaDays": "약 {n}일",
+  "meshtasticEtaHours": "약 {n}시간",
+  "meshtasticExcludeMqtt": "MQTT 노드 숨기기",
+  "@meshtasticExcludeMqtt": {
+    "description": "Toggle hiding internet-bridged nodes"
+  },
+  "meshtasticExcludeMqttHidden": "{count}개 숨김",
+  "@meshtasticExcludeMqttHidden": {
+    "description": "How many nodes the filter is hiding",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meshtasticExcludeMqttSubtitle": "인터넷으로 연결된 노드(무선으로는 수신되지 않음)",
+  "@meshtasticExcludeMqttSubtitle": {
+    "description": "What an MQTT node is"
+  },
+  "meshtasticExternalPower": "외부 전원",
+  "@meshtasticExternalPower": {
+    "description": "Battery value when mains powered"
+  },
+  "meshtasticFirmware": "펌웨어",
+  "@meshtasticFirmware": {
+    "description": "Firmware version"
+  },
+  "meshtasticHardware": "하드웨어",
+  "@meshtasticHardware": {
+    "description": "Board model"
+  },
+  "meshtasticHopLimit": "홉 제한",
+  "@meshtasticHopLimit": {
+    "description": "How many hops a packet may take"
+  },
   "meshtasticHopsAway": "{n}홉",
-  "meshtasticStatRelayShare": "타 노드 중계",
-  "meshtasticStatRelayShareHint": "이 라디오 송신 중 비율",
-  "meshtasticStatRelayValue": "중계 완료율",
-  "meshtasticStatRelaySolePath": "유일한 경로인 경우가 많음 — 메시가 이 노드에 의존",
-  "meshtasticStatRelayRedundant": "다른 노드도 같은 구간을 담당",
-  "meshtasticStatRedundancy": "중복 수신",
-  "meshtasticStatThinEdge": "예비 경로가 적음 — 중계 하나만 끊겨도 고립될 수 있음",
-  "meshtasticStatWellCovered": "여러 경로가 닿음",
+  "meshtasticJumpToLatest": "최신으로 이동",
+  "meshtasticLastHeard": "마지막 수신",
+  "@meshtasticLastHeard": {
+    "description": "When a node last transmitted"
+  },
+  "meshtasticLastReceived": "마지막 수신",
+  "@meshtasticLastReceived": {
+    "description": "Age of the last received packet"
+  },
+  "meshtasticLastSent": "마지막 전송",
+  "@meshtasticLastSent": {
+    "description": "Age of the last sent packet"
+  },
+  "meshtasticLayerOptions": "노드 옵션",
+  "@meshtasticLayerOptions": {
+    "description": "Tooltip for the mesh layer's options chip"
+  },
+  "meshtasticName": "이름",
+  "@meshtasticName": {
+    "description": "The radio's long name"
+  },
+  "meshtasticNewMessages": "새 메시지",
+  "meshtasticNoDevices": "Meshtastic 기기를 찾을 수 없습니다",
+  "@meshtasticNoDevices": {
+    "description": "Empty scan result"
+  },
+  "meshtasticNoHistory": "아직 기록이 부족합니다",
+  "@meshtasticNoHistory": {
+    "description": "Chart placeholder before two samples exist"
+  },
+  "meshtasticNoMessages": "아직 메시지가 없습니다",
+  "@meshtasticNoMessages": {
+    "description": "Empty message log while connected"
+  },
+  "meshtasticNoNodes": "아직 노드가 감지되지 않았습니다",
+  "@meshtasticNoNodes": {
+    "description": "Empty node list"
+  },
+  "meshtasticNodeId": "노드 ID",
+  "@meshtasticNodeId": {
+    "description": "The radio's node number"
+  },
+  "meshtasticNodes": "노드",
+  "@meshtasticNodes": {
+    "description": "Mesh nodes section header"
+  },
+  "meshtasticNodesHistory": "노드 수 기록",
+  "meshtasticNodesOnline": "온라인",
+  "meshtasticNodesTotal": "알려짐",
+  "meshtasticNotConnected": "무전기에 연결되지 않음",
+  "@meshtasticNotConnected": {
+    "description": "Empty message log while not connected"
+  },
+  "meshtasticNotifyMessages": "새 메시지 알림",
+  "@meshtasticNotifyMessages": {
+    "description": "Toggle: local notification for an incoming mesh message"
+  },
+  "meshtasticNotifyNodes": "새 노드 알림",
+  "@meshtasticNotifyNodes": {
+    "description": "Toggle: local notification when a new node is heard"
+  },
+  "meshtasticOnline": "최근 수신됨",
+  "@meshtasticOnline": {
+    "description": "Legend: node heard within the online window"
+  },
+  "meshtasticPower": "전원",
+  "@meshtasticPower": {
+    "description": "Section: battery and uptime"
+  },
+  "meshtasticPreset": "모뎀 프리셋",
+  "@meshtasticPreset": {
+    "description": "LoRa modem preset"
+  },
+  "meshtasticRadio": "무전기",
+  "@meshtasticRadio": {
+    "description": "Radio diagnostics sheet title"
+  },
+  "meshtasticRadioSettings": "LoRa",
+  "@meshtasticRadioSettings": {
+    "description": "Section: LoRa settings"
+  },
+  "meshtasticReadingAge": "측정 시각",
+  "@meshtasticReadingAge": {
+    "description": "How old the battery/airtime numbers are"
+  },
+  "meshtasticReceived": "수신",
+  "@meshtasticReceived": {
+    "description": "Packets received this session"
+  },
+  "meshtasticReconnecting": "다시 연결 중…",
+  "@meshtasticReconnecting": {
+    "description": "The link dropped and is being re-established"
+  },
+  "meshtasticRegionConfirm": "이 무전기를 TW 지역으로 전환할까요? 잠시 재시작되고 연결이 끊기며, 다른 모든 채널도 이동합니다.",
+  "@meshtasticRegionConfirm": {
+    "description": "Confirmation before rebooting the radio"
+  },
+  "meshtasticRegionLabel": "지역",
+  "@meshtasticRegionLabel": {
+    "description": "LoRa region"
+  },
+  "meshtasticRegionMismatch": "무전기 지역은 {region}입니다 — DPIP는 TW가 필요합니다",
+  "@meshtasticRegionMismatch": {
+    "description": "Radio is on another LoRa region than DPIP needs",
+    "placeholders": {
+      "region": {
+        "type": "String"
+      }
+    }
+  },
+  "meshtasticRegionSwitch": "TW 지역으로 전환",
+  "@meshtasticRegionSwitch": {
+    "description": "Button applying the DPIP LoRa region"
+  },
+  "meshtasticRole": "역할",
+  "@meshtasticRole": {
+    "description": "Device role (client, router...)"
+  },
+  "meshtasticRx": "수신",
+  "meshtasticScan": "스캔",
+  "@meshtasticScan": {
+    "description": "Start scanning for Meshtastic radios"
+  },
+  "meshtasticScanning": "스캔 중…",
+  "@meshtasticScanning": {
+    "description": "Scan in progress"
+  },
+  "meshtasticSelectDevice": "무전기 선택",
+  "@meshtasticSelectDevice": {
+    "description": "Device picker sheet title"
+  },
+  "meshtasticSend": "보내기",
+  "@meshtasticSend": {
+    "description": "Send message button"
+  },
+  "meshtasticSendHint": "브로드캐스트할 메시지",
+  "@meshtasticSendHint": {
+    "description": "Message input hint"
+  },
+  "meshtasticSent": "전송됨",
+  "@meshtasticSent": {
+    "description": "Packets sent this session"
+  },
+  "meshtasticShortName": "짧은 이름",
+  "@meshtasticShortName": {
+    "description": "The radio's short name"
+  },
+  "meshtasticSilent": "무음",
+  "@meshtasticSilent": {
+    "description": "Legend: node known but not heard recently"
+  },
+  "meshtasticSnrTrend": "신호 추이 (SNR)",
+  "meshtasticStatAvg": "평균",
+  "meshtasticStatCharging": "충전 중",
+  "meshtasticStatDrain": "소모",
   "meshtasticStatErrorRate": "수신 오류율",
   "meshtasticStatErrorRateHint": "에어타임이 그대로인데 상승하면 간섭",
-  "meshtasticTraceRoute": "경로 추적",
-  "@meshtasticTraceRoute": {
-    "description": "Sheet action: ask the mesh how this node is reached"
+  "meshtasticStatEta": "예상 지속",
+  "meshtasticStatFull": "완충까지",
+  "meshtasticStatPeak": "최고",
+  "meshtasticStatRedundancy": "중복 수신",
+  "meshtasticStatRelayRedundant": "다른 노드도 같은 구간을 담당",
+  "meshtasticStatRelayShare": "타 노드 중계",
+  "meshtasticStatRelayShareHint": "이 라디오 송신 중 비율",
+  "meshtasticStatRelaySolePath": "유일한 경로인 경우가 많음 — 메시가 이 노드에 의존",
+  "meshtasticStatRelayValue": "중계 완료율",
+  "meshtasticStatStable": "안정",
+  "meshtasticStatThinEdge": "예비 경로가 적음 — 중계 하나만 끊겨도 고립될 수 있음",
+  "meshtasticStatTrend": "추세",
+  "meshtasticStatWellCovered": "여러 경로가 닿음",
+  "meshtasticStateConfiguring": "구성 중…",
+  "@meshtasticStateConfiguring": {
+    "description": "Connection state label"
   },
-  "meshtasticTracing": "추적 중…",
-  "@meshtasticTracing": {
-    "description": "Sheet button while a traceroute probe is in flight"
+  "meshtasticStateConnected": "연결됨",
+  "@meshtasticStateConnected": {
+    "description": "Connection state label"
   },
-  "meshtasticTraceUnreadable": "응답을 해석할 수 없음",
-  "meshtasticTraceOffline": "라디오 미연결",
+  "meshtasticStateConnecting": "연결 중…",
+  "@meshtasticStateConnecting": {
+    "description": "Connection state label"
+  },
+  "meshtasticStateDisconnected": "연결 해제됨",
+  "@meshtasticStateDisconnected": {
+    "description": "Connection state label"
+  },
+  "meshtasticStateError": "오류",
+  "@meshtasticStateError": {
+    "description": "Connection state label"
+  },
+  "meshtasticTapNode": "노드를 탭하여 자세히 보기",
+  "@meshtasticTapNode": {
+    "description": "Resting state of the map node sheet"
+  },
+  "meshtasticTitle": "Meshtastic",
+  "@meshtasticTitle": {
+    "description": "Meshtastic test page title"
+  },
   "meshtasticTraceCooldown": "라디오는 30초에 한 번만 허용",
-  "meshtasticTraceNoReply": "응답 없음 — 범위 밖 또는 다른 키",
-  "@meshtasticTraceNoReply": {
-    "description": "Traceroute outcome when the destination never answers"
-  },
   "meshtasticTraceDirect": "직접 도달 — 중계 없음",
   "@meshtasticTraceDirect": {
     "description": "Traceroute outcome for a one-hop route"
@@ -2008,98 +1093,1143 @@
       }
     }
   },
+  "meshtasticTraceNoReply": "응답 없음 — 범위 밖 또는 다른 키",
+  "@meshtasticTraceNoReply": {
+    "description": "Traceroute outcome when the destination never answers"
+  },
+  "meshtasticTraceOffline": "라디오 미연결",
+  "meshtasticTraceRoute": "경로 추적",
+  "@meshtasticTraceRoute": {
+    "description": "Sheet action: ask the mesh how this node is reached"
+  },
+  "meshtasticTraceUnreadable": "응답을 해석할 수 없음",
+  "meshtasticTracing": "추적 중…",
+  "@meshtasticTracing": {
+    "description": "Sheet button while a traceroute probe is in flight"
+  },
+  "meshtasticTraffic": "트래픽",
+  "@meshtasticTraffic": {
+    "description": "Section: packet counters"
+  },
+  "meshtasticTrafficHistory": "트래픽 기록",
+  "meshtasticTx": "송신",
+  "meshtasticTxPower": "TX 전력",
+  "@meshtasticTxPower": {
+    "description": "Transmit power"
+  },
+  "meshtasticUndecoded": "복호화되지 않음",
+  "@meshtasticUndecoded": {
+    "description": "Packets the radio could not decrypt"
+  },
+  "meshtasticUptime": "가동 시간",
+  "@meshtasticUptime": {
+    "description": "Time since the radio booted"
+  },
+  "meshtasticUtilization": "에어타임(24시간)",
+  "@meshtasticUtilization": {
+    "description": "Section title for the 24h airtime chart"
+  },
+  "meshtasticViaMqtt": "MQTT 경유(인터넷)",
+  "@meshtasticViaMqtt": {
+    "description": "Legend: node reported over an MQTT bridge"
+  },
+  "meshtasticVoltage": "전압",
+  "@meshtasticVoltage": {
+    "description": "Battery voltage"
+  },
+  "monitorDelay": "지연 {value} ms",
+  "monitorIntensityRanking": "지역별 진도 순위",
+  "monitorSpectrogramHint": "지진인가요? 스펙트로그램으로 확인",
+  "monitorWaiting": "데이터 대기 중…",
+  "moonAge": "월령",
+  "@moonAge": {
+    "description": "Moon age label"
+  },
+  "moonAlwaysUp": "종일 지평선 위",
+  "@moonAlwaysUp": {
+    "description": "Shown when the Moon neither rises nor sets and stays above the horizon"
+  },
+  "moonApparentSize": "시직경",
+  "@moonApparentSize": {
+    "description": "The Moon's apparent angular diameter"
+  },
+  "moonDays": "일",
+  "@moonDays": {
+    "description": "Day unit for the moon age"
+  },
+  "moonDistance": "거리",
+  "@moonDistance": {
+    "description": "Earth-Moon centre-to-centre distance"
+  },
+  "moonKilometres": "km",
+  "@moonKilometres": {
+    "description": "Unit suffix for the lunar distance"
+  },
+  "moonNextFullMoon": "다음 보름달",
+  "@moonNextFullMoon": {
+    "description": "Next full moon date label"
+  },
+  "moonNextNewMoon": "다음 삭",
+  "@moonNextNewMoon": {
+    "description": "Date and time of the next new moon"
+  },
+  "moonNoEvent": "해당 없음",
+  "@moonNoEvent": {
+    "description": "Shown when a calendar day has no moonrise or no moonset"
+  },
+  "moonNow": "지금",
+  "@moonNow": {
+    "description": "Returns the moon page to the present moment"
+  },
+  "moonPhaseFirstQuarter": "상현",
+  "@moonPhaseFirstQuarter": {
+    "description": "Phase: first quarter"
+  },
+  "moonPhaseFull": "보름달",
+  "@moonPhaseFull": {
+    "description": "Phase: full moon"
+  },
+  "moonPhaseLastQuarter": "하현",
+  "@moonPhaseLastQuarter": {
+    "description": "Phase: last quarter"
+  },
+  "moonPhaseNew": "신월",
+  "@moonPhaseNew": {
+    "description": "Phase: new moon"
+  },
+  "moonPhaseWaningCrescent": "그믐달",
+  "@moonPhaseWaningCrescent": {
+    "description": "Phase: waning crescent"
+  },
+  "moonPhaseWaningGibbous": "하현망월",
+  "@moonPhaseWaningGibbous": {
+    "description": "Phase: waning gibbous"
+  },
+  "moonPhaseWaxingCrescent": "초승달",
+  "@moonPhaseWaxingCrescent": {
+    "description": "Phase: waxing crescent"
+  },
+  "moonPhaseWaxingGibbous": "상현망월",
+  "@moonPhaseWaxingGibbous": {
+    "description": "Phase: waxing gibbous"
+  },
+  "moonRise": "월출",
+  "@moonRise": {
+    "description": "Time the Moon rises"
+  },
+  "moonSectionAppearance": "겉모습",
+  "@moonSectionAppearance": {
+    "description": "Section header: how the Moon looks at the chosen moment"
+  },
+  "moonSectionCalendar": "달력",
+  "@moonSectionCalendar": {
+    "description": "Section header: the month-at-a-glance phase calendar"
+  },
+  "moonSectionRiseSet": "월출·월몰",
+  "@moonSectionRiseSet": {
+    "description": "Section header: moonrise and moonset for the user's township"
+  },
+  "moonSectionUpcoming": "다음 위상",
+  "@moonSectionUpcoming": {
+    "description": "Section header: the next full and new moons"
+  },
+  "moonSet": "월몰",
+  "@moonSet": {
+    "description": "Time the Moon sets"
+  },
+  "moonTimelineCaption": "위상",
+  "@moonTimelineCaption": {
+    "description": "Moon phase timeline caption"
+  },
+  "moonTitle": "달",
+  "@moonTitle": {
+    "description": "Moon page title"
+  },
+  "moreAndroidBeta": "Android 테스트 버전",
+  "moreAnnouncements": "공지사항",
+  "moreAppStore": "App Store",
+  "moreBugReports": "보고된 버그",
+  "moreCwaEew": "중앙기상청(CWA) 지진 조기경보",
+  "moreDataSources": "데이터 출처",
+  "moreDeveloper": "디버그 정보",
+  "moreDiscord": "Discord 커뮤니티",
   "moreDumpDiagnostics": "디버그 정보 및 로그 업로드",
   "moreDumpDiagnosticsHint": "업로드한 뒤 링크를 복사합니다",
-  "dumpIncludeSensitive": "정확한 위치 포함",
-  "dumpIncludeSensitiveHint": "로그 및 백그라운드 위치의 좌표를 포함합니다. 선택하지 않으면 null로 대체됩니다",
-  "dumpUpload": "업로드",
-  "dumpUploaded": "업로드됨",
-  "dumpLinkCopied": "링크를 클립보드에 복사했습니다",
-  "dumpCopyAgain": "다시 복사",
-  "dumpUploadFailed": "업로드하지 못했습니다",
-  "rainScaleSection": "색상 간격",
-  "rainScaleFine": "좁게",
-  "rainScaleCoarse": "넓게",
-  "notifyTestTitle": "알림 테스트",
-  "notifyTestIntro": "항목을 누르면 해당 알림이 실제로 전송됩니다. 중대 경보는 최대 음량으로 울리며 무음 스위치와 방해 금지 모드를 무시합니다.",
-  "notifyTestCriticalDenied": "이 기기에서 긴급 알림이 허용되지 않아 중대 경보도 무음일 때는 소리가 나지 않습니다.",
-  "notifyTestPermissionOff": "알림이 꺼져 있어 테스트해도 아무것도 표시되지 않습니다.",
-  "notifyTestBehaviourOverrides": "무음·방해 금지 모드에서도 울림",
+  "moreFacebook": "DPIP 공식 Facebook 페이지",
+  "moreGithub": "ExpTech GitHub",
+  "moreGooglePlay": "Google Play",
+  "moreInstagram": "DPIP 공식 Instagram",
+  "moreLinkOpenFailed": "링크를 열 수 없습니다",
+  "morePartnerGeoscience": "Geoscience",
+  "morePartnerJimsun": "Jimsun Embedded",
+  "morePartnerThinktron": "Thinktron",
+  "morePartnerTwds": "TWDS",
+  "morePartnersNote": "파트너십 순서대로 표시됩니다. 재난 예방에 기여한 개인과 기업에 감사드립니다. 그들의 기여 더봉에 DPIP가 가능했습니다.",
+  "moreSectionAbout": "정보",
+  "moreSectionAccessibility": "접근성",
+  "moreSectionAccount": "계정",
+  "moreSectionAdvanced": "고급",
+  "moreSectionApp": "앱 다운로드",
+  "moreSectionBeta": "테스트 버전",
+  "moreSectionDisplay": "표시",
+  "moreSectionLinks": "링크",
+  "moreSectionMesh": "메시 네트워크",
+  "moreSectionNotify": "알림",
+  "moreSectionPartners": "파트너",
+  "moreSectionRegion": "지역",
+  "moreServerStatus": "서버 상태",
+  "moreSourceCode": "소스 코드",
+  "moreTagline": "재해 정보 통합 플랫폼",
+  "moreTestFlight": "iOS 테스트 버전 (TestFlight)",
+  "moreThreads": "DPIP 공식 Threads",
+  "moreTremReport": "TREM 탐지 보고",
+  "moreVersionNotes": "이번 업데이트",
+  "moreVersionNotesEmpty": "이 빌드의 업데이트 내역을 찾을 수 없습니다",
+  "moreVersionNotesHighlightsSubtitle": "이번 버전의 변경 사항",
+  "moreVersionSnapshot": "테스트 버전",
+  "moreVersionStable": "정식 버전",
+  "moreWebsiteTitle": "ExpTech 공식 웹사이트",
+  "moreYoutube": "YouTube",
+  "navData": "자료",
+  "navEarthquake": "지진",
+  "navEvents": "이벤트",
+  "navHome": "홈",
+  "navMore": "더보기",
+  "notifyAdvisory": "기상 특보",
+  "notifyAnnouncement": "공지사항",
+  "notifyBannerDisabled": "알림이 꺼져 있어 재난 경보를 받을 수 없습니다.",
+  "notifyEew": "긴급 지진 경보",
+  "notifyEvacuation": "재난 정보",
+  "notifyIntensity": "진도 속보",
+  "notifyLivePresentationOff": "꺼짐 — 탭하여 설정에서 켜기",
+  "notifyLivePresentationOn": "켜짐 — 탭하여 설정에서 끄기",
+  "notifyMonitor": "강진 감시기",
+  "notifyOptAll": "전체 수신",
+  "notifyOptLocalIntensity1": "현재 위치 진도 1 이상",
+  "notifyOptLocalIntensity4": "현재 위치 진도 4 이상",
+  "notifyOptOff": "끄기",
+  "notifyOptTsunamiAll": "지진해일 주의보 및 경보",
+  "notifyOptTsunamiWarning": "지진해일 경보만",
+  "notifyOptWeatherLocal": "현재 위치만",
+  "notifyOptionWithVolume": "{option} · {volume}",
+  "notifyPresetAll": "전체",
+  "notifyPresetAllDescription": "모든 채널을 전부 수신합니다. 대만 전역의 지진도 포함됩니다",
+  "notifyPresetApply": "적용",
+  "notifyPresetApplying": "적용하는 중…",
+  "notifyPresetConfirmBody": "아래의 모든 채널이 이 조합으로 바뀌며, 채널별로 고른 설정은 대체됩니다.",
+  "notifyPresetConfirmTitle": "‘{preset}’을(를) 적용할까요?",
+  "notifyPresetCustom": "사용자 지정",
+  "notifyPresetCustomDescription": "아래에서 채널별로 설정",
+  "notifyPresetEmergencyOnly": "긴급만",
+  "notifyPresetEmergencyOnlyDescription": "안전과 관련될 때만 알립니다: 현재 위치 진도 4 이상의 지진 경보, 현재 위치의 기상·재난 경보, 지진해일 경보",
+  "notifyPresetRecommended": "권장",
+  "notifyPresetRecommendedDescription": "현재 위치의 지진·기상·재난 알림과 지진해일 정보, 공지사항. 진도 속보와 겹치는 지진 보고는 제외합니다",
+  "notifyPresetSection": "빠른 설정",
+  "notifyReport": "지진 보고",
+  "notifySectionEarthquake": "지진",
+  "notifySectionEew": "지진 조기경보",
+  "notifySectionOther": "기타",
+  "notifySectionTsunami": "지진해일",
+  "notifySectionWeather": "날씨",
+  "notifySetFailed": "설정을 저장하지 못했습니다. 다시 시도해 주세요.",
+  "notifySettingsMenu": "알림 설정",
   "notifyTestBehaviourAlerts": "소리와 배너 (무음 모드에서는 울리지 않음)",
-  "notifyTestBehaviourSounds": "소리만, 배너 없음 (무음 모드에서는 울리지 않음)",
+  "notifyTestBehaviourOverrides": "무음·방해 금지 모드에서도 울림",
   "notifyTestBehaviourSilent": "무음 — 알림 목록에만 표시",
+  "notifyTestBehaviourSounds": "소리만, 배너 없음 (무음 모드에서는 울리지 않음)",
+  "notifyTestCriticalDenied": "이 기기에서 긴급 알림이 허용되지 않아 중대 경보도 무음일 때는 소리가 나지 않습니다.",
   "notifyTestFailed": "테스트 알림을 보내지 못했습니다.",
-  "notifyTestLiveActivityIos": "실시간 현황",
+  "notifyTestIntro": "항목을 누르면 해당 알림이 실제로 전송됩니다. 중대 경보는 최대 음량으로 울리며 무음 스위치와 방해 금지 모드를 무시합니다.",
   "notifyTestLiveActivityAndroid": "Live Update",
-  "notifyTestLiveActivityHint": "탭하면 약 30초 동안 테스트 지진을 재생합니다. 카드가 나타난 뒤 잠금 화면이나 Dynamic Island에서 확인하세요. 진앙에 「（測試）」가 표시됩니다.",
   "notifyTestLiveActivityBackground": "앱이 백그라운드에 있으면 새 실시간 현황을 시작할 수 없습니다. 카드가 모두 나타날 때까지 앱에서 기다려 주세요.",
+  "notifyTestLiveActivityHint": "탭하면 약 30초 동안 테스트 지진을 재생합니다. 카드가 나타난 뒤 잠금 화면이나 Dynamic Island에서 확인하세요. 진앙에 「（測試）」가 표시됩니다.",
+  "notifyTestLiveActivityIos": "실시간 현황",
   "notifyTestLiveUpdateHint": "탭하면 약 30초 동안 테스트 지진을 재생합니다. 상태 표시줄이나 알림 창에서 확인하세요. 진앙에 「（測試）」가 표시됩니다.",
+  "notifyTestPermissionOff": "알림이 꺼져 있어 테스트해도 아무것도 표시되지 않습니다.",
   "notifyTestScenarioCwaReports": "기상서 지진속보",
   "notifyTestScenarioCwaUpgrade": "기상서 긴급지진속보로 격상",
-  "notifyTestScenarioTremPrecision": "TREM 정밀도 향상",
+  "notifyTestScenarioTremCancel": "TREM 취소보",
+  "notifyTestScenarioTremFinal": "TREM 강진에서 최종보까지",
   "notifyTestScenarioTremLocalOverride": "TREM 실시간 데이터로 현위치 추정",
   "notifyTestScenarioTremNoSource": "TREM 진원 요소 추정 없음",
-  "notifyTestScenarioTremFinal": "TREM 강진에서 최종보까지",
-  "notifyTestScenarioTremCancel": "TREM 취소보",
+  "notifyTestScenarioTremPrecision": "TREM 정밀도 향상",
   "notifyTestScenarioTremTwoQuakes": "TREM 동시에 두 지진",
-  "moreBugReports": "보고된 버그",
-  "bugTrackerEmpty": "아직 보고된 버그가 없습니다",
-  "bugTrackerReplies": "답글",
-  "bugTrackerGoToDiscord": "문제를 찾을 수 없나요? Discord에서 신고해 주세요!",
-  "bugTrackerNoMatch": "선택한 태그와 일치하는 버그가 없습니다",
-  "bugTrackerDeveloper": "개발자",
-  "bugTrackerCannotDisplay": "이 내용을 표시할 수 없습니다 — Discord에서 확인하세요",
-  "bugTrackerJoinDiscussion": "Discord에서 논의에 참여하기",
-  "bugTrackerSortLast": "최근 활동",
-  "bugTrackerSortMostDiscussed": "답글 많은 순",
-  "bugTrackerStaff": "스태프",
-  "eewSpokenLocalIntensity": "현재 위치 예상 진도, {intensity}.",
-  "eewSpokenMaxIntensity": "예상 최대 진도, {intensity}.",
-  "eewSpokenAnnouncementTitle": "예상 진도 음성 안내",
-  "eewSpokenAnnouncementDescription": "지진 모니터를 열었을 때 경보음보다 먼저 예상 진도를 음성으로 안내합니다.",
-  "mapOverlaySectionData": "데이터 레이어",
+  "notifyTestTitle": "알림 테스트",
+  "notifyThunderstorm": "뇌우 알림",
+  "notifyTitle": "알림",
+  "notifyTsunami": "지진해일 정보",
+  "notifyUnavailable": "푸시 알림이 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.",
+  "notifyVolumeChoiceAlarm": "알람 음량",
+  "notifyVolumeChoiceByLevel": "경보 등급에 따라",
+  "notifyVolumeChoiceByLevelDetail": "중대 경보는 알람 음량, 나머지는 알림 음량",
+  "notifyVolumeChoiceDefault": "{volume} (기본)",
+  "notifyVolumeChoiceNotification": "알림 음량",
+  "notifyVolumeExplain": "알람 음량은 휴대폰이 무음이나 진동 모드여도 대개 울립니다. 알림 음량은 휴대폰의 알림 음량을 따르며 무음일 때는 울리지 않습니다.",
+  "notifyVolumeSection": "음량",
+  "onboardingAgreeContinue": "동의하고 계속",
+  "onboardingGrant": "허용",
+  "onboardingIntroBody": "DPIP는 여러분과 함께하는 방재 파트너입니다. 지진 조기경보, 지진 보고, 날씨, 각종 재해 정보를 통합하여 중요한 순간에 실시간으로 알려드립니다.\n\n• 지진: 지진 조기경보, 진도 속보, 상세 지진 보고\n• 날씨: 뇌우 실시간 메시지, 기상 특보\n• 지진해일 및 재난 정보\n\n다음으로, 서비스 약관을 확인하고 DPIP가 실시간으로 여러분을 보호할 수 있도록 몇 가지 권한을 허용해 주시기 바랍니다.",
+  "onboardingIntroTitle": "DPIP에 오신 것을 환영합니다",
+  "onboardingNext": "다음",
+  "onboardingNotifyBody": "먼저 시작점을 골라 주세요. 각 채널은 언제든 '알림 설정'에서 조정할 수 있으며, 어떤 옵션이든 긴급 지진 경보는 계속 받습니다.",
+  "onboardingNotifySkip": "나중에 설정",
+  "onboardingNotifyTitle": "알림 받기",
+  "onboardingPermBackground": "백그라운드 위치",
+  "onboardingPermBackgroundDesc": "“항상 허용”을 선택하면 앱이 종료된 상태에서도 위치 맞춤 경보를 받을 수 있습니다.",
+  "onboardingPermBackgroundExec": "백그라운드 실행",
+  "onboardingPermBackgroundExecDesc": "꺼져 있으면 위치를 보고하기 위해 앱이 깨어나지 않습니다.",
+  "onboardingPermBattery": "배터리 최적화 제외",
+  "onboardingPermBatteryDesc": "DPIP가 백그라운드에서 계속 실행되어 경보가 지연되거나 누락되지 않도록 허용합니다.",
+  "onboardingPermCritical": "중요 알림",
+  "onboardingPermCriticalDesc": "생명을 위협하는 지진 경보가 무음 모드나 방해 금지 모드에서도 소리를 낼 수 있도록 합니다.",
+  "onboardingPermLocation": "위치",
+  "onboardingPermLocationDesc": "현재 위치에 맞춰 경보를 전달합니다.",
+  "onboardingPermNotify": "알림",
+  "onboardingPermNotifyDesc": "지진, 날씨, 재해가 발생하는 즉시 경보를 전달합니다.",
+  "onboardingPermUnusedApp": "앱 활성 상태 유지",
+  "onboardingPermUnusedAppDesc": "Android는 한동안 열지 않은 앱을 일시 중지하고 권한을 해제합니다. 그러면 재난 경보가 현재 위치로 전달되지 않습니다.",
+  "onboardingPermUrgentAndroid": "방해 금지 모드의 중요 알림",
+  "onboardingPermUrgentAndroidDesc": "각 중요 알림 채널을 확인하여 Android가 방해 금지 모드에서도 허용하도록 설정하세요. 무음, 음량 및 현재 모드 설정은 계속 적용됩니다.",
+  "onboardingPermVendorPower": "제조사 배터리 설정",
+  "onboardingPermVendorPowerDesc": "{brand}은(는) 최근에 열지 않은 앱의 백그라운드 작업을 중지합니다. 앱에서 감지하거나 변경할 수 없으므로 직접 허용해 주세요.",
+  "onboardingPermsBody": "재해가 발생하는 즉시 알려드릴 수 있도록 다음 권한을 허용해 주세요. 시스템 설정에서 언제든지 변경할 수 있습니다.",
+  "onboardingPermsTitle": "권한 허용",
+  "onboardingScrollHint": "계속하려면 아래로 스크롤하세요",
+  "onboardingSkipBody": "위치 및 알림 권한이 없으면 DPIP가 주변의 지진과 재난을 실시간으로 알려드릴 수 없습니다. 나중에 설정에서 권한을 허용할 수 있습니다.",
+  "onboardingSkipLeave": "그래도 건너뛰기",
+  "onboardingSkipStay": "돌아가기",
+  "onboardingSkipTitle": "권한이 허용되지 않았습니다",
+  "onboardingStart": "시작하기",
+  "onboardingTermsAgree": "서비스 약관을 읽었으며 이에 동의합니다",
+  "onboardingTermsBody": "DPIP를 사용하기 전에 다음 유의 사항을 반드시 읽어 주세요:\n\n• 모든 정보는 중앙기상청(CWA)에서 발표한 내용을 기준으로 합니다.\n\n• 네트워크, 서버, 애플리케이션, 상위 데이터 출처의 상태에 따라 정보를 받지 못할 수 있습니다. 이러한 상황을 방지하기 위해 최선을 다하고 있으나, 절대 발생하지 않는다고 보장할 수는 없습니다.\n\n• 강한 흔들림이 알림보다 먼저 귀하의 위치에 도달할 수 있습니다.\n\n• 지진 조기경보는 빠르게 계산된 결과로 상당한 오차가 있을 수 있으므로, 이를 이해하고 신중하게 사용하시기 바랍니다.\n\n• 당국이 승인하지 않은 모든 행위는 법적 위험을 수반할 수 있으니, 관련 규정을 반드시 준수해 주세요.\n\n또한 지역 맞춤형 경보를 제공하기 위해, 본 서비스는 귀하에게 어떤 경보를 보낼지 결정하기 위한 목적으로만 포그라운드 및 백그라운드에서 귀하의 대략적인 위치와 푸시 식별자를 수집하여 업로드합니다.\n\n하단의 “동의하고 계속”을 누르면 위 사항을 읽고 이해했으며 이에 동의함을 확인하는 것입니다.",
+  "onboardingTermsTitle": "서비스 약관",
+  "openSourceLicenses": "오픈소스 라이선스",
+  "permissionBackgroundLocationOption": "「항상 허용」",
+  "permissionGuideBackgroundExecution": "시스템 설정에서 백그라운드 실행을 허용하여 알림이 중지되지 않게 하세요.",
+  "permissionGuideBackgroundLocation": "「{option}」에서 「항상 허용」을 선택하세요.",
+  "@permissionGuideBackgroundLocation": {
+    "description": "Instruction for background location",
+    "placeholders": {
+      "option": {}
+    }
+  },
+  "permissionGuideForegroundLocation": "시스템 설정에서 정확한 위치를 허용해 주세요.",
+  "permissionGuideLiveActivities": "iOS에서는 이 스위치를 바로 열 수 없습니다. 「설정」의 DPIP 페이지가 열리면 그곳에서 「실시간 현황」을 켜 주세요.",
+  "permissionGuideLiveActivitiesOff": "iOS에서는 이 스위치를 바로 열 수 없습니다. 「설정」의 DPIP 페이지가 열리면 그곳에서 「실시간 현황」을 꺼 주세요.",
+  "permissionGuideLiveUpdate": "다음에 열리는 시스템 설정 페이지에서 DPIP의 Live Update를 허용해 주세요.",
+  "permissionGuideLiveUpdateOff": "다음에 열리는 시스템 설정 페이지에서 DPIP의 Live Update를 꺼 주세요.",
+  "permissionGuideNotification": "시스템 설정에서 알림을 허용해 주세요.",
+  "permissionGuideUnusedFreeSpace": "저장 공간 부족으로 일시중지된 경우 캐시를 지우고 다시 여세요.",
+  "permissionGuideUnusedPause": "앱이 「사용 안 함」으로 표시되면 시스템 설정에서 「허용」을 선택하세요.",
+  "permissionGuideUnusedPlayProtect": "Play 프로텍트가 앱을 일시중지한 경우 Google Play에서 상태를 확인하세요.",
+  "permissionGuideUnusedRevoke": "앱 권한이 취소된 경우 시스템 설정에서 다시 허용하세요.",
+  "permissionGuideUrgentAndroid": "채널 설정에서 이 알림이 방해 금지 모드를 중단할 수 있는지 선택한 후 DPIP로 돌아오세요.",
+  "permissionGuideVendorPower": "「{vendor}」의 절전 설정에서 이 앱을 「제한 없음」으로 설정하세요.",
+  "@permissionGuideVendorPower": {
+    "description": "Instruction for vendor power saving",
+    "placeholders": {
+      "vendor": {}
+    }
+  },
+  "permissionLiveActivities": "실시간 현황",
+  "permissionLiveActivitiesDesc": "지진 경보가 발령된 동안 잠금 화면과 Dynamic Island에 최신 정보를 계속 표시합니다. 꺼져 있어도 경보는 알림으로 정상적으로 도착합니다.",
+  "permissionLiveUpdate": "Live Update",
+  "permissionLiveUpdateDesc": "지진 경보가 발령된 동안 상태 표시줄과 알림 창에 카운트다운과 최신 정보를 계속 표시합니다. 꺼져 있어도 경보는 알림으로 정상적으로 도착합니다.",
+  "permissionOpenSettings": "설정 열기",
+  "@permissionOpenSettings": {
+    "description": "Button that opens the system settings page"
+  },
+  "permissionSettingsHint": "앱으로 돌아오면 자동으로 다시 확인합니다.",
+  "@permissionSettingsHint": {
+    "description": "Reassures the user they can come back and that the app re-checks on return"
+  },
+  "permissionSettingsMessage": "「{what}」이(가) 거부되어 시스템이 다시 묻지 않습니다. 설정에서 허용해 주세요.",
+  "@permissionSettingsMessage": {
+    "description": "Explains that the system will not ask again for this permission",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "permissionSettingsTitle": "설정에서 허용해 주세요",
+  "@permissionSettingsTitle": {
+    "description": "Dialog title: the permission must be granted in system settings"
+  },
+  "permissionStillRequired": "아직 필요합니다. 설정에서 활성화하세요.",
+  "permissionSwitchOffMessage": "「{what}」은(는) 시스템 설정에서만 끌 수 있습니다. 꺼도 경보는 알림으로 정상적으로 도착합니다.",
+  "permissionSwitchOffTitle": "설정에서 꺼 주세요",
+  "permissionSwitchOnMessage": "「{what}」은(는) 시스템 설정에서만 켤 수 있습니다.",
+  "permissionSwitchOnTitle": "설정에서 켜 주세요",
+  "permissionTurnOff": "끄기",
+  "permissionVerifyManually": "시스템 설정에서 이 권한이 활성화되어 있는지 직접 확인하세요.",
+  "permissionsAttention": "권한을 확인해야 합니다",
+  "permissionsBody": "DPIP가 제때 알리려면 이 권한들이 필요합니다. 알림이 오지 않는 이유는 대개 이 중 하나가 꺼져 있기 때문입니다.",
+  "permissionsTitle": "권한 확인",
+  "planetAltitude": "고도",
+  "@planetAltitude": {
+    "description": "Height above the horizon right now"
+  },
+  "planetAu": "au",
+  "@planetAu": {
+    "description": "Unit suffix: astronomical units"
+  },
+  "planetDistance": "거리",
+  "@planetDistance": {
+    "description": "Distance from the Earth"
+  },
+  "planetDown": "지평선 아래",
+  "@planetDown": {
+    "description": "Badge: the planet is below the horizon"
+  },
+  "planetElongation": "이각",
+  "@planetElongation": {
+    "description": "Angular distance from the Sun"
+  },
+  "planetEvening": "초저녁",
+  "@planetEvening": {
+    "description": "Sets after the Sun, so visible in the evening"
+  },
+  "planetInGlare": "태양에 근접",
+  "@planetInGlare": {
+    "description": "Badge: too close to the Sun to be seen"
+  },
+  "planetJupiter": "목성",
+  "@planetJupiter": {
+    "description": "Planet name"
+  },
+  "planetMagnitude": "등급",
+  "@planetMagnitude": {
+    "description": "Apparent visual magnitude"
+  },
+  "planetMars": "화성",
+  "@planetMars": {
+    "description": "Planet name"
+  },
+  "planetMercury": "수성",
+  "@planetMercury": {
+    "description": "Planet name"
+  },
+  "planetMorning": "새벽",
+  "@planetMorning": {
+    "description": "Rises before the Sun, so visible before dawn"
+  },
+  "planetNeptune": "해왕성",
+  "@planetNeptune": {
+    "description": "Planet name"
+  },
+  "planetSaturn": "토성",
+  "@planetSaturn": {
+    "description": "Planet name"
+  },
+  "planetSky": "시간대",
+  "@planetSky": {
+    "description": "Label for whether the planet is an evening or morning object"
+  },
+  "planetUp": "지평선 위",
+  "@planetUp": {
+    "description": "Badge: the planet is above the horizon"
+  },
+  "planetUranus": "천왕성",
+  "@planetUranus": {
+    "description": "Planet name"
+  },
+  "planetVenus": "금성",
+  "@planetVenus": {
+    "description": "Planet name"
+  },
+  "planetsSectionTonight": "현재",
+  "@planetsSectionTonight": {
+    "description": "Section header: the planets right now"
+  },
+  "planetsTitle": "행성",
+  "@planetsTitle": {
+    "description": "Planets page title"
+  },
+  "qpesumsOverlayMenuTooltip": "정량 강수 예보 레이어 옵션",
+  "@qpesumsOverlayMenuTooltip": {
+    "description": "Tooltip for the QPESUMS forecast overlay-options chip beside the layer switcher."
+  },
+  "radarCountyOutline": "시·군 경계",
+  "@radarCountyOutline": {
+    "description": "County-border overlay toggle in the map's radar overlay menu."
+  },
+  "radarCountyOutlineHint": "에코 위에 표시",
+  "@radarCountyOutlineHint": {
+    "description": "Hint under the county-border toggle in the radar overlay menu."
+  },
+  "radarCountyOutlineSubtitle": "레이더 에코 아래에서도 경계가 보이도록 합니다.",
+  "@radarCountyOutlineSubtitle": {
+    "description": "County-border overlay toggle in the map's radar overlay menu."
+  },
+  "radarGlobalOutline": "국경",
+  "@radarGlobalOutline": {
+    "description": "World-country-border overlay toggle in the map's reference-layer overlay menus."
+  },
+  "radarGlobalOutlineHint": "각국 국경선",
+  "@radarGlobalOutlineHint": {
+    "description": "Hint under the national-border toggle in the radar overlay menu."
+  },
   "radarLightningOverlay": "번개 표시",
   "radarLightningOverlayHint": "화면에 표시된 시각의 낙뢰",
   "radarLightningOverlaySubtitle": "현재 보고 있는 레이더 영상과 같은 시각의 낙뢰를 겹쳐서 표시합니다.",
+  "radarOverlayMenuTooltip": "레이더 레이어 옵션",
+  "@radarOverlayMenuTooltip": {
+    "description": "Tooltip for the radar overlay-options chip beside the layer switcher"
+  },
+  "radarScanRange": "스캔 범위 표시",
+  "@radarScanRange": {
+    "description": "Radar scan-range overlay toggle in the map's radar overlay menu."
+  },
+  "radarScanRangeHint": "범위 밖 공백은 미관측",
+  "@radarScanRangeHint": {
+    "description": "Hint under the radar scan-range toggle in the radar overlay menu."
+  },
+  "radarScanRangeSubtitle": "레이더 4기가 실제로 관측하는 범위를 표시합니다.",
+  "@radarScanRangeSubtitle": {
+    "description": "Radar scan-range overlay toggle in the map's radar overlay menu."
+  },
+  "radarTownOutline": "읍·면·동 경계",
+  "@radarTownOutline": {
+    "description": "Township-border overlay toggle in the map's radar overlay menu."
+  },
+  "radarTownOutlineHint": "더 세밀한 구획",
+  "@radarTownOutlineHint": {
+    "description": "Hint under the township-border toggle in the radar overlay menu."
+  },
+  "radarTownOutlineSubtitle": "레이더 에코 아래에서도 읍·면·동 경계가 보이도록 합니다.",
+  "@radarTownOutlineSubtitle": {
+    "description": "Township-border overlay toggle in the map's radar overlay menu."
+  },
   "radarWindOverlay": "바람 표시",
   "radarWindOverlayHint": "화면에 표시된 시각의 관측 바람",
   "radarWindOverlaySubtitle": "현재 보고 있는 레이더 영상과 같은 시각의 관측소 풍향·풍속을 겹쳐서 표시합니다.",
-  "moreSectionAccessibility": "접근성",
-  "eewSpokenAnnouncementOn": "켜기",
-  "eewSpokenAnnouncementOnDescription": "예상 진도를 음성으로 먼저 안내한 뒤 경보음이 울립니다. 그만큼 경보음이 늦어집니다.",
-  "eewSpokenAnnouncementOff": "끄기",
-  "mapLayerTsunami": "지진해일 경보",
-  "@mapLayerTsunami": {
-    "description": "Tsunami feature string: mapLayerTsunami"
+  "rainInterval10m": "10분",
+  "rainInterval12h": "12시간",
+  "rainInterval1h": "1시간",
+  "rainInterval24h": "24시간",
+  "rainInterval2d": "2일",
+  "rainInterval3d": "3일",
+  "rainInterval3h": "3시간",
+  "rainInterval6h": "6시간",
+  "rainIntervalMenu": "누적 구간",
+  "rainIntervalNow": "오늘",
+  "rainIntervalSection": "집계 시간",
+  "rainScaleCoarse": "넓게",
+  "rainScaleFine": "좁게",
+  "rainScaleSection": "색상 간격",
+  "regionAddButton": "지역 추가",
+  "regionCurrent": "현재 위치",
+  "regionCurrentUnavailable": "현재 위치가 서비스 지역 밖입니다",
+  "regionEdit": "수정",
+  "regionEmpty": "저장된 지역이 없습니다",
+  "regionManageTitle": "저장한 지역",
+  "regionNationwide": "전국",
+  "regionSaveNote": "알림은 GPS 또는 수동으로 설정한 현재 위치를 기준으로 발송됩니다. 저장한 지역은 정보 확인용이며 알림 발송에 영향을 주지 않습니다. 현지 알림을 놓치지 않도록 수동 위치를 실제 위치와 일치시켜 주세요.",
+  "@regionSaveNote": {
+    "description": "알림과 자주 가는 지역의 관계에 대한 설명"
   },
-  "tsunamiCurrent": "현재",
-  "@tsunamiCurrent": {
-    "description": "Tab label for current tsunami information"
+  "regionSearchEmpty": "일치하는 지역이 없습니다",
+  "regionSearchHint": "시·도 또는 읍·면·동 검색",
+  "regionSearchTownEmpty": "일치하는 읍·면·동이 없습니다",
+  "regionSearchTownHint": "읍·면·동 검색",
+  "regionSearchTownsHeader": "읍·면·동",
+  "regionSelectCount": "{count}/{max} 선택됨",
+  "regionSelectFull": "최대 {max}개 지역까지 저장할 수 있습니다",
+  "regionSelectTitle": "지역 선택",
+  "releaseHighlightsDone": "완료",
+  "releaseHighlightsEmpty": "아직 내용이 없습니다.",
+  "releaseHighlightsNext": "다음",
+  "releaseHighlightsPrev": "이전",
+  "releaseHighlightsSeeNotes": "전체 릴리스 노트",
+  "releaseHighlightsTabAdvanced": "기술 세부",
+  "releaseHighlightsTabNormal": "변경된 점",
+  "releaseHighlightsTitle": "{train} 주요 내용",
+  "replayEewNone": "이 재생에서 속보를 찾지 못했습니다",
+  "replayEewNoneDetail": "이벤트의 시작·중간·끝을 샘플링했습니다",
+  "replayEewRetrying": "속보 데이터를 불러오지 못했습니다. 다시 시도 중",
+  "replayEewUnavailable": "속보 데이터를 일시적으로 가져올 수 없습니다",
+  "replayEewWaiting": "이 시점의 속보가 아직 없습니다",
+  "reportDetailAreaIntensity": "지역별 진도",
+  "reportDetailDepth": "진원 깊이",
+  "reportDetailEpicenter": "진앙 좌표",
+  "reportDetailImage": "지진 보고서 이미지",
+  "reportDetailImageLoadFailed": "이미지를 불러오지 못했습니다. 다시 시도해 주세요.",
+  "reportDetailImageRetry": "다시 시도",
+  "reportDetailImageSave": "이미지 저장",
+  "reportDetailImageSaveFailed": "이미지를 저장하지 못했습니다",
+  "reportDetailImageSavePermissionDenied": "사진 접근을 허용하면 저장할 수 있습니다",
+  "reportDetailImageSaveRestricted": "이 기기에서는 사진 접근이 제한되어 있습니다.",
+  "reportDetailImageSaveSettingsRequired": "설정에서 사진 접근을 허용한 뒤 다시 저장해 주세요.",
+  "reportDetailImageSaveUnavailable": "이 기기에서는 사진에 저장할 수 없습니다.",
+  "reportDetailImageSaved": "사진에 저장했습니다",
+  "reportDetailImageUnavailable": "보고서 이미지가 아직 없습니다",
+  "reportDetailInfo": "상세 정보",
+  "reportDetailIntensityMap": "등진도선도",
+  "reportDetailIntensityMapUnavailable": "등진도선도가 아직 제공되지 않았습니다",
+  "reportDetailLocalFelt": "국지적 유감지진",
+  "reportDetailLocalIntensity": "내 위치의 진도",
+  "reportDetailLocalIntensityUnavailable": "진도 정보 없음",
+  "reportDetailMagnitude": "지진 규모",
+  "reportDetailNumbered": "번호 {number} 유의미 유감지진",
+  "reportDetailOpenReport": "보고서 페이지",
+  "reportDetailOriginTime": "발생 시각",
+  "reportDetailPgaMap": "최대 지반 가속도 지도",
+  "reportDetailPgaMapUnavailable": "최대 지반 가속도 지도가 아직 제공되지 않았습니다",
+  "reportDetailPgvMap": "최대 지반 속도 지도",
+  "reportDetailPgvMapUnavailable": "최대 지반 속도 지도가 아직 제공되지 않았습니다",
+  "reportDetailReplay": "다시 보기",
+  "reportDetailSortByCounty": "지역순 정렬",
+  "reportDetailSortByIntensity": "진도순 정렬",
+  "reportDetailTitle": "지진 보고서",
+  "reportFilterAny": "전체",
+  "reportFilterApply": "적용",
+  "reportFilterDate": "날짜",
+  "reportFilterDateEndNote": "종료일: 당일 24:00（타이베이）",
+  "reportFilterDatePick": "날짜 선택",
+  "reportFilterDateStartNote": "시작일: 당일 00:00（타이베이）",
+  "reportFilterDepth": "깊이",
+  "reportFilterDepthKm": "{depth} km",
+  "reportFilterIntensity": "진도",
+  "reportFilterIntensityInfoIntro": "기상서는 2020년 1월 1일(타이베이 시간)부터 신제 진도를 사용합니다.",
+  "reportFilterIntensityInfoLegacyBody": "진도는 0–7만 있으며 5약/5강/6약/6강 구분이 없습니다.",
+  "reportFilterIntensityInfoLegacyTitle": "구제(2020년 이전)",
+  "reportFilterIntensityInfoModernBody": "진도는 0–4, 5약, 5강, 6약, 6강, 7입니다. 필터는 신제를 따르며, 이전 지진은 목록에서 구제 표기로 표시됩니다.",
+  "reportFilterIntensityInfoModernTitle": "신제(2020년 이후)",
+  "reportFilterIntensityInfoTitle": "진도 신제·구제",
+  "reportFilterMagnitude": "규모",
+  "reportFilterOrderAsc": "오름차순",
+  "reportFilterOrderDesc": "내림차순",
+  "reportFilterRange": "{start} – {end}",
+  "reportFilterReset": "초기화",
+  "reportFilterSort": "정렬",
+  "reportFilterSortDepth": "깊이",
+  "reportFilterSortIntensity": "진도",
+  "reportFilterSortMagnitude": "규모",
+  "reportFilterSortTime": "시간",
+  "reportFilterTitle": "필터",
+  "reportListDayCount": "{count}",
+  "reportListEmpty": "지진 보고서가 없습니다",
+  "reportListEmptyFiltered": "조건에 맞는 지진 보고서가 없습니다",
+  "reportListEnd": "마지막입니다",
+  "reportListMagnitude": "M{magnitude}",
+  "reportListToday": "오늘",
+  "reportListYesterday": "어제",
+  "reportNotFound": "해당 지진 보고서를 찾을 수 없습니다",
+  "reportShareCluster": "군집",
+  "reportShareCopied": "이미지를 복사했습니다",
+  "reportShareCopy": "복사",
+  "reportShareCopyFailed": "이미지를 복사할 수 없습니다",
+  "reportShareCoverageMessage": "이 지진 보고서의 지도 범위는 현재 지원 영역을 벗어납니다. 정보 카드로 지진 정보를 공유할 수 있습니다.",
+  "reportShareCoverageTitle": "지도 지원 범위 밖",
+  "reportShareExportFailed": "시스템 공유 화면을 열 수 없습니다. 다시 시도해 주세요.",
+  "reportShareExporting": "이미지 내보내는 중",
+  "reportShareFollowApp": "앱 설정 따르기",
+  "reportShareFormat": "형식",
+  "reportShareInstagram": "Instagram 스토리",
+  "reportShareInstagramAccessibility": "Instagram 스토리에 공유",
+  "reportShareInstagramLaunchFailed": "Instagram 스토리를 열 수 없습니다. 다시 시도해 주세요.",
+  "reportShareInstagramOpened": "Instagram을 열었습니다. 스토리 편집기에서 이미지를 확인하세요.",
+  "reportShareInstagramUnavailable": "이 기기에서는 현재 Instagram 스토리를 사용할 수 없습니다.",
+  "reportShareLandscapeFormat": "가로 이미지",
+  "reportShareMapMode": "지도",
+  "reportShareNoMap": "지도 없음",
+  "reportShareOtherMethods": "다른 공유 방법",
+  "reportSharePostFormat": "SNS 게시물",
+  "reportSharePreview": "지진 이미지 미리보기",
+  "reportSharePreviewUpdating": "이미지 미리보기 업데이트 중",
+  "reportShareRenderFailed": "지진 공유 이미지를 만들 수 없습니다. 다시 시도해 주세요.",
+  "reportShareRendererIncompatible": "네이티브 렌더러에서 이 형식을 지원하지 않습니다.",
+  "reportShareRendererUnavailable": "이 버전에서는 네이티브 이미지 라이브러리를 불러올 수 없습니다.",
+  "reportShareSave": "저장",
+  "reportShareSend": "공유",
+  "reportShareStations": "관측소",
+  "reportShareStoryFormat": "스토리",
+  "reportShareSwitchToInformationCard": "4:5 정보 카드로 전환",
+  "reportShareTheme": "화면 모드",
+  "reportShareTimeout": "이미지를 만드는 시간이 초과되었습니다. 다시 시도해 주세요.",
+  "reportShareTitle": "지진 공유 이미지",
+  "reportShareTowns": "읍면",
+  "reportShareUnsupportedLanguage": "지진 공유 이미지는 현재 중국어 번체(대만)만 지원합니다.",
+  "reportShareUnsupportedReport": "확인된 데이터가 부족하여 이 지진 보고서의 공유 이미지를 만들 수 없습니다.",
+  "restroomCategoryCommercial": "상업·영업 시설",
+  "restroomCategoryCultural": "문화·여가 시설",
+  "restroomCategoryGovernment": "민원 업무 시설",
+  "restroomCategoryLabel": "구분",
+  "restroomCategoryLeisure": "휴양·오락 시설",
+  "restroomCategoryOther": "기타",
+  "restroomCategoryPark": "공원",
+  "restroomCategoryReligious": "종교·의례 시설",
+  "restroomCategoryTourist": "관광 지역·경치 구역",
+  "restroomCategoryTransport": "교통",
+  "restroomCategoryWelfare": "사회복지 기관·집회 시설",
+  "restroomGradeAverage": "보통",
+  "restroomGradeExcellent": "최우수",
+  "restroomGradeGood": "우수",
+  "restroomGradeLabel": "등급",
+  "restroomGradePoor": "불합격",
+  "restroomTypeAccessible": "장애인 화장실",
+  "restroomTypeFamily": "가족 화장실",
+  "restroomTypeFemale": "여자 화장실",
+  "restroomTypeGenderNeutral": "성중립 화장실",
+  "restroomTypeLabel": "유형",
+  "restroomTypeMale": "남자 화장실",
+  "restroomTypeMixed": "남녀 공용 화장실",
+  "restroomTypeUnspecified": "미설정",
+  "seismometerAcceleration": "가속도",
+  "seismometerAlgorithm": "ES-Net에서 쓰는 일본 기상청 계측진도 방법으로 계산합니다",
+  "seismometerBuffering": "데이터 수집 중 {percent}%",
+  "seismometerCalibrating": "교정 중 — 휴대전화를 가만히 두세요({seconds}초)",
+  "seismometerDisclaimer": "휴대전화를 단단한 평면에 평평하게 놓으세요. 휴대전화 센서의 정밀도는 제한되어 있어 이 값은 참고용이며, 중앙기상서가 발표하는 진도가 아닙니다.",
+  "seismometerIntensity": "계측진도",
+  "seismometerMeasuring": "측정 중",
+  "seismometerPeakAcceleration": "최대 가속도",
+  "seismometerReset": "초기화",
+  "seismometerSampleRate": "샘플링 레이트",
+  "seismometerSessionMax": "최대 진도",
+  "seismometerTitle": "지진계",
+  "seismometerUnavailable": "이 기기에는 사용할 수 있는 가속도계가 없습니다",
+  "shelterCapacityLabel": "수용 인원",
+  "shelterCapacityValue": "{n} 명",
+  "shelterCategoryLabel": "적용 재해",
+  "shelterIndoorLabel": "실내 수용",
+  "shelterOutdoorLabel": "실외 수용",
+  "shelterVulnerableOkLabel": "취약계층 수용 가능",
+  "showerDeltaAquariids": "물병자리 델타",
+  "@showerDeltaAquariids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiHistory": "이력",
-  "@tsunamiHistory": {
-    "description": "Tab label for historical tsunami information"
+  "showerEtaAquariids": "물병자리 에타",
+  "@showerEtaAquariids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiLegendEpicenter": "지진 진앙",
-  "@tsunamiLegendEpicenter": {
-    "description": "Tsunami feature string: tsunamiLegendEpicenter"
+  "showerGeminids": "쌍둥이자리",
+  "@showerGeminids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiEarthquake": "발생 지진",
-  "@tsunamiEarthquake": {
-    "description": "Tsunami feature string: tsunamiEarthquake"
+  "showerLeonids": "사자자리",
+  "@showerLeonids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiPredictions": "예상 도달 시각 및 파고",
-  "@tsunamiPredictions": {
-    "description": "Tsunami feature string: tsunamiPredictions"
+  "showerLyrids": "거문고자리",
+  "@showerLyrids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiObservations": "관측소별 관측된 지진해일",
-  "@tsunamiObservations": {
-    "description": "Tsunami feature string: tsunamiObservations"
+  "showerOrionids": "오리온자리",
+  "@showerOrionids": {
+    "description": "Meteor shower name"
   },
-  "tsunamiBandOver3m": "3 m 초과",
-  "@tsunamiBandOver3m": {
-    "description": "Tsunami feature string: tsunamiBandOver3m"
+  "showerPerseids": "페르세우스자리",
+  "@showerPerseids": {
+    "description": "Meteor shower name"
   },
+  "showerQuadrantids": "사분의자리",
+  "@showerQuadrantids": {
+    "description": "Meteor shower name"
+  },
+  "showerSouthernTaurids": "황소자리 남",
+  "@showerSouthernTaurids": {
+    "description": "Meteor shower name"
+  },
+  "showerUrsids": "작은곰자리",
+  "@showerUrsids": {
+    "description": "Meteor shower name"
+  },
+  "skyChartEast": "동",
+  "@skyChartEast": {
+    "description": "Compass point on the sky chart"
+  },
+  "skyChartNorth": "북",
+  "@skyChartNorth": {
+    "description": "Compass point on the sky chart"
+  },
+  "skyChartSouth": "남",
+  "@skyChartSouth": {
+    "description": "Compass point on the sky chart"
+  },
+  "skyChartTitle": "성도",
+  "@skyChartTitle": {
+    "description": "Sky chart page title"
+  },
+  "skyChartUnavailable": "성표를 읽을 수 없음",
+  "@skyChartUnavailable": {
+    "description": "Shown when the bundled star catalogue could not be read"
+  },
+  "skyChartWest": "서",
+  "@skyChartWest": {
+    "description": "Compass point on the sky chart"
+  },
+  "skyTime": "하늘 시각",
+  "@skyTime": {
+    "description": "Label for the experimental sky time-of-day override."
+  },
+  "skyTimeAfternoon": "오후",
+  "@skyTimeAfternoon": {
+    "description": "Label for the skyTimeAfternoon option in the experimental backdrop settings."
+  },
+  "skyTimeAuto": "자동",
+  "@skyTimeAuto": {
+    "description": "Label for the skyTimeAuto option in the experimental backdrop settings."
+  },
+  "skyTimeDawn": "여명",
+  "@skyTimeDawn": {
+    "description": "Label for the skyTimeDawn option in the experimental backdrop settings."
+  },
+  "skyTimeDusk": "땅거미",
+  "@skyTimeDusk": {
+    "description": "Label for the skyTimeDusk option in the experimental backdrop settings."
+  },
+  "skyTimeGolden": "골든아워",
+  "@skyTimeGolden": {
+    "description": "Label for the skyTimeGolden option in the experimental backdrop settings."
+  },
+  "skyTimeMorning": "오전",
+  "@skyTimeMorning": {
+    "description": "Label for the skyTimeMorning option in the experimental backdrop settings."
+  },
+  "skyTimeNight": "밤",
+  "@skyTimeNight": {
+    "description": "Label for the skyTimeNight option in the experimental backdrop settings."
+  },
+  "skyTimeNoon": "정오",
+  "@skyTimeNoon": {
+    "description": "Label for the skyTimeNoon option in the experimental backdrop settings."
+  },
+  "skyTimeSunrise": "일출",
+  "@skyTimeSunrise": {
+    "description": "Label for the skyTimeSunrise option in the experimental backdrop settings."
+  },
+  "skyTimeSunset": "일몰",
+  "@skyTimeSunset": {
+    "description": "Label for the skyTimeSunset option in the experimental backdrop settings."
+  },
+  "solarTermAutumnalEquinox": "추분",
+  "@solarTermAutumnalEquinox": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermAwakeningOfInsects": "경칩",
+  "@solarTermAwakeningOfInsects": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermColdDew": "한로",
+  "@solarTermColdDew": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermEndOfHeat": "처서",
+  "@solarTermEndOfHeat": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermFrostDescent": "상강",
+  "@solarTermFrostDescent": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermGrainFull": "소만",
+  "@solarTermGrainFull": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermGrainInEar": "망종",
+  "@solarTermGrainInEar": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermGrainRain": "곡우",
+  "@solarTermGrainRain": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMajorCold": "대한",
+  "@solarTermMajorCold": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMajorHeat": "대서",
+  "@solarTermMajorHeat": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMajorSnow": "대설",
+  "@solarTermMajorSnow": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMinorCold": "소한",
+  "@solarTermMinorCold": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMinorHeat": "소서",
+  "@solarTermMinorHeat": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermMinorSnow": "소설",
+  "@solarTermMinorSnow": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermNext": "다음 절기",
+  "@solarTermNext": {
+    "description": "The next of the twenty-four solar terms"
+  },
+  "solarTermPureBrightness": "청명",
+  "@solarTermPureBrightness": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermRainWater": "우수",
+  "@solarTermRainWater": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermStartOfAutumn": "입추",
+  "@solarTermStartOfAutumn": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermStartOfSpring": "입춘",
+  "@solarTermStartOfSpring": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermStartOfSummer": "입하",
+  "@solarTermStartOfSummer": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermStartOfWinter": "입동",
+  "@solarTermStartOfWinter": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermSummerSolstice": "하지",
+  "@solarTermSummerSolstice": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermVernalEquinox": "춘분",
+  "@solarTermVernalEquinox": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermWhiteDew": "백로",
+  "@solarTermWhiteDew": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "solarTermWinterSolstice": "동지",
+  "@solarTermWinterSolstice": {
+    "description": "One of the twenty-four solar terms"
+  },
+  "sponsorIntro": "DPIP는 실시간 재난 예방 정보를 제공하는 데 전념하며, 광고나 다른 수익 모델이 없습니다. 여러분의 후원은 서버 운영과 지속적인 개발에 도움이 됩니다.",
+  "sponsorOneTime": "일회성 후원",
+  "sponsorPerMonth": "{price} / 월",
+  "sponsorPrivacy": "개인정보 처리방침",
+  "sponsorRecommended": "추천",
+  "sponsorRestore": "구매 복원",
+  "sponsorRestoreUnavailable": "스토어에 연결할 수 없습니다. 나중에 다시 시도해 주세요.",
+  "sponsorRestoring": "구매를 복원하는 중…",
+  "sponsorSubscriptions": "구독",
+  "sponsorTerms": "이용약관",
+  "sponsorTitle": "DPIP 후원하기",
+  "stationSheetEmpty": "관측소를 눌러 관측값 보기",
+  "sunBlueHour": "블루아워",
+  "@sunBlueHour": {
+    "description": "Blue hour span after sunset"
+  },
+  "sunDayLength": "낮 길이",
+  "@sunDayLength": {
+    "description": "How long the Sun is above the horizon, as hours:minutes"
+  },
+  "sunEquationOfTime": "균시차",
+  "@sunEquationOfTime": {
+    "description": "Apparent solar time minus mean solar time"
+  },
+  "sunGoldenHourEvening": "저녁 골든아워",
+  "@sunGoldenHourEvening": {
+    "description": "Evening golden hour span"
+  },
+  "sunGoldenHourMorning": "아침 골든아워",
+  "@sunGoldenHourMorning": {
+    "description": "Morning golden hour span"
+  },
+  "sunMinutes": "분",
+  "@sunMinutes": {
+    "description": "Unit suffix for the equation of time"
+  },
+  "sunNoon": "남중",
+  "@sunNoon": {
+    "description": "Solar noon, the Sun's upper transit"
+  },
+  "sunRise": "일출",
+  "@sunRise": {
+    "description": "Time the Sun rises"
+  },
+  "sunSectionDaylight": "일조",
+  "@sunSectionDaylight": {
+    "description": "Section header: sunrise, noon, sunset, day length"
+  },
+  "sunSectionLight": "빛",
+  "@sunSectionLight": {
+    "description": "Section header: golden and blue hour"
+  },
+  "sunSectionSundial": "해시계",
+  "@sunSectionSundial": {
+    "description": "Section header: equation of time and the next solar term"
+  },
+  "sunSectionTerms": "절기",
+  "@sunSectionTerms": {
+    "description": "Section header: the year's twenty-four solar terms"
+  },
+  "sunSectionTwilight": "박명",
+  "@sunSectionTwilight": {
+    "description": "Section header: the three twilight bands"
+  },
+  "sunSet": "일몰",
+  "@sunSet": {
+    "description": "Time the Sun sets"
+  },
+  "sunTitle": "태양",
+  "@sunTitle": {
+    "description": "Sun page title"
+  },
+  "sunTwilightAstronomical": "천문",
+  "@sunTwilightAstronomical": {
+    "description": "Astronomical twilight, 18 degrees below"
+  },
+  "sunTwilightCivil": "시민",
+  "@sunTwilightCivil": {
+    "description": "Civil twilight, the Sun 6 degrees below the horizon"
+  },
+  "sunTwilightNautical": "항해",
+  "@sunTwilightNautical": {
+    "description": "Nautical twilight, 12 degrees below"
+  },
+  "termsOfService": "서비스 약관",
+  "themeDark": "다크",
+  "themeLight": "라이트",
+  "themeSystem": "시스템",
+  "tideDisclaimer": "천문 기조력만이며 항만 조석표가 아닙니다. 수위는 기상청 발표를 참고하세요.",
+  "@tideDisclaimer": {
+    "description": "Says plainly that this is the astronomical forcing, not a harbour tide table"
+  },
+  "tideEquilibrium": "평형 조위",
+  "@tideEquilibrium": {
+    "description": "The equilibrium tide height"
+  },
+  "tideHigh": "고",
+  "@tideHigh": {
+    "description": "A high point of the tidal forcing"
+  },
+  "tideLow": "저",
+  "@tideLow": {
+    "description": "A low point of the tidal forcing"
+  },
+  "tideLunarDistanceFactor": "달의 인력",
+  "@tideLunarDistanceFactor": {
+    "description": "How much stronger the Moon's pull is than at mean distance"
+  },
+  "tideMetres": "m",
+  "@tideMetres": {
+    "description": "Unit: metres"
+  },
+  "tideMiddling": "중조",
+  "@tideMiddling": {
+    "description": "Between spring and neap"
+  },
+  "tideNeap": "조금",
+  "@tideNeap": {
+    "description": "Neap tide: Sun and Moon at right angles"
+  },
+  "tidePerigeanSpring": "다음 근지점 사리",
+  "@tidePerigeanSpring": {
+    "description": "The next spring tide at lunar perigee - the highest water"
+  },
+  "tidePhase": "주기",
+  "@tidePhase": {
+    "description": "Where in the spring-neap cycle the tide sits"
+  },
+  "tideSectionNow": "현재",
+  "@tideSectionNow": {
+    "description": "Section header: the tide-raising force right now"
+  },
+  "tideSectionTurningPoints": "전환점",
+  "@tideSectionTurningPoints": {
+    "description": "Section header: when the forcing peaks and troughs"
+  },
+  "tideSpring": "사리",
+  "@tideSpring": {
+    "description": "Spring tide: Sun and Moon aligned"
+  },
+  "tideTitle": "조석",
+  "@tideTitle": {
+    "description": "Tide page title"
+  },
+  "tonightAstronomicalNight": "천문박명 종료",
+  "@tonightAstronomicalNight": {
+    "description": "Dusk to dawn with the Sun 18 degrees down"
+  },
+  "tonightDarkTotal": "총 암흑 시간",
+  "@tonightDarkTotal": {
+    "description": "Total dark time, hours:minutes"
+  },
+  "tonightDarkWindow": "암흑 시간대",
+  "@tonightDarkWindow": {
+    "description": "The longest stretch with no Sun and no Moon"
+  },
+  "tonightElementAge": "궤도 요소 {days}일 전",
+  "@tonightElementAge": {
+    "description": "How old the bundled satellite element set is, in days",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "tonightMoonAllNight": "달이 밤새 떠 있음",
+  "@tonightMoonAllNight": {
+    "description": "Shown when the Moon is up for the whole night"
+  },
+  "tonightMoonlight": "달빛",
+  "@tonightMoonlight": {
+    "description": "The Moon's illuminated fraction tonight"
+  },
+  "tonightNeverDark": "완전히 어두워지지 않음",
+  "@tonightNeverDark": {
+    "description": "Shown when the Sun never gets 18 degrees below the horizon"
+  },
+  "tonightNoPasses": "48시간 내 가시 통과 없음",
+  "@tonightNoPasses": {
+    "description": "Shown when no satellite pass is visible in the next two days"
+  },
+  "tonightNoShowers": "진행 중인 유성우 없음",
+  "@tonightNoShowers": {
+    "description": "Shown when no meteor shower is running today"
+  },
+  "tonightNoTargets": "충분히 높은 천체 없음",
+  "@tonightNoTargets": {
+    "description": "Shown when nothing in the catalogue is high enough tonight"
+  },
+  "tonightPerHour": "개/시",
+  "@tonightPerHour": {
+    "description": "Unit: meteors per hour"
+  },
+  "tonightRadiantDown": "복사점이 뜨지 않음",
+  "@tonightRadiantDown": {
+    "description": "The shower's radiant never rises here"
+  },
+  "tonightSatellitesUnavailable": "궤도 데이터를 읽을 수 없음",
+  "@tonightSatellitesUnavailable": {
+    "description": "Shown when the bundled element set could not be read"
+  },
+  "tonightSectionDark": "관측 가능 시간",
+  "@tonightSectionDark": {
+    "description": "Section header: the observing window"
+  },
+  "tonightSectionSatellites": "위성 통과",
+  "@tonightSectionSatellites": {
+    "description": "Section header: visible satellite passes"
+  },
+  "tonightSectionShowers": "유성우",
+  "@tonightSectionShowers": {
+    "description": "Section header: meteor showers running now"
+  },
+  "tonightSectionTargets": "지금 볼 수 있는 천체",
+  "@tonightSectionTargets": {
+    "description": "Section header: deep-sky objects high enough to observe"
+  },
+  "tonightTitle": "오늘 밤",
+  "@tonightTitle": {
+    "description": "Tonight page title"
+  },
+  "trendCumulativeTotal": "누적 {total} mm",
+  "trendNoData": "추세 데이터 없음",
+  "trendRainHourLastReading": "이 시간대 마지막 관측까지의 1시간 강수량",
+  "trendRainPastHour": "지난 1시간 강수량",
+  "trendRange24h": "24시간",
+  "trendRange7d": "7일",
   "tsunamiBand1To3m": "1~3 m",
   "@tsunamiBand1To3m": {
     "description": "Tsunami feature string: tsunamiBand1To3m"
@@ -2108,9 +2238,21 @@
   "@tsunamiBand30cmTo1m": {
     "description": "Tsunami feature string: tsunamiBand30cmTo1m"
   },
+  "tsunamiBandOver3m": "3 m 초과",
+  "@tsunamiBandOver3m": {
+    "description": "Tsunami feature string: tsunamiBandOver3m"
+  },
   "tsunamiBandUnder30cm": "0.3 m 미만",
   "@tsunamiBandUnder30cm": {
     "description": "Tsunami feature string: tsunamiBandUnder30cm"
+  },
+  "tsunamiCurrent": "현재",
+  "@tsunamiCurrent": {
+    "description": "Tab label for current tsunami information"
+  },
+  "tsunamiEarthquake": "발생 지진",
+  "@tsunamiEarthquake": {
+    "description": "Tsunami feature string: tsunamiEarthquake"
   },
   "tsunamiEmpty": "현재 발표된 지진해일 정보가 없습니다",
   "@tsunamiEmpty": {
@@ -2120,13 +2262,29 @@
   "@tsunamiEvent": {
     "description": "Tsunami feature string: tsunamiEvent"
   },
+  "tsunamiHistory": "이력",
+  "@tsunamiHistory": {
+    "description": "Tab label for historical tsunami information"
+  },
   "tsunamiHistoryEmpty": "과거 지진해일 정보가 없습니다",
   "@tsunamiHistoryEmpty": {
     "description": "Tsunami feature string: tsunamiHistoryEmpty"
   },
+  "tsunamiLegendEpicenter": "지진 진앙",
+  "@tsunamiLegendEpicenter": {
+    "description": "Tsunami feature string: tsunamiLegendEpicenter"
+  },
   "tsunamiNoCurrent": "최근 7일 동안 지진해일 경보 사건이 없습니다",
   "@tsunamiNoCurrent": {
     "description": "Tsunami feature string: tsunamiNoCurrent"
+  },
+  "tsunamiObservations": "관측소별 관측된 지진해일",
+  "@tsunamiObservations": {
+    "description": "Tsunami feature string: tsunamiObservations"
+  },
+  "tsunamiPredictions": "예상 도달 시각 및 파고",
+  "@tsunamiPredictions": {
+    "description": "Tsunami feature string: tsunamiPredictions"
   },
   "tsunamiReportNumber": "제 {n} 보",
   "@tsunamiReportNumber": {
@@ -2146,356 +2304,198 @@
       }
     }
   },
-  "mapLayerLocationTrack": "이동 경로",
-  "mapLayerLocationTrackSubtitle": "이 기기가 다녀온 곳, 기기에만 저장",
-  "locationTrackRangeToday": "오늘",
-  "locationTrackRangeDay": "일간",
-  "locationTrackRangeWeek": "7일",
-  "locationTrackRangeMonth": "30일",
-  "locationTrackRangeAll": "전체",
-  "locationTrackRangePoints": "{count}개 지점",
-  "locationTrackRangeEmpty": "이 기간에는 기록이 없습니다",
-  "locationTrackLocalOnly": "이 기기에만 저장되며 업로드되지 않습니다. 앱을 삭제하거나 앱 데이터를 지우면 사라집니다.",
-  "locationTrackEmpty": "아직 이동 경로가 없습니다",
-  "locationTrackEmptyBody": "백그라운드 위치를 허용하면 이 기기의 이동 경로가 자동으로 기록됩니다.",
-  "locationTrackStorage": "저장 공간",
-  "locationTrackStored": "저장된 지점 {count}개 · {size}",
-  "locationTrackOldest": "가장 오래된 지점: {date}",
-  "locationTrackLatest": "가장 최근 지점: {time}",
-  "locationTrackCapacity": "최대 50MB까지 보관하며, 약 300만 개 이상의 지점을 저장할 수 있습니다. 하루 100~300개 정도라면 대략 수십 년 분량입니다. 가득 차면 가장 오래된 지점부터 삭제됩니다.",
-  "locationTrackGapNote": "{hours}시간 넘게 떨어진 지점은 선으로 잇지 않습니다.",
-  "locationTrackClear": "이동 경로 지우기",
-  "locationTrackClearConfirm": "이 기기에 기록된 모든 이동 경로가 삭제되며 되돌릴 수 없습니다.",
-  "locationTrackCleared": "이동 경로를 지웠습니다",
-  "locationTrackLegendNewer": "최근",
-  "locationTrackLegendOlder": "이전",
-  "locationTrackLegendLatest": "마지막 위치",
-  "locationTrackLegendStay": "머문 장소",
-  "locationTrackTimelineSection": "타임라인",
-  "locationTrackMetricDistance": "이동 거리",
-  "locationTrackMetricPlaces": "머문 장소",
-  "locationTrackMetricMoving": "이동 시간",
-  "locationTrackStayLabel": "머문 장소",
-  "locationTrackStayDuration": "{duration} 머무름",
-  "locationTrackTripWalking": "도보",
-  "locationTrackTripCycling": "자전거",
-  "locationTrackTripDriving": "이동",
-  "locationTrackPrevDay": "이전 날",
-  "locationTrackNextDay": "다음 날",
-  "locationTrackPickDate": "날짜 선택",
-  "locationTrackRecenter": "전체 경로 보기",
-  "locationTrackDurationHoursMinutes": "{hours}시간 {minutes}분",
-  "locationTrackDurationHours": "{hours}시간",
-  "locationTrackDurationMinutes": "{minutes}분",
-  "locationTrackDurationUnderMinute": "1분 미만",
-  "locationTrackDayEmptyAction": "최근 7일 보기",
-  "locationTrackMoreActions": "더보기",
-  "locationTrackExportCsvGz": "이동 경로 내보내기 (.csv.gz)",
-  "locationTrackImportMerge": "이동 경로 가져오기 및 병합",
-  "locationTrackExportFailed": "이동 경로를 내보내지 못했습니다",
-  "locationTrackImportMerged": "새 지점 {added}개를 병합했습니다 (총 {total}개)",
-  "locationTrackImportEmpty": "파일에서 유효한 이동 경로 데이터를 찾지 못했습니다",
-  "locationTrackImportFailed": "이동 경로를 가져오지 못했습니다",
-  "eewCancelled": "취소됨",
-  "eewCancelledNotice": "발표 기관이 이 경보를 취소했습니다",
-  "eewFeedDown": "지진 속보 연결이 끊겼습니다. 다시 연결하는 중…",
-  "notifyPresetSection": "빠른 설정",
-  "notifyPresetRecommended": "권장",
-  "notifyPresetRecommendedDescription": "현재 위치의 지진·기상·재난 알림과 지진해일 정보, 공지사항. 진도 속보와 겹치는 지진 보고는 제외합니다",
-  "notifyPresetAll": "전체",
-  "notifyPresetAllDescription": "모든 채널을 전부 수신합니다. 대만 전역의 지진도 포함됩니다",
-  "notifyPresetEmergencyOnly": "긴급만",
-  "notifyPresetEmergencyOnlyDescription": "안전과 관련될 때만 알립니다: 현재 위치 진도 4 이상의 지진 경보, 현재 위치의 기상·재난 경보, 지진해일 경보",
-  "notifyPresetCustom": "사용자 지정",
-  "notifyPresetCustomDescription": "아래에서 채널별로 설정",
-  "notifyPresetConfirmTitle": "‘{preset}’을(를) 적용할까요?",
-  "notifyPresetConfirmBody": "아래의 모든 채널이 이 조합으로 바뀌며, 채널별로 고른 설정은 대체됩니다.",
-  "notifyPresetApply": "적용",
-  "notifyPresetApplying": "적용하는 중…",
-  "onboardingNotifyTitle": "알림 받기",
-  "onboardingNotifyBody": "먼저 시작점을 골라 주세요. 각 채널은 언제든 '알림 설정'에서 조정할 수 있으며, 어떤 옵션이든 긴급 지진 경보는 계속 받습니다.",
-  "onboardingNotifySkip": "나중에 설정",
-  "seismometerTitle": "지진계",
-  "seismometerIntensity": "계측진도",
-  "seismometerCalibrating": "교정 중 — 휴대전화를 가만히 두세요({seconds}초)",
-  "seismometerBuffering": "데이터 수집 중 {percent}%",
-  "seismometerMeasuring": "측정 중",
-  "seismometerUnavailable": "이 기기에는 사용할 수 있는 가속도계가 없습니다",
-  "seismometerSessionMax": "최대 진도",
-  "seismometerAcceleration": "가속도",
-  "seismometerPeakAcceleration": "최대 가속도",
-  "seismometerSampleRate": "샘플링 레이트",
-  "seismometerReset": "초기화",
-  "seismometerDisclaimer": "휴대전화를 단단한 평면에 평평하게 놓으세요. 휴대전화 센서의 정밀도는 제한되어 있어 이 값은 참고용이며, 중앙기상서가 발표하는 진도가 아닙니다.",
-  "seismometerAlgorithm": "ES-Net에서 쓰는 일본 기상청 계측진도 방법으로 계산합니다",
-  "waveformLayerSubtitle": "관측소의 실시간 파형과 스펙트로그램(최근 5분)",
+  "typhoonDataTime": "자료 시간\n{time}",
+  "typhoonForecastLead": "Forecast +{hours} h",
+  "typhoonIntensityIntense": "강한 태풍",
+  "typhoonIntensityMild": "약한 태풍",
+  "typhoonIntensityModerate": "중간 강도 태풍",
+  "typhoonIntensityTd": "열대 저기압",
+  "typhoonLabelDirection": "이동 방향",
+  "typhoonLabelGaleAvg": "보퍼트 7 풍속 평균 반경",
+  "typhoonLabelGust": "최대 돌풍",
+  "typhoonLabelNe": "NE",
+  "typhoonLabelNw": "NW",
+  "typhoonLabelPosition": "중심 위치",
+  "typhoonLabelPressure": "중심 기압",
+  "typhoonLabelProbCircle": "70% 확률 원",
+  "typhoonLabelSe": "SE",
+  "typhoonLabelSpeed": "이동 속도",
+  "typhoonLabelStormAvg": "보퍼트 10 풍속 평균 반경",
+  "typhoonLabelSw": "SW",
+  "typhoonLabelWind": "중심 부근 최대 지속 풍속",
+  "typhoonLegendCircle15": "강풍권 (7급)",
+  "typhoonLegendCircle25": "폭풍권 (10급)",
+  "typhoonLegendCircleAvg": "평균 반경",
+  "typhoonLegendCone": "예보 원추",
+  "typhoonLegendCurrent": "현재 중심",
+  "typhoonLegendForecast": "예보 경로",
+  "typhoonLegendForecastPoint": "예보 지점",
+  "typhoonLegendProbability": "내습 확률",
+  "typhoonLegendWarningAreas": "경보 지역",
+  "typhoonNoActive": "활성 태풍 없음",
+  "typhoonOverlayForecastCallouts": "예상 도구 설명",
+  "typhoonOverlayForecastCalloutsTooltip": "확대 시 예상 지점 상세 카드 표시",
+  "typhoonOverlayMenuTooltip": "태풍 오버레이 옵션",
+  "typhoonOverlayProbabilityHint": "예상 이동 경로를 숨깁니다",
+  "typhoonOverlayProbabilityTooltip": "강타 확률 표시(예상 이동 경로 숨김)",
+  "typhoonOverlaySectionExtra": "오버레이",
+  "typhoonOverlaySectionStorm": "폭풍 바람",
+  "typhoonOverlaySectionWeather": "날씨 배경",
+  "typhoonOverlayStormBandSubtitle": "평균 반경 포함",
+  "typhoonOverlayStormL10Tooltip": "레벨 10 바람장 + 평균 반경(노란색)",
+  "typhoonOverlayStormL7Tooltip": "레벨 7 바람장 + 평균 반경(보라색)",
+  "typhoonOverlayWarningTooltip": "태풍 경보 지역 강조",
+  "typhoonOverlayWeatherHint": "정보 시간에 맞춤",
+  "typhoonOverlayWeatherNone": "없음",
+  "typhoonOverlayWeatherNoneTooltip": "레이더 또는 적외선 배경 없음",
+  "typhoonOverlayWeatherRadarTooltip": "태풍 정보 시간과 가장 가까운 레이더 에코",
+  "typhoonOverlayWeatherSatelliteTooltip": "태풍 정보 시간과 가장 가까운 적외선",
+  "typhoonPickerNamed": "{name} TY {no}",
+  "typhoonPickerTd": "열대 저기압 TD {no}",
+  "typhoonTdNo": "TD {no}",
+  "typhoonTyNo": "TY {no}",
+  "typhoonValueHpa": "{n} hPa",
+  "typhoonValueKm": "{n} km",
+  "typhoonValueLat": "{lat}°N",
+  "typhoonValueLon": "{lon}°E",
+  "typhoonValueMs": "{n} m/s",
+  "typhoonWarningAreas": "대상 지역: {areas}",
+  "typhoonWarningTitle": "태풍 경보",
+  "updateAvailableBody": "버전 {version} 이(가) 나왔습니다.",
+  "updateAvailableStoreBody": "스토어에서 새 업데이트를 사용할 수 있습니다.",
+  "updateAvailableTitle": "새 버전",
+  "updateDownload": "다운로드",
+  "updateNow": "지금 업데이트",
+  "updateOpenAppStore": "App Store",
+  "updateOpenPlayStore": "Play 스토어",
+  "updateOpenTestFlight": "TestFlight",
+  "updateSkip": "이번은 건너뛰기",
+  "updateSourceGitHub": "GitHub",
+  "updateVersionChange": "{from}에서 {to}(으)로",
+  "updateViewChangelog": "변경 내용 보기",
+  "urgentNotificationBypassesDnd": "방해 금지 모드에서도 허용",
+  "urgentNotificationFollowsDnd": "방해 금지 모드 따름",
   "waveformBand": "수직 속도, 1–10 Hz",
   "waveformBehind": "{seconds}초 지연",
-  "waveformSite": "{code, select, YOJ{요나구니섬} ISG{이시가키섬} JMJ2{미야코섬} JOW{오키나와} HKPS{홍콩} other{{code}}}",
-  "waveformOperator": "{network, select, ET{ExpTech Studio} TW{中央研究院地球科學研究所 (IESAS)} IU{U.S. Geological Survey (USGS)} JP{気象庁 (JMA)} PS{東京大学地震研究所 (ERI)} HK{香港天文台 (HKO)} other{{network}}}",
-  "waveformMore": "QuakeNeko로 더 보기",
-  "waveformTrace": "파형",
-  "waveformSpectrogram": "스펙트로그램",
-  "waveformQuiet": "약함",
-  "waveformStrong": "강함",
-  "waveformUsual": "평소",
+  "waveformDisclaimer": "계측기 데이터로 참고용이며, 공식 지진 통보나 경보가 아닙니다.",
   "waveformDotEmpty": "데이터 없음",
-  "waveformPlotSemanticsLabel": "{station} {plot}, 최근 5분",
+  "waveformLayerSubtitle": "관측소의 실시간 파형과 스펙트로그램(최근 5분)",
+  "waveformMore": "QuakeNeko로 더 보기",
   "waveformNewest": "최신 데이터 {time}",
   "waveformNoData": "이 관측소는 현재 데이터를 보내지 않고 있습니다",
   "waveformNoStations": "현재 데이터를 보내는 관측소가 없습니다",
-  "waveformDisclaimer": "계측기 데이터로 참고용이며, 공식 지진 통보나 경보가 아닙니다.",
-  "aiChatTitle": "AI 어시스턴트",
-  "aiChatNew": "새 대화",
-  "aiChatAbout": "안내",
-  "aiChatInputHint": "지진, 날씨, 태풍에 대해 물어보세요…",
-  "aiChatSend": "보내기",
-  "aiChatStop": "중지",
-  "aiChatDisclaimer": "AI는 틀릴 수 있습니다. 긴급 시에는 공식 경보를 따르세요.",
-  "aiChatEmptyTitle": "무엇이 궁금하세요?",
-  "aiChatSuggestionQuakes": "최근에 지진이 있었나요?",
-  "aiChatSuggestionRain": "오늘 여기 비가 올까요?",
-  "aiChatSuggestionTyphoon": "지금 태풍이 있나요?",
-  "aiChatSuggestionAlerts": "현재 발효 중인 재난 경보는?",
-  "aiChatThinking": "생각 중…",
-  "aiChatWaiting": "응답을 기다리는 중…",
-  "aiChatStopped": "중지됨",
-  "aiChatOpenSettings": "설정 열기",
-  "aiChatCopied": "복사했습니다",
-  "aiChatSetupTitle": "AI 서비스가 설정되지 않았습니다",
-  "aiChatSetupBody": "사용 중인 AI 서비스의 URL, 키, 모델을 입력하면 시작할 수 있습니다.",
-  "aiChatSetupAction": "설정하기",
-  "aiIntroTitle": "AI 어시스턴트",
-  "aiIntroBody": "최근 지진, 내일 날씨, 태풍 진로 등을 물어보세요. AI가 먼저 DPIP 데이터를 실시간으로 조회한 뒤 사용자의 언어로 답합니다.",
-  "aiIntroOwnKeyTitle": "자신의 AI 서비스를 사용합니다",
-  "aiIntroOwnKeyBody": "도구 호출을 지원하는 OpenAI 호환 AI 서비스(OpenAI, Google Gemini, Anthropic, OpenRouter 등)의 URL과 키를 입력하세요. 사용량과 요금은 해당 AI 서비스에서 계산됩니다.",
-  "aiIntroLocalTitle": "키는 이 기기에만 저장되고, 대화는 저장되지 않습니다",
-  "aiIntroLocalBody": "API 키는 시스템 키 저장소(iOS 키체인, Android Keystore)에 보관되며 ExpTech에 업로드되지 않고, 백업을 통해 다른 기기로 옮겨지지도 않습니다. 대화는 저장되지 않으며 앱을 닫으면 사라집니다.",
-  "aiIntroDataTitle": "데이터 전송 방식",
-  "aiIntroDataBody": "질문은 이 기기에서 설정한 AI 서비스로 바로 전송되며 ExpTech를 거치지 않습니다. AI에 데이터가 필요하면 앱이 DPIP 공개 데이터 서버에 조회하며, 조회 조건(지역 코드나 날짜 등)만 보내고 키나 대화 내용은 보내지 않습니다. ‘여기’가 어디인지 알 수 있도록 앱에 설정된 현재 위치와 저장한 향진(이름과 코드만)을 AI에 알려 줍니다.",
-  "aiIntroCautionTitle": "AI는 틀릴 수 있습니다",
-  "aiIntroCautionBody": "답변은 참고용입니다. 위험할 수 있을 때는 먼저 자신을 보호하고, 중앙기상서와 정부의 공식 경보와 지시를 따르세요.",
-  "aiIntroMcpTitle": "직접 만들어 보기",
-  "aiIntroMcpBody": "DPIP 데이터는 MCP 서버로도 공개되어 있습니다(읽기 전용, 키 불필요). Claude, ChatGPT 등 MCP를 지원하는 도구에 연결해 나만의 활용법을 만들어 보세요.",
-  "aiIntroStart": "설정 시작",
-  "aiMcpTitle": "DPIP MCP 서버",
-  "aiMcpBody": "Streamable HTTP를 지원하는 MCP 클라이언트라면 이 주소를 바로 사용할 수 있습니다.",
-  "aiMcpCopyUrl": "URL 복사",
-  "aiMcpCopyConfig": "설정 예시 복사",
-  "aiMcpCopied": "복사했습니다",
-  "aiSettingsTitle": "AI 설정",
-  "aiSettingsService": "AI 서비스",
-  "aiSettingsServiceBody": "도구 호출을 지원하는 OpenAI 호환 서비스(/chat/completions)라면 사용할 수 있습니다. 아래 서비스를 누르면 URL이 입력됩니다.",
-  "aiSettingsBaseUrl": "API URL",
-  "aiSettingsBaseUrlHelper": "API의 기본 URL로, 보통 /v1로 끝납니다.",
-  "aiSettingsUrlEmpty": "URL을 입력하세요",
-  "aiSettingsUrlInvalid": "올바른 URL이 아닙니다",
-  "aiSettingsUrlInsecure": "https://를 사용하세요. http://는 이 기기 자체(localhost)에만 사용할 수 있습니다.",
-  "aiSettingsApiKey": "API 키",
-  "aiSettingsApiKeyHelper": "이 기기의 키 저장소에만 저장됩니다. 키가 필요 없는 서비스라면 비워 두세요.",
-  "aiSettingsApiKeySaved": "키가 저장되어 있습니다. 비워 두면 기존 키를 유지하며, 서비스 URL을 바꾸면 삭제됩니다.",
-  "aiSettingsShowKey": "키 표시",
-  "aiSettingsHideKey": "키 숨기기",
-  "aiSettingsRemoveKey": "저장된 키 삭제",
-  "aiSettingsKeyRemoved": "키를 삭제했습니다",
-  "aiSettingsModel": "모델",
-  "aiSettingsModelHelper": "도구 호출(function calling)을 지원하는 모델이어야 합니다. 오른쪽 버튼으로 모델 목록을 불러올 수 있습니다.",
-  "aiSettingsModelEmpty": "모델을 입력하거나 선택하세요",
-  "aiSettingsFetchModels": "모델 목록 가져오기",
-  "aiSettingsFilterModels": "모델 검색",
-  "aiSettingsNoModels": "이 서비스는 모델 목록을 제공하지 않습니다. 모델 이름을 직접 입력하세요.",
-  "aiSettingsSave": "저장",
-  "aiSettingsSaved": "저장했습니다",
-  "aiSettingsSaveFailed": "설정을 저장하지 못했습니다. 다시 시도하세요.",
-  "aiSettingsPrivacy": "개인정보",
-  "aiSettingsPrivacyBody": "키는 이 기기의 키 저장소에만 보관되며 ExpTech에 업로드되지 않습니다. 대화는 이 기기와 AI 서비스 사이에서만 오가며 저장되지 않습니다. AI가 데이터를 조회할 때는 조회 조건만 DPIP 데이터 서버로 전송됩니다.",
-  "aiSettingsForget": "AI 설정 모두 지우기",
-  "aiSettingsForgetTitle": "AI 설정을 지울까요?",
-  "aiSettingsForgetBody": "이 기기에서 URL, 모델, 키가 삭제됩니다.",
-  "aiSettingsForgetConfirm": "지우기",
-  "aiSettingsForgotten": "AI 설정을 지웠습니다",
-  "aiToolEarthquake": "지진 정보",
-  "aiToolWeather": "날씨 정보",
-  "aiToolTyphoon": "태풍 정보",
-  "aiToolTsunami": "쓰나미 정보",
-  "aiToolNotices": "재난 알림",
-  "aiToolPlaces": "지역",
-  "aiToolTimeline": "데이터 시각",
-  "aiToolOther": "데이터",
-  "aiToolRunning": "{subject} 조회 중…",
-  "aiToolDone": "{subject} 조회 완료",
-  "aiToolFailed": "{subject} 조회 실패",
-  "aiErrorUnauthorized": "API 키가 잘못되었거나 만료되었거나, 이 모델을 사용할 권한이 없습니다.",
-  "aiErrorNotFound": "API 또는 모델을 찾을 수 없습니다. URL과 모델 이름을 확인하세요.",
-  "aiErrorRateLimited": "AI 서비스의 요청 한도나 사용량 한도에 도달했습니다. 잠시 후 다시 시도하거나 요금제를 확인하세요.",
-  "aiErrorRejected": "AI 서비스가 요청을 거부했습니다. 선택한 모델이 도구 호출을 지원하지 않을 수 있습니다.",
-  "aiErrorServer": "AI 서비스에 일시적인 문제가 발생했습니다. 잠시 후 다시 시도하세요.",
-  "aiErrorNetwork": "AI 서비스에 연결할 수 없습니다. 네트워크를 확인하세요.",
-  "aiErrorTimeout": "AI 서비스의 응답이 너무 오래 걸립니다.",
-  "aiErrorBadResponse": "AI 서비스의 응답을 읽을 수 없습니다. 이 URL은 OpenAI 호환 API가 아닐 수 있습니다.",
-  "aiErrorToolsUnavailable": "DPIP 데이터 서버에 연결할 수 없습니다. 잠시 후 다시 시도하세요.",
-  "aiErrorTooManySteps": "AI가 데이터를 너무 여러 번 조회했지만 답을 내지 못했습니다. 더 구체적으로 질문해 보세요.",
-  "aiErrorServiceSaid": "서비스 메시지: {detail}",
-  "experimentalCategorySound": "사운드",
-  "experimentalCategoryGraphics": "그래픽",
-  "experimentalCategoryTools": "도구",
-  "experimentalSeismometer": "지진계",
-  "experimentalSeismometerSubtitle": "자료 탭에 지진계를 표시합니다",
-  "experimentalMeshtastic": "Meshtastic",
-  "experimentalMeshtasticSubtitle": "LoRa 오프그리드 통신 (개발 중)",
-  "experimentalMeshtasticWarningTitle": "Meshtastic은 아직 개발 중입니다",
-  "experimentalMeshtasticWarningBody": "아직 완성되지 않은 기능입니다. 문제가 생기거나 사용할 수 없을 수 있습니다. 켜면 '더 보기'에 Mesh 항목이 나타나고 지도에 Mesh 레이어가 추가됩니다.",
-  "experimentalMeshtasticWarningConfirm": "그래도 켜기",
-  "trendRainPastHour": "지난 1시간 강수량",
-  "trendRainHourLastReading": "이 시간대 마지막 관측까지의 1시간 강수량",
-  "locationModeTitle": "현재 위치 및 알림 지역",
-  "locationModeAuto": "자동(GPS)",
-  "locationModeAutoSubtitle": "휴대전화 위치에 따라 현재 위치와 알림 지역을 정하고, 이동하면 자동으로 업데이트합니다. 권장합니다.",
-  "locationModeManual": "읍·면·동 직접 지정",
-  "locationModeManualSubtitle": "선택한 읍·면·동을 항상 사용하고 GPS를 끕니다.",
-  "locationModeManualSummary": "직접 지정: {place}",
-  "locationModeManualBanner": "직접 지정 중입니다. 현재 위치와 모든 알림이 {place}(으)로 고정되며 GPS는 꺼져 있습니다. 그곳에 있지 않으면 현재 위치의 긴급 경보를 받지 못할 수 있습니다.",
-  "locationModeSwitchToAuto": "자동(GPS)으로 되돌리기",
-  "locationModeChangeTown": "읍·면·동 변경",
-  "locationModeWarningTitle": "꼭 필요한 경우가 아니면 직접 지정하지 마세요",
-  "locationModeWarningGpsOff": "GPS가 꺼지고, 위치가 더 이상 이동에 따라 바뀌지 않습니다",
-  "locationModeWarningFixedTown": "지진 조기경보, 쓰나미, 각종 기상 특보 등 모든 알림이 선택한 읍·면·동 기준으로만 발송됩니다",
-  "locationModeWarningMayMiss": "그 지역에 있지 않으면 현재 위치의 긴급 경보를 받지 못할 수 있습니다",
-  "locationModeWarningHint": "휴대전화로 위치를 확인할 수 없는 경우가 아니라면 자동으로 두세요.",
-  "locationModeWarningAcknowledge": "직접 지정하면 현재 위치의 긴급 경보를 받지 못할 수 있음을 이해했습니다",
-  "locationModeWarningContinue": "그래도 직접 지정",
-  "locationModeKeepAuto": "자동으로 유지",
-  "locationModePickTownTitle": "읍·면·동 선택",
-  "locationModeSwitchedToAuto": "자동으로 되돌렸습니다. GPS로 위치를 확인합니다",
-  "homeManualLocationHint": "현재 위치가 직접 지정되어 있습니다. 탭하면 자동으로 되돌릴 수 있습니다",
-  "locationModeWarningDismiss": "닫기({days}일 후 다시 표시)",
-  "locationModeManualBadge": "위치를 직접 지정함",
-  "eventHazardEarthquake": "지진",
-  "eventHazardTsunami": "쓰나미",
-  "eventHazardWind": "강풍",
-  "eventHazardHeavyRain": "호우",
-  "eventHazardFlood": "침수",
-  "eventHazardRiverRise": "하천 수위",
-  "eventHazardDamRelease": "댐 방류",
-  "eventHazardSwell": "높은 파도",
-  "eventHazardDebrisFlow": "토석류",
-  "eventHazardLandslideDam": "언색호",
-  "eventHazardThunderstorm": "뇌우",
-  "eventHazardFog": "짙은 안개",
-  "eventHazardRoadClosure": "도로 통제",
-  "eventHazardAnnouncement": "공지",
-  "eventHazardClosure": "휴업·휴교",
-  "eventHazardOther": "기타",
-  "eventStatusCancelled": "취소됨",
-  "eventStatusOpenEnded": "종료 시각 미정",
-  "eventStatusActive": "발효 중",
-  "eventStatusEnded": "종료됨",
-  "eventReportSerial": "제 {serial} 보",
-  "eventReportKindIssue": "발표",
-  "eventReportKindUpdate": "갱신",
-  "eventReportKindCorrect": "정정됨",
-  "eventReportKindCancel": "취소",
-  "eventReportKindUnknown": "알 수 없음",
-  "eventDetailTitle": "이벤트 상세",
-  "eventDetailReports": "전체 보고",
-  "eventDetailEnds": "종료 시각: {time}",
-  "eventDetailEndsUndetermined": "미정",
-  "eventDetailShowOriginal": "원문 보기",
-  "eventDetailShowTranslation": "번역 보기",
-  "eventDetailShowAll": "모두 보기 ({count})",
-  "eventDetailShowLess": "접기",
-  "eventDetailEewLatest": "최신 추정",
-  "eventDetailIntensityByArea": "지역별 진도",
-  "eventDetailMissingStations": "미수신 관측소",
-  "eventDetailTsunamiByArea": "지역별 예상",
-  "eventDetailTsunamiObserved": "실제 관측",
-  "eventDetailAffectedAreas": "영향 지역",
-  "eventDetailStations": "관측소",
-  "eventFactMagnitude": "규모",
-  "eventFactDepth": "깊이",
-  "eventFactMaxIntensity": "최대 진도",
-  "eventFactEpicenter": "진앙",
-  "eventFactOriginTime": "발생 시각",
-  "eventFactSerial": "회차",
-  "eventFactWaveHeight": "파고",
-  "eventFactArrivalTime": "도달 시각",
-  "eventFactRainfall": "시간 강우량",
-  "eventFactWindSpeed": "풍속",
-  "eventFactGust": "돌풍",
-  "eventFactVisibility": "시정",
-  "eventFactWaterLevel": "수위",
-  "eventFactWarningLevel": "경계 수위",
-  "eventFactLightningStrikes": "낙뢰 횟수",
-  "eventFactRoad": "도로",
-  "eventFactLocation": "위치",
-  "eventFactStation": "관측소",
-  "eventUntranslatedTag": "번역 전",
-  "eventUntranslatedNotice": "아직 사용 중인 언어로 번역되지 않아 중국어 원문을 표시합니다.",
-  "liveUpdateChannelName": "지진 조기경보 실시간 업데이트",
-  "liveUpdateChannelDescription": "최신 보고와 흔들림 도달까지의 카운트다운을 상태 표시줄에 계속 표시합니다. 소리는 나지 않습니다.",
-  "liveUpdateKindWarning": "긴급 지진 경보",
-  "liveUpdateKindForecast": "지진 조기경보",
-  "liveUpdateKindCancelled": "취소 보고",
-  "liveUpdateSerialFinal": "#{serial}(최종)",
-  "liveUpdateSerialCancelled": "#{serial}(취소)",
-  "liveUpdateSourceCwa": "기상서",
-  "liveUpdatePrecisionUsable": "정밀도 양호",
-  "liveUpdatePrecisionLow": "정밀도 낮음",
-  "liveUpdatePrecisionAssumed": "가정 진원",
-  "liveUpdateNoSourceParameters": "진원 요소 추정 없음",
-  "liveUpdateLocalRealtime": "현재 위치·실시간",
-  "liveUpdateMaxEstimate": "최대 예상",
-  "liveUpdateArrived": "도달",
-  "liveUpdateCancelledChip": "취소",
-  "liveUpdateNotProvided": "미제공",
-  "liveUpdateNoteCancelled": "방금 발표된 긴급 지진 경보가 취소되었습니다",
-  "liveUpdateNoteFinal": "앞으로의 정보에 주의하십시오.",
-  "liveUpdateNoteSevere": "긴급 지진 경보의 특별 경보입니다. 자신의 안전에 주의하십시오.",
-  "liveUpdateNoteFirstAlert": "긴급 지진 경보가 발표되었습니다. 강한 흔들림에 경계하십시오.",
-  "liveUpdateNoteNsspe": "큰 가속도가 감지되어 예상 진도를 {intensity}(으)로 추정합니다.",
-  "liveUpdateNoteDirect": "실시간 데이터로 직접 추정한 예상 진도입니다.",
-  "liveUpdateNoteLowPrecision": "제한된 수의 관측점만 사용되어 진앙의 정밀도가 낮을 수 있습니다.",
-  "liveUpdateDisclaimer": "최종 결과는 기상서 발표 내용을 기준으로 합니다",
-  "liveUpdateIntensityLevelSuffix": "",
-  "liveUpdateIntensityLowerSuffix": "약",
-  "liveUpdateIntensityUpperSuffix": "강",
-  "liveUpdateArrivalLabel": "도달",
-  "notifyVolumeSection": "음량",
-  "notifyVolumeExplain": "알람 음량은 휴대폰이 무음이나 진동 모드여도 대개 울립니다. 알림 음량은 휴대폰의 알림 음량을 따르며 무음일 때는 울리지 않습니다.",
-  "notifyVolumeChoiceAlarm": "알람 음량",
-  "notifyVolumeChoiceNotification": "알림 음량",
-  "notifyVolumeChoiceByLevel": "경보 등급에 따라",
-  "notifyVolumeChoiceByLevelDetail": "중대 경보는 알람 음량, 나머지는 알림 음량",
-  "notifyVolumeChoiceDefault": "{volume} (기본)",
-  "notifyOptionWithVolume": "{option} · {volume}",
-  "homeDetailDewPoint": "이슬점",
-  "homeDetailRainChance": "강수 확률",
-  "homeDetailRainSummary": "최고 {pop}% · 평균 습도 {humidity}%",
-  "homeDetailRainPeakTime": "강수 최고 {time}",
-  "homeDetailPeakWind": "최대 풍속 {wind}",
-  "homeDetailFeelsLikeRange": "체감 {min}°–{max}°",
-  "homeDetailElevation": "고도",
-  "homeDetailBeaufort": "{level}급",
-  "moreSectionAccount": "계정",
-  "accountTitle": "ExpTech 계정",
-  "accountSignedOut": "로그인하지 않음",
-  "accountOptional": "로그인은 선택 사항입니다. 지진 속보, 날씨, 알림은 계정 없이도 사용할 수 있습니다.",
-  "accountSignIn": "로그인 또는 가입",
-  "accountSigningIn": "로그인 중…",
-  "accountSignInHint": "브라우저가 열립니다. 이메일과 받은 인증 코드를 입력하세요. 비밀번호는 필요 없습니다. 처음 로그인하면 계정이 만들어집니다.",
-  "accountUserId": "사용자 ID {id}",
-  "accountManage": "계정 관리",
-  "accountDelete": "계정 삭제",
-  "accountDeleteHint": "웹사이트에서 삭제를 완료합니다.",
-  "accountSignOut": "로그아웃",
-  "accountSignOutTitle": "ExpTech 계정에서 로그아웃할까요?",
-  "accountSignOutBody": "이 휴대전화에서 로그인 정보를 삭제하고 접근 권한을 취소합니다.",
-  "accountSignOutNotRevoked": "이 휴대전화에서 로그아웃했지만 서버에 연결할 수 없어 접근 권한을 취소하지 못했습니다. 계정 관리 페이지에서 이름이 ‘DPIP’인 토큰을 삭제할 수 있습니다.",
-  "accountErrorNetwork": "로그인 서버에 연결할 수 없습니다. 네트워크를 확인한 후 다시 시도하세요.",
-  "accountErrorServer": "로그인 서버에 문제가 있습니다. 나중에 다시 시도하세요.",
-  "accountErrorRejected": "로그인이 완료되지 않았습니다. 다시 시도하세요.",
-  "accountErrorTooManyTokens": "이 계정의 API 토큰 수가 한도에 도달했습니다. 계정 관리 페이지에서 사용하지 않는 토큰을 삭제한 후 다시 로그인하세요.",
-  "accountErrorNoBrowser": "브라우저를 열 수 없습니다.",
-  "accountErrorStorage": "이 휴대전화에 로그인 정보를 안전하게 저장할 수 없어 로그인하지 않았습니다.",
-  "accountErrorExpired": "로그인이 더 이상 유효하지 않습니다. 다시 로그인하세요."
+  "waveformOperator": "{network, select, ET{ExpTech Studio} TW{中央研究院地球科學研究所 (IESAS)} IU{U.S. Geological Survey (USGS)} JP{気象庁 (JMA)} PS{東京大学地震研究所 (ERI)} HK{香港天文台 (HKO)} other{{network}}}",
+  "waveformPlotSemanticsLabel": "{station} {plot}, 최근 5분",
+  "waveformQuiet": "약함",
+  "waveformSite": "{code, select, YOJ{요나구니섬} ISG{이시가키섬} JMJ2{미야코섬} JOW{오키나와} HKPS{홍콩} other{{code}}}",
+  "waveformSpectrogram": "스펙트로그램",
+  "waveformStrong": "강함",
+  "waveformTrace": "파형",
+  "waveformUsual": "평소",
+  "weatherDataTime": "{station} · 데이터 시간 {time}",
+  "weatherDynamicState": "날씨 애니메이션",
+  "weatherHumidity": "습도",
+  "weatherModeAuto": "자동",
+  "weatherModeClear": "맑음",
+  "weatherModeCloudy": "구름 많음",
+  "@weatherModeCloudy": {
+    "description": "Label for the weatherModeCloudy option in the experimental backdrop settings."
+  },
+  "weatherModeFog": "안개",
+  "weatherModeOvercast": "흐림",
+  "@weatherModeOvercast": {
+    "description": "Label for the weatherModeOvercast option in the experimental backdrop settings."
+  },
+  "weatherModeRain": "비",
+  "weatherModeSand": "황사",
+  "@weatherModeSand": {
+    "description": "Label for the weatherModeSand option in the experimental backdrop settings."
+  },
+  "weatherModeSnow": "눈",
+  "@weatherModeSnow": {
+    "description": "Label for the weatherModeSnow option in the experimental backdrop settings."
+  },
+  "weatherModeThunderstorm": "뇌우",
+  "weatherPrecipitation": "강수량",
+  "weatherRankingBy": "정렬",
+  "weatherRankingCurrent": "현재",
+  "weatherRankingEmpty": "정렬할 관측이 없습니다",
+  "weatherRankingExtremeHigh": "오늘 최고",
+  "weatherRankingExtremeLow": "오늘 최저",
+  "weatherRankingExtremeRange": "일교차",
+  "weatherRankingGust": "돌풍",
+  "weatherRankingLatest": "최신",
+  "weatherRankingMergeCounty": "현시",
+  "weatherRankingMergeTo": "병합",
+  "weatherRankingMergeTown": "향진",
+  "weatherRankingMeta": "자료 시각: {time}\n관측점 {count}",
+  "weatherRankingPickTime": "자료 시각 선택",
+  "weatherRankingRainMissingAt": "이 시각의 강수 자료가 없습니다",
+  "weatherRankingTempExtremes": "기온 극값",
+  "weatherRankingTitle": "관측 순위",
+  "weatherRankingWind": "풍속",
+  "windForecastCountyOutlineHint": "바람장 위에 표시",
+  "@windForecastCountyOutlineHint": {
+    "description": "Hint under the county-border toggle in the wind-forecast overlay menu."
+  },
+  "windForecastGlobalOutlineHint": "각국 국경선",
+  "@windForecastGlobalOutlineHint": {
+    "description": "Hint under the national-border toggle in the wind-forecast overlay menu."
+  },
+  "windForecastOverlayMenuTooltip": "바람 예보 레이어 옵션",
+  "@windForecastOverlayMenuTooltip": {
+    "description": "Tooltip for the wind-forecast overlay-options chip beside the layer switcher."
+  },
+  "windForecastTownOutlineHint": "더 촘촘한 망",
+  "@windForecastTownOutlineHint": {
+    "description": "Hint under the township-border toggle in the wind-forecast overlay menu."
+  },
+  "zodiacDog": "개",
+  "@zodiacDog": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacDragon": "용",
+  "@zodiacDragon": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacGoat": "양",
+  "@zodiacGoat": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacHorse": "말",
+  "@zodiacHorse": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacMonkey": "원숭이",
+  "@zodiacMonkey": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacOx": "소",
+  "@zodiacOx": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacPig": "돼지",
+  "@zodiacPig": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacRabbit": "토끼",
+  "@zodiacRabbit": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacRat": "쥐",
+  "@zodiacRat": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacRooster": "닭",
+  "@zodiacRooster": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacSnake": "뱀",
+  "@zodiacSnake": {
+    "description": "Chinese zodiac animal"
+  },
+  "zodiacTiger": "호랑이",
+  "@zodiacTiger": {
+    "description": "Chinese zodiac animal"
+  }
 }
