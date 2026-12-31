@@ -214,7 +214,7 @@ abstract final class AppRoutes {
 
   /// The year-in-review story, pushed full-screen over the shell from the More
   /// tab's banner. Takes the year as an optional `?year=` query parameter (the
-  /// current year when it is missing or not a year).
+  /// current year when it is missing); a year without a review opens More.
   static const String yearReview = 'yearReview';
   static const String yearReviewPath = '/year-review';
 

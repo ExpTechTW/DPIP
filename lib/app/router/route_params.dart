@@ -11,6 +11,7 @@
 /// parser, so it stays total even when called directly.
 library;
 
+import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/features/events/presentation/event_map_focus.dart';
 import 'package:dpip/shared/navigation/app_routes.dart';
 import 'package:flutter/widgets.dart';
@@ -36,10 +37,19 @@ int? replayTimestampOf(GoRouterState state) =>
 int? bugThreadIdOf(GoRouterState state) =>
     positiveIntParam(state.pathParameters['id']);
 
+/// The first year there is anything to review: DPIP started keeping the
+/// movement history in 2026.
+const int firstReviewYear = 2026;
+
 /// The year (`?year=`) of an [AppRoutes.yearReview] location, or null when the
-/// link does not name one — the page then reviews the current year.
-int? yearReviewYearOf(GoRouterState state) =>
-    positiveIntParam(state.uri.queryParameters['year']);
+/// link names none, or one before [firstReviewYear] or still to come. The page
+/// then reviews the current year.
+int? yearReviewYearOf(GoRouterState state) {
+  final year = positiveIntParam(state.uri.queryParameters['year']);
+  return year != null && year >= firstReviewYear && year <= AppTime.utc8.year
+      ? year
+      : null;
+}
 
 /// The card id (`:id`) of an [AppRoutes.eventDetail] location.
 int? eventDetailIdOf(GoRouterState state) =>
@@ -71,6 +81,14 @@ String? eventMapRedirect(BuildContext context, GoRouterState state) {
           queryParameters: {'region': ?eventDetailRegionOf(state)},
         );
 }
+
+/// A year there cannot be a review of opens the More tab, where the review's
+/// own banner is. A link that names no year is fine: it means this one.
+String? yearReviewRedirect(BuildContext context, GoRouterState state) =>
+    nonBlankParam(state.uri.queryParameters['year']) != null &&
+        yearReviewYearOf(state) == null
+    ? state.namedLocation(AppRoutes.more)
+    : null;
 
 /// A replay without a usable start instant opens the report it hangs off
 /// instead — the page that has the 重播 chip, so the user is one tap from a

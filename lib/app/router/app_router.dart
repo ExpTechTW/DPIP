@@ -517,6 +517,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.yearReviewPath,
       name: AppRoutes.yearReview,
+      redirect: yearReviewRedirect,
       pageBuilder: (_, state) => MaterialPage<void>(
         key: state.pageKey,
         child: YearReviewPage(year: yearReviewYearOf(state)),
