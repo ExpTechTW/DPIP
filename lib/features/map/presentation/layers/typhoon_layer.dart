@@ -98,6 +98,13 @@ class TyphoonMapLayer with MapLayerDefaults implements MapLayer {
     TyphoonWeatherOverlay.radar,
   );
 
+  @override
+  bool get drawsRadarTiles =>
+      weatherOverlay.value == TyphoonWeatherOverlay.radar;
+
+  @override
+  Future<void> releaseRadarTileCache() => radar.releaseTiles();
+
   /// Whether the radar composite's observed area is outlined under the track.
   ///
   /// Radar-only, and gone the moment the underlay is not radar: a coverage

@@ -2499,5 +2499,18 @@
   "accountErrorStorage": "Điện thoại này không lưu được thông tin đăng nhập một cách an toàn nên bạn chưa đăng nhập.",
   "accountErrorExpired": "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.",
   "mapEventNoArea": "Sự kiện này không có khu vực để đánh dấu",
-  "mapEventAreaFailed": "Không tải được khu vực của sự kiện"
+  "mapEventAreaFailed": "Không tải được khu vực của sự kiện",
+  "displayRadarPalette": "Bảng màu radar",
+  "displayRadarPaletteBlue": "Xanh dương",
+  "displayRadarPaletteCustom": "Dải màu tùy chỉnh",
+  "displayRadarPaletteCustomHint": "Chạm vào một mốc để đổi màu; giữa các mốc sẽ chuyển sắc mượt mà.",
+  "displayRadarPaletteCustomTitle": "Dải màu radar tùy chỉnh",
+  "displayRadarPaletteDesc": "Chọn màu dùng cho radar mưa. Bảng chuẩn giống CWA; bảng cho người mù màu đỏ-lục sáng dần khi mưa mạnh hơn; bảng tương phản cao dùng các dải màu theo bậc để thể hiện cường độ; dải tùy chỉnh cho phép sửa màu từng mốc.",
+  "displayRadarPaletteGreen": "Xanh lá",
+  "displayRadarPaletteHighContrast": "Tương phản cao",
+  "displayRadarPaletteRed": "Đỏ",
+  "displayRadarPaletteRedGreen": "Mù màu đỏ-lục",
+  "displayRadarPaletteReset": "Đặt lại",
+  "displayRadarPaletteSave": "Lưu",
+  "displayRadarPaletteStandard": "Tiêu chuẩn (CWA)"
 }

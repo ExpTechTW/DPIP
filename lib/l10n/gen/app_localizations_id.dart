@@ -4961,4 +4961,45 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => 'Tidak dapat memuat area kejadian';
+
+  @override
+  String get displayRadarPalette => 'Palet warna radar';
+
+  @override
+  String get displayRadarPaletteBlue => 'Biru';
+
+  @override
+  String get displayRadarPaletteCustom => 'Ramp khusus';
+
+  @override
+  String get displayRadarPaletteCustomHint =>
+      'Ketuk titik untuk mengubah warnanya. Warna akan bergradasi halus di antara titik.';
+
+  @override
+  String get displayRadarPaletteCustomTitle => 'Ramp radar khusus';
+
+  @override
+  String get displayRadarPaletteDesc =>
+      'Pilih warna untuk radar hujan. Palet standar sama dengan CWA; palet ramah buta warna merah-hijau makin terang saat hujan makin deras; palet kontras tinggi menandai intensitas dengan pita warna bertingkat; ramp khusus memungkinkan mengubah warna tiap titik.';
+
+  @override
+  String get displayRadarPaletteGreen => 'Hijau';
+
+  @override
+  String get displayRadarPaletteHighContrast => 'Kontras tinggi';
+
+  @override
+  String get displayRadarPaletteRed => 'Merah';
+
+  @override
+  String get displayRadarPaletteRedGreen => 'Buta warna merah-hijau';
+
+  @override
+  String get displayRadarPaletteReset => 'Atur ulang';
+
+  @override
+  String get displayRadarPaletteSave => 'Simpan';
+
+  @override
+  String get displayRadarPaletteStandard => 'Standar (CWA)';
 }

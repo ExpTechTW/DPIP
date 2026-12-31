@@ -6135,5 +6135,18 @@
   "mapEventAreaFailed": "Couldn't load this event's area",
   "@mapEventAreaFailed": {
     "description": "Map event banner subtitle when the event card's area could not be fetched"
-  }
+  },
+  "displayRadarPalette": "Radar colour palette",
+  "displayRadarPaletteBlue": "Blue",
+  "displayRadarPaletteCustom": "Custom ramp",
+  "displayRadarPaletteCustomHint": "Tap a stop to change its colour. Colours blend gradually between stops.",
+  "displayRadarPaletteCustomTitle": "Custom radar ramp",
+  "displayRadarPaletteDesc": "Choose the colours used for the rain radar. The standard palette matches CWA; the red-green-weak palette gets brighter as rain intensifies; the high-contrast palette marks intensity with stepped colour bands; the custom ramp lets you edit each stop.",
+  "displayRadarPaletteGreen": "Green",
+  "displayRadarPaletteHighContrast": "High contrast",
+  "displayRadarPaletteRed": "Red",
+  "displayRadarPaletteRedGreen": "Red-green weak",
+  "displayRadarPaletteReset": "Reset",
+  "displayRadarPaletteSave": "Save",
+  "displayRadarPaletteStandard": "Standard (CWA)"
 }

@@ -2491,5 +2491,18 @@
   "accountErrorStorage": "這支手機無法安全儲存登入資訊，所以沒有登入。",
   "accountErrorExpired": "登入已失效，請重新登入。",
   "mapEventNoArea": "這則事件沒有可標示的範圍",
-  "mapEventAreaFailed": "無法載入事件範圍"
+  "mapEventAreaFailed": "無法載入事件範圍",
+  "displayRadarPalette": "雷達配色",
+  "displayRadarPaletteBlue": "藍",
+  "displayRadarPaletteCustom": "自訂色階",
+  "displayRadarPaletteCustomHint": "點選任一個色階節點即可改色，節點之間會平滑漸層。",
+  "displayRadarPaletteCustomTitle": "自訂雷達色階",
+  "displayRadarPaletteDesc": "选择雨雷达使用的颜色。标准配色与气象署一致；红绿色弱配色以亮度递增表示降雨强度；高对比配色以分段色阶区分强弱；自定义色阶可逐段调整颜色。",
+  "displayRadarPaletteGreen": "綠",
+  "displayRadarPaletteHighContrast": "高對比",
+  "displayRadarPaletteRed": "紅",
+  "displayRadarPaletteRedGreen": "紅綠色弱",
+  "displayRadarPaletteReset": "重設",
+  "displayRadarPaletteSave": "儲存",
+  "displayRadarPaletteStandard": "標準（氣象署）"
 }

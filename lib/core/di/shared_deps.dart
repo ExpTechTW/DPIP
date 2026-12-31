@@ -39,6 +39,7 @@ import 'package:dpip/core/settings/release_highlights_store.dart';
 import 'package:dpip/core/settings/settings_store.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/color_vision_controller.dart';
+import 'package:dpip/core/settings/radar_palette_controller.dart';
 import 'package:dpip/core/settings/display_settings.dart';
 import 'package:dpip/core/settings/theme_controller.dart';
 import 'package:dpip/shared/map/map_tile_cache.dart';
@@ -80,6 +81,7 @@ class SharedDeps {
     required this.locale,
     required this.theme,
     required this.colorVision,
+    required this.radarPalette,
     required this.display,
     required this.defaultMapLayer,
     required this.mapLayerOrder,
@@ -188,6 +190,9 @@ class SharedDeps {
 
   /// The colour-vision correction setting.
   final ColorVisionController colorVision;
+
+  /// The radar echo colour palette (also provided; drives the tile recolour).
+  final RadarPaletteController radarPalette;
 
   /// Text size / weight / contrast.
   final DisplaySettings display;

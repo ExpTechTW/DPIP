@@ -5,12 +5,15 @@ library;
 
 import 'package:dpip/core/settings/locale_config.dart';
 
+import '../../../core/storage/memory_db.dart';
+
 import 'dart:async';
 import 'dart:math' show Point;
 
 import 'package:dpip/core/error/failure.dart';
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/town_directory.dart';
+import 'package:dpip/core/network/etag_cache_store.dart';
 import 'package:dpip/core/network/region_selection.dart';
 import 'package:dpip/core/settings/map_layer_order_controller.dart';
 import 'package:dpip/core/settings/map_layer_visibility_controller.dart';
@@ -25,6 +28,7 @@ import 'package:dpip/shared/map/map_scaffold.dart';
 import 'package:dpip/shared/map/map_station_handoff.dart';
 import 'package:dpip/shared/map/map_tile_cache.dart';
 import 'package:dpip/shared/map/map_town_labels.dart';
+import 'package:dpip/shared/map/radar_palette.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart';
 import 'package:dpip/shared/widgets/collapsible_map_legend.dart';
 import 'package:flutter/foundation.dart';
@@ -113,6 +117,20 @@ class _PlatformViewState extends State<_PlatformView> {
 }
 
 /// A layer the scaffold can drive without a real tile source.
+class _RecordingTileCache extends MapTileCache {
+  _RecordingTileCache() : super(EtagCacheStore(openMemoryDb()));
+
+  int radarEvictions = 0;
+
+  @override
+  Future<void> syncNativeConfiguration() async {}
+
+  @override
+  Future<void> evictRadarTiles() async {
+    radarEvictions++;
+  }
+}
+
 class _Layer with MapLayerDefaults implements MapLayer {
   _Layer({
     required this.id,
@@ -121,6 +139,7 @@ class _Layer with MapLayerDefaults implements MapLayer {
     this.withChrome = false,
     this.sheetFills = false,
     this.sheetBottom = false,
+    this.drawsRadar = false,
   });
 
   @override
@@ -128,6 +147,7 @@ class _Layer with MapLayerDefaults implements MapLayer {
   final String name;
   final bool timeline;
   final bool withChrome;
+  final bool drawsRadar;
 
   /// Whether [buildSheet] is a full-screen, tap-absorbing panel — the state a
   /// draggable detail sheet reaches when the user drags it to the top.
@@ -151,6 +171,7 @@ class _Layer with MapLayerDefaults implements MapLayer {
   int gestureEnds = 0;
   int scrubs = 0;
   int styleResets = 0;
+  int radarReleases = 0;
   final shown = <String>[];
   final visibility = <bool>[];
   String? selected;
@@ -216,6 +237,14 @@ class _Layer with MapLayerDefaults implements MapLayer {
 
   @override
   void selectFeature(String featureId) => selected = featureId;
+
+  @override
+  bool get drawsRadarTiles => drawsRadar;
+
+  @override
+  Future<void> releaseRadarTileCache() async {
+    radarReleases++;
+  }
 
   @override
   Future<void> onMemoryPressure(MapLibreMapController controller) async {
@@ -348,6 +377,7 @@ void main() {
     MapImmersiveController? immersive,
     bool navInset = false,
     bool showLayerChrome = true,
+    MapTileCache? tileCache,
   }) async {
     final child = MapScaffold(
       layers: layers,
@@ -374,7 +404,7 @@ void main() {
           Provider<TownDirectory>.value(
             value: TownDirectory.fromJson(const {}),
           ),
-          Provider<MapTileCache?>.value(value: null),
+          Provider<MapTileCache?>.value(value: tileCache),
           // The basemap host is pinned to the selected LB region.
           ChangeNotifierProvider<RegionSelection>.value(
             value: RegionSelection(settings),
@@ -459,6 +489,85 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     }
   });
+
+  testWidgets(
+    'a palette change releases and reloads a sheet layer drawing radar tiles',
+    (tester) async {
+      addTearDown(() => RadarPaletteTransform.install(RadarPalette.standard));
+      final tileCache = _RecordingTileCache();
+      final typhoon = _Layer(
+        id: 'typhoon',
+        name: 'Typhoon',
+        timeline: false,
+        drawsRadar: true,
+      );
+      await show(
+        tester,
+        settings: SettingsStore.inMemory(),
+        camera: MapCameraHandoff(),
+        stations: MapStationHandoff(),
+        visibility: MapLayerVisibilityController(SettingsStore.inMemory()),
+        layers: [typhoon],
+        initialLayerId: 'typhoon',
+        tileCache: tileCache,
+      );
+      await loadStyle(tester);
+      expect(typhoon.renders, 1);
+
+      RadarPaletteTransform.install(RadarPalette.highContrast);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      expect(tileCache.radarEvictions, 1);
+      expect(typhoon.radarReleases, 1);
+      expect(
+        typhoon.clears,
+        1,
+        reason: 'the sheet layer is cleared before it is rendered again',
+      );
+      expect(typhoon.renders, 2);
+    },
+  );
+
+  testWidgets(
+    'a palette change still evicts radar L1 when the active layer draws none',
+    (tester) async {
+      addTearDown(() => RadarPaletteTransform.install(RadarPalette.standard));
+      final tileCache = _RecordingTileCache();
+      final satellite = _Layer(
+        id: 'satellite',
+        name: 'Satellite',
+        timeline: false,
+      );
+      await show(
+        tester,
+        settings: SettingsStore.inMemory(),
+        camera: MapCameraHandoff(),
+        stations: MapStationHandoff(),
+        visibility: MapLayerVisibilityController(SettingsStore.inMemory()),
+        layers: [satellite],
+        initialLayerId: 'satellite',
+        tileCache: tileCache,
+      );
+      await loadStyle(tester);
+      expect(satellite.renders, 1);
+
+      RadarPaletteTransform.install(RadarPalette.highContrast);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        tileCache.radarEvictions,
+        1,
+        reason: 'old radar palette tiles must leave the native mirror',
+      );
+      expect(satellite.radarReleases, 0);
+      expect(satellite.clears, 0);
+      expect(satellite.renders, 1);
+    },
+  );
 
   testWidgets('immersive hides the chrome, and its chip brings it back', (
     tester,

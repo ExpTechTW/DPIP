@@ -2499,5 +2499,18 @@
   "accountErrorStorage": "โทรศัพท์เครื่องนี้จัดเก็บข้อมูลการเข้าสู่ระบบอย่างปลอดภัยไม่ได้ จึงยังไม่ได้เข้าสู่ระบบ",
   "accountErrorExpired": "การเข้าสู่ระบบใช้ไม่ได้แล้ว โปรดเข้าสู่ระบบอีกครั้ง",
   "mapEventNoArea": "เหตุการณ์นี้ไม่มีพื้นที่ให้แสดง",
-  "mapEventAreaFailed": "โหลดพื้นที่ของเหตุการณ์ไม่ได้"
+  "mapEventAreaFailed": "โหลดพื้นที่ของเหตุการณ์ไม่ได้",
+  "displayRadarPalette": "รูปแบบสีเรดาร์",
+  "displayRadarPaletteBlue": "สีน้ำเงิน",
+  "displayRadarPaletteCustom": "ระดับสีกำหนดเอง",
+  "displayRadarPaletteCustomHint": "แตะจุดระดับสีเพื่อเปลี่ยนสี ระหว่างจุดจะไล่เฉดอย่างนุ่มนวล",
+  "displayRadarPaletteCustomTitle": "ระดับสีเรดาร์กำหนดเอง",
+  "displayRadarPaletteDesc": "เลือกสีที่ใช้แสดงเรดาร์ฝน แบบมาตรฐานตรงกับ CWA แบบสำหรับตาบอดสีแดง-เขียวจะสว่างขึ้นเมื่อฝนแรงขึ้น แบบคอนทราสต์สูงใช้แถบสีเป็นขั้นเพื่อบอกความรุนแรง และแบบกำหนดเองปรับสีแต่ละจุดได้",
+  "displayRadarPaletteGreen": "สีเขียว",
+  "displayRadarPaletteHighContrast": "คอนทราสต์สูง",
+  "displayRadarPaletteRed": "สีแดง",
+  "displayRadarPaletteRedGreen": "ตาบอดสีแดง-เขียว",
+  "displayRadarPaletteReset": "รีเซ็ต",
+  "displayRadarPaletteSave": "บันทึก",
+  "displayRadarPaletteStandard": "มาตรฐาน (CWA)"
 }

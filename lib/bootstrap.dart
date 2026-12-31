@@ -86,6 +86,7 @@ import 'package:dpip/core/storage/retention.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/default_map_layer_controller.dart';
 import 'package:dpip/core/settings/color_vision_controller.dart';
+import 'package:dpip/core/settings/radar_palette_controller.dart';
 import 'package:dpip/core/settings/display_settings.dart';
 import 'package:dpip/core/settings/theme_controller.dart';
 import 'package:dpip/features/ai_chat/ai_chat_providers.dart';
@@ -282,6 +283,9 @@ Future<void> bootstrap() async {
   // Constructed before the first frame: it installs the saved setting into
   // AppColorVision, so nothing paints in standard colours and then corrects.
   final colorVision = ColorVisionController(settings);
+  // Same install-before-first-frame reason: the saved radar palette must
+  // already be in effect when the home backdrop asks for its first echo.
+  final radarPalette = RadarPaletteController(settings);
   final display = DisplaySettings(settings);
   final defaultMapLayer = DefaultMapLayerController(settings);
   final mapLayerOrder = MapLayerOrderController(settings);
@@ -580,6 +584,7 @@ Future<void> bootstrap() async {
     locale: locale,
     theme: theme,
     colorVision: colorVision,
+    radarPalette: radarPalette,
     display: display,
     defaultMapLayer: defaultMapLayer,
     mapLayerOrder: mapLayerOrder,

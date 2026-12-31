@@ -2499,5 +2499,18 @@
   "accountErrorStorage": "このスマートフォンにログイン情報を安全に保存できないため、ログインしていません。",
   "accountErrorExpired": "ログインが無効になりました。もう一度ログインしてください。",
   "mapEventNoArea": "このイベントには表示できる範囲がありません",
-  "mapEventAreaFailed": "イベントの範囲を読み込めませんでした"
+  "mapEventAreaFailed": "イベントの範囲を読み込めませんでした",
+  "displayRadarPalette": "レーダーの配色",
+  "displayRadarPaletteBlue": "青",
+  "displayRadarPaletteCustom": "カスタム階調",
+  "displayRadarPaletteCustomHint": "段をタップして色を変更します。段の間はなめらかに補間されます。",
+  "displayRadarPaletteCustomTitle": "カスタムレーダー階調",
+  "displayRadarPaletteDesc": "雨レーダーの配色を選びます。標準は台湾の気象署（CWA）と同じです。赤緑色弱向けの配色は雨が強まるほど明るくなり、高コントラスト配色は段階的な色帯で強さを示し、カスタム階調では各段の色を編集できます。",
+  "displayRadarPaletteGreen": "緑",
+  "displayRadarPaletteHighContrast": "高コントラスト",
+  "displayRadarPaletteRed": "赤",
+  "displayRadarPaletteRedGreen": "赤緑色弱",
+  "displayRadarPaletteReset": "リセット",
+  "displayRadarPaletteSave": "保存",
+  "displayRadarPaletteStandard": "標準（CWA）"
 }

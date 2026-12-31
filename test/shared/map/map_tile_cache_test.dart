@@ -11,6 +11,7 @@ import 'package:dpip/core/network/etag_interceptor.dart';
 import 'package:dpip/core/network/network_usage_store.dart';
 import 'package:dpip/shared/map/map_tile_cache.dart';
 import 'package:dpip/shared/map/map_tile_warmer.dart';
+import 'package:dpip/shared/map/radar_palette.dart';
 import 'package:dpip/features/weather/data/frame_tile_repository.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +40,27 @@ Uint8List wireTileData(Object? raw) => switch (raw) {
   Uint8List data => data,
   _ => throw StateError('unexpected tile wire data: $raw'),
 };
+
+/// A 256x256 PNG carrying only a 20 dBZ green echo.
+Future<Uint8List> _greenEchoTile() async {
+  final pixels = Uint8List(256 * 256 * 4);
+  for (var i = 0; i < pixels.length; i += 4) {
+    pixels[i + 1] = 0xff; // green
+    pixels[i + 3] = 0xff;
+  }
+  final completer = Completer<ui.Image>();
+  ui.decodeImageFromPixels(
+    pixels,
+    256,
+    256,
+    ui.PixelFormat.rgba8888,
+    completer.complete,
+  );
+  final image = await completer.future;
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return png!.buffer.asUint8List();
+}
 
 const pngSignature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
@@ -249,6 +271,82 @@ void main() {
     expect((served! as Map)[url], isNotNull);
     expect(((served as Map)[url] as Map)['data'], bytes);
   });
+
+  test(
+    'a radar echo is recoloured on serve under the red-green palette',
+    () async {
+      await cache.install();
+      const url = 'https://static.exptech.dev/api/v2/tiles/radar/1/2/3/4.webp';
+      try {
+        RadarPaletteTransform.install(RadarPalette.redGreen);
+        final tile = await _greenEchoTile();
+        await fromNative('putBatch', {
+          'entries': [
+            {'url': url, 'data': tile, 'contentType': 'image/webp'},
+          ],
+        });
+        final served = await fromNative('getBatch', {
+          'urls': [url],
+        });
+        final entry = (served! as Map)[url] as Map;
+        final forged = entry['data'];
+        expect(entry['contentType'], 'image/png');
+        expect(forged, isA<Uint8List>());
+        final codec = await ui.instantiateImageCodec(forged as Uint8List);
+        final frame = await codec.getNextFrame();
+        final decoded = await frame.image.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        );
+        frame.image.dispose();
+        codec.dispose();
+        final out = decoded!.buffer.asUint8List();
+        expect(out[1], 0x78, reason: 'echo recoloured to the red-green ramp');
+        expect(out[2], 0xb5);
+      } finally {
+        RadarPaletteTransform.install(RadarPalette.standard);
+      }
+    },
+  );
+
+  test(
+    'a radar miss is fetched and recoloured before native downloads it',
+    () async {
+      final fetched = <String>[];
+      final live = MapTileCache(
+        store,
+        fetch: (url) async {
+          fetched.add(url);
+          return _greenEchoTile();
+        },
+      );
+      try {
+        RadarPaletteTransform.install(RadarPalette.redGreen);
+        await live.install();
+        const url =
+            'https://static.exptech.dev/api/v2/tiles/radar/1/2/3/4.webp';
+        final served = await fromNative('getBatch', {
+          'urls': [url],
+        }) as Map;
+        expect(fetched, [url]);
+        final entry = served[url] as Map;
+        expect(entry['contentType'], 'image/png');
+        final codec = await ui.instantiateImageCodec(
+          entry['data'] as Uint8List,
+        );
+        final frame = await codec.getNextFrame();
+        final decoded = await frame.image.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        );
+        frame.image.dispose();
+        codec.dispose();
+        final out = decoded!.buffer.asUint8List();
+        expect(out[1], 0x78, reason: 'recoloured before first paint');
+        expect(out[2], 0xb5);
+      } finally {
+        RadarPaletteTransform.install(RadarPalette.standard);
+      }
+    },
+  );
 
   test('the malformed empty radar GIF is persisted as a valid PNG', () async {
     await cache.install();

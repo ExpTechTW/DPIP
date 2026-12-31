@@ -4948,4 +4948,45 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => 'Không tải được khu vực của sự kiện';
+
+  @override
+  String get displayRadarPalette => 'Bảng màu radar';
+
+  @override
+  String get displayRadarPaletteBlue => 'Xanh dương';
+
+  @override
+  String get displayRadarPaletteCustom => 'Dải màu tùy chỉnh';
+
+  @override
+  String get displayRadarPaletteCustomHint =>
+      'Chạm vào một mốc để đổi màu; giữa các mốc sẽ chuyển sắc mượt mà.';
+
+  @override
+  String get displayRadarPaletteCustomTitle => 'Dải màu radar tùy chỉnh';
+
+  @override
+  String get displayRadarPaletteDesc =>
+      'Chọn màu dùng cho radar mưa. Bảng chuẩn giống CWA; bảng cho người mù màu đỏ-lục sáng dần khi mưa mạnh hơn; bảng tương phản cao dùng các dải màu theo bậc để thể hiện cường độ; dải tùy chỉnh cho phép sửa màu từng mốc.';
+
+  @override
+  String get displayRadarPaletteGreen => 'Xanh lá';
+
+  @override
+  String get displayRadarPaletteHighContrast => 'Tương phản cao';
+
+  @override
+  String get displayRadarPaletteRed => 'Đỏ';
+
+  @override
+  String get displayRadarPaletteRedGreen => 'Mù màu đỏ-lục';
+
+  @override
+  String get displayRadarPaletteReset => 'Đặt lại';
+
+  @override
+  String get displayRadarPaletteSave => 'Lưu';
+
+  @override
+  String get displayRadarPaletteStandard => 'Tiêu chuẩn (CWA)';
 }

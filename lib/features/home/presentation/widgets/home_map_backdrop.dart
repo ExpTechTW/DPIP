@@ -17,6 +17,7 @@ import 'package:dpip/shared/map/camera_fit.dart';
 import 'package:dpip/shared/map/map_cache.dart';
 import 'package:dpip/shared/map/map_camera_handoff.dart';
 import 'package:dpip/shared/map/map_style.dart';
+import 'package:dpip/shared/map/radar_palette.dart';
 import 'package:dpip/shared/map/raster_frame_source.dart';
 import 'package:dpip/shared/widgets/region_bar.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
@@ -258,6 +259,7 @@ class _HomeMapBackdropState extends State<HomeMapBackdrop>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    RadarPaletteTransform.changes.addListener(_onPaletteChanged);
   }
 
   @override
@@ -304,6 +306,21 @@ class _HomeMapBackdropState extends State<HomeMapBackdrop>
   }
 
   void _onSelectionChanged() => _applySelection();
+
+  /// The palette switch on the radar layer has dropped the echo from L1; the
+  /// frame this backdrop holds is still the other palette's render, so forget
+  /// it and re-add the source — the cache serves it recoloured.
+  void _onPaletteChanged() {
+    _radarFrameOnMap = null;
+    _radarFrameEpoch = -1;
+    final radar = context.read<RadarRepository>();
+    unawaited(() async {
+      // Same URL, other palette: drop the native mirror's old-colour echo
+      // before re-adding the source so the first frame is the new ramp.
+      await radar.releaseTiles();
+      if (mounted) _refreshRadar();
+    }());
+  }
 
   void _onMapCreated(MapLibreMapController controller) {
     _controller = controller;
@@ -598,6 +615,7 @@ class _HomeMapBackdropState extends State<HomeMapBackdrop>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    RadarPaletteTransform.changes.removeListener(_onPaletteChanged);
     _regions?.removeListener(_onSelectionChanged);
     _resetSignal?.removeListener(_refreshRadar);
     _catchUpTimer?.cancel();

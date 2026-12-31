@@ -4932,4 +4932,45 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => 'โหลดพื้นที่ของเหตุการณ์ไม่ได้';
+
+  @override
+  String get displayRadarPalette => 'รูปแบบสีเรดาร์';
+
+  @override
+  String get displayRadarPaletteBlue => 'สีน้ำเงิน';
+
+  @override
+  String get displayRadarPaletteCustom => 'ระดับสีกำหนดเอง';
+
+  @override
+  String get displayRadarPaletteCustomHint =>
+      'แตะจุดระดับสีเพื่อเปลี่ยนสี ระหว่างจุดจะไล่เฉดอย่างนุ่มนวล';
+
+  @override
+  String get displayRadarPaletteCustomTitle => 'ระดับสีเรดาร์กำหนดเอง';
+
+  @override
+  String get displayRadarPaletteDesc =>
+      'เลือกสีที่ใช้แสดงเรดาร์ฝน แบบมาตรฐานตรงกับ CWA แบบสำหรับตาบอดสีแดง-เขียวจะสว่างขึ้นเมื่อฝนแรงขึ้น แบบคอนทราสต์สูงใช้แถบสีเป็นขั้นเพื่อบอกความรุนแรง และแบบกำหนดเองปรับสีแต่ละจุดได้';
+
+  @override
+  String get displayRadarPaletteGreen => 'สีเขียว';
+
+  @override
+  String get displayRadarPaletteHighContrast => 'คอนทราสต์สูง';
+
+  @override
+  String get displayRadarPaletteRed => 'สีแดง';
+
+  @override
+  String get displayRadarPaletteRedGreen => 'ตาบอดสีแดง-เขียว';
+
+  @override
+  String get displayRadarPaletteReset => 'รีเซ็ต';
+
+  @override
+  String get displayRadarPaletteSave => 'บันทึก';
+
+  @override
+  String get displayRadarPaletteStandard => 'มาตรฐาน (CWA)';
 }

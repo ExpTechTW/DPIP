@@ -17,6 +17,7 @@ import 'package:dpip/features/weather/domain/radar_repository.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/map/map_layer.dart';
 import 'package:dpip/shared/map/map_style.dart' show townLabelLayerId;
+import 'package:dpip/shared/map/radar_palette.dart';
 import 'package:dpip/shared/map/raster_timeline_layer.dart';
 import 'package:dpip/shared/widgets/map_color_legend.dart';
 import 'package:flutter/foundation.dart';
@@ -77,6 +78,9 @@ class RadarMapLayer extends RasterTimelineLayer
          (settings.getBool(SettingKeys.mapRadarShowWind) ?? false) &&
              !(settings.getBool(SettingKeys.mapRadarShowLightning) ?? false),
        );
+
+  @override
+  bool get drawsRadarTiles => true;
 
   @override
   final MapReferenceOutlineController referenceOutline;
@@ -192,13 +196,15 @@ class RadarMapLayer extends RasterTimelineLayer
     required ValueListenable<bool> showTerrain,
     required ValueChanged<bool> onShowTerrainChanged,
     required Future<void> Function() onReloadActive,
-  }) => RadarOverlayMenu(
-    layer: this,
-    showTownLabels: showTownLabels,
-    onShowTownLabelsChanged: onShowTownLabelsChanged,
-    showTerrain: showTerrain,
-    onShowTerrainChanged: onShowTerrainChanged,
-  );
+  }) {
+    return RadarOverlayMenu(
+      layer: this,
+      showTownLabels: showTownLabels,
+      onShowTownLabelsChanged: onShowTownLabelsChanged,
+      showTerrain: showTerrain,
+      onShowTerrainChanged: onShowTerrainChanged,
+    );
+  }
 
   @override
   String get id => 'radar';
@@ -216,12 +222,13 @@ class RadarMapLayer extends RasterTimelineLayer
 
   /// The dBZ key — CWA's own echo palette.
   ///
-  /// **Deliberately not colour-vision corrected.** The echo is a
-  /// server-rendered raster and MapLibre's raster layer exposes no colour
-  /// matrix, so those pixels keep their original hues; correcting the key would
-  /// leave it naming colours that are nowhere on the map, which is worse than a
-  /// key that is merely hard to read. Every stop is therefore marked
-  /// [ColorVisionFilter.rasterExemptHex] rather than left looking overlooked.
+  /// This is the standard key. Under a painted palette the echo is
+  /// recoloured by the tile cache on the serve path (see
+  /// `RadarPaletteTransform`), and [buildLegend] swaps this key for that
+  /// ramp's stops so the legend always names the colours on screen. Every
+  /// stop is marked [ColorVisionFilter.rasterExemptHex] because the echo
+  /// pixels are not touched by the global colour-vision filter: the
+  /// palette switch replaces them wholesale instead.
   static final List<ColorStop> _dbzStops = [
     (0, ColorVisionFilter.rasterExemptHex('#00FFFF')),
     (5, ColorVisionFilter.rasterExemptHex('#00A3FF')),
@@ -481,12 +488,23 @@ class RadarMapLayer extends RasterTimelineLayer
   Widget buildLegend(BuildContext context) => ListenableBuilder(
     listenable: chromeListenable,
     builder: (context, _) {
+      // The key names the echo on screen: under a non-standard palette it is
+      // the ramp the recolour actually paints, not CWA's. The palette lives
+      // on the display settings page; the map scaffold rebuilds it when the
+      // installed palette or custom ramp changes.
+      final legendStops = RadarPaletteTransform.active
+          ? <ColorStop>[
+              for (final (dbz, hex)
+                  in RadarPaletteTransform.activeLegendAnchors)
+                (dbz, ColorVisionFilter.rasterExemptHex(hex)),
+            ]
+          : _dbzStops;
       return MapLegendCard(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ColorScaleLegend(unit: 'dBZ', stops: _dbzStops),
+            ColorScaleLegend(unit: 'dBZ', stops: legendStops),
             chromeLegendSection(context),
           ],
         ),

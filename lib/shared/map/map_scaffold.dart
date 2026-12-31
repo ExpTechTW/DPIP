@@ -31,6 +31,7 @@ import 'package:dpip/shared/map/map_style.dart';
 import 'package:dpip/shared/map/map_timeline.dart';
 import 'package:dpip/shared/map/map_town_labels.dart';
 import 'package:dpip/shared/map/map_trace.dart';
+import 'package:dpip/shared/map/radar_palette.dart';
 import 'package:dpip/shared/map/raster_timeline_layer.dart';
 import 'package:dpip/shared/navigation/refresh_on_appear.dart'
     show VisibleTab, VisibleTabScope;
@@ -123,6 +124,10 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
   bool _restoreSurfaceAfterRecreate = false;
   late final MapInteractionTracker _mapInteraction;
   Future<void> _tileCacheReady = Future<void>.value();
+
+  /// The app's tile cache, for radar-L1 eviction on a palette change even when
+  /// the active layer is not the one drawing radar right now.
+  MapTileCache? _tileCache;
 
   /// The shell's visible-tab notifier — same contract as [BaseMap]: null
   /// (full-screen routes, previews) means always visible.
@@ -256,6 +261,7 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
     _scrubBackpressure.addListener(_onScrubBackpressureChanged);
     widget.eventHandoff?.addListener(_onEventHandoff);
     _settings = context.read<SettingsStore>();
+    _tileCache = context.read<MapTileCache?>();
     _showTerrain.value = _settings.getBool(SettingKeys.mapShowTerrain) ?? true;
     _showTownLabels.value =
         _settings.getBool(SettingKeys.mapShowTownLabels) ?? true;
@@ -266,6 +272,7 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
     );
     _gsiZoomEnabled = _gsi.enabled;
     _gsi.addListener(_onGsiChanged);
+    RadarPaletteTransform.changes.addListener(_onRadarPaletteChanged);
     _mapInteraction = MapInteractionTracker(
       onStart: () => _active.onMapGestureStart(),
       onEnd: () => _active.onMapGestureEnd(),
@@ -400,6 +407,7 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
     _showTownLabels.dispose();
     _showTerrain.dispose();
     _gsi.removeListener(_onGsiChanged);
+    RadarPaletteTransform.changes.removeListener(_onRadarPaletteChanged);
     _gsi.dispose();
     _basemapWarmer?.cancel();
     _handoff?.removeListener(_onHandoff);
@@ -408,6 +416,32 @@ class _MapScaffoldState extends State<MapScaffold> with WidgetsBindingObserver {
     _visibility?.removeListener(_onVisibilityChanged);
     _immersive?.removeListener(_onImmersiveChanged);
     super.dispose();
+  }
+
+  /// The radar palette is set on the display settings page, which can be
+  /// open while this map is alive underneath. Rebuild the legend and, when
+  /// the active layer currently draws radar echo tiles, drop its cached
+  /// native tiles and re-mount it — the same URL is now served in the other
+  /// palette, so a mirror hit would otherwise keep painting the old colours.
+  /// The question is asked of the layer because typhoon draws radar echo as
+  /// its default underlay while its id is `typhoon`, not `radar`.
+  void _onRadarPaletteChanged() {
+    if (!mounted) return;
+    setState(() {});
+    final layer = _active;
+    final redraw = layer.drawsRadarTiles;
+    unawaited(() async {
+      // Every radar echo tile in the native mirror is in the old palette now,
+      // whether or not the active layer is drawing radar at this moment:
+      // typhoon may currently show satellite or no underlay while older radar
+      // tiles remain cached. Drop them all before deciding whether to reload
+      // the active layer.
+      await _tileCache?.evictRadarTiles();
+      if (!redraw) return;
+      await layer.releaseRadarTileCache();
+      if (!mounted || !identical(layer, _active)) return;
+      await _reloadActive();
+    }());
   }
 
   /// The timeline's "now" and its frames went stale while this surface was

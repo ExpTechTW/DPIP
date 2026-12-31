@@ -45,6 +45,7 @@ import 'package:dpip/core/settings/onboarding_store.dart';
 import 'package:dpip/core/settings/release_highlights_store.dart';
 import 'package:dpip/core/settings/region_store.dart';
 import 'package:dpip/core/settings/color_vision_controller.dart';
+import 'package:dpip/core/settings/radar_palette_controller.dart';
 import 'package:dpip/core/settings/display_settings.dart';
 import 'package:dpip/core/settings/theme_controller.dart';
 import 'package:dpip/core/speech/speech_service.dart';
@@ -78,6 +79,9 @@ List<SingleChildWidget> coreProviders(SharedDeps deps) => [
   ChangeNotifierProvider<LocaleController>.value(value: deps.locale),
   ChangeNotifierProvider<ThemeController>.value(value: deps.theme),
   ChangeNotifierProvider<ColorVisionController>.value(value: deps.colorVision),
+  ChangeNotifierProvider<RadarPaletteController>.value(
+    value: deps.radarPalette,
+  ),
   ChangeNotifierProvider<DisplaySettings>.value(value: deps.display),
   ChangeNotifierProvider<DefaultMapLayerController>.value(
     value: deps.defaultMapLayer,

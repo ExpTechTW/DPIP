@@ -268,6 +268,19 @@ abstract interface class MapLayer {
   /// Removes this layer's sources/layers from [controller].
   Future<void> clear(MapLibreMapController controller);
 
+  /// Whether this layer currently draws radar echo tiles.
+  ///
+  /// Most layers draw none. A sheet layer can still draw them as an underlay
+  /// (typhoon shows radar echo by default), so this is asked of the layer
+  /// rather than guessed from its id. A radar palette change releases and
+  /// re-mounts every layer that answers true.
+  bool get drawsRadarTiles;
+
+  /// Drops this layer's radar tiles from the native mirror so the next render
+  /// asks the cache again for the palette now in effect. The bytes stay in the
+  /// local store. Only called while [drawsRadarTiles] is true.
+  Future<void> releaseRadarTileCache();
+
   /// Forgets any on-map state after the base style reloaded (a theme / dark-mode
   /// change rebuilds the style, which drops every runtime source/layer). Must
   /// NOT touch the controller — the map is already wiped — so the next [prepare]
@@ -390,4 +403,10 @@ mixin MapLayerDefaults implements MapLayer {
 
   @override
   void onStyleReset() {}
+
+  @override
+  bool get drawsRadarTiles => false;
+
+  @override
+  Future<void> releaseRadarTileCache() async {}
 }
