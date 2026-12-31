@@ -1,4 +1,4 @@
-/// The year-in-review story — five full-screen cards, one year.
+/// The year-in-review story — eight full-screen cards, one year.
 ///
 /// The page itself is a thin shell: [AsyncView] loads [YearReview] once, and
 /// the story below it draws whatever the review holds. Nothing on this screen
@@ -2065,8 +2065,8 @@ class _PlacesCardState extends _CardShellState<_PlacesCard> {
             index: 3,
             animation: entrance,
             child: _Headline(
-              value: summary.countyCount.toDouble(),
-              label: l10n.yearReviewPlacesCounties,
+              value: summary.townCount.toDouble(),
+              label: l10n.yearReviewPlacesTowns,
               controller: entrance,
               palette: palette,
             ),
@@ -2075,8 +2075,8 @@ class _PlacesCardState extends _CardShellState<_PlacesCard> {
             index: 5,
             animation: entrance,
             child: _Stat(
-              label: l10n.yearReviewPlacesTowns,
-              value: l10n.yearReviewPlaces(summary.townCount),
+              label: l10n.yearReviewSummaryCounties,
+              value: l10n.yearReviewCounties(summary.countyCount),
               palette: palette,
             ),
           ),
@@ -2482,8 +2482,8 @@ class _WeatherCardState extends _CardShellState<_WeatherCard> {
               index: 7,
               animation: entrance,
               child: Text(
-                MaterialLocalizations.of(context)
-                    .formatShortMonthDay(wettest.day),
+                _dayAndTown(context, wettest),
+                textAlign: TextAlign.center,
                 style: textTheme.bodySmall?.copyWith(color: palette.mutedInk),
               ),
             ),
@@ -2503,6 +2503,13 @@ class _WeatherCardState extends _CardShellState<_WeatherCard> {
     );
   }
 }
+
+/// When and where a reading was taken, on two lines: the year can hold more
+/// than one township's weather.
+String _dayAndTown(BuildContext context, WeatherDayValue value) => [
+  MaterialLocalizations.of(context).formatShortMonthDay(value.day),
+  ?value.town,
+].join('\n');
 
 /// The year's temperature span, growing out from the middle.
 ///
@@ -2619,7 +2626,10 @@ class _TemperatureEnd extends StatelessWidget {
           ),
         ),
         Text(
-          MaterialLocalizations.of(context).formatShortMonthDay(value.day),
+          _dayAndTown(context, value),
+          textAlign: alignment == CrossAxisAlignment.end
+              ? TextAlign.end
+              : TextAlign.start,
           style: textTheme.bodySmall?.copyWith(color: palette.mutedInk),
         ),
       ],
@@ -3328,16 +3338,14 @@ class _SummaryCardState extends _CardShellState<_SummaryCard> {
                         : l10n.yearReviewCount(quakes.feltCount),
                     palette: palette,
                   ),
-                  // Counties, never townships: this card is the one that gets
-                  // exported as a picture and shared into group chats, and the
-                  // county a person lives in is already enough to say where
-                  // they are. The five townships below stay on the app's own
-                  // places card.
+                  // A count only: this card is captured and shared where the
+                  // native pictures are not available. The five townships with
+                  // the most time stay on the app's own places card.
                   _Stat(
-                    label: l10n.yearReviewSummaryCounties,
+                    label: l10n.yearReviewPlacesTowns,
                     value: places == null
                         ? l10n.yearReviewSummaryNoData
-                        : l10n.yearReviewCounties(places.countyCount),
+                        : l10n.yearReviewPlaces(places.townCount),
                     palette: palette,
                   ),
                 ],

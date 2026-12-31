@@ -2544,7 +2544,6 @@
   "yearReviewShareFailed": "分享失敗，請再試一次",
   "yearReviewShareSubject": "我的 {year} 年度回顧",
   "yearReviewPlacesTitle": "待過的地方",
-  "yearReviewPlacesCounties": "個縣市",
   "yearReviewPlacesTowns": "去過的鄉鎮市區",
   "yearReviewPlacesTopTitle": "待最久的地方",
   "yearReviewPlacesHours": "{hours} 小時",
@@ -2574,5 +2573,5 @@
   "yearReviewPictureFailed": "無法產生分享圖，請重試。",
   "yearReviewPictureSummaryCaption": "一張圖看完這一年",
   "yearReviewPictureUsageCaption": "你都在幾點打開 DPIP",
-  "yearReviewPicturePlacesCaption": "在地圖上點亮去過的縣市"
+  "yearReviewPicturePlacesCaption": "在地圖上點亮去過的鄉鎮市區"
 }

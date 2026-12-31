@@ -2552,7 +2552,6 @@
   "yearReviewShareFailed": "แชร์ไม่สำเร็จ ลองอีกครั้ง",
   "yearReviewShareSubject": "ย้อนดูปี {year} ของฉัน",
   "yearReviewPlacesTitle": "สถานที่ที่คุณอยู่",
-  "yearReviewPlacesCounties": "จังหวัด",
   "yearReviewPlacesTowns": "ตำบลที่ไปมา",
   "yearReviewPlacesTopTitle": "อยู่ที่นานที่สุด",
   "yearReviewPlacesHours": "{hours} ชม.",
@@ -2582,5 +2581,5 @@
   "yearReviewPictureFailed": "สร้างรูปภาพไม่สำเร็จ ลองอีกครั้ง",
   "yearReviewPictureSummaryCaption": "ทั้งปีของคุณในรูปเดียว",
   "yearReviewPictureUsageCaption": "ช่วงเวลาที่คุณเปิด DPIP",
-  "yearReviewPicturePlacesCaption": "เมืองและเทศมณฑลที่คุณไป บนแผนที่"
+  "yearReviewPicturePlacesCaption": "ตำบลที่คุณไป บนแผนที่"
 }

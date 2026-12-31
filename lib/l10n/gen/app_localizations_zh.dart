@@ -4980,9 +4980,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get yearReviewPlacesTitle => '待過的地方';
 
   @override
-  String get yearReviewPlacesCounties => '個縣市';
-
-  @override
   String get yearReviewPlacesTowns => '去過的鄉鎮市區';
 
   @override
@@ -5087,7 +5084,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get yearReviewPictureUsageCaption => '你都在幾點打開 DPIP';
 
   @override
-  String get yearReviewPicturePlacesCaption => '在地圖上點亮去過的縣市';
+  String get yearReviewPicturePlacesCaption => '在地圖上點亮去過的鄉鎮市區';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -10062,9 +10059,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get yearReviewPlacesTitle => '待过的地方';
 
   @override
-  String get yearReviewPlacesCounties => '个县市';
-
-  @override
   String get yearReviewPlacesTowns => '去过的乡镇市区';
 
   @override
@@ -10169,7 +10163,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get yearReviewPictureUsageCaption => '你都在几点打开 DPIP';
 
   @override
-  String get yearReviewPicturePlacesCaption => '在地图上点亮去过的县市';
+  String get yearReviewPicturePlacesCaption => '在地图上点亮去过的乡镇市区';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -15079,7 +15073,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get yearReviewQuakesEmpty => '設定所在地後就可以睇';
 
   @override
-  String get yearReviewQuakesFelt => '震度 1 以上的次數';
+  String get yearReviewQuakesFelt => '震度 1 以上嘅次數';
 
   @override
   String get yearReviewQuakesNone => '呢一年冇感地震紀錄';
@@ -15142,20 +15136,17 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   }
 
   @override
-  String get yearReviewPlacesTitle => '待過的地方';
+  String get yearReviewPlacesTitle => '待過嘅地方';
 
   @override
-  String get yearReviewPlacesCounties => '個縣市';
+  String get yearReviewPlacesTowns => '去過嘅鄉鎮市區';
 
   @override
-  String get yearReviewPlacesTowns => '去過的鄉鎮市區';
-
-  @override
-  String get yearReviewPlacesTopTitle => '待最久的地方';
+  String get yearReviewPlacesTopTitle => '待得最耐嘅地方';
 
   @override
   String yearReviewPlacesHours(String hours) {
-    return '$hours 小時';
+    return '$hours 個鐘';
   }
 
   @override
@@ -15167,10 +15158,10 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get yearReviewPlacesOvernight => '最常過夜';
 
   @override
-  String get yearReviewPlacesEmpty => '開啟背景定位後才會記錄去過的地方';
+  String get yearReviewPlacesEmpty => '開咗背景定位先會記錄去過嘅地方';
 
   @override
-  String get yearReviewWeatherTitle => '所在地的天氣';
+  String get yearReviewWeatherTitle => '所在地嘅天氣';
 
   @override
   String get yearReviewWeatherHottest => '最熱';
@@ -15210,7 +15201,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   }
 
   @override
-  String get yearReviewSummaryCounties => '去過的縣市';
+  String get yearReviewSummaryCounties => '去過嘅縣市';
 
   @override
   String yearReviewCounties(int count) {
@@ -15223,7 +15214,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   }
 
   @override
-  String get yearReviewPictureTitle => '選擇分享圖';
+  String get yearReviewPictureTitle => '揀分享圖';
 
   @override
   String get yearReviewPictureSummary => '總覽';
@@ -15232,27 +15223,27 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get yearReviewPictureUsage => '使用時間';
 
   @override
-  String get yearReviewPicturePlaces => '去過的地方';
+  String get yearReviewPicturePlaces => '去過嘅地方';
 
   @override
   String get yearReviewPictureTrack => '移動軌跡';
 
   @override
   String yearReviewPictureTrackNote(int month) {
-    return '這張圖會畫出你 $month 月走過的大致路線（準確至約 1 公里），看到的人可能猜得出你常去的地方。';
+    return '呢張圖會畫出你 $month 月行過嘅大概路線（準確至約 1 公里），睇到嘅人可能估到你成日去邊。';
   }
 
   @override
-  String get yearReviewPictureFailed => '無法產生分享圖，請重試。';
+  String get yearReviewPictureFailed => '整唔到分享圖，請再試一次。';
 
   @override
-  String get yearReviewPictureSummaryCaption => '一張圖看完這一年';
+  String get yearReviewPictureSummaryCaption => '一張圖睇晒呢一年';
 
   @override
-  String get yearReviewPictureUsageCaption => '你都在幾點打開 DPIP';
+  String get yearReviewPictureUsageCaption => '你通常幾點開 DPIP';
 
   @override
-  String get yearReviewPicturePlacesCaption => '在地圖上點亮去過的縣市';
+  String get yearReviewPicturePlacesCaption => '喺地圖上點亮去過嘅鄉鎮市區';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -20228,9 +20219,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get yearReviewPlacesTitle => '待過的地方';
 
   @override
-  String get yearReviewPlacesCounties => '個縣市';
-
-  @override
   String get yearReviewPlacesTowns => '去過的鄉鎮市區';
 
   @override
@@ -20335,5 +20323,5 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get yearReviewPictureUsageCaption => '你都在幾點打開 DPIP';
 
   @override
-  String get yearReviewPicturePlacesCaption => '在地圖上點亮去過的縣市';
+  String get yearReviewPicturePlacesCaption => '在地圖上點亮去過的鄉鎮市區';
 }

@@ -2552,7 +2552,6 @@
   "yearReviewShareFailed": "共有できませんでした。もう一度お試しください。",
   "yearReviewShareSubject": "私の{year}年のふりかえり",
   "yearReviewPlacesTitle": "いた場所",
-  "yearReviewPlacesCounties": "県市",
   "yearReviewPlacesTowns": "訪れた市区町村",
   "yearReviewPlacesTopTitle": "長くいた場所",
   "yearReviewPlacesHours": "{hours} 時間",
@@ -2582,5 +2581,5 @@
   "yearReviewPictureFailed": "画像を作成できませんでした。もう一度お試しください。",
   "yearReviewPictureSummaryCaption": "1年をまるごと1枚に",
   "yearReviewPictureUsageCaption": "DPIPを開いた時間帯",
-  "yearReviewPicturePlacesCaption": "行った県と市を地図に"
+  "yearReviewPicturePlacesCaption": "行った市区町村を地図に"
 }

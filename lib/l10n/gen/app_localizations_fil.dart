@@ -5200,9 +5200,6 @@ class AppLocalizationsFil extends AppLocalizations {
   String get yearReviewPlacesTitle => 'Kung saan ka nagtagal';
 
   @override
-  String get yearReviewPlacesCounties => 'lalawigan';
-
-  @override
   String get yearReviewPlacesTowns => 'Mga bayan na napuntahan';
 
   @override
@@ -5313,5 +5310,5 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get yearReviewPicturePlacesCaption =>
-      'Mga county na napuntahan mo, sa mapa';
+      'Mga bayan na napuntahan mo, sa mapa';
 }

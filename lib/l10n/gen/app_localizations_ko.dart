@@ -5032,9 +5032,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get yearReviewPlacesTitle => '머문 곳';
 
   @override
-  String get yearReviewPlacesCounties => '개 시·군';
-
-  @override
   String get yearReviewPlacesTowns => '다녀온 읍면동';
 
   @override
@@ -5139,5 +5136,5 @@ class AppLocalizationsKo extends AppLocalizations {
   String get yearReviewPictureUsageCaption => 'DPIP를 연 시간대';
 
   @override
-  String get yearReviewPicturePlacesCaption => '다녀온 현과 시를 지도에';
+  String get yearReviewPicturePlacesCaption => '다녀온 읍면동을 지도에';
 }

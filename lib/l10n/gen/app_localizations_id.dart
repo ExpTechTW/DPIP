@@ -5180,9 +5180,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get yearReviewPlacesTitle => 'Tempat Anda tinggal';
 
   @override
-  String get yearReviewPlacesCounties => 'kabupaten/kota';
-
-  @override
   String get yearReviewPlacesTowns => 'Kecamatan yang dikunjungi';
 
   @override
@@ -5290,5 +5287,5 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get yearReviewPicturePlacesCaption =>
-      'Kota dan kabupaten yang Anda kunjungi, di peta';
+      'Kecamatan yang Anda kunjungi, di peta';
 }

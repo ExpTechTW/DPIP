@@ -149,7 +149,11 @@ YearReview _fullReview() {
     weather: WeatherYearSummary(
       recordedDays: 231,
       recordingSince: DateTime.utc(2026, 1, 1),
-      hottest: WeatherDayValue(day: DateTime.utc(2026, 7, 21), value: 36.8),
+      hottest: WeatherDayValue(
+        day: DateTime.utc(2026, 7, 21),
+        value: 36.8,
+        town: '臺北市 中正區',
+      ),
       coldest: WeatherDayValue(day: DateTime.utc(2026, 1, 12), value: 7.4),
       wettest: WeatherDayValue(day: DateTime.utc(2026, 8, 3), value: 84.5),
     ),
@@ -304,7 +308,7 @@ void main() {
     expect(
       find.text('No data yet'),
       findsNWidgets(4),
-      reason: 'opens, distance, felt quakes and counties each say so',
+      reason: 'opens, distance, felt quakes and townships each say so',
     );
 
     expect(tester.takeException(), isNull);

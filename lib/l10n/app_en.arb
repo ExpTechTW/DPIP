@@ -6427,13 +6427,9 @@
   "@yearReviewPlacesTitle": {
     "description": "Places card: title — the townships the year was spent in"
   },
-  "yearReviewPlacesCounties": "counties",
-  "@yearReviewPlacesCounties": {
-    "description": "Places card: caption under the number of counties visited"
-  },
   "yearReviewPlacesTowns": "Townships visited",
   "@yearReviewPlacesTowns": {
-    "description": "Places card: distinct townships visited"
+    "description": "Places card and last card: caption of the number of townships visited"
   },
   "yearReviewPlacesTopTitle": "Longest stays",
   "@yearReviewPlacesTopTitle": {
@@ -6528,7 +6524,7 @@
   },
   "yearReviewSummaryCounties": "Counties visited",
   "@yearReviewSummaryCounties": {
-    "description": "Last card: counties visited"
+    "description": "Places card: counties visited"
   },
   "yearReviewCounties": "{count, plural, =1{1 county} other{{count} counties}}",
   "@yearReviewCounties": {
@@ -6580,7 +6576,7 @@
   "@yearReviewPictureUsageCaption": {
     "description": "One line under the usage picture, saying what it shows"
   },
-  "yearReviewPicturePlacesCaption": "The counties you went to, on the map",
+  "yearReviewPicturePlacesCaption": "The townships you went to, on the map",
   "@yearReviewPicturePlacesCaption": {
     "description": "One line under the places picture, saying what it shows"
   }

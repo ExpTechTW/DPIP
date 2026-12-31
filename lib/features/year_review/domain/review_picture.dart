@@ -2,9 +2,10 @@
 ///
 /// The pictures are drawn by the native `dpip_review_pic` library from a small
 /// JSON document. This file is the only place that decides what goes into it,
-/// because a shared picture leaves the device: counties and never townships,
-/// no home city, no dates of where the user was. The library rejects a field
-/// it does not know, so an addition here is always a decision.
+/// because a shared picture leaves the device: which townships were visited,
+/// but not for how long, no overnight place, no home city, no dates of where
+/// the user was. The library rejects a field it does not know, so an addition
+/// here is always a decision.
 library;
 
 import 'dart:convert';
@@ -21,7 +22,7 @@ enum ReviewPictureCard {
   /// Opens, and the hours of the day they happened in.
   usage,
 
-  /// The counties visited, on a map.
+  /// The townships visited, on a map.
   places,
 
   /// One month's movement, to about 1 km.
@@ -131,7 +132,8 @@ Uint8List reviewPictureInput(YearReview review, ReviewPictureCard card) {
           ? null
           : {
               'counties': places.counties.toList(),
-              'town_count': places.townCount,
+              // Sorted: the set's own order says where the time was spent.
+              'town_codes': places.visitedTownCodes.toList()..sort(),
             },
       'weather': weather == null
           ? null
@@ -166,7 +168,7 @@ UsageSummary? _usage(YearReview review) {
 
 PlacesSummary? _places(YearReview review) {
   final places = review.places;
-  return places == null || places.counties.isEmpty ? null : places;
+  return places == null || places.visitedTownCodes.isEmpty ? null : places;
 }
 
 WeatherYearSummary? _weather(YearReview review) {

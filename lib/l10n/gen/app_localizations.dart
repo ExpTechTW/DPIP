@@ -9321,13 +9321,7 @@ abstract class AppLocalizations {
   /// **'Where you stayed'**
   String get yearReviewPlacesTitle;
 
-  /// Places card: caption under the number of counties visited
-  ///
-  /// In en, this message translates to:
-  /// **'counties'**
-  String get yearReviewPlacesCounties;
-
-  /// Places card: distinct townships visited
+  /// Places card and last card: caption of the number of townships visited
   ///
   /// In en, this message translates to:
   /// **'Townships visited'**
@@ -9435,7 +9429,7 @@ abstract class AppLocalizations {
   /// **'{month}'**
   String yearReviewMonthNumber(int month);
 
-  /// Last card: counties visited
+  /// Places card: counties visited
   ///
   /// In en, this message translates to:
   /// **'Counties visited'**
@@ -9504,7 +9498,7 @@ abstract class AppLocalizations {
   /// One line under the places picture, saying what it shows
   ///
   /// In en, this message translates to:
-  /// **'The counties you went to, on the map'**
+  /// **'The townships you went to, on the map'**
   String get yearReviewPicturePlacesCaption;
 }
 

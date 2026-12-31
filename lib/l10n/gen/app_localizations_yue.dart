@@ -4981,9 +4981,6 @@ class AppLocalizationsYue extends AppLocalizations {
   String get yearReviewPlacesTitle => '待過嘅地方';
 
   @override
-  String get yearReviewPlacesCounties => '個縣市';
-
-  @override
   String get yearReviewPlacesTowns => '去過嘅鄉鎮市區';
 
   @override
@@ -5088,5 +5085,5 @@ class AppLocalizationsYue extends AppLocalizations {
   String get yearReviewPictureUsageCaption => '你通常幾點開 DPIP';
 
   @override
-  String get yearReviewPicturePlacesCaption => '喺地圖點亮去過嘅縣市';
+  String get yearReviewPicturePlacesCaption => '喺地圖點亮去過嘅鄉鎮市區';
 }

@@ -5024,9 +5024,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get yearReviewPlacesTitle => 'いた場所';
 
   @override
-  String get yearReviewPlacesCounties => '県市';
-
-  @override
   String get yearReviewPlacesTowns => '訪れた市区町村';
 
   @override
@@ -5131,5 +5128,5 @@ class AppLocalizationsJa extends AppLocalizations {
   String get yearReviewPictureUsageCaption => 'DPIPを開いた時間帯';
 
   @override
-  String get yearReviewPicturePlacesCaption => '行った県と市を地図に';
+  String get yearReviewPicturePlacesCaption => '行った市区町村を地図に';
 }

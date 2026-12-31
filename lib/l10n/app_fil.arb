@@ -2552,7 +2552,6 @@
   "yearReviewShareFailed": "Hindi maibahagi. Subukan muli.",
   "yearReviewShareSubject": "Ang {year} kong pagbabalik-tanaw",
   "yearReviewPlacesTitle": "Kung saan ka nagtagal",
-  "yearReviewPlacesCounties": "lalawigan",
   "yearReviewPlacesTowns": "Mga bayan na napuntahan",
   "yearReviewPlacesTopTitle": "Pinakamatagal na tinirhan",
   "yearReviewPlacesHours": "{hours} oras",
@@ -2582,5 +2581,5 @@
   "yearReviewPictureFailed": "Hindi magawa ang larawan. Subukan muli.",
   "yearReviewPictureSummaryCaption": "Ang buong taon mo sa isang larawan",
   "yearReviewPictureUsageCaption": "Mga oras na binubuksan mo ang DPIP",
-  "yearReviewPicturePlacesCaption": "Mga county na napuntahan mo, sa mapa"
+  "yearReviewPicturePlacesCaption": "Mga bayan na napuntahan mo, sa mapa"
 }

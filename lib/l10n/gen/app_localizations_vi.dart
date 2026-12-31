@@ -5167,9 +5167,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get yearReviewPlacesTitle => 'Nơi bạn đã ở';
 
   @override
-  String get yearReviewPlacesCounties => 'huyện thị';
-
-  @override
   String get yearReviewPlacesTowns => 'Xã/phường đã đến';
 
   @override
@@ -5277,5 +5274,5 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get yearReviewPicturePlacesCaption =>
-      'Các huyện và thành phố bạn đã đến, trên bản đồ';
+      'Các xã/phường bạn đã đến, trên bản đồ';
 }

@@ -5150,9 +5150,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get yearReviewPlacesTitle => 'สถานที่ที่คุณอยู่';
 
   @override
-  String get yearReviewPlacesCounties => 'จังหวัด';
-
-  @override
   String get yearReviewPlacesTowns => 'ตำบลที่ไปมา';
 
   @override
@@ -5258,6 +5255,5 @@ class AppLocalizationsTh extends AppLocalizations {
   String get yearReviewPictureUsageCaption => 'ช่วงเวลาที่คุณเปิด DPIP';
 
   @override
-  String get yearReviewPicturePlacesCaption =>
-      'เมืองและเทศมณฑลที่คุณไป บนแผนที่';
+  String get yearReviewPicturePlacesCaption => 'ตำบลที่คุณไป บนแผนที่';
 }

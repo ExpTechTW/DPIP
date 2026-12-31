@@ -52,15 +52,15 @@ YearReview _review({MonthPath? lastMonth = _path}) => YearReview(
   places: const PlacesSummary(
     top: [
       PlaceStay(
-        townCode: '63000050',
-        cityName: '臺北市',
-        townName: '中正區',
+        townCode: '970',
+        cityName: '花蓮縣',
+        townName: '花蓮市',
         hours: 812.5,
       ),
     ],
     townCount: 3,
     countyCount: 2,
-    visitedTownCodes: {'63000050'},
+    visitedTownCodes: {'970', '103', '100'},
     counties: {'臺北市', '花蓮縣'},
     overnightTown: '臺北市 中正區',
   ),
@@ -74,14 +74,24 @@ YearReview _review({MonthPath? lastMonth = _path}) => YearReview(
 
 void main() {
   group('reviewPictureInput', () {
-    test('carries no township, home city or exact position', () {
+    test('carries no stay, home city or exact position', () {
       for (final card in ReviewPictureCard.values) {
         final text = utf8.decode(reviewPictureInput(_review(), card));
         expect(text, isNot(contains('中正區')), reason: card.name);
-        expect(text, isNot(contains('63000050')), reason: card.name);
+        expect(text, isNot(contains('812.5')), reason: card.name);
         expect(text, isNot(contains('高雄市')), reason: card.name);
         expect(text, isNot(contains('25.2987')), reason: card.name);
       }
+    });
+
+    test('lists the townships visited, not in order of time spent', () {
+      final json = jsonDecode(
+        utf8.decode(reviewPictureInput(_review(), ReviewPictureCard.summary)),
+      ) as Map<String, dynamic>;
+      expect(json['places'], {
+        'counties': ['臺北市', '花蓮縣'],
+        'town_codes': ['100', '103', '970'],
+      });
     });
 
     test('puts the movement only in the picture that draws it', () {

@@ -5166,9 +5166,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yearReviewPlacesTitle => 'Where you stayed';
 
   @override
-  String get yearReviewPlacesCounties => 'counties';
-
-  @override
   String get yearReviewPlacesTowns => 'Townships visited';
 
   @override
@@ -5278,5 +5275,5 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get yearReviewPicturePlacesCaption =>
-      'The counties you went to, on the map';
+      'The townships you went to, on the map';
 }

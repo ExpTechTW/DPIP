@@ -1159,9 +1159,9 @@ The last card of the year review offers up to four pictures to share: an
 overview, app use, places visited and one month's movement. The native
 `dpip_review_pic` library draws them from the JSON that
 `lib/features/year_review/domain/review_picture.dart` builds. That file decides
-what may leave the device: counties and never townships, no home city, and
-movement only as ~1 km cells, only in the one picture that draws it. The sheet
-says so under that picture.
+what may leave the device: the townships visited but not the time spent in them,
+no overnight place, no home city, and movement only as ~1 km cells, only in the
+one picture that draws it. The sheet says so under that picture.
 
 The pictures are in Traditional Chinese only. In another language, or in a
 build without the library, the button shares a capture of the card instead.

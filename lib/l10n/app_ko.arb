@@ -2552,7 +2552,6 @@
   "yearReviewShareFailed": "공유하지 못했어요. 다시 시도해 주세요.",
   "yearReviewShareSubject": "나의 {year}년 돌아보기",
   "yearReviewPlacesTitle": "머문 곳",
-  "yearReviewPlacesCounties": "개 시·군",
   "yearReviewPlacesTowns": "다녀온 읍면동",
   "yearReviewPlacesTopTitle": "가장 오래 머문 곳",
   "yearReviewPlacesHours": "{hours}시간",
@@ -2582,5 +2581,5 @@
   "yearReviewPictureFailed": "이미지를 만들지 못했어요. 다시 시도해 주세요.",
   "yearReviewPictureSummaryCaption": "한 해를 한 장에",
   "yearReviewPictureUsageCaption": "DPIP를 연 시간대",
-  "yearReviewPicturePlacesCaption": "다녀온 현과 시를 지도에"
+  "yearReviewPicturePlacesCaption": "다녀온 읍면동을 지도에"
 }
