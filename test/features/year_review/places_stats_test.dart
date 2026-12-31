@@ -120,8 +120,7 @@ void main() {
         _cell(22.0, 121.0): 3600,
         _cell(21.9, 121.0): 3000,
       };
-      // Six townships in five counties: C1 and C2 share a county, and no town
-      // has enough time to be dropped from the count.
+      // Six townships, one more than the list shows.
       final codes = {
         _cell(25.0, 121.0): 'A1',
         _cell(24.0, 121.0): 'B1',
@@ -149,11 +148,6 @@ void main() {
       expect(summary.top.first.hours, closeTo(6000 / 3600, 0.001));
       expect(summary.townCount, 6);
       expect(summary.visitedTownCodes, hasLength(6));
-      expect(
-        summary.countyCount,
-        5,
-        reason: 'C1 and C2 are two townships of one county',
-      );
     });
 
     test('a tie is broken by code, so the order is stable', () {

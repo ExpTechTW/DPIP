@@ -2,7 +2,7 @@
 ///
 /// Pure, and given its two lookups rather than a [TownBoundaries] or a
 /// [TownDirectory], so the interesting rules — the cap, the night window, the
-/// ranking, the county count — can be tested with a fake map of two townships
+/// ranking — can be tested with a fake map of two townships
 /// instead of a 350k-vertex boundary table.
 ///
 /// The numbers it works from are the scan's own: milliseconds are not involved,
@@ -86,16 +86,9 @@ PlacesSummary? aggregatePlaces({
     overnight = '${town.cityName} ${town.townName}';
   }
 
-  final counties = {
-    for (final entry in ranked)
-      if (towns[entry.key] case final town?) town.cityName,
-  };
-
   return PlacesSummary(
     top: top,
     townCount: dwellByTown.length,
-    countyCount: counties.length,
-    counties: counties,
     visitedTownCodes: dwellByTown.keys.toSet(),
     overnightTown: mostNight > 0 ? overnight : null,
   );

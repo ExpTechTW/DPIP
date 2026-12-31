@@ -2570,8 +2570,6 @@
   "yearReviewQuakeDistribution": "Phân bố theo cường độ",
   "yearReviewQuakeLatest": "Gần nhất",
   "yearReviewMonthNumber": "{month}",
-  "yearReviewSummaryCounties": "Huyện thị đã đến",
-  "yearReviewCounties": "{count, plural, other{{count} huyện thị}}",
   "yearReviewPictureTitle": "Chọn hình ảnh",
   "yearReviewPictureSummary": "Tổng quan",
   "yearReviewPictureUsage": "Sử dụng ứng dụng",

@@ -5243,19 +5243,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get yearReviewSummaryCounties => 'Kabupaten/kota yang dikunjungi';
-
-  @override
-  String yearReviewCounties(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count kabupaten/kota',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get yearReviewPictureTitle => 'Pilih gambar';
 
   @override

@@ -2071,15 +2071,6 @@ class _PlacesCardState extends _CardShellState<_PlacesCard> {
               palette: palette,
             ),
           ),
-          _Reveal(
-            index: 5,
-            animation: entrance,
-            child: _Stat(
-              label: l10n.yearReviewSummaryCounties,
-              value: l10n.yearReviewCounties(summary.countyCount),
-              palette: palette,
-            ),
-          ),
           const SizedBox(height: AppSpacing.md),
           _Reveal(
             index: 6,

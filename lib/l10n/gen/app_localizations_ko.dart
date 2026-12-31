@@ -5094,19 +5094,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get yearReviewSummaryCounties => '다녀온 시·군';
-
-  @override
-  String yearReviewCounties(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count개 시·군',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get yearReviewPictureTitle => '이미지 선택';
 
   @override

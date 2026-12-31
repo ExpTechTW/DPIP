@@ -2570,8 +2570,6 @@
   "yearReviewQuakeDistribution": "震度の分布",
   "yearReviewQuakeLatest": "最近の地震",
   "yearReviewMonthNumber": "{month}",
-  "yearReviewSummaryCounties": "訪れた県市",
-  "yearReviewCounties": "{count, plural, other{{count}県市}}",
   "yearReviewPictureTitle": "画像を選ぶ",
   "yearReviewPictureSummary": "まとめ",
   "yearReviewPictureUsage": "アプリの利用",

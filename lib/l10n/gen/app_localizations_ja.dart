@@ -5086,19 +5086,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get yearReviewSummaryCounties => '訪れた県市';
-
-  @override
-  String yearReviewCounties(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count県市',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get yearReviewPictureTitle => '画像を選ぶ';
 
   @override

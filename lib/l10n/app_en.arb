@@ -6522,19 +6522,6 @@
       }
     }
   },
-  "yearReviewSummaryCounties": "Counties visited",
-  "@yearReviewSummaryCounties": {
-    "description": "Places card: counties visited"
-  },
-  "yearReviewCounties": "{count, plural, =1{1 county} other{{count} counties}}",
-  "@yearReviewCounties": {
-    "description": "A number of counties, used on its own",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "yearReviewPictureTitle": "Choose a picture",
   "@yearReviewPictureTitle": {
     "description": "Title of the sheet for choosing which year-in-review picture to share"
@@ -6549,7 +6536,7 @@
   },
   "yearReviewPicturePlaces": "Places",
   "@yearReviewPicturePlaces": {
-    "description": "Picture choice: map of the counties visited"
+    "description": "Picture choice: map of the townships visited"
   },
   "yearReviewPictureTrack": "Movement",
   "@yearReviewPictureTrack": {

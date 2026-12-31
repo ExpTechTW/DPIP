@@ -142,7 +142,6 @@ YearReview _fullReview() {
         ),
       ],
       townCount: 24,
-      countyCount: 7,
       visitedTownCodes: {'A', 'B'},
       overnightTown: '臺北市 中正區',
     ),

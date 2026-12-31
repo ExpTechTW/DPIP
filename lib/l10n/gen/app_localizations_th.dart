@@ -5213,19 +5213,6 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get yearReviewSummaryCounties => 'จังหวัดที่ไปมา';
-
-  @override
-  String yearReviewCounties(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count จังหวัด',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get yearReviewPictureTitle => 'เลือกรูปภาพ';
 
   @override

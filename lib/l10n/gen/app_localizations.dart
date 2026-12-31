@@ -9429,18 +9429,6 @@ abstract class AppLocalizations {
   /// **'{month}'**
   String yearReviewMonthNumber(int month);
 
-  /// Places card: counties visited
-  ///
-  /// In en, this message translates to:
-  /// **'Counties visited'**
-  String get yearReviewSummaryCounties;
-
-  /// A number of counties, used on its own
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 county} other{{count} counties}}'**
-  String yearReviewCounties(int count);
-
   /// Title of the sheet for choosing which year-in-review picture to share
   ///
   /// In en, this message translates to:
@@ -9459,7 +9447,7 @@ abstract class AppLocalizations {
   /// **'App use'**
   String get yearReviewPictureUsage;
 
-  /// Picture choice: map of the counties visited
+  /// Picture choice: map of the townships visited
   ///
   /// In en, this message translates to:
   /// **'Places'**

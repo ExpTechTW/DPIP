@@ -5229,20 +5229,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get yearReviewSummaryCounties => 'Counties visited';
-
-  @override
-  String yearReviewCounties(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count counties',
-      one: '1 county',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get yearReviewPictureTitle => 'Choose a picture';
 
   @override

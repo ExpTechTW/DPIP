@@ -131,7 +131,6 @@ Uint8List reviewPictureInput(YearReview review, ReviewPictureCard card) {
       'places': places == null
           ? null
           : {
-              'counties': places.counties.toList(),
               // Sorted: the set's own order says where the time was spent.
               'town_codes': places.visitedTownCodes.toList()..sort(),
             },

@@ -2570,8 +2570,6 @@
   "yearReviewQuakeDistribution": "Sebaran intensitas",
   "yearReviewQuakeLatest": "Terbaru",
   "yearReviewMonthNumber": "{month}",
-  "yearReviewSummaryCounties": "Kabupaten/kota yang dikunjungi",
-  "yearReviewCounties": "{count, plural, other{{count} kabupaten/kota}}",
   "yearReviewPictureTitle": "Pilih gambar",
   "yearReviewPictureSummary": "Ringkasan",
   "yearReviewPictureUsage": "Penggunaan aplikasi",

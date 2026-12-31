@@ -2570,8 +2570,6 @@
   "yearReviewQuakeDistribution": "震度分布",
   "yearReviewQuakeLatest": "最近一次",
   "yearReviewMonthNumber": "{month}",
-  "yearReviewSummaryCounties": "去過的縣市",
-  "yearReviewCounties": "{count, plural, other{{count} 個縣市}}",
   "yearReviewPictureTitle": "選擇分享圖",
   "yearReviewPictureSummary": "總覽",
   "yearReviewPictureUsage": "使用時間",

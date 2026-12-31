@@ -2570,8 +2570,6 @@
   "yearReviewQuakeDistribution": "การกระจายตามความรุนแรง",
   "yearReviewQuakeLatest": "ครั้งล่าสุด",
   "yearReviewMonthNumber": "{month}",
-  "yearReviewSummaryCounties": "จังหวัดที่ไปมา",
-  "yearReviewCounties": "{count, plural, other{{count} จังหวัด}}",
   "yearReviewPictureTitle": "เลือกรูปภาพ",
   "yearReviewPictureSummary": "ภาพรวม",
   "yearReviewPictureUsage": "การใช้แอป",

@@ -5264,19 +5264,6 @@ class AppLocalizationsFil extends AppLocalizations {
   }
 
   @override
-  String get yearReviewSummaryCounties => 'Mga lalawigang napuntahan';
-
-  @override
-  String yearReviewCounties(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count lalawigan',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get yearReviewPictureTitle => 'Pumili ng larawan';
 
   @override

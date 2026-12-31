@@ -5043,19 +5043,6 @@ class AppLocalizationsYue extends AppLocalizations {
   }
 
   @override
-  String get yearReviewSummaryCounties => '去過嘅縣市';
-
-  @override
-  String yearReviewCounties(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count 個縣市',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get yearReviewPictureTitle => '揀分享圖';
 
   @override

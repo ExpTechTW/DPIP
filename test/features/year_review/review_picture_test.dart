@@ -59,9 +59,7 @@ YearReview _review({MonthPath? lastMonth = _path}) => YearReview(
       ),
     ],
     townCount: 3,
-    countyCount: 2,
     visitedTownCodes: {'970', '103', '100'},
-    counties: {'臺北市', '花蓮縣'},
     overnightTown: '臺北市 中正區',
   ),
   quakes: const QuakeSummary(
@@ -80,6 +78,7 @@ void main() {
         expect(text, isNot(contains('中正區')), reason: card.name);
         expect(text, isNot(contains('812.5')), reason: card.name);
         expect(text, isNot(contains('高雄市')), reason: card.name);
+        expect(text, isNot(contains('花蓮縣')), reason: card.name);
         expect(text, isNot(contains('25.2987')), reason: card.name);
       }
     });
@@ -89,7 +88,6 @@ void main() {
         utf8.decode(reviewPictureInput(_review(), ReviewPictureCard.summary)),
       ) as Map<String, dynamic>;
       expect(json['places'], {
-        'counties': ['臺北市', '花蓮縣'],
         'town_codes': ['100', '103', '970'],
       });
     });

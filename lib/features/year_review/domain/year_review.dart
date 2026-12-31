@@ -178,9 +178,7 @@ class PlacesSummary {
   const PlacesSummary({
     required this.top,
     required this.townCount,
-    required this.countyCount,
     required this.visitedTownCodes,
-    this.counties = const {},
     this.overnightTown,
   });
 
@@ -190,15 +188,8 @@ class PlacesSummary {
   /// Distinct townships the year touched.
   final int townCount;
 
-  /// Distinct counties (city level) — how
-  /// wide the year was.
-  final int countyCount;
-
   /// Every township visited, for lighting up the map.
   final Set<String> visitedTownCodes;
-
-  /// The counties behind [countyCount], e.g. `臺北市`, most time first.
-  final Set<String> counties;
 
   /// `cityName townName` of the township with the most small-hours time, or
   /// null when the year has no night-time record.

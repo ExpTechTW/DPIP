@@ -2570,8 +2570,6 @@
   "yearReviewQuakeDistribution": "진도 분포",
   "yearReviewQuakeLatest": "가장 최근",
   "yearReviewMonthNumber": "{month}",
-  "yearReviewSummaryCounties": "다녀온 시·군",
-  "yearReviewCounties": "{count, plural, other{{count}개 시·군}}",
   "yearReviewPictureTitle": "이미지 선택",
   "yearReviewPictureSummary": "요약",
   "yearReviewPictureUsage": "앱 사용",

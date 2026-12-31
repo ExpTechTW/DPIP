@@ -5230,19 +5230,6 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get yearReviewSummaryCounties => 'Huyện thị đã đến';
-
-  @override
-  String yearReviewCounties(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count huyện thị',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get yearReviewPictureTitle => 'Chọn hình ảnh';
 
   @override

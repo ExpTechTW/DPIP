@@ -5042,19 +5042,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get yearReviewSummaryCounties => '去過的縣市';
-
-  @override
-  String yearReviewCounties(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count 個縣市',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get yearReviewPictureTitle => '選擇分享圖';
 
   @override
@@ -10121,19 +10108,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get yearReviewSummaryCounties => '去过的县市';
-
-  @override
-  String yearReviewCounties(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count 个县市',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get yearReviewPictureTitle => '选择分享图';
 
   @override
@@ -15128,7 +15102,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get yearReviewShare => '分享';
 
   @override
-  String get yearReviewShareFailed => '分享失敗，請再試一次';
+  String get yearReviewShareFailed => '分享唔到，請再試一次';
 
   @override
   String yearReviewShareSubject(int year) {
@@ -15198,19 +15172,6 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   @override
   String yearReviewMonthNumber(int month) {
     return '$month';
-  }
-
-  @override
-  String get yearReviewSummaryCounties => '去過嘅縣市';
-
-  @override
-  String yearReviewCounties(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count 個縣市',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -20278,19 +20239,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String yearReviewMonthNumber(int month) {
     return '$month';
-  }
-
-  @override
-  String get yearReviewSummaryCounties => '去過的縣市';
-
-  @override
-  String yearReviewCounties(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count 個縣市',
-    );
-    return '$_temp0';
   }
 
   @override
