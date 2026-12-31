@@ -6,7 +6,7 @@
 Called by tool/dev/seed_year_review.sh, which pulls the files off the device,
 runs this, and puts them back. It exists because the year review reads three
 histories that an emulator cannot produce on its own — there is no GPS to fill
-`location_track.db`, and a reinstall empties `usage_count` and `weather_day` —
+`location_track.db`, and a reinstall empties `usage_count` and `weather_town_day` —
 so without it the cards can only ever be seen in their empty states.
 
 What it writes, from 1 January of the year to today (Taipei):
@@ -14,7 +14,7 @@ What it writes, from 1 January of the year to today (Taipei):
 - `location_track.db` is REPLACED: a Taipei commuter's year — home in 大安,
   work in 信義, weekend day trips, and a handful of HSR trips down the island —
   encoded exactly as the native `LocationTrackStore` writes it.
-- `usage_count` and `weather_day` in `dpip.db`: that year's rows are deleted
+- `usage_count` and `weather_town_day` in `dpip.db`: that year's rows are deleted
   and rewritten. Other years, and every other table, are left alone.
 
 Deterministic for a given --seed, so a screenshot can be reproduced.
@@ -188,7 +188,7 @@ def write_track(path: str, fixes) -> None:
 
 
 # ---------------------------------------------------------------------------
-# dpip.db — usage_count (UsageStore) and weather_day (WeatherDayStore). The
+# dpip.db — usage_count (UsageStore) and weather_town_day (WeatherDayStore). The
 # DDL is the stores' own, so CREATE IF NOT EXISTS is a no-op on a real file.
 # ---------------------------------------------------------------------------
 
@@ -198,9 +198,10 @@ USAGE_DDL = (
     "count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, bucket))"
 )
 WEATHER_DDL = (
-    "CREATE TABLE IF NOT EXISTS weather_day ("
-    "day TEXT PRIMARY KEY, town TEXT, temp_max REAL, temp_min REAL, "
-    "rain_max REAL, samples INTEGER NOT NULL DEFAULT 0)"
+    "CREATE TABLE IF NOT EXISTS weather_town_day ("
+    "day TEXT NOT NULL, town TEXT NOT NULL, temp_max REAL, temp_min REAL, "
+    "rain_max REAL, samples INTEGER NOT NULL DEFAULT 0, "
+    "PRIMARY KEY (day, town))"
 )
 
 # Opens by hour of day: a morning check, lunch, and the evening peak.
@@ -225,7 +226,7 @@ def write_dpip(path: str, rng: random.Random, first: dt.date, last: dt.date) -> 
     db.execute(WEATHER_DDL)
     lo, hi = _day_key(first), _day_key(dt.date(first.year + 1, 1, 1))
     db.execute("DELETE FROM usage_count WHERE day >= ? AND day < ?", (lo, hi))
-    db.execute("DELETE FROM weather_day WHERE day >= ? AND day < ?", (lo, hi))
+    db.execute("DELETE FROM weather_town_day WHERE day >= ? AND day < ?", (lo, hi))
 
     usage = []
     weather = []
@@ -270,7 +271,7 @@ def write_dpip(path: str, rng: random.Random, first: dt.date, last: dt.date) -> 
 
     db.executemany("INSERT INTO usage_count (day, bucket, count) VALUES (?, ?, ?)", usage)
     db.executemany(
-        "INSERT INTO weather_day (day, town, temp_max, temp_min, rain_max, samples) "
+        "INSERT INTO weather_town_day (day, town, temp_max, temp_min, rain_max, samples) "
         "VALUES (?, ?, ?, ?, ?, ?)",
         weather,
     )

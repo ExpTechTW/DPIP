@@ -60,6 +60,20 @@ void main() {
     },
   );
 
+  test('a day in two townships keeps each one\'s weather apart', () async {
+    final store = await _store();
+
+    await store.record('2026-07-21', town: 'A', temperature: 35, rain1h: 1);
+    await store.record('2026-07-21', town: 'B', temperature: 18, rain1h: 40);
+    await store.record('2026-07-21', town: 'A', temperature: 30);
+
+    final year = await store.year(2026);
+    expect(year.recordedDays, 1, reason: 'two rows, one day');
+    expect((year.hottest?.town, year.hottest?.value), ('A', 35));
+    expect((year.coldest?.town, year.coldest?.value), ('B', 18));
+    expect((year.wettest?.town, year.wettest?.value), ('B', 40));
+  });
+
   test('a day that only ever had rain still reports rain', () async {
     final store = await _store();
 

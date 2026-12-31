@@ -1,5 +1,8 @@
-/// The `weather_day` table — one row per day, the day's extremes at the user's
-/// own location.
+/// The `weather_town_day` table — one row per day and township, the day's
+/// extremes where the user was.
+///
+/// The township is part of the key: a day spent in two places is two rows, so
+/// one township's high is never filed under the other's name.
 ///
 /// This is a **new** record: it starts the first time the app sees a realtime
 /// observation for the user's township, and holds nothing that was not observed
@@ -16,15 +19,22 @@ import 'package:dpip/core/logging/log.dart';
 import 'package:sqlite_async/sqlite_async.dart';
 
 /// The table this store owns.
-const String weatherDayTable = 'weather_day';
+const String weatherDayTable = 'weather_town_day';
 
 /// One extreme for one day, as the year card prints it.
 class WeatherExtreme {
-  const WeatherExtreme({required this.day, required this.value});
+  const WeatherExtreme({
+    required this.day,
+    required this.town,
+    required this.value,
+  });
 
   /// A Taipei calendar day (`YYYY-MM-DD` in the row), midnight UTC in Dart so
   /// a caller can print a month and a day.
   final DateTime day;
+
+  /// The code of the township it was observed in.
+  final String town;
   final double value;
 }
 
@@ -71,19 +81,20 @@ class WeatherDayStore {
 
   /// Creates the table. Safe on every open.
   ///
-  /// `day` is the primary key because a day is the unit the card asks about;
-  /// a second observation of the same day is an upsert, not a second row.
+  /// A second observation of the same day in the same township is an upsert,
+  /// not a second row.
   static Future<void> createSchema(SqliteDatabase db) => db.execute(
     'CREATE TABLE IF NOT EXISTS $weatherDayTable ('
-    'day TEXT PRIMARY KEY, '
-    'town TEXT, '
+    'day TEXT NOT NULL, '
+    'town TEXT NOT NULL, '
     'temp_max REAL, '
     'temp_min REAL, '
     'rain_max REAL, '
-    'samples INTEGER NOT NULL DEFAULT 0)',
+    'samples INTEGER NOT NULL DEFAULT 0, '
+    'PRIMARY KEY (day, town))',
   );
 
-  /// Files one observation into [day]'s row, widening its extremes.
+  /// Files one observation into [town]'s row for [day], widening its extremes.
   ///
   /// Every extreme is NULL-safe on both sides: a day whose first observation
   /// this session lacked a temperature must still take the next one that has
@@ -92,7 +103,7 @@ class WeatherDayStore {
   /// go through `COALESCE`.
   Future<void> record(
     String day, {
-    String? town,
+    required String town,
     double? temperature,
     double? rain1h,
   }) async {
@@ -103,8 +114,7 @@ class WeatherDayStore {
         'INSERT INTO $weatherDayTable '
         '(day, town, temp_max, temp_min, rain_max, samples) '
         'VALUES (?, ?, ?, ?, ?, 1) '
-        'ON CONFLICT(day) DO UPDATE SET '
-        'town = COALESCE(excluded.town, town), '
+        'ON CONFLICT(day, town) DO UPDATE SET '
         'temp_max = MAX('
         'COALESCE(temp_max, excluded.temp_max), '
         'COALESCE(excluded.temp_max, temp_max)), '
@@ -131,10 +141,7 @@ class WeatherDayStore {
       final to = '${year + 1}-01-01';
       final row = await db.get(
         'SELECT '
-        'COUNT(*) AS days, '
-        'MAX(temp_max) AS hottest, '
-        'MIN(temp_min) AS coldest, '
-        'MAX(rain_max) AS wettest '
+        'COUNT(DISTINCT day) AS days '
         'FROM $weatherDayTable WHERE day >= ? AND day < ?',
         [from, to],
       );
@@ -185,17 +192,18 @@ class WeatherDayStore {
   }) async {
     final db = _db!;
     final row = await db.getOptional(
-      'SELECT day, $column AS value FROM $weatherDayTable '
+      'SELECT day, town, $column AS value FROM $weatherDayTable '
       'WHERE day >= ? AND day < ? AND $column IS NOT NULL '
-      // The day breaks a tie, so the same data always names the same day.
-      'ORDER BY $column ${descending ? 'DESC' : 'ASC'}, day ASC LIMIT 1',
+      // The key breaks a tie, so the same data always names the same row.
+      'ORDER BY $column ${descending ? 'DESC' : 'ASC'}, day, town LIMIT 1',
       [from, to],
     );
     if (row == null) return null;
     final day = _parseDay(row['day'] as String?);
     final value = (row['value'] as num?)?.toDouble();
-    if (day == null || value == null) return null;
-    return WeatherExtreme(day: day, value: value);
+    final town = row['town'] as String?;
+    if (day == null || town == null || value == null) return null;
+    return WeatherExtreme(day: day, town: town, value: value);
   }
 
   static DateTime? _parseDay(String? day) {

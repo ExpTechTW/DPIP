@@ -190,8 +190,8 @@ class PlacesSummary {
   /// Distinct townships the year touched.
   final int townCount;
 
-  /// Distinct counties (city level) — the number the card leads with, because
-  /// it says how wide the year was without saying where.
+  /// Distinct counties (city level) — how
+  /// wide the year was.
   final int countyCount;
 
   /// Every township visited, for lighting up the map.
@@ -207,10 +207,14 @@ class PlacesSummary {
 
 /// A value with the day it happened on, as the weather card prints it.
 class WeatherDayValue {
-  const WeatherDayValue({required this.day, required this.value});
+  const WeatherDayValue({required this.day, required this.value, this.town});
 
   /// A Taipei calendar day, midnight UTC as a place to keep it.
   final DateTime day;
+
+  /// `cityName townName` of where it was observed, or null when this build's
+  /// directory no longer knows the township.
+  final String? town;
   final double value;
 }
 

@@ -117,9 +117,15 @@ class YearReviewRepositoryImpl implements YearReviewRepository {
     );
   }
 
-  static WeatherDayValue? _dayValue(WeatherExtreme? extreme) => extreme == null
-      ? null
-      : WeatherDayValue(day: extreme.day, value: extreme.value);
+  WeatherDayValue? _dayValue(WeatherExtreme? extreme) {
+    if (extreme == null) return null;
+    final town = _towns.byCode(extreme.town);
+    return WeatherDayValue(
+      day: extreme.day,
+      value: extreme.value,
+      town: town == null ? null : '${town.cityName} ${town.townName}',
+    );
+  }
 
   /// The movement section, scanned on a background isolate because
   /// [LocationTrack.scan] is blocking.
@@ -290,7 +296,8 @@ class YearReviewRepositoryImpl implements YearReviewRepository {
   }
 
   /// Every report matching [min]/[max] this city felt, or null when any page
-  /// failed — a partial list would be a wrong count, not a smaller one.
+  /// failed or the last one allowed was still full — a partial list would be a
+  /// wrong count, not a smaller one.
   Future<List<PartialEarthquakeReport>?> _listAll({
     required String from,
     required String to,
@@ -315,11 +322,9 @@ class YearReviewRepositoryImpl implements YearReviewRepository {
       if (rows == null) return null;
       reports.addAll(rows);
       if (rows.length < _pageSize) return reports;
-      if (page == _maxPages) {
-        Log.warning('year review: earthquake pages capped at $_maxPages');
-      }
     }
-    return reports;
+    Log.warning('year review: more than $_maxPages pages of earthquakes');
+    return null;
   }
 
   /// Which level's list [id] appears in, or null when it is in none (a report

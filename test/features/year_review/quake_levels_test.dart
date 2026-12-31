@@ -22,6 +22,18 @@ import 'package:dpip/features/year_review/data/year_review_repository_impl.dart'
 import 'package:dpip/features/year_review/domain/year_review.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// A catalogue whose every page is full, however far it is read.
+class _EndlessReports extends _FakeReports {
+  _EndlessReports() : super(const {});
+
+  @override
+  Future<Result<List<PartialEarthquakeReport>>> list({
+    int limit = 30,
+    int page = 1,
+    ReportListQuery query = ReportListQuery.empty,
+  }) async => Ok([for (var i = 0; i < limit; i++) _report('$page-$i', 1, 1)]);
+}
+
 /// Answers the felt pass with everything, and each level pass with its own
 /// list — exactly the shape the real catalogue has.
 class _FakeReports implements ReportRepository {
@@ -180,6 +192,10 @@ void main() {
       reason: 'how hard it was is not, so the chip is hidden',
     );
     expect(quakes.monthly, [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0]);
+  });
+
+  test('a list cut off at the page limit is no count at all', () async {
+    expect(await _quakesOf(_EndlessReports()), isNull);
   });
 
   test('no felt report is an empty distribution, not a null one', () async {

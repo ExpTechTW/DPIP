@@ -31,7 +31,7 @@
 /// | `dpip.db`            | `mesh_node_metrics` | meshtastic  |
 /// | `dpip.db`            | `mesh_nodes`        | meshtastic  |
 /// | `dpip.db`            | `usage_count`       | usage       |
-/// | `dpip.db`            | `weather_day`       | weather     |
+/// | `dpip.db`            | `weather_town_day`  | weather     |
 /// | `http_etag_cache.db` | `http_cache`        | cache       |
 /// | `http_etag_cache.db` | `net_bucket`        | cache       |
 /// | `location_track.db`  | `fix`               | movement    |
