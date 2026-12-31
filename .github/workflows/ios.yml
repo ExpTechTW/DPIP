@@ -241,7 +241,7 @@ jobs:
       # changed patch never meets an SDK that holds the old one. release.yml
       # restores none of this (see the comment there).
       - name: Install toolchain (mise)
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
           cache_key_prefix: mise-v1-patches-${{ hashFiles('tool/patches/**') }}
           cache_save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
@@ -618,7 +618,7 @@ jobs:
       # The build job's SDK entry, restored and never saved from here: see the
       # comment on the build job's toolchain step.
       - name: Install toolchain (mise)
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
           cache_key_prefix: mise-v1-patches-${{ hashFiles('tool/patches/**') }}
           cache_save: false
