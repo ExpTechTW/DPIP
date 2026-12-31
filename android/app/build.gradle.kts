@@ -92,7 +92,9 @@ android {
         }
         sourceSets.getByName("storyqa").jniLibs.srcDir(jni)
     }
-    packaging.jniLibs.keepDebugSymbols += setOf("**/libeq_report_pic.so", "**/libeq_report_pic_story_qa.so")
+    // Vendored stripped. Stripping them again would change the bytes their hashes are checked against.
+    packaging.jniLibs.keepDebugSymbols +=
+        setOf("**/libeq_report_pic.so", "**/libeq_report_pic_story_qa.so", "**/libdpip_review_pic.so")
 
     // Robolectric inflates the Widget's real layouts and resolves its real
     // resources, so the unit-test run needs the merged resource table — which

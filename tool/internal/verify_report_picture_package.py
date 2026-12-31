@@ -1,4 +1,4 @@
-"""Check the selected EQR implementation in the final mobile application."""
+"""Check the earthquake and year-review renderers in the final mobile application."""
 import hashlib
 import io
 import json
@@ -20,6 +20,7 @@ REPORT_ASSETS = {
 ROOT = Path(__file__).resolve().parents[2]
 NATIVE_ROOT = ROOT / "native/eq_report_pic"
 VENDORED = NATIVE_ROOT / "production"
+REVIEW = ROOT / "native/dpip_review_pic"
 ASSETS = ROOT / "assets/fonts/report"
 SUPPLEMENTAL_NOTICES = ("GenShinGothic-OFL.txt", "NotoSansTC-OFL.txt", "README.md")
 BASEMAP = "d15da3febf0202b267481cecf179dfdffc9ff8fa89e48352a51ce22ffde511ca"
@@ -65,6 +66,21 @@ def approved_manifest(contents, revision, tree, digest, profile):
     check(len(manifest["symbols"]) == exports, "Wrong renderer symbol count")
     check(manifest["source_assets_sha256"]["data/basemap.bin"] == BASEMAP, "Wrong embedded basemap")
     return manifest
+
+
+def review_hashes():
+    """The year-review renderer's files and hashes, from its SHA256SUMS."""
+    lines = (REVIEW / "SHA256SUMS").read_text().splitlines()
+    return {name: digest for digest, name in (line.split("  ", 1) for line in lines)}
+
+
+def verify_review():
+    expected = review_hashes()
+    files = {path.relative_to(REVIEW).as_posix() for path in REVIEW.rglob("*") if not path.is_dir()}
+    check(files == set(expected) | {"SHA256SUMS"},
+          f"Unexpected year-review renderer files: {sorted(files ^ set(expected) ^ {'SHA256SUMS'})}")
+    for name, digest in expected.items():
+        check(sha256(REVIEW / name) == digest, f"Year-review renderer hash mismatch: {name}")
 
 
 def verify_vendored(manifest):
@@ -119,6 +135,9 @@ def check_ios(app, link_map, stage, manifest, *, signed):
     archive = Path(roots.pop()).resolve()
     check(archive.name == stem + ".a", f"Wrong linked archive: {archive}")
     relative = archive.relative_to(stage)
+    review_archives = set(re.findall(r"\s(/[^\n]+libdpip_review_pic\.a)[(\[]", link_map.read_text(errors="replace")))
+    check(len(review_archives) == 1, f"Expected one year-review archive in link map, found {review_archives}")
+    review_archive = Path(review_archives.pop()).resolve()
     platform = metadata["DTPlatformName"]
     check(platform in {"iphoneos", "iphonesimulator"}, f"Unexpected iOS platform: {platform}")
     sdk_slice = "ios-arm64" if platform == "iphoneos" else "ios-arm64_x86_64-simulator"
@@ -130,6 +149,8 @@ def check_ios(app, link_map, stage, manifest, *, signed):
         sha256(archive) == manifest["files_sha256"][relative.as_posix()],
         "Linked archive differs from its verified stage",
     )
+    check(sha256(review_archive) == review_hashes()[f"ios/{sdk_slice}/libdpip_review_pic.a"],
+          f"Wrong linked year-review archive: {review_archive}")
     fonts = app / "Frameworks/App.framework/flutter_assets/assets/fonts/report"
     check_assets(lambda name: (fonts / name).read_bytes(), manifest["files_sha256"])
     return f"{executable}, {platform} {', '.join(sorted(architectures))}, {len(expected)} exports, {relative}"
@@ -152,10 +173,19 @@ def check_android_entries(package, manifest, *, abis, module="", assets=False, s
         check(actual == expected, f"Unexpected ELF: {library}")
         if stored:
             check(package.getinfo(library).compress_type == zipfile.ZIP_STORED, f"Compressed ELF: {library}")
+    review = {name for name in names if re.search(r"(?:^|/)libdpip_review_pic[^/]*\.so$", name)}
+    check(review == {f"{module}lib/{abi}/libdpip_review_pic.so" for abi in abis},
+          f"Unexpected Android year-review libraries: {sorted(review)}")
+    for library in sorted(review):
+        relative = library.removeprefix(f"{module}lib/")
+        check(hashlib.sha256(package.read(library)).hexdigest() == review_hashes()[f"android/{relative}"],
+              f"Unexpected ELF: {library}")
+        if stored:
+            check(package.getinfo(library).compress_type == zipfile.ZIP_STORED, f"Compressed ELF: {library}")
     if assets:
         prefix = f"{module}assets/flutter_assets/assets/fonts/report/"
         check_assets(lambda name: package.read(prefix + name), manifest["files_sha256"])
-    return ", ".join(sorted(libraries))
+    return ", ".join(sorted(libraries | review))
 
 
 def check_android(artifact, inspection, manifest, *, bundle=False):
@@ -211,7 +241,8 @@ def main():
         manifest = approved_manifest((VENDORED / "manifest.json").read_bytes(),
                                      revision, tree, identity["production"], "production")
         verify_vendored(manifest)
-        print(f"Verified vendored production renderer {revision}")
+        verify_review()
+        print(f"Verified vendored production renderer {revision} and the year-review renderer")
         return
 
     check(command in {"ios", "ios-unsigned", "android", "aab", "apks"} and len(args) == 3,
