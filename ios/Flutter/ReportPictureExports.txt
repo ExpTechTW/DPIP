@@ -9,3 +9,10 @@ _eqr_render_share_png_with_options
 _eqr_renderer_free
 _eqr_renderer_new
 _eqr_version
+_drp_abi_version
+_drp_bytes_free
+_drp_last_error
+_drp_render_png
+_drp_renderer_free
+_drp_renderer_new
+_drp_version

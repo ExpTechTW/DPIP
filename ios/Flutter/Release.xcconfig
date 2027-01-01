@@ -1,2 +1,3 @@
 #include "Generated.xcconfig"
 #include "ReportPicture.xcconfig"
+#include "ReviewPicture.xcconfig"

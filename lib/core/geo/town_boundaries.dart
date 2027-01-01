@@ -212,6 +212,22 @@ class TownBoundaries {
         ? null
         : [shape.minLng, shape.minLat, shape.maxLng, shape.maxLat];
   }
+
+  /// Every township code this table knows.
+  ///
+  /// Read-only, and for drawing rather than for lookups: the year-in-review
+  /// map outlines the townships without visiting them, which needs the whole
+  /// list. [codeAt] remains the one way to ask "which township is this point".
+  Iterable<String> get codes => _shapes.keys;
+
+  /// Township [code]'s polygons, or null if unknown.
+  ///
+  /// Each polygon is `[outerRing, hole…]`, each ring a flat `[lng, lat, …]`
+  /// [Float64List]. Exposed as-is (no copy) because the only caller draws with
+  /// it, and a map builder copying 350k vertices would allocate more than the
+  /// drawing itself. **Read-only:** mutating a ring corrupts every later
+  /// [codeAt] in this app session.
+  List<List<Float64List>>? polygonsFor(String code) => _shapes[code]?.polygons;
 }
 
 /// One township's boundary: a bounding box (fast rejection) and its polygons.

@@ -18,7 +18,7 @@ import 'package:dpip/features/earthquake/domain/earthquake_report_snapshot.dart'
 import 'package:dpip/features/earthquake/domain/earthquake_share_input_v3.dart';
 import 'package:dpip/features/earthquake/presentation/widgets/earthquake_share_customization.dart';
 import 'package:dpip/features/earthquake/presentation/widgets/earthquake_share_png_cache.dart';
-import 'package:dpip/features/earthquake/presentation/widgets/report_image_save_feedback.dart';
+import 'package:dpip/shared/widgets/image_save_feedback.dart';
 import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/seismic/report_picture/report_picture.dart';
 import 'package:dpip/shared/widgets/share_action_row.dart';

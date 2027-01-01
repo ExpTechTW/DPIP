@@ -4817,4 +4817,330 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => '이벤트 범위를 불러오지 못했습니다';
+
+  @override
+  String yearReviewTitle(int year) {
+    return '$year년 돌아보기';
+  }
+
+  @override
+  String get yearReviewBannerSubtitle => 'DPIP와 함께한 한 해를 만나보세요';
+
+  @override
+  String get yearReviewClose => '닫기';
+
+  @override
+  String yearReviewIntroHeadline(int year) {
+    return '$year년 돌아보기';
+  }
+
+  @override
+  String get yearReviewIntroBody => '올 한 해 지진과 날씨를 DPIP와 함께 지켜봤어요.';
+
+  @override
+  String get yearReviewTapHint => '탭하여 계속';
+
+  @override
+  String get yearReviewPrivacyNote => '로컬 데이터는 서버에 업로드되지 않습니다.';
+
+  @override
+  String get yearReviewUsageTitle => '앱 사용 기록';
+
+  @override
+  String get yearReviewUsageEmpty => '아직 사용 기록이 없어요. 내년에 만나요.';
+
+  @override
+  String yearReviewUsageEmptyDate(String date) {
+    return '$date부터 기록 중이에요. 내년에 만나요.';
+  }
+
+  @override
+  String get yearReviewUsageOpens => '실행 횟수';
+
+  @override
+  String get yearReviewUsageActiveDays => '사용 일수';
+
+  @override
+  String get yearReviewUsageMinutes => '사용 시간';
+
+  @override
+  String get yearReviewUsageBusiestHour => '가장 많이 연 시간대';
+
+  @override
+  String yearReviewUsageHour(int hour) {
+    return '$hour시';
+  }
+
+  @override
+  String get yearReviewUsageTopScreen => '가장 많이 연 화면';
+
+  @override
+  String yearReviewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count일',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count분',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackTitle => '다녀온 곳';
+
+  @override
+  String get yearReviewTrackEmpty => '백그라운드 위치를 켜면 이동 기록이 남습니다.';
+
+  @override
+  String get yearReviewTrackKmLabel => '이동 거리(km)';
+
+  @override
+  String yearReviewTrackLoop(String laps) {
+    return '대만 한 바퀴 $laps회';
+  }
+
+  @override
+  String get yearReviewTrackPlaces => '방문한 곳';
+
+  @override
+  String yearReviewPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count곳',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackFixes => '위치 기록';
+
+  @override
+  String yearReviewFixes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewTrackBusiestMonth => '가장 많이 나간 달';
+
+  @override
+  String yearReviewTrackMonth(int month) {
+    return '$month월';
+  }
+
+  @override
+  String get yearReviewTrackNorth => '최북단';
+
+  @override
+  String get yearReviewTrackSouth => '최남단';
+
+  @override
+  String get yearReviewTrackEast => '최동단';
+
+  @override
+  String get yearReviewTrackWest => '최서단';
+
+  @override
+  String yearReviewCoordinate(String lat, String lng) {
+    return '북위 $lat° 동경 $lng°';
+  }
+
+  @override
+  String get yearReviewQuakesTitle => '유감 지진';
+
+  @override
+  String get yearReviewQuakesEmpty => '위치를 설정하면 볼 수 있어요';
+
+  @override
+  String get yearReviewQuakesFelt => '진도 1 이상 횟수';
+
+  @override
+  String get yearReviewQuakesNone => '올해는 느낀 지진이 없어요';
+
+  @override
+  String get yearReviewQuakesMaxIntensity => '최대 진도';
+
+  @override
+  String get yearReviewQuakesStrongest => '가장 강한 지진';
+
+  @override
+  String get yearReviewQuakesMagnitudeLabel => '규모';
+
+  @override
+  String yearReviewQuakesCity(String city) {
+    return '$city 기준';
+  }
+
+  @override
+  String yearReviewSummaryTitle(int year) {
+    return 'DPIP와 함께한 $year년';
+  }
+
+  @override
+  String get yearReviewSummaryOpens => '실행 횟수';
+
+  @override
+  String get yearReviewSummaryDistance => '이동 거리';
+
+  @override
+  String get yearReviewSummaryQuakes => '느낀 지진';
+
+  @override
+  String get yearReviewSummaryNoData => '데이터 없음';
+
+  @override
+  String yearReviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count회',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearReviewTrackKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String get yearReviewShare => '공유';
+
+  @override
+  String get yearReviewShareFailed => '공유하지 못했어요. 다시 시도해 주세요.';
+
+  @override
+  String yearReviewShareSubject(int year) {
+    return '나의 $year년 돌아보기';
+  }
+
+  @override
+  String get yearReviewPlacesTitle => '머문 곳';
+
+  @override
+  String get yearReviewPlacesTowns => '다녀온 읍면동';
+
+  @override
+  String get yearReviewPlacesTopTitle => '가장 오래 머문 곳';
+
+  @override
+  String yearReviewPlacesHours(String hours) {
+    return '$hours시간';
+  }
+
+  @override
+  String yearReviewPlacesRow(String town, String city) {
+    return '$town ($city)';
+  }
+
+  @override
+  String get yearReviewPlacesOvernight => '가장 많이 묵은 곳';
+
+  @override
+  String get yearReviewPlacesEmpty => '백그라운드 위치를 켜면 다녀온 곳이 기록됩니다.';
+
+  @override
+  String get yearReviewWeatherTitle => '현재 위치의 날씨';
+
+  @override
+  String get yearReviewWeatherHottest => '최고 기온';
+
+  @override
+  String get yearReviewWeatherColdest => '최저 기온';
+
+  @override
+  String get yearReviewWeatherWettest => '최대 1시간 강수량(mm)';
+
+  @override
+  String get yearReviewWeatherDays => '기록 일수';
+
+  @override
+  String get yearReviewWeatherEmpty => '아직 날씨 기록이 없어요';
+
+  @override
+  String yearReviewWeatherEmptyDate(String date) {
+    return '$date부터 기록 중이에요. 내년에 만나요.';
+  }
+
+  @override
+  String get yearReviewQuakeMonthsTitle => '월별 유감 지진';
+
+  @override
+  String get yearReviewQuakeMonthsByMonth => '월별 횟수';
+
+  @override
+  String get yearReviewQuakeDistribution => '진도 분포';
+
+  @override
+  String get yearReviewQuakeLatest => '가장 최근';
+
+  @override
+  String yearReviewMonthNumber(int month) {
+    return '$month';
+  }
+
+  @override
+  String get yearReviewPictureTitle => '이미지 선택';
+
+  @override
+  String get yearReviewPictureSummary => '요약';
+
+  @override
+  String get yearReviewPictureUsage => '앱 사용';
+
+  @override
+  String get yearReviewPicturePlaces => '다녀온 곳';
+
+  @override
+  String get yearReviewPictureTrack => '이동 경로';
+
+  @override
+  String yearReviewPictureTrackNote(int month) {
+    return '이 이미지에는 $month월에 다닌 대략적인 경로(약 1km 단위)가 표시돼요. 보는 사람이 자주 가는 곳을 짐작할 수 있어요.';
+  }
+
+  @override
+  String get yearReviewPictureFailed => '이미지를 만들지 못했어요. 다시 시도해 주세요.';
+
+  @override
+  String get yearReviewPictureSummaryCaption => '한 해를 한 장에';
+
+  @override
+  String get yearReviewPictureUsageCaption => 'DPIP를 연 시간대';
+
+  @override
+  String get yearReviewPicturePlacesCaption => '다녀온 읍면동을 지도에';
+
+  @override
+  String get yearReviewTaiwanQuakesTitle => '올해 대만 지진';
+
+  @override
+  String get yearReviewTaiwanQuakesCount => '규모 4.0 이상 지진';
+
+  @override
+  String get yearReviewTaiwanQuakesLegend =>
+      '현·시의 색은 올해 최대 진도이며, ✕는 진앙입니다. 진도가 클수록 크게 표시됩니다.';
+
+  @override
+  String get yearReviewTaiwanQuakesByMonth => '월별 규모 4.0 이상 지진';
+
+  @override
+  String get yearReviewTaiwanQuakesEmpty => '전국 지진 데이터를 가져올 수 없습니다';
+
+  @override
+  String get yearReviewTaiwanQuakesNone => '올해 규모 4.0 이상 지진은 없습니다';
 }

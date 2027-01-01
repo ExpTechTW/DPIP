@@ -78,6 +78,8 @@ android {
 
     val rendererRoot = rootProject.file("../native/eq_report_pic")
     sourceSets.getByName("production").jniLibs.srcDir(rendererRoot.resolve("production/android"))
+    // The year-review picture renderer, built by tool/dev/build_review_picture.sh.
+    sourceSets.getByName("main").jniLibs.srcDir(rootProject.file("../native/dpip_review_pic/android"))
 
     // Only the debug QA flavor can consume a locally verified QA stage.
     providers.environmentVariable("DPIP_EQR_QA_STAGE").orNull?.let { path ->
@@ -90,7 +92,9 @@ android {
         }
         sourceSets.getByName("storyqa").jniLibs.srcDir(jni)
     }
-    packaging.jniLibs.keepDebugSymbols += setOf("**/libeq_report_pic.so", "**/libeq_report_pic_story_qa.so")
+    // Vendored stripped. Stripping them again would change the bytes their hashes are checked against.
+    packaging.jniLibs.keepDebugSymbols +=
+        setOf("**/libeq_report_pic.so", "**/libeq_report_pic_story_qa.so", "**/libdpip_review_pic.so")
 
     // Robolectric inflates the Widget's real layouts and resolves its real
     // resources, so the unit-test run needs the merged resource table — which
