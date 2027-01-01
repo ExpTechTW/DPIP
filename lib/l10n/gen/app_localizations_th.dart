@@ -5252,6 +5252,10 @@ class AppLocalizationsTh extends AppLocalizations {
       'แผ่นดินไหวระดับความรุนแรง 4.0 ขึ้นไป';
 
   @override
+  String get yearReviewTaiwanQuakesLegend =>
+      'สีของแต่ละเขตแสดงความรุนแรงสูงสุดในปีนี้ ✕ คือจุดเหนือศูนย์กลางแผ่นดินไหว ยิ่งรุนแรงยิ่งใหญ่';
+
+  @override
   String get yearReviewTaiwanQuakesByMonth =>
       'แผ่นดินไหวระดับ 4.0 ขึ้นไปตามเดือน';
 

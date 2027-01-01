@@ -9501,6 +9501,12 @@ abstract class AppLocalizations {
   /// **'Earthquakes of magnitude 4.0 or higher'**
   String get yearReviewTaiwanQuakesCount;
 
+  /// No description provided for @yearReviewTaiwanQuakesLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Counties show the strongest intensity they felt this year. ✕ marks an epicenter: the stronger the quake, the larger.'**
+  String get yearReviewTaiwanQuakesLegend;
+
   /// No description provided for @yearReviewTaiwanQuakesByMonth.
   ///
   /// In en, this message translates to:

@@ -2582,6 +2582,7 @@
   "yearReviewPicturePlacesCaption": "Mga bayan na napuntahan mo, sa mapa",
   "yearReviewTaiwanQuakesTitle": "Mga lindol sa Taiwan ngayong taon",
   "yearReviewTaiwanQuakesCount": "Mga lindol na magnitude 4.0 pataas",
+  "yearReviewTaiwanQuakesLegend": "Ipinapakita ng kulay ng mga county ang pinakamalakas na intensity na naramdaman nila ngayong taon. Ang ✕ ay sentro ng lindol: mas malaki kapag mas malakas.",
   "yearReviewTaiwanQuakesByMonth": "Mga lindol na magnitude 4.0 pataas ayon sa buwan",
   "yearReviewTaiwanQuakesEmpty": "Hindi makuha ang datos ng lindol sa buong bansa",
   "yearReviewTaiwanQuakesNone": "Walang lindol na magnitude 4.0 pataas ngayong taon"

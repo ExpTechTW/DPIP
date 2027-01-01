@@ -346,6 +346,7 @@ class NationwideQuakeSummary {
     required this.count,
     required this.monthly,
     required this.points,
+    this.countyIntensities,
     this.strongest,
   });
 
@@ -355,8 +356,14 @@ class NationwideQuakeSummary {
   /// Those reports per month of the year, January first — always 12 entries.
   final List<int> monthly;
 
-  /// The epicentres of those reports, oldest first, for the map dots.
+  /// The epicentres of those reports, oldest first, for the map's crosses.
   final List<NationwideQuakePoint> points;
+
+  /// The strongest intensity each county felt in the year, from every report
+  /// and not only the ones counted here, by full name (`臺北市`). A county that
+  /// felt none is left out. Null when it could not be read for all of them: a
+  /// map missing one county's colour would say that county felt nothing.
+  final Map<String, int>? countyIntensities;
 
   /// The largest of them, or null when there were none.
   final NationwideQuakeHighlight? strongest;
@@ -367,16 +374,12 @@ class NationwideQuakePoint {
   const NationwideQuakePoint({
     required this.latitude,
     required this.longitude,
-    required this.magnitude,
     required this.intensity,
   });
 
   final double latitude;
   final double longitude;
 
-  /// The report's magnitude — the dot's size.
-  final double magnitude;
-
-  /// The report's nationwide maximum intensity — the dot's colour.
+  /// The report's nationwide maximum intensity — the cross's size and colour.
   final int intensity;
 }

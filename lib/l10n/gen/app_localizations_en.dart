@@ -5271,6 +5271,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Earthquakes of magnitude 4.0 or higher';
 
   @override
+  String get yearReviewTaiwanQuakesLegend =>
+      'Counties show the strongest intensity they felt this year. ✕ marks an epicenter: the stronger the quake, the larger.';
+
+  @override
   String get yearReviewTaiwanQuakesByMonth =>
       'Magnitude 4.0+ earthquakes by month';
 

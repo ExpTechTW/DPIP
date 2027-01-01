@@ -5307,6 +5307,10 @@ class AppLocalizationsFil extends AppLocalizations {
       'Mga lindol na magnitude 4.0 pataas';
 
   @override
+  String get yearReviewTaiwanQuakesLegend =>
+      'Ipinapakita ng kulay ng mga county ang pinakamalakas na intensity na naramdaman nila ngayong taon. Ang ✕ ay sentro ng lindol: mas malaki kapag mas malakas.';
+
+  @override
   String get yearReviewTaiwanQuakesByMonth =>
       'Mga lindol na magnitude 4.0 pataas ayon sa buwan';
 

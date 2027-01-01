@@ -2582,6 +2582,7 @@
   "yearReviewPicturePlacesCaption": "Các xã/phường bạn đã đến, trên bản đồ",
   "yearReviewTaiwanQuakesTitle": "Động đất ở Đài Loan trong năm nay",
   "yearReviewTaiwanQuakesCount": "Động đất từ cấp độ 4.0 trở lên",
+  "yearReviewTaiwanQuakesLegend": "Màu của huyện và thành phố là cường độ lớn nhất trong năm. ✕ là tâm chấn: càng mạnh càng lớn.",
   "yearReviewTaiwanQuakesByMonth": "Động đất từ cấp độ 4.0 trở lên theo tháng",
   "yearReviewTaiwanQuakesEmpty": "Không thể lấy dữ liệu động đất toàn quốc",
   "yearReviewTaiwanQuakesNone": "Không có động đất từ cấp độ 4.0 trở lên trong năm nay"

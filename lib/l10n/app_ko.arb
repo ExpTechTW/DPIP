@@ -2582,6 +2582,7 @@
   "yearReviewPicturePlacesCaption": "다녀온 읍면동을 지도에",
   "yearReviewTaiwanQuakesTitle": "올해 대만 지진",
   "yearReviewTaiwanQuakesCount": "규모 4.0 이상 지진",
+  "yearReviewTaiwanQuakesLegend": "현·시의 색은 올해 최대 진도이며, ✕는 진앙입니다. 진도가 클수록 크게 표시됩니다.",
   "yearReviewTaiwanQuakesByMonth": "월별 규모 4.0 이상 지진",
   "yearReviewTaiwanQuakesEmpty": "전국 지진 데이터를 가져올 수 없습니다",
   "yearReviewTaiwanQuakesNone": "올해 규모 4.0 이상 지진은 없습니다"

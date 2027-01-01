@@ -5132,6 +5132,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get yearReviewTaiwanQuakesCount => '규모 4.0 이상 지진';
 
   @override
+  String get yearReviewTaiwanQuakesLegend =>
+      '현·시의 색은 올해 최대 진도이며, ✕는 진앙입니다. 진도가 클수록 크게 표시됩니다.';
+
+  @override
   String get yearReviewTaiwanQuakesByMonth => '월별 규모 4.0 이상 지진';
 
   @override

@@ -6569,6 +6569,7 @@
   },
   "yearReviewTaiwanQuakesTitle": "Earthquakes in Taiwan this year",
   "yearReviewTaiwanQuakesCount": "Earthquakes of magnitude 4.0 or higher",
+  "yearReviewTaiwanQuakesLegend": "Counties show the strongest intensity they felt this year. ✕ marks an epicenter: the stronger the quake, the larger.",
   "yearReviewTaiwanQuakesByMonth": "Magnitude 4.0+ earthquakes by month",
   "yearReviewTaiwanQuakesEmpty": "Nationwide earthquake data is unavailable",
   "yearReviewTaiwanQuakesNone": "No magnitude 4.0 or higher earthquakes this year"

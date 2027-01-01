@@ -5124,6 +5124,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get yearReviewTaiwanQuakesCount => 'マグニチュード4.0以上の地震';
 
   @override
+  String get yearReviewTaiwanQuakesLegend =>
+      '県と市の色はこの1年の最大震度、✕は震央です。震度が大きいほど大きく表示します。';
+
+  @override
   String get yearReviewTaiwanQuakesByMonth => '月別のマグニチュード4.0以上の地震';
 
   @override

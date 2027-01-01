@@ -2582,6 +2582,7 @@
   "yearReviewPicturePlacesCaption": "喺地圖點亮去過嘅鄉鎮市區",
   "yearReviewTaiwanQuakesTitle": "台灣呢一年嘅地震",
   "yearReviewTaiwanQuakesCount": "規模 4.0 以上嘅地震",
+  "yearReviewTaiwanQuakesLegend": "縣市顏色係最大震度，✕ 係震央，越大震度越強",
   "yearReviewTaiwanQuakesByMonth": "各月規模 4.0 以上嘅地震",
   "yearReviewTaiwanQuakesEmpty": "拎唔到全國地震資料",
   "yearReviewTaiwanQuakesNone": "呢一年冇規模 4.0 以上嘅地震"

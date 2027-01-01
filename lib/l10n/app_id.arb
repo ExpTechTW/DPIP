@@ -2582,6 +2582,7 @@
   "yearReviewPicturePlacesCaption": "Kecamatan yang Anda kunjungi, di peta",
   "yearReviewTaiwanQuakesTitle": "Gempa bumi di Taiwan tahun ini",
   "yearReviewTaiwanQuakesCount": "Gempa bumi magnitudo 4,0 atau lebih",
+  "yearReviewTaiwanQuakesLegend": "Warna kabupaten/kota menunjukkan intensitas terkuat yang dirasakan tahun ini. ✕ menandai episentrum: makin kuat, makin besar.",
   "yearReviewTaiwanQuakesByMonth": "Gempa bumi magnitudo 4,0+ menurut bulan",
   "yearReviewTaiwanQuakesEmpty": "Data gempa bumi nasional tidak tersedia",
   "yearReviewTaiwanQuakesNone": "Tidak ada gempa bumi magnitudo 4,0 atau lebih tahun ini"

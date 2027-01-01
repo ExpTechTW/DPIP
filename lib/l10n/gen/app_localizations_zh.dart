@@ -5080,6 +5080,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get yearReviewTaiwanQuakesCount => '規模 4.0 以上的地震';
 
   @override
+  String get yearReviewTaiwanQuakesLegend => '縣市顏色是最大震度，✕ 是震央，越大震度越強';
+
+  @override
   String get yearReviewTaiwanQuakesByMonth => '各月規模 4.0 以上的地震';
 
   @override
@@ -10159,6 +10162,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get yearReviewTaiwanQuakesCount => '规模 4.0 以上的地震';
+
+  @override
+  String get yearReviewTaiwanQuakesLegend => '县市颜色是最大震度，✕ 是震中，越大震度越强';
 
   @override
   String get yearReviewTaiwanQuakesByMonth => '各月规模 4.0 以上的地震';
@@ -15243,6 +15249,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get yearReviewTaiwanQuakesCount => '規模 4.0 以上嘅地震';
 
   @override
+  String get yearReviewTaiwanQuakesLegend => '縣市顏色係最大震度，✕ 係震央，越大震度越強';
+
+  @override
   String get yearReviewTaiwanQuakesByMonth => '各月規模 4.0 以上嘅地震';
 
   @override
@@ -20323,6 +20332,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get yearReviewTaiwanQuakesCount => '規模 4.0 以上的地震';
+
+  @override
+  String get yearReviewTaiwanQuakesLegend => '縣市顏色是最大震度，✕ 是震央，越大震度越強';
 
   @override
   String get yearReviewTaiwanQuakesByMonth => '各月規模 4.0 以上的地震';

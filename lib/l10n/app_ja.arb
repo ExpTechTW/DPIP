@@ -2582,6 +2582,7 @@
   "yearReviewPicturePlacesCaption": "行った市区町村を地図に",
   "yearReviewTaiwanQuakesTitle": "台湾における今年の地震",
   "yearReviewTaiwanQuakesCount": "マグニチュード4.0以上の地震",
+  "yearReviewTaiwanQuakesLegend": "県と市の色はこの1年の最大震度、✕は震央です。震度が大きいほど大きく表示します。",
   "yearReviewTaiwanQuakesByMonth": "月別のマグニチュード4.0以上の地震",
   "yearReviewTaiwanQuakesEmpty": "全国の地震データを取得できません",
   "yearReviewTaiwanQuakesNone": "今年はマグニチュード4.0以上の地震はありません"

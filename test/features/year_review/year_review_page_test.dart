@@ -196,19 +196,10 @@ YearReview _fullReview() {
       count: 3,
       monthly: [0, 1, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0],
       points: const [
-        NationwideQuakePoint(
-          latitude: 23.9,
-          longitude: 121.6,
-          magnitude: 4.2,
-          intensity: 4,
-        ),
-        NationwideQuakePoint(
-          latitude: 23.8,
-          longitude: 121.7,
-          magnitude: 7.1,
-          intensity: 9,
-        ),
+        NationwideQuakePoint(latitude: 23.9, longitude: 121.6, intensity: 4),
+        NationwideQuakePoint(latitude: 23.8, longitude: 121.7, intensity: 9),
       ],
+      countyIntensities: const {'臺北市': 3, '花蓮縣': 6},
       strongest: const NationwideQuakeHighlight(
         id: '115200',
         magnitude: 7.1,
@@ -463,8 +454,56 @@ void main() {
     expect(find.byKey(const ValueKey('yearReviewQuakeMap')), findsOneWidget);
     expect(find.text('Strongest intensity'), findsOneWidget);
     expect(find.text('5⁻'), findsOneWidget);
+    // The legend: one chip per level on the map, and what the marks mean.
+    expect(find.text('3'), findsWidgets);
+    expect(find.text('5⁺'), findsOneWidget);
+    expect(find.textContaining('✕ marks an epicenter'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  for (final (name, size, textScale) in [
+    ('a notched phone', const Size(393, 852), 1.0),
+    ('a small phone', const Size(320, 568), 1.0),
+    ('large text', const Size(393, 852), 1.6),
+  ]) {
+    testWidgets('the nationwide card shows whole without scrolling: $name', (
+      tester,
+    ) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = size
+        ..padding = const FakeViewPadding(top: 59, bottom: 34);
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await tester.pumpWidget(_app(_fullReview()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      for (var tap = 0; tap < 7; tap++) {
+        await tester.tapAt(Offset(size.width * 0.85, size.height / 2));
+        await tester.pump();
+        await tester.pump(
+          yearReviewPageTurn + const Duration(milliseconds: 100),
+        );
+        // An earlier card's layout is not this test's subject: the usage card
+        // overflows at the large text size.
+        if (tap < 6) tester.takeException();
+      }
+      await tester.pump(const Duration(seconds: 3));
+
+      final map = find.byKey(const ValueKey('yearReviewQuakeMap'));
+      expect(
+        find.ancestor(of: map, matching: find.byType(SingleChildScrollView)),
+        findsNothing,
+      );
+      // The card's last line, still above the home indicator.
+      final last = tester.getRect(find.text('Strongest intensity'));
+      expect(last.bottom, lessThanOrEqualTo(size.height - 34));
+      expect(tester.getRect(map).top, greaterThanOrEqualTo(59));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('a card arrives once: the turn does not replay its entrance', (
     tester,

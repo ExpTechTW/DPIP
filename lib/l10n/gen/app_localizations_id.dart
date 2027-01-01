@@ -5284,6 +5284,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Gempa bumi magnitudo 4,0 atau lebih';
 
   @override
+  String get yearReviewTaiwanQuakesLegend =>
+      'Warna kabupaten/kota menunjukkan intensitas terkuat yang dirasakan tahun ini. ✕ menandai episentrum: makin kuat, makin besar.';
+
+  @override
   String get yearReviewTaiwanQuakesByMonth =>
       'Gempa bumi magnitudo 4,0+ menurut bulan';
 

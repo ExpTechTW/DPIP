@@ -341,6 +341,7 @@ class YearReviewRepositoryImpl implements YearReviewRepository {
     try {
       final from = '$year-01-01';
       final to = '$year-12-31';
+      final countiesFuture = _countyIntensities(from, to);
       final reports = await _listAll(from: from, to: to, minMagnitude: 4.0);
       if (reports == null) {
         Log.warning('year review: nationwide earthquake list failed for $year');
@@ -370,10 +371,10 @@ class YearReviewRepositoryImpl implements YearReviewRepository {
             NationwideQuakePoint(
               latitude: report.latitude,
               longitude: report.longitude,
-              magnitude: report.magnitude,
               intensity: report.intensity,
             ),
         ],
+        countyIntensities: await countiesFuture,
         strongest: _strongestNationwide(reports),
       );
     } catch (error, stackTrace) {
@@ -382,6 +383,58 @@ class YearReviewRepositoryImpl implements YearReviewRepository {
         stackTrace,
         'reading nationwide earthquake reports for $year',
       );
+      return null;
+    }
+  }
+
+  /// The strongest intensity each county felt, or null when any could not be
+  /// read.
+  ///
+  /// A list row only has the nationwide maximum, so each county is asked
+  /// whether it felt level k or more, halving the scale each time: three or
+  /// four one-row requests, where the details of a year's reports would be
+  /// hundreds.
+  Future<Map<String, int>?> _countyIntensities(String from, String to) async {
+    Future<int?> strongestIn(String county) async {
+      var low = 0;
+      var high = 9;
+      while (low < high) {
+        final level = (low + high + 1) ~/ 2;
+        final result = await _reports.list(
+          limit: 1,
+          query: ReportListQuery(
+            startTime: from,
+            endTime: to,
+            city: county,
+            cityMinInt: level,
+          ),
+        );
+        final rows = result.valueOrNull;
+        if (rows == null) return null;
+        if (rows.isEmpty) {
+          high = level - 1;
+        } else {
+          low = level;
+        }
+      }
+      return low;
+    }
+
+    try {
+      final counties = _towns.cities;
+      final levels = await Future.wait(counties.map(strongestIn));
+      final felt = <String, int>{};
+      for (var i = 0; i < counties.length; i++) {
+        final level = levels[i];
+        if (level == null) {
+          Log.warning('year review: no intensity for ${counties[i]}');
+          return null;
+        }
+        if (level > 0) felt[counties[i]] = level;
+      }
+      return felt;
+    } catch (error, stackTrace) {
+      Log.handle(error, stackTrace, 'reading the county intensities');
       return null;
     }
   }

@@ -5270,6 +5270,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get yearReviewTaiwanQuakesCount => 'Động đất từ cấp độ 4.0 trở lên';
 
   @override
+  String get yearReviewTaiwanQuakesLegend =>
+      'Màu của huyện và thành phố là cường độ lớn nhất trong năm. ✕ là tâm chấn: càng mạnh càng lớn.';
+
+  @override
   String get yearReviewTaiwanQuakesByMonth =>
       'Động đất từ cấp độ 4.0 trở lên theo tháng';
 

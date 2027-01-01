@@ -42,6 +42,7 @@ import 'package:dpip/l10n/gen/app_localizations.dart';
 import 'package:dpip/shared/seismic/intensity.dart';
 import 'package:dpip/shared/seismic/intensity_colors.dart';
 import 'package:dpip/shared/widgets/async_view.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
@@ -742,12 +743,35 @@ class _BlobPainter extends CustomPainter {
 /// The frame every card shares: background, safe area, centred content that
 /// never bounces.
 class _CardFrame extends StatelessWidget {
-  const _CardFrame({required this.child});
+  const _CardFrame({required this.child, this.fitsScreen = false});
 
   final Widget child;
 
+  /// Whether the card is scaled down to the screen instead of scrolling.
+  final bool fitsScreen;
+
   @override
   Widget build(BuildContext context) {
+    if (fitsScreen) {
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                // The width is set, or the box would lay the card out on one
+                // endless line and shrink that.
+                child: SizedBox(
+                  width: math.min(constraints.maxWidth, AppSpacing.xxl * 16),
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return SafeArea(
       child: Center(
         child: SingleChildScrollView(
@@ -798,6 +822,9 @@ abstract class _CardShellState<T extends _CardShell> extends State<T>
 
   /// This card's colours.
   _Palette paletteOf(BuildContext context);
+
+  /// Whether this card must show whole, without scrolling, on any screen.
+  bool get fitsScreen => false;
 
   /// This card's content, already wrapped in [_Reveal]s.
   Widget content(BuildContext context, _Palette palette);
@@ -873,7 +900,10 @@ abstract class _CardShellState<T extends _CardShell> extends State<T>
       animation: entrance,
       // The frame is passed through, so a shake moves the finished layout
       // instead of rebuilding it.
-      child: _CardFrame(child: content(context, palette)),
+      child: _CardFrame(
+        fitsScreen: fitsScreen,
+        child: content(context, palette),
+      ),
       builder: (context, child) =>
           Transform.translate(offset: Offset(contentShiftX(), 0), child: child),
     );
@@ -2487,18 +2517,23 @@ class _TaiwanFillPainter extends CustomPainter {
       !identical(old.paths, paths);
 }
 
-/// Taiwan's outlines with the year's magnitude-4+ earthquake epicentres
-/// plotted as dots, oldest first.
+/// Taiwan's counties in the colour of the strongest intensity each felt, with
+/// the year's magnitude-4+ epicentres crossed over them, oldest first.
 class _QuakeMap extends StatelessWidget {
   const _QuakeMap({
     super.key,
     required this.paths,
+    required this.intensities,
     required this.points,
     required this.progress,
     required this.ink,
   });
 
   final Future<Map<String, List<Path>>?> paths;
+
+  /// County name → the strongest intensity it felt. Empty leaves the map
+  /// uncoloured.
+  final Map<String, int> intensities;
   final List<NationwideQuakePoint> points;
   final Animation<double> progress;
   final Color ink;
@@ -2510,6 +2545,9 @@ class _QuakeMap extends StatelessWidget {
       builder: (context, snapshot) {
         final map = snapshot.data;
         if (map == null) return const SizedBox.shrink();
+        // Sorted here, once, rather than on every frame of the entrance.
+        final paintOrder = [for (var i = 0; i < points.length; i++) i]
+          ..sort((a, b) => points[a].intensity.compareTo(points[b].intensity));
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -2519,13 +2557,27 @@ class _QuakeMap extends StatelessWidget {
                 child: const SizedBox.expand(),
               ),
             ),
+            FadeTransition(
+              opacity: progress.drive(
+                CurveTween(curve: const Interval(0.1, 0.45)),
+              ),
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _CountyIntensityPainter(
+                    counties: map,
+                    intensities: intensities,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
             AnimatedBuilder(
               animation: progress,
               builder: (context, _) => CustomPaint(
-                painter: _QuakeDotPainter(
+                painter: _EpicentrePainter(
                   points: points,
+                  paintOrder: paintOrder,
                   progress: progress.value,
-                  ink: ink,
                 ),
                 child: const SizedBox.expand(),
               ),
@@ -2537,35 +2589,86 @@ class _QuakeMap extends StatelessWidget {
   }
 }
 
-/// Draws one dot per epicentre, sized by magnitude and coloured by intensity,
-/// with the dots lighting up in time order across the entrance.
-class _QuakeDotPainter extends CustomPainter {
-  const _QuakeDotPainter({
+/// Fills each county with the colour of the strongest intensity it felt, with
+/// dark borders so that neighbours of one colour still read as two counties.
+class _CountyIntensityPainter extends CustomPainter {
+  const _CountyIntensityPainter({
+    required this.counties,
+    required this.intensities,
+  });
+
+  final Map<String, List<Path>> counties;
+  final Map<String, int> intensities;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    canvas.save();
+    // Yilan reaches past the map's box, to islets beside the card's edge.
+    canvas.clipRect(Offset.zero & size);
+    canvas.scale(size.width, size.height);
+    for (final entry in counties.entries) {
+      final level = intensities[entry.key];
+      if (level == null) continue;
+      // One path for all the rings: a county around a city has that city as a
+      // hole, and filling the rings one by one would paint over it.
+      final shape = Path()..fillType = PathFillType.evenOdd;
+      for (final ring in entry.value) {
+        shape.addPath(ring, Offset.zero);
+      }
+      canvas.drawPath(shape, Paint()..color = IntensityColors.discrete(level));
+    }
+    // After every fill, or the next county's would cover half of each line.
+    final border = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9 / size.width
+      ..color = Colors.black54;
+    for (final entry in counties.entries) {
+      if (!intensities.containsKey(entry.key)) continue;
+      for (final ring in entry.value) {
+        canvas.drawPath(ring, border);
+      }
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_CountyIntensityPainter old) =>
+      !identical(old.counties, counties) ||
+      !mapEquals(old.intensities, intensities);
+}
+
+/// Draws one cross per epicentre, larger and recoloured the stronger it was,
+/// appearing in time order across the entrance.
+class _EpicentrePainter extends CustomPainter {
+  const _EpicentrePainter({
     required this.points,
+    required this.paintOrder,
     required this.progress,
-    required this.ink,
   });
 
   final List<NationwideQuakePoint> points;
 
+  /// Indices into [points], weakest first, so a strong quake's cross is never
+  /// under a weak one's.
+  final List<int> paintOrder;
+
   /// The card's entrance, 0 → 1.
   final double progress;
-
-  /// The outline colour laid over each dot, so a bright intensity colour
-  /// still separates from the card's gradient.
-  final Color ink;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || points.isEmpty) return;
-    final spanX = (_taiwanMapMaxLng - _taiwanMapMinLng) * _taiwanMapCosLat;
+    const spanX = (_taiwanMapMaxLng - _taiwanMapMinLng) * _taiwanMapCosLat;
     const spanY = _taiwanMapMaxLat - _taiwanMapMinLat;
-    final ring = Paint()
+    final casing = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8
-      ..color = ink.withValues(alpha: 0.55);
-    final fill = Paint()..style = PaintingStyle.fill;
-    for (var i = 0; i < points.length; i++) {
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.black87;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    for (final i in paintOrder) {
       final point = points[i];
       final alpha = _alphaFor(i);
       if (alpha <= 0) continue;
@@ -2576,13 +2679,22 @@ class _QuakeDotPainter extends CustomPainter {
           size.width;
       final y = (_taiwanMapMaxLat - point.latitude) / spanY * size.height;
       if (x < 0 || x > size.width || y < 0 || y > size.height) continue;
-      final radius =
-          (1.8 + (point.magnitude - 4.0) * 1.1).clamp(2.4, 7.5) *
-          (0.5 + 0.5 * alpha);
-      final center = Offset(x, y);
-      fill.color = IntensityColors.discrete(point.intensity);
-      canvas.drawCircle(center, radius, fill);
-      canvas.drawCircle(center, radius, ring);
+      // Half the cross's width: 2 at intensity 1, 10 at 7.
+      final arm = (1.0 + point.intensity) * (0.5 + 0.5 * alpha);
+      final width = 1.0 + point.intensity * 0.2;
+      final cross = Path()
+        ..moveTo(x - arm, y - arm)
+        ..lineTo(x + arm, y + arm)
+        ..moveTo(x + arm, y - arm)
+        ..lineTo(x - arm, y + arm);
+      // The dark edge keeps a cross readable on a county of its own colour.
+      canvas.drawPath(cross, casing..strokeWidth = width + 1.6);
+      canvas.drawPath(
+        cross,
+        stroke
+          ..strokeWidth = width
+          ..color = IntensityColors.discrete(point.intensity),
+      );
     }
   }
 
@@ -2590,18 +2702,14 @@ class _QuakeDotPainter extends CustomPainter {
   /// make each slice shorter so the whole year still finishes inside the
   /// card's clock, rather than the last ones waiting for another card.
   double _alphaFor(int rank) {
-    if (points.isEmpty) return 0;
     final span = math.min(0.10, 0.65 / points.length);
     final start = 0.10 + (rank / points.length) * (0.75 - span);
     return ((progress - start) / span).clamp(0.0, 1.0);
   }
 
   @override
-  bool shouldRepaint(_QuakeDotPainter old) =>
-      old.progress != progress ||
-      old.ink != ink ||
-      old.points.length != points.length ||
-      !identical(old.points, points);
+  bool shouldRepaint(_EpicentrePainter old) =>
+      old.progress != progress || !identical(old.points, points);
 }
 
 /// One line of the top-five list: rank, township, hours.
@@ -3296,7 +3404,7 @@ class _NationwideQuakesCard extends _CardShell {
 class _NationwideQuakesCardState
     extends _CardShellState<_NationwideQuakesCard> {
   /// Taiwan's county outlines, built once for this card from the township
-  /// boundaries and reused while the dots animate over them.
+  /// boundaries and reused while the crosses animate over them.
   late final Future<Map<String, List<Path>>?> _paths = _buildCountyPaths(
     context.read<Future<TownBoundaries>>(),
     context.read<TownDirectory>(),
@@ -3307,6 +3415,9 @@ class _NationwideQuakesCardState
       _paletteOf(Theme.of(context).colorScheme, _CardKind.taiwanQuakes);
 
   @override
+  bool get fitsScreen => true;
+
+  @override
   void onEntranceCue() => cueAt(0.6, 'count', HapticFeedback.lightImpact);
 
   @override
@@ -3314,6 +3425,9 @@ class _NationwideQuakesCardState
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
     final summary = widget.nationwide;
+    final counties = summary?.countyIntensities ?? const <String, int>{};
+    final media = MediaQuery.of(context);
+    final safeHeight = media.size.height - media.padding.vertical;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -3345,14 +3459,13 @@ class _NationwideQuakesCardState
             index: 1,
             animation: entrance,
             child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * 0.36,
-              ),
+              constraints: BoxConstraints(maxHeight: safeHeight * 0.36),
               child: AspectRatio(
                 aspectRatio: _taiwanMapAspect,
                 child: _QuakeMap(
                   key: const ValueKey('yearReviewQuakeMap'),
                   paths: _paths,
+                  intensities: counties,
                   points: summary.points,
                   progress: entrance,
                   ink: palette.ink,
@@ -3360,6 +3473,39 @@ class _NationwideQuakesCardState
               ),
             ),
           ),
+          if (counties.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            _Reveal(
+              index: 2,
+              animation: entrance,
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final (index, level)
+                      in (counties.values.toSet().toList()..sort()).indexed)
+                    _IntensityChip(
+                      level: level,
+                      count: 0,
+                      controller: entrance,
+                      index: index,
+                      showCount: false,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            _Reveal(
+              index: 2,
+              animation: entrance,
+              child: Text(
+                l10n.yearReviewTaiwanQuakesLegend,
+                textAlign: TextAlign.center,
+                style: textTheme.bodySmall?.copyWith(color: palette.mutedInk),
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.lg),
           _Reveal(
             index: 3,
@@ -3410,43 +3556,41 @@ class _NationwideQuakesCardState
                 palette: palette,
               ),
             ),
+            const SizedBox(height: AppSpacing.xs),
             _Reveal(
               index: 10,
               animation: entrance,
-              child: Text(
-                l10n.yearReviewQuakesMaxIntensity,
-                textAlign: TextAlign.center,
-                style: textTheme.labelLarge?.copyWith(color: palette.mutedInk),
-              ),
-            ),
-            _Reveal(
-              index: 11,
-              animation: entrance,
-              child: Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
-                child: Center(
-                  child: _IntensityChip(
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  Text(
+                    l10n.yearReviewQuakesMaxIntensity,
+                    style: textTheme.labelLarge?.copyWith(
+                      color: palette.mutedInk,
+                    ),
+                  ),
+                  _IntensityChip(
                     level: strongest.intensity,
                     count: 0,
                     controller: entrance,
                     index: 0,
                     showCount: false,
                   ),
-                ),
-              ),
-            ),
-            _Reveal(
-              index: 12,
-              animation: entrance,
-              child: Text(
-                MaterialLocalizations.of(context).formatMediumDate(
-                  DateTime.fromMillisecondsSinceEpoch(
-                    strongest.time,
-                    isUtc: true,
-                  ).add(const Duration(hours: 8)),
-                ),
-                textAlign: TextAlign.center,
-                style: textTheme.bodySmall?.copyWith(color: palette.mutedInk),
+                  Text(
+                    MaterialLocalizations.of(context).formatMediumDate(
+                      DateTime.fromMillisecondsSinceEpoch(
+                        strongest.time,
+                        isUtc: true,
+                      ).add(const Duration(hours: 8)),
+                    ),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: palette.mutedInk,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
