@@ -1,4 +1,4 @@
-/// The year-in-review story — eight full-screen cards, one year.
+/// The year-in-review story — nine full-screen cards, one year.
 ///
 /// The page itself is a thin shell: [AsyncView] loads [YearReview] once, and
 /// the story below it draws whatever the review holds. Nothing on this screen
@@ -30,6 +30,7 @@ import 'dart:ui' as ui;
 import 'package:dpip/app/theme/app_radius.dart';
 import 'package:dpip/app/theme/app_spacing.dart';
 import 'package:dpip/core/geo/town_boundaries.dart';
+import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/logging/log.dart';
 import 'package:dpip/core/realtime/app_time.dart';
 import 'package:dpip/core/settings/locale_config.dart';
@@ -98,7 +99,7 @@ class YearReviewPage extends StatelessWidget {
   }
 }
 
-/// The eight cards, in order. The order is the story's arc, and the index is
+/// The nine cards, in order. The order is the story's arc, and the index is
 /// how a card knows which palette and which reveal stagger it owns.
 enum _CardKind {
   intro,
@@ -108,6 +109,7 @@ enum _CardKind {
   weather,
   quakes,
   quakeMonths,
+  taiwanQuakes,
   summary,
 }
 
@@ -144,7 +146,7 @@ class _Story extends StatefulWidget {
 class _StoryState extends State<_Story> with TickerProviderStateMixin {
   /// One entry per [_CardKind]; kept in step by the page test, which walks
   /// them all, and by the assert in [build].
-  static const int _cardCount = 8;
+  static const int _cardCount = 9;
 
   late final PageController _pages = PageController()..addListener(_onScroll);
 
@@ -431,9 +433,15 @@ class _StoryState extends State<_Story> with TickerProviderStateMixin {
         animate: _animate,
         loop: _loop,
       ),
+      _NationwideQuakesCard(
+        nationwide: widget.review.nationwideQuakes,
+        active: active == 7,
+        animate: _animate,
+        loop: _loop,
+      ),
       _SummaryCard(
         review: widget.review,
-        active: active == 7,
+        active: active == 8,
         animate: _animate,
         loop: _loop,
         onSharingChanged: (sharing) =>
@@ -570,6 +578,11 @@ _Palette _paletteOf(ColorScheme scheme, _CardKind kind) => switch (kind) {
     start: scheme.inverseSurface,
     end: scheme.tertiary,
     ink: scheme.onInverseSurface,
+  ),
+  _CardKind.taiwanQuakes => _Palette(
+    start: scheme.tertiary,
+    end: scheme.primary,
+    ink: scheme.onTertiary,
   ),
   _CardKind.summary => _Palette(
     start: scheme.primary,
@@ -2120,67 +2133,211 @@ class _PlacesCardState extends _CardShellState<_PlacesCard> {
           ..sort();
     return [...ranked, ...rest];
   }
+}
 
-  /// Projects every township into the map's unit box, once.
-  static Future<Map<String, List<Path>>?> _buildTownPaths(
-    Future<TownBoundaries> table,
-  ) async {
-    try {
-      final boundaries = await table;
-      final spanX = (_taiwanMapMaxLng - _taiwanMapMinLng) * _taiwanMapCosLat;
-      const spanY = _taiwanMapMaxLat - _taiwanMapMinLat;
-      final paths = <String, List<Path>>{};
+/// Projects every township into the map's unit box, once.
+Future<Map<String, List<Path>>?> _buildTownPaths(
+  Future<TownBoundaries> table,
+) async {
+  try {
+    final boundaries = await table;
+    final spanX = (_taiwanMapMaxLng - _taiwanMapMinLng) * _taiwanMapCosLat;
+    const spanY = _taiwanMapMaxLat - _taiwanMapMinLat;
+    final paths = <String, List<Path>>{};
 
-      for (final code in boundaries.codes) {
-        final bounds = boundaries.boundsFor(code);
-        if (bounds == null) continue;
-        // Off the box entirely (the islands, the far south of the strait).
-        if (bounds[2] < _taiwanMapMinLng ||
-            bounds[0] > _taiwanMapMaxLng ||
-            bounds[3] < _taiwanMapMinLat ||
-            bounds[1] > _taiwanMapMaxLat) {
-          continue;
-        }
-        final polygons = boundaries.polygonsFor(code);
-        if (polygons == null) continue;
-
-        final built = <Path>[];
-        for (final polygon in polygons) {
-          // Even-odd, so a hole ring (a county around the city it encloses)
-          // stays a hole whichever way the source wound it.
-          final path = Path()..fillType = PathFillType.evenOdd;
-          var started = false;
-          for (final ring in polygon) {
-            if (ring.length < 6) continue;
-            var lastX = 0.0, lastY = 0.0;
-            for (var i = 0; i + 1 < ring.length; i += 2) {
-              final x = (ring[i] - _taiwanMapMinLng) * _taiwanMapCosLat / spanX;
-              final y = (_taiwanMapMaxLat - ring[i + 1]) / spanY;
-              final last = i + 2 >= ring.length;
-              if (i == 0) {
-                path.moveTo(x, y);
-                started = true;
-              } else if (last ||
-                  (x - lastX) * (x - lastX) + (y - lastY) * (y - lastY) >=
-                      _taiwanMapMinStepSq) {
-                path.lineTo(x, y);
-              } else {
-                continue;
-              }
-              lastX = x;
-              lastY = y;
-            }
-            path.close();
-          }
-          if (started) built.add(path);
-        }
-        if (built.isNotEmpty) paths[code] = built;
+    for (final code in boundaries.codes) {
+      final bounds = boundaries.boundsFor(code);
+      if (bounds == null) continue;
+      // Off the box entirely (the islands, the far south of the strait).
+      if (bounds[2] < _taiwanMapMinLng ||
+          bounds[0] > _taiwanMapMaxLng ||
+          bounds[3] < _taiwanMapMinLat ||
+          bounds[1] > _taiwanMapMaxLat) {
+        continue;
       }
-      return paths;
-    } catch (error, stackTrace) {
-      Log.handle(error, stackTrace, 'building the township outlines');
-      return null;
+      final polygons = boundaries.polygonsFor(code);
+      if (polygons == null) continue;
+
+      final built = <Path>[];
+      for (final polygon in polygons) {
+        // Even-odd, so a hole ring (a county around the city it encloses)
+        // stays a hole whichever way the source wound it.
+        final path = Path()..fillType = PathFillType.evenOdd;
+        var started = false;
+        for (final ring in polygon) {
+          if (ring.length < 6) continue;
+          var lastX = 0.0, lastY = 0.0;
+          for (var i = 0; i + 1 < ring.length; i += 2) {
+            final x = (ring[i] - _taiwanMapMinLng) * _taiwanMapCosLat / spanX;
+            final y = (_taiwanMapMaxLat - ring[i + 1]) / spanY;
+            final last = i + 2 >= ring.length;
+            if (i == 0) {
+              path.moveTo(x, y);
+              started = true;
+            } else if (last ||
+                (x - lastX) * (x - lastX) + (y - lastY) * (y - lastY) >=
+                    _taiwanMapMinStepSq) {
+              path.lineTo(x, y);
+            } else {
+              continue;
+            }
+            lastX = x;
+            lastY = y;
+          }
+          path.close();
+        }
+        if (started) built.add(path);
+      }
+      if (built.isNotEmpty) paths[code] = built;
     }
+    return paths;
+  } catch (error, stackTrace) {
+    Log.handle(error, stackTrace, 'building the township outlines');
+    return null;
+  }
+}
+
+/// Projects Taiwan's county outlines into the map's unit box, once.
+///
+/// The bundled boundary data is per township; a county is the union of its
+/// townships. Rather than a geometry library (or `Path.combine`, which fails
+/// on some of these many-vertex polygons), this cancels every edge shared by
+/// two townships of the same county: what remains is the county's outer
+/// border and its holes, which are chained back into closed rings.
+Future<Map<String, List<Path>>?> _buildCountyPaths(
+  Future<TownBoundaries> table,
+  TownDirectory directory,
+) async {
+  try {
+    final boundaries = await table;
+    const vertexScale = 1000000;
+    int vertexOf(double lng, double lat) =>
+        (lng * 1e4).round() * vertexScale + (lat * 1e4).round();
+
+    // Per county, how many times each undirected edge appears.
+    final counts = <String, Map<(int, int), int>>{};
+    for (final code in boundaries.codes) {
+      final bounds = boundaries.boundsFor(code);
+      if (bounds == null) continue;
+      // Off the box entirely (the islands, the far south of the strait).
+      if (bounds[2] < _taiwanMapMinLng ||
+          bounds[0] > _taiwanMapMaxLng ||
+          bounds[3] < _taiwanMapMinLat ||
+          bounds[1] > _taiwanMapMaxLat) {
+        continue;
+      }
+      final county = directory.byCode(code)?.cityName;
+      if (county == null) continue;
+      final polygons = boundaries.polygonsFor(code);
+      if (polygons == null) continue;
+      final edges = counts.putIfAbsent(county, () => {});
+      for (final polygon in polygons) {
+        for (final ring in polygon) {
+          final points = ring.length ~/ 2;
+          if (points < 3) continue;
+          var previous = vertexOf(ring[0], ring[1]);
+          for (var i = 1; i <= points; i++) {
+            final k = (i % points) * 2;
+            final next = vertexOf(ring[k], ring[k + 1]);
+            if (next == previous) continue;
+            final edge = previous <= next ? (previous, next) : (next, previous);
+            edges[edge] = (edges[edge] ?? 0) + 1;
+            previous = next;
+          }
+        }
+      }
+    }
+
+    final spanX = (_taiwanMapMaxLng - _taiwanMapMinLng) * _taiwanMapCosLat;
+    const spanY = _taiwanMapMaxLat - _taiwanMapMinLat;
+    final paths = <String, List<Path>>{};
+    for (final entry in counts.entries) {
+      // An edge left with an odd count had no neighbour to cancel it: it is
+      // on the county's border.
+      final remaining = [
+        for (final edge in entry.value.entries)
+          if (edge.value.isOdd) edge.key,
+      ];
+      if (remaining.isEmpty) continue;
+      final incident = <int, List<int>>{};
+      for (var i = 0; i < remaining.length; i++) {
+        final (a, b) = remaining[i];
+        (incident[a] ??= []).add(i);
+        (incident[b] ??= []).add(i);
+      }
+      final used = List<bool>.filled(remaining.length, false);
+      final countyPaths = <Path>[];
+      for (var start = 0; start < remaining.length; start++) {
+        if (used[start]) continue;
+        used[start] = true;
+        final (a, b) = remaining[start];
+        // Each chain is built into its own path, so a ring that is too small
+        // to read as a shape can be dropped instead of stroked as a dot.
+        final chainPath = Path()..fillType = PathFillType.evenOdd;
+        var lastX = 0.0, lastY = 0.0;
+        var minX = 0.0, maxX = 0.0, minY = 0.0, maxY = 0.0;
+        void addVertex(int vertex, {required bool first}) {
+          final lng = (vertex ~/ vertexScale) / 1e4;
+          final lat = (vertex % vertexScale) / 1e4;
+          final x = (lng - _taiwanMapMinLng) * _taiwanMapCosLat / spanX;
+          final y = (_taiwanMapMaxLat - lat) / spanY;
+          if (first) {
+            chainPath.moveTo(x, y);
+            lastX = x;
+            lastY = y;
+            minX = maxX = x;
+            minY = maxY = y;
+            return;
+          }
+          // The same half-pixel decimation the township outlines use: a
+          // segment shorter than a pixel strokes as a dot, not a line.
+          if ((x - lastX) * (x - lastX) + (y - lastY) * (y - lastY) <
+              _taiwanMapMinStepSq) {
+            return;
+          }
+          chainPath.lineTo(x, y);
+          lastX = x;
+          lastY = y;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+
+        var current = b;
+        addVertex(a, first: true);
+        addVertex(current, first: false);
+        while (current != a) {
+          final candidates = incident[current];
+          if (candidates == null) break;
+          var nextEdge = -1;
+          for (final id in candidates) {
+            if (!used[id]) {
+              nextEdge = id;
+              break;
+            }
+          }
+          if (nextEdge < 0) break;
+          used[nextEdge] = true;
+          final (u, v) = remaining[nextEdge];
+          current = u == current ? v : u;
+          addVertex(current, first: false);
+        }
+        chainPath.close();
+        // A ring that fits in a few pixels is an enclave or a hole: at map
+        // scale it strokes as a dot, so it is left out. County borders and
+        // real islands are far larger than this.
+        if (maxX - minX < 0.01 && maxY - minY < 0.01) continue;
+        countyPaths.add(chainPath);
+      }
+      if (countyPaths.isNotEmpty) {
+        paths[entry.key] = countyPaths;
+      }
+    }
+    return paths;
+  } catch (error, stackTrace) {
+    Log.handle(error, stackTrace, 'building the county outlines');
+    return null;
   }
 }
 
@@ -2328,6 +2485,123 @@ class _TaiwanFillPainter extends CustomPainter {
       old.ink != ink ||
       old.visitedCount != visitedCount ||
       !identical(old.paths, paths);
+}
+
+/// Taiwan's outlines with the year's magnitude-4+ earthquake epicentres
+/// plotted as dots, oldest first.
+class _QuakeMap extends StatelessWidget {
+  const _QuakeMap({
+    super.key,
+    required this.paths,
+    required this.points,
+    required this.progress,
+    required this.ink,
+  });
+
+  final Future<Map<String, List<Path>>?> paths;
+  final List<NationwideQuakePoint> points;
+  final Animation<double> progress;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Map<String, List<Path>>?>(
+      future: paths,
+      builder: (context, snapshot) {
+        final map = snapshot.data;
+        if (map == null) return const SizedBox.shrink();
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            RepaintBoundary(
+              child: CustomPaint(
+                painter: _TaiwanOutlinePainter(towns: map, ink: ink),
+                child: const SizedBox.expand(),
+              ),
+            ),
+            AnimatedBuilder(
+              animation: progress,
+              builder: (context, _) => CustomPaint(
+                painter: _QuakeDotPainter(
+                  points: points,
+                  progress: progress.value,
+                  ink: ink,
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Draws one dot per epicentre, sized by magnitude and coloured by intensity,
+/// with the dots lighting up in time order across the entrance.
+class _QuakeDotPainter extends CustomPainter {
+  const _QuakeDotPainter({
+    required this.points,
+    required this.progress,
+    required this.ink,
+  });
+
+  final List<NationwideQuakePoint> points;
+
+  /// The card's entrance, 0 → 1.
+  final double progress;
+
+  /// The outline colour laid over each dot, so a bright intensity colour
+  /// still separates from the card's gradient.
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty || points.isEmpty) return;
+    final spanX = (_taiwanMapMaxLng - _taiwanMapMinLng) * _taiwanMapCosLat;
+    const spanY = _taiwanMapMaxLat - _taiwanMapMinLat;
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8
+      ..color = ink.withValues(alpha: 0.55);
+    final fill = Paint()..style = PaintingStyle.fill;
+    for (var i = 0; i < points.length; i++) {
+      final point = points[i];
+      final alpha = _alphaFor(i);
+      if (alpha <= 0) continue;
+      final x =
+          (point.longitude - _taiwanMapMinLng) *
+          _taiwanMapCosLat /
+          spanX *
+          size.width;
+      final y = (_taiwanMapMaxLat - point.latitude) / spanY * size.height;
+      if (x < 0 || x > size.width || y < 0 || y > size.height) continue;
+      final radius =
+          (1.8 + (point.magnitude - 4.0) * 1.1).clamp(2.4, 7.5) *
+          (0.5 + 0.5 * alpha);
+      final center = Offset(x, y);
+      fill.color = IntensityColors.discrete(point.intensity);
+      canvas.drawCircle(center, radius, fill);
+      canvas.drawCircle(center, radius, ring);
+    }
+  }
+
+  /// 0 → 1 for one point, on its own short slice of the entrance. Many points
+  /// make each slice shorter so the whole year still finishes inside the
+  /// card's clock, rather than the last ones waiting for another card.
+  double _alphaFor(int rank) {
+    if (points.isEmpty) return 0;
+    final span = math.min(0.10, 0.65 / points.length);
+    final start = 0.10 + (rank / points.length) * (0.75 - span);
+    return ((progress - start) / span).clamp(0.0, 1.0);
+  }
+
+  @override
+  bool shouldRepaint(_QuakeDotPainter old) =>
+      old.progress != progress ||
+      old.ink != ink ||
+      old.points.length != points.length ||
+      !identical(old.points, points);
 }
 
 /// One line of the top-five list: rank, township, hours.
@@ -2990,6 +3264,189 @@ class _QuakeMonthsCardState extends _CardShellState<_QuakeMonthsCard> {
                       showCount: false,
                     ),
                 ],
+              ),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+/// Card 8: the year's magnitude-4.0-or-larger earthquakes, anywhere.
+///
+/// The one card that needs no location and no local history: the catalogue
+/// holds it for every year, so a fresh install still has a card to land on.
+/// It sits after the city's own months, which it must not be confused with —
+/// this counts the whole catalogue, not what one city felt.
+class _NationwideQuakesCard extends _CardShell {
+  const _NationwideQuakesCard({
+    required this.nationwide,
+    required super.active,
+    required super.animate,
+    required super.loop,
+  });
+
+  final NationwideQuakeSummary? nationwide;
+
+  @override
+  State<_NationwideQuakesCard> createState() => _NationwideQuakesCardState();
+}
+
+class _NationwideQuakesCardState
+    extends _CardShellState<_NationwideQuakesCard> {
+  /// Taiwan's county outlines, built once for this card from the township
+  /// boundaries and reused while the dots animate over them.
+  late final Future<Map<String, List<Path>>?> _paths = _buildCountyPaths(
+    context.read<Future<TownBoundaries>>(),
+    context.read<TownDirectory>(),
+  );
+
+  @override
+  _Palette paletteOf(BuildContext context) =>
+      _paletteOf(Theme.of(context).colorScheme, _CardKind.taiwanQuakes);
+
+  @override
+  void onEntranceCue() => cueAt(0.6, 'count', HapticFeedback.lightImpact);
+
+  @override
+  Widget content(BuildContext context, _Palette palette) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final summary = widget.nationwide;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _Reveal(
+          index: 0,
+          animation: entrance,
+          child: _CardTitle(l10n.yearReviewTaiwanQuakesTitle, palette: palette),
+        ),
+        if (summary == null)
+          _Reveal(
+            index: 1,
+            animation: entrance,
+            child: _CardEmpty(
+              l10n.yearReviewTaiwanQuakesEmpty,
+              palette: palette,
+            ),
+          )
+        else if (summary.count == 0)
+          _Reveal(
+            index: 1,
+            animation: entrance,
+            child: _CardEmpty(
+              l10n.yearReviewTaiwanQuakesNone,
+              palette: palette,
+            ),
+          )
+        else ...[
+          _Reveal(
+            index: 1,
+            animation: entrance,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.36,
+              ),
+              child: AspectRatio(
+                aspectRatio: _taiwanMapAspect,
+                child: _QuakeMap(
+                  key: const ValueKey('yearReviewQuakeMap'),
+                  paths: _paths,
+                  points: summary.points,
+                  progress: entrance,
+                  ink: palette.ink,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          _Reveal(
+            index: 3,
+            animation: entrance,
+            child: _Headline(
+              value: summary.count.toDouble(),
+              label: l10n.yearReviewTaiwanQuakesCount,
+              controller: entrance,
+              palette: palette,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          _Reveal(
+            index: 5,
+            animation: entrance,
+            child: Text(
+              l10n.yearReviewTaiwanQuakesByMonth,
+              style: textTheme.labelLarge?.copyWith(color: palette.mutedInk),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _Reveal(
+            index: 6,
+            animation: entrance,
+            child: _MonthBars(
+              monthly: summary.monthly,
+              controller: entrance,
+              palette: palette,
+            ),
+          ),
+          if (summary.strongest case final strongest?) ...[
+            const SizedBox(height: AppSpacing.lg),
+            _Reveal(
+              index: 8,
+              animation: entrance,
+              child: _Stat(
+                label: l10n.yearReviewQuakesStrongest,
+                value: strongest.location,
+                palette: palette,
+              ),
+            ),
+            _Reveal(
+              index: 9,
+              animation: entrance,
+              child: _Stat(
+                label: l10n.yearReviewQuakesMagnitudeLabel,
+                value: strongest.magnitude.toStringAsFixed(1),
+                palette: palette,
+              ),
+            ),
+            _Reveal(
+              index: 10,
+              animation: entrance,
+              child: Text(
+                l10n.yearReviewQuakesMaxIntensity,
+                textAlign: TextAlign.center,
+                style: textTheme.labelLarge?.copyWith(color: palette.mutedInk),
+              ),
+            ),
+            _Reveal(
+              index: 11,
+              animation: entrance,
+              child: Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: Center(
+                  child: _IntensityChip(
+                    level: strongest.intensity,
+                    count: 0,
+                    controller: entrance,
+                    index: 0,
+                    showCount: false,
+                  ),
+                ),
+              ),
+            ),
+            _Reveal(
+              index: 12,
+              animation: entrance,
+              child: Text(
+                MaterialLocalizations.of(context).formatMediumDate(
+                  DateTime.fromMillisecondsSinceEpoch(
+                    strongest.time,
+                    isUtc: true,
+                  ).add(const Duration(hours: 8)),
+                ),
+                textAlign: TextAlign.center,
+                style: textTheme.bodySmall?.copyWith(color: palette.mutedInk),
               ),
             ),
           ],

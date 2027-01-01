@@ -2579,5 +2579,10 @@
   "yearReviewPictureFailed": "Hindi magawa ang larawan. Subukan muli.",
   "yearReviewPictureSummaryCaption": "Ang buong taon mo sa isang larawan",
   "yearReviewPictureUsageCaption": "Mga oras na binubuksan mo ang DPIP",
-  "yearReviewPicturePlacesCaption": "Mga bayan na napuntahan mo, sa mapa"
+  "yearReviewPicturePlacesCaption": "Mga bayan na napuntahan mo, sa mapa",
+  "yearReviewTaiwanQuakesTitle": "Mga lindol sa Taiwan ngayong taon",
+  "yearReviewTaiwanQuakesCount": "Mga lindol na magnitude 4.0 pataas",
+  "yearReviewTaiwanQuakesByMonth": "Mga lindol na magnitude 4.0 pataas ayon sa buwan",
+  "yearReviewTaiwanQuakesEmpty": "Hindi makuha ang datos ng lindol sa buong bansa",
+  "yearReviewTaiwanQuakesNone": "Walang lindol na magnitude 4.0 pataas ngayong taon"
 }

@@ -2579,5 +2579,10 @@
   "yearReviewPictureFailed": "画像を作成できませんでした。もう一度お試しください。",
   "yearReviewPictureSummaryCaption": "1年をまるごと1枚に",
   "yearReviewPictureUsageCaption": "DPIPを開いた時間帯",
-  "yearReviewPicturePlacesCaption": "行った市区町村を地図に"
+  "yearReviewPicturePlacesCaption": "行った市区町村を地図に",
+  "yearReviewTaiwanQuakesTitle": "台湾における今年の地震",
+  "yearReviewTaiwanQuakesCount": "マグニチュード4.0以上の地震",
+  "yearReviewTaiwanQuakesByMonth": "月別のマグニチュード4.0以上の地震",
+  "yearReviewTaiwanQuakesEmpty": "全国の地震データを取得できません",
+  "yearReviewTaiwanQuakesNone": "今年はマグニチュード4.0以上の地震はありません"
 }

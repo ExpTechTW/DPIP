@@ -5262,4 +5262,23 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get yearReviewPicturePlacesCaption =>
       'The townships you went to, on the map';
+
+  @override
+  String get yearReviewTaiwanQuakesTitle => 'Earthquakes in Taiwan this year';
+
+  @override
+  String get yearReviewTaiwanQuakesCount =>
+      'Earthquakes of magnitude 4.0 or higher';
+
+  @override
+  String get yearReviewTaiwanQuakesByMonth =>
+      'Magnitude 4.0+ earthquakes by month';
+
+  @override
+  String get yearReviewTaiwanQuakesEmpty =>
+      'Nationwide earthquake data is unavailable';
+
+  @override
+  String get yearReviewTaiwanQuakesNone =>
+      'No magnitude 4.0 or higher earthquakes this year';
 }

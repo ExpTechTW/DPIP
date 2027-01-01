@@ -68,6 +68,7 @@ class YearReviewRepositoryImpl implements YearReviewRepository {
       final weather = _weatherSummary(await _weather.year(year));
       final scanFuture = _scan(year);
       final quakesFuture = _quakes(year);
+      final nationwideFuture = _nationwideQuakes(year);
       final scan = await scanFuture;
       final places = await _places(scan);
       return Ok(
@@ -78,6 +79,7 @@ class YearReviewRepositoryImpl implements YearReviewRepository {
           places: places,
           weather: weather,
           quakes: await quakesFuture,
+          nationwideQuakes: await nationwideFuture,
         ),
       );
     } catch (error, stackTrace) {
@@ -301,9 +303,10 @@ class YearReviewRepositoryImpl implements YearReviewRepository {
   Future<List<PartialEarthquakeReport>?> _listAll({
     required String from,
     required String to,
-    required String city,
-    required int min,
+    String? city,
+    int? min,
     int? max,
+    double? minMagnitude,
   }) async {
     final reports = <PartialEarthquakeReport>[];
     for (var page = 1; page <= _maxPages; page++) {
@@ -316,6 +319,7 @@ class YearReviewRepositoryImpl implements YearReviewRepository {
           city: city,
           cityMinInt: min,
           cityMaxInt: max,
+          minMagnitude: minMagnitude,
         ),
       );
       final rows = result.valueOrNull;
@@ -325,6 +329,81 @@ class YearReviewRepositoryImpl implements YearReviewRepository {
     }
     Log.warning('year review: more than $_maxPages pages of earthquakes');
     return null;
+  }
+
+  /// The nationwide section: magnitude-4.0-or-larger reports, anywhere.
+  ///
+  /// No city, no location, no local history — the catalogue is the only
+  /// source, and a threshold high enough that a year's list fits in the
+  /// pagination cap. A failed or truncated list is null, never a partial
+  /// count, for the same reason the felt list is.
+  Future<NationwideQuakeSummary?> _nationwideQuakes(int year) async {
+    try {
+      final from = '$year-01-01';
+      final to = '$year-12-31';
+      final reports = await _listAll(from: from, to: to, minMagnitude: 4.0);
+      if (reports == null) {
+        Log.warning('year review: nationwide earthquake list failed for $year');
+        return null;
+      }
+      if (reports.isEmpty) {
+        return NationwideQuakeSummary(
+          count: 0,
+          monthly: List<int>.filled(12, 0),
+          points: const [],
+        );
+      }
+      final monthly = List<int>.filled(12, 0);
+      for (final report in reports) {
+        monthly[_taipeiMonth(report.time) - 1]++;
+      }
+      final oldestFirst = [...reports]
+        ..sort((a, b) {
+          final byTime = a.time.compareTo(b.time);
+          return byTime != 0 ? byTime : a.id.compareTo(b.id);
+        });
+      return NationwideQuakeSummary(
+        count: reports.length,
+        monthly: monthly,
+        points: [
+          for (final report in oldestFirst)
+            NationwideQuakePoint(
+              latitude: report.latitude,
+              longitude: report.longitude,
+              magnitude: report.magnitude,
+              intensity: report.intensity,
+            ),
+        ],
+        strongest: _strongestNationwide(reports),
+      );
+    } catch (error, stackTrace) {
+      Log.handle(
+        error,
+        stackTrace,
+        'reading nationwide earthquake reports for $year',
+      );
+      return null;
+    }
+  }
+
+  /// The largest report; a magnitude tie goes to the most recent one.
+  static NationwideQuakeHighlight _strongestNationwide(
+    List<PartialEarthquakeReport> reports,
+  ) {
+    var worst = reports.first;
+    for (final report in reports) {
+      if (report.magnitude > worst.magnitude ||
+          (report.magnitude == worst.magnitude && report.time > worst.time)) {
+        worst = report;
+      }
+    }
+    return NationwideQuakeHighlight(
+      id: worst.id,
+      magnitude: worst.magnitude,
+      intensity: worst.intensity,
+      location: worst.shortLocation,
+      time: worst.time,
+    );
   }
 
   /// Which level's list [id] appears in, or null when it is in none (a report

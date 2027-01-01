@@ -5243,4 +5243,23 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get yearReviewPicturePlacesCaption => 'ตำบลที่คุณไป บนแผนที่';
+
+  @override
+  String get yearReviewTaiwanQuakesTitle => 'แผ่นดินไหวในไต้หวันในปีนี้';
+
+  @override
+  String get yearReviewTaiwanQuakesCount =>
+      'แผ่นดินไหวระดับความรุนแรง 4.0 ขึ้นไป';
+
+  @override
+  String get yearReviewTaiwanQuakesByMonth =>
+      'แผ่นดินไหวระดับ 4.0 ขึ้นไปตามเดือน';
+
+  @override
+  String get yearReviewTaiwanQuakesEmpty =>
+      'ไม่สามารถ取得ข้อมูลแผ่นดินไหวทั่วประเทศ';
+
+  @override
+  String get yearReviewTaiwanQuakesNone =>
+      'ไม่มีแผ่นดินไหวระดับ 4.0 ขึ้นไปในปีนี้';
 }

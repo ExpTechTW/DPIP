@@ -5298,4 +5298,23 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get yearReviewPicturePlacesCaption =>
       'Mga bayan na napuntahan mo, sa mapa';
+
+  @override
+  String get yearReviewTaiwanQuakesTitle => 'Mga lindol sa Taiwan ngayong taon';
+
+  @override
+  String get yearReviewTaiwanQuakesCount =>
+      'Mga lindol na magnitude 4.0 pataas';
+
+  @override
+  String get yearReviewTaiwanQuakesByMonth =>
+      'Mga lindol na magnitude 4.0 pataas ayon sa buwan';
+
+  @override
+  String get yearReviewTaiwanQuakesEmpty =>
+      'Hindi makuha ang datos ng lindol sa buong bansa';
+
+  @override
+  String get yearReviewTaiwanQuakesNone =>
+      'Walang lindol na magnitude 4.0 pataas ngayong taon';
 }

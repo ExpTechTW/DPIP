@@ -9488,6 +9488,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The townships you went to, on the map'**
   String get yearReviewPicturePlacesCaption;
+
+  /// No description provided for @yearReviewTaiwanQuakesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Earthquakes in Taiwan this year'**
+  String get yearReviewTaiwanQuakesTitle;
+
+  /// No description provided for @yearReviewTaiwanQuakesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Earthquakes of magnitude 4.0 or higher'**
+  String get yearReviewTaiwanQuakesCount;
+
+  /// No description provided for @yearReviewTaiwanQuakesByMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Magnitude 4.0+ earthquakes by month'**
+  String get yearReviewTaiwanQuakesByMonth;
+
+  /// No description provided for @yearReviewTaiwanQuakesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nationwide earthquake data is unavailable'**
+  String get yearReviewTaiwanQuakesEmpty;
+
+  /// No description provided for @yearReviewTaiwanQuakesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No magnitude 4.0 or higher earthquakes this year'**
+  String get yearReviewTaiwanQuakesNone;
 }
 
 class _AppLocalizationsDelegate

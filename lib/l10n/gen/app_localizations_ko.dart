@@ -5124,4 +5124,19 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get yearReviewPicturePlacesCaption => '다녀온 읍면동을 지도에';
+
+  @override
+  String get yearReviewTaiwanQuakesTitle => '올해 대만 지진';
+
+  @override
+  String get yearReviewTaiwanQuakesCount => '규모 4.0 이상 지진';
+
+  @override
+  String get yearReviewTaiwanQuakesByMonth => '월별 규모 4.0 이상 지진';
+
+  @override
+  String get yearReviewTaiwanQuakesEmpty => '전국 지진 데이터를 가져올 수 없습니다';
+
+  @override
+  String get yearReviewTaiwanQuakesNone => '올해 규모 4.0 이상 지진은 없습니다';
 }

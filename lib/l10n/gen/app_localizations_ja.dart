@@ -5116,4 +5116,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get yearReviewPicturePlacesCaption => '行った市区町村を地図に';
+
+  @override
+  String get yearReviewTaiwanQuakesTitle => '台湾における今年の地震';
+
+  @override
+  String get yearReviewTaiwanQuakesCount => 'マグニチュード4.0以上の地震';
+
+  @override
+  String get yearReviewTaiwanQuakesByMonth => '月別のマグニチュード4.0以上の地震';
+
+  @override
+  String get yearReviewTaiwanQuakesEmpty => '全国の地震データを取得できません';
+
+  @override
+  String get yearReviewTaiwanQuakesNone => '今年はマグニチュード4.0以上の地震はありません';
 }

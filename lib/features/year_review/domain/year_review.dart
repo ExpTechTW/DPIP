@@ -16,6 +16,7 @@ class YearReview {
     this.places,
     this.weather,
     this.quakes,
+    this.nationwideQuakes,
   });
 
   final int year;
@@ -38,6 +39,12 @@ class YearReview {
 
   /// Felt earthquakes where the user lives — null when no location is known.
   final QuakeSummary? quakes;
+
+  /// Earthquakes of magnitude 4.0 or more anywhere in the catalogue — null
+  /// when the list could not be read in full. Unlike [quakes] this needs no
+  /// location and no local history, so it is the one section a fresh install
+  /// can still show.
+  final NationwideQuakeSummary? nationwideQuakes;
 }
 
 /// The usage section: how often, how long, when and where.
@@ -303,4 +310,73 @@ class QuakeSummary {
   /// The most recent felt report, with its city intensity when the level lists
   /// could say which one it was.
   final QuakeHighlight? latest;
+}
+
+/// One nationwide report, as the Taiwan-wide card prints it.
+///
+/// Unlike [QuakeHighlight.intensity], which is the user's city's, this
+/// intensity is the report's own nationwide maximum — the right number for a
+/// card that counts the whole island's earthquakes.
+class NationwideQuakeHighlight {
+  const NationwideQuakeHighlight({
+    required this.id,
+    required this.magnitude,
+    required this.intensity,
+    required this.location,
+    required this.time,
+  });
+
+  final String id;
+  final double magnitude;
+
+  /// The report's nationwide maximum intensity, on the CWA 0–9 scale.
+  final int intensity;
+
+  /// The report's own place text (`loc` on the wire), not a translation.
+  final String location;
+
+  /// Origin time, Unix milliseconds.
+  final int time;
+}
+
+/// The nationwide section: how many magnitude-4.0-or-larger earthquakes the
+/// catalogue holds for the year, and the largest of them.
+class NationwideQuakeSummary {
+  const NationwideQuakeSummary({
+    required this.count,
+    required this.monthly,
+    required this.points,
+    this.strongest,
+  });
+
+  /// Reports of magnitude 4.0 or more in the year.
+  final int count;
+
+  /// Those reports per month of the year, January first — always 12 entries.
+  final List<int> monthly;
+
+  /// The epicentres of those reports, oldest first, for the map dots.
+  final List<NationwideQuakePoint> points;
+
+  /// The largest of them, or null when there were none.
+  final NationwideQuakeHighlight? strongest;
+}
+
+/// One report's epicentre, as the nationwide map plots it.
+class NationwideQuakePoint {
+  const NationwideQuakePoint({
+    required this.latitude,
+    required this.longitude,
+    required this.magnitude,
+    required this.intensity,
+  });
+
+  final double latitude;
+  final double longitude;
+
+  /// The report's magnitude — the dot's size.
+  final double magnitude;
+
+  /// The report's nationwide maximum intensity — the dot's colour.
+  final int intensity;
 }

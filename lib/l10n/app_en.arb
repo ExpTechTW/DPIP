@@ -6566,5 +6566,10 @@
   "yearReviewPicturePlacesCaption": "The townships you went to, on the map",
   "@yearReviewPicturePlacesCaption": {
     "description": "One line under the places picture, saying what it shows"
-  }
+  },
+  "yearReviewTaiwanQuakesTitle": "Earthquakes in Taiwan this year",
+  "yearReviewTaiwanQuakesCount": "Earthquakes of magnitude 4.0 or higher",
+  "yearReviewTaiwanQuakesByMonth": "Magnitude 4.0+ earthquakes by month",
+  "yearReviewTaiwanQuakesEmpty": "Nationwide earthquake data is unavailable",
+  "yearReviewTaiwanQuakesNone": "No magnitude 4.0 or higher earthquakes this year"
 }

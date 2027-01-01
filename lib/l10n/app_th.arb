@@ -2579,5 +2579,10 @@
   "yearReviewPictureFailed": "สร้างรูปภาพไม่สำเร็จ ลองอีกครั้ง",
   "yearReviewPictureSummaryCaption": "ทั้งปีของคุณในรูปเดียว",
   "yearReviewPictureUsageCaption": "ช่วงเวลาที่คุณเปิด DPIP",
-  "yearReviewPicturePlacesCaption": "ตำบลที่คุณไป บนแผนที่"
+  "yearReviewPicturePlacesCaption": "ตำบลที่คุณไป บนแผนที่",
+  "yearReviewTaiwanQuakesTitle": "แผ่นดินไหวในไต้หวันในปีนี้",
+  "yearReviewTaiwanQuakesCount": "แผ่นดินไหวระดับความรุนแรง 4.0 ขึ้นไป",
+  "yearReviewTaiwanQuakesByMonth": "แผ่นดินไหวระดับ 4.0 ขึ้นไปตามเดือน",
+  "yearReviewTaiwanQuakesEmpty": "ไม่สามารถ取得ข้อมูลแผ่นดินไหวทั่วประเทศ",
+  "yearReviewTaiwanQuakesNone": "ไม่มีแผ่นดินไหวระดับ 4.0 ขึ้นไปในปีนี้"
 }

@@ -5073,4 +5073,19 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get yearReviewPicturePlacesCaption => '喺地圖點亮去過嘅鄉鎮市區';
+
+  @override
+  String get yearReviewTaiwanQuakesTitle => '台灣呢一年嘅地震';
+
+  @override
+  String get yearReviewTaiwanQuakesCount => '規模 4.0 以上嘅地震';
+
+  @override
+  String get yearReviewTaiwanQuakesByMonth => '各月規模 4.0 以上嘅地震';
+
+  @override
+  String get yearReviewTaiwanQuakesEmpty => '拎唔到全國地震資料';
+
+  @override
+  String get yearReviewTaiwanQuakesNone => '呢一年冇規模 4.0 以上嘅地震';
 }

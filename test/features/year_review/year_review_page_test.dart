@@ -12,6 +12,7 @@ library;
 
 import 'package:dpip/core/error/result.dart';
 import 'package:dpip/core/geo/town_boundaries.dart';
+import 'package:dpip/core/geo/town_directory.dart';
 import 'package:dpip/core/settings/locale_config.dart';
 import 'package:dpip/features/year_review/domain/year_review.dart';
 import 'package:dpip/features/year_review/domain/year_review_repository.dart';
@@ -46,11 +47,25 @@ Future<TownBoundaries> _boundaries() async => TownBoundaries.fromDecoded({
   },
 });
 
+/// One township in one county, matching the single outline above, so the
+/// county-level earthquake map can resolve its county name.
+final _directory = TownDirectory.fromJson({
+  'A': {
+    'city': '花蓮',
+    'town': '花蓮',
+    'lat': 23.9,
+    'lng': 121.6,
+    'cityLevel': '縣',
+    'townLevel': '市',
+  },
+});
+
 Widget _app(YearReview review, {bool disableAnimations = false}) {
   return MultiProvider(
     providers: [
       Provider<YearReviewRepository>.value(value: _FakeRepository(review)),
       Provider<Future<TownBoundaries>>.value(value: _boundaries()),
+      Provider<TownDirectory>.value(value: _directory),
     ],
     child: MaterialApp(
       localizationsDelegates: appLocalizationsDelegates,
@@ -177,6 +192,31 @@ YearReview _fullReview() {
         intensity: 3,
       ),
     ),
+    nationwideQuakes: NationwideQuakeSummary(
+      count: 3,
+      monthly: [0, 1, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0],
+      points: const [
+        NationwideQuakePoint(
+          latitude: 23.9,
+          longitude: 121.6,
+          magnitude: 4.2,
+          intensity: 4,
+        ),
+        NationwideQuakePoint(
+          latitude: 23.8,
+          longitude: 121.7,
+          magnitude: 7.1,
+          intensity: 9,
+        ),
+      ],
+      strongest: const NationwideQuakeHighlight(
+        id: '115200',
+        magnitude: 7.1,
+        intensity: 5,
+        location: '花蓮縣近海',
+        time: 1785000000000,
+      ),
+    ),
   );
 }
 
@@ -200,6 +240,7 @@ YearReview _reviewWithIntensity(int level) {
       strongest: quakes.strongest,
       latest: quakes.latest,
     ),
+    nationwideQuakes: full.nationwideQuakes,
   );
 }
 
@@ -229,22 +270,22 @@ void main() {
     );
 
     // intro → usage → track → places → weather → quakes → quake months →
-    // summary is seven taps.
-    for (var tap = 0; tap < 7; tap++) {
+    // nationwide quakes → summary is eight taps.
+    for (var tap = 0; tap < 8; tap++) {
       await _tapForward(tester);
     }
-    expect(_page(tester), closeTo(7, 0.01));
+    expect(_page(tester), closeTo(8, 0.01));
     expect(find.text('Share'), findsOneWidget);
 
-    // An eighth tap has nowhere to go.
+    // A ninth tap has nowhere to go.
     await _tapForward(tester);
-    expect(_page(tester), closeTo(7, 0.01));
+    expect(_page(tester), closeTo(8, 0.01));
 
     // Nor does a fling: the pager is clamped, not bouncing.
     await tester.fling(find.byType(PageView), const Offset(-400, 0), 1200);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    expect(_page(tester), closeTo(7, 0.01));
+    expect(_page(tester), closeTo(8, 0.01));
     expect(find.text('Your 2026 with DPIP'), findsOneWidget);
 
     expect(tester.takeException(), isNull);
@@ -259,7 +300,7 @@ void main() {
     // the device the first time a user lingered on the usage card.
     await tester.pumpWidget(_app(_fullReview()));
     await tester.pump();
-    for (var card = 0; card < 8; card++) {
+    for (var card = 0; card < 9; card++) {
       if (card > 0) await _tapForward(tester);
       for (var frame = 0; frame < 20; frame++) {
         await tester.pump(const Duration(milliseconds: 100));
@@ -302,8 +343,13 @@ void main() {
     await _tapForward(tester);
     expect(find.text('Set your location to see this.'), findsWidgets);
 
+    // The nationwide card says its own thing: the catalogue could not be
+    // read, which is not the same as a year with nothing in it.
     await _tapForward(tester);
-    expect(_page(tester), closeTo(7, 0.01));
+    expect(find.text('Nationwide earthquake data is unavailable'), findsOne);
+
+    await _tapForward(tester);
+    expect(_page(tester), closeTo(8, 0.01));
     expect(
       find.text('No data yet'),
       findsNWidgets(4),
@@ -400,6 +446,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the nationwide card shows the Taiwan map and intensity', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(_fullReview()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // intro → usage → track → places → weather → quakes → quake months →
+    // nationwide quakes.
+    for (var tap = 0; tap < 7; tap++) {
+      await _tapForward(tester);
+    }
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.byKey(const ValueKey('yearReviewQuakeMap')), findsOneWidget);
+    expect(find.text('Strongest intensity'), findsOneWidget);
+    expect(find.text('5⁻'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a card arrives once: the turn does not replay its entrance', (
     tester,
   ) async {
@@ -422,7 +488,7 @@ void main() {
 
     await tester.pumpWidget(_app(_fullReview()));
     await tester.pump();
-    for (var tap = 0; tap < 6; tap++) {
+    for (var tap = 0; tap < 7; tap++) {
       await _tapForward(tester);
     }
     await tester.pump(const Duration(seconds: 2));
@@ -450,7 +516,7 @@ void main() {
       expect(identical(state, first), isTrue, reason: 'frame $frame');
     }
     expect(first, isNotNull);
-    expect(_page(tester), closeTo(7, 0.01));
+    expect(_page(tester), closeTo(8, 0.01));
     expect(
       calls.where((call) => call.contains('mediumImpact')),
       hasLength(1),
@@ -464,10 +530,10 @@ void main() {
   ) async {
     await tester.pumpWidget(_app(_fullReview()));
     await tester.pump();
-    for (var tap = 0; tap < 7; tap++) {
+    for (var tap = 0; tap < 8; tap++) {
       await _tapForward(tester);
     }
-    expect(_page(tester), closeTo(7, 0.01));
+    expect(_page(tester), closeTo(8, 0.01));
 
     // Three taps on the left, 80 ms apart — each before the turn it follows
     // is halfway, which is where the page index changes.
@@ -477,7 +543,7 @@ void main() {
     }
     await tester.pump(yearReviewPageTurn);
     await tester.pump(const Duration(milliseconds: 100));
-    expect(_page(tester), closeTo(4, 0.01));
+    expect(_page(tester), closeTo(5, 0.01));
     expect(tester.takeException(), isNull);
   });
 

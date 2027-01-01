@@ -5275,4 +5275,23 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get yearReviewPicturePlacesCaption =>
       'Kecamatan yang Anda kunjungi, di peta';
+
+  @override
+  String get yearReviewTaiwanQuakesTitle => 'Gempa bumi di Taiwan tahun ini';
+
+  @override
+  String get yearReviewTaiwanQuakesCount =>
+      'Gempa bumi magnitudo 4,0 atau lebih';
+
+  @override
+  String get yearReviewTaiwanQuakesByMonth =>
+      'Gempa bumi magnitudo 4,0+ menurut bulan';
+
+  @override
+  String get yearReviewTaiwanQuakesEmpty =>
+      'Data gempa bumi nasional tidak tersedia';
+
+  @override
+  String get yearReviewTaiwanQuakesNone =>
+      'Tidak ada gempa bumi magnitudo 4,0 atau lebih tahun ini';
 }

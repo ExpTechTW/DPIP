@@ -2579,5 +2579,10 @@
   "yearReviewPictureFailed": "整唔到分享圖，請再試一次。",
   "yearReviewPictureSummaryCaption": "一張圖睇晒呢一年",
   "yearReviewPictureUsageCaption": "你通常幾點開 DPIP",
-  "yearReviewPicturePlacesCaption": "喺地圖上點亮去過嘅鄉鎮市區"
+  "yearReviewPicturePlacesCaption": "喺地圖上點亮去過嘅鄉鎮市區",
+  "yearReviewTaiwanQuakesTitle": "台灣呢一年嘅地震",
+  "yearReviewTaiwanQuakesCount": "規模 4.0 以上嘅地震",
+  "yearReviewTaiwanQuakesByMonth": "各月規模 4.0 以上嘅地震",
+  "yearReviewTaiwanQuakesEmpty": "拎唔到全國地震資料",
+  "yearReviewTaiwanQuakesNone": "呢一年冇規模 4.0 以上嘅地震"
 }

@@ -2579,5 +2579,10 @@
   "yearReviewPictureFailed": "이미지를 만들지 못했어요. 다시 시도해 주세요.",
   "yearReviewPictureSummaryCaption": "한 해를 한 장에",
   "yearReviewPictureUsageCaption": "DPIP를 연 시간대",
-  "yearReviewPicturePlacesCaption": "다녀온 읍면동을 지도에"
+  "yearReviewPicturePlacesCaption": "다녀온 읍면동을 지도에",
+  "yearReviewTaiwanQuakesTitle": "올해 대만 지진",
+  "yearReviewTaiwanQuakesCount": "규모 4.0 이상 지진",
+  "yearReviewTaiwanQuakesByMonth": "월별 규모 4.0 이상 지진",
+  "yearReviewTaiwanQuakesEmpty": "전국 지진 데이터를 가져올 수 없습니다",
+  "yearReviewTaiwanQuakesNone": "올해 규모 4.0 이상 지진은 없습니다"
 }

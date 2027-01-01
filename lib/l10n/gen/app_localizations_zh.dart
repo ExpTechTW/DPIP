@@ -5072,6 +5072,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get yearReviewPicturePlacesCaption => '在地圖上點亮去過的鄉鎮市區';
+
+  @override
+  String get yearReviewTaiwanQuakesTitle => '台灣這一年的地震';
+
+  @override
+  String get yearReviewTaiwanQuakesCount => '規模 4.0 以上的地震';
+
+  @override
+  String get yearReviewTaiwanQuakesByMonth => '各月規模 4.0 以上的地震';
+
+  @override
+  String get yearReviewTaiwanQuakesEmpty => '無法取得全國地震資料';
+
+  @override
+  String get yearReviewTaiwanQuakesNone => '這一年沒有規模 4.0 以上的地震';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -10138,6 +10153,21 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get yearReviewPicturePlacesCaption => '在地图上点亮去过的乡镇市区';
+
+  @override
+  String get yearReviewTaiwanQuakesTitle => '台湾这一年的地震';
+
+  @override
+  String get yearReviewTaiwanQuakesCount => '规模 4.0 以上的地震';
+
+  @override
+  String get yearReviewTaiwanQuakesByMonth => '各月规模 4.0 以上的地震';
+
+  @override
+  String get yearReviewTaiwanQuakesEmpty => '无法取得全国地震资料';
+
+  @override
+  String get yearReviewTaiwanQuakesNone => '这一年没有规模 4.0 以上的地震';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -15205,6 +15235,21 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get yearReviewPicturePlacesCaption => '喺地圖上點亮去過嘅鄉鎮市區';
+
+  @override
+  String get yearReviewTaiwanQuakesTitle => '台灣呢一年嘅地震';
+
+  @override
+  String get yearReviewTaiwanQuakesCount => '規模 4.0 以上嘅地震';
+
+  @override
+  String get yearReviewTaiwanQuakesByMonth => '各月規模 4.0 以上嘅地震';
+
+  @override
+  String get yearReviewTaiwanQuakesEmpty => '拎唔到全國地震資料';
+
+  @override
+  String get yearReviewTaiwanQuakesNone => '呢一年冇規模 4.0 以上嘅地震';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -20272,4 +20317,19 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get yearReviewPicturePlacesCaption => '在地圖上點亮去過的鄉鎮市區';
+
+  @override
+  String get yearReviewTaiwanQuakesTitle => '台灣這一年的地震';
+
+  @override
+  String get yearReviewTaiwanQuakesCount => '規模 4.0 以上的地震';
+
+  @override
+  String get yearReviewTaiwanQuakesByMonth => '各月規模 4.0 以上的地震';
+
+  @override
+  String get yearReviewTaiwanQuakesEmpty => '無法取得全國地震資料';
+
+  @override
+  String get yearReviewTaiwanQuakesNone => '這一年沒有規模 4.0 以上的地震';
 }

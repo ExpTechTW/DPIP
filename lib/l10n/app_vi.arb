@@ -2579,5 +2579,10 @@
   "yearReviewPictureFailed": "Không tạo được hình ảnh. Vui lòng thử lại.",
   "yearReviewPictureSummaryCaption": "Cả năm của bạn trong một hình",
   "yearReviewPictureUsageCaption": "Những giờ bạn mở DPIP",
-  "yearReviewPicturePlacesCaption": "Các xã/phường bạn đã đến, trên bản đồ"
+  "yearReviewPicturePlacesCaption": "Các xã/phường bạn đã đến, trên bản đồ",
+  "yearReviewTaiwanQuakesTitle": "Động đất ở Đài Loan trong năm nay",
+  "yearReviewTaiwanQuakesCount": "Động đất từ cấp độ 4.0 trở lên",
+  "yearReviewTaiwanQuakesByMonth": "Động đất từ cấp độ 4.0 trở lên theo tháng",
+  "yearReviewTaiwanQuakesEmpty": "Không thể lấy dữ liệu động đất toàn quốc",
+  "yearReviewTaiwanQuakesNone": "Không có động đất từ cấp độ 4.0 trở lên trong năm nay"
 }

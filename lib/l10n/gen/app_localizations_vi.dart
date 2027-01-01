@@ -5262,4 +5262,22 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get yearReviewPicturePlacesCaption =>
       'Các xã/phường bạn đã đến, trên bản đồ';
+
+  @override
+  String get yearReviewTaiwanQuakesTitle => 'Động đất ở Đài Loan trong năm nay';
+
+  @override
+  String get yearReviewTaiwanQuakesCount => 'Động đất từ cấp độ 4.0 trở lên';
+
+  @override
+  String get yearReviewTaiwanQuakesByMonth =>
+      'Động đất từ cấp độ 4.0 trở lên theo tháng';
+
+  @override
+  String get yearReviewTaiwanQuakesEmpty =>
+      'Không thể lấy dữ liệu động đất toàn quốc';
+
+  @override
+  String get yearReviewTaiwanQuakesNone =>
+      'Không có động đất từ cấp độ 4.0 trở lên trong năm nay';
 }
