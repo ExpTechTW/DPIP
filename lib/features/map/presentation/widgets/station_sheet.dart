@@ -19,7 +19,9 @@ import 'package:dpip/shared/widgets/sheet_extent.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
+// intl 0.20 defines its own `TextDirection` class, which would shadow dart:ui's
+// enum used by `TextPainter` — pull only `DateFormat` to keep them apart.
+import 'package:intl/intl.dart' show DateFormat;
 
 /// A trend series to plot: absolute Unix-second [times] aligned index-wise to
 /// [values] (nullable — a gap is skipped in the line).
@@ -737,6 +739,13 @@ class _TrendChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          _buildChart(context, constraints.maxWidth),
+    );
+  }
+
+  Widget _buildChart(BuildContext context, double maxWidth) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -765,14 +774,49 @@ class _TrendChart extends StatelessWidget {
     }
 
     // Hourly feed → snap labels onto a clock-friendly step (1/2/3/4/6… h).
-    // Compact "{hour}時" ticks fit denser than "HH:00"; wind arrows need a
-    // little more room. Grid stays finer than labels when the step is small.
+    // The step must leave room for each label at the user's text size on the
+    // chart's actual width: a fixed 12-tick target jammed "20時" labels
+    // together on narrow phones, and at large text also outgrew the bottom
+    // band. Measure the widest label shape and fit the tick count to it.
     const hourSec = 3600.0;
     final spanSec = (spots.last.x - spots.first.x).abs();
-    final labelStep = niceTimeLabelStepSec(
-      spanSec,
-      targetTicks: range == '7d' ? 8 : (isWind ? 8 : 12),
+    final textScaler = MediaQuery.textScalerOf(context);
+    final labelStyle = theme.textTheme.labelSmall?.copyWith(
+      color: colors.onSurfaceVariant,
+      fontFeatures: const [FontFeature.tabularFigures()],
     );
+    Size measureLabel(String text) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: labelStyle),
+        textDirection: TextDirection.ltr,
+        textScaler: textScaler,
+        maxLines: 1,
+      )..layout();
+      final size = painter.size;
+      painter.dispose();
+      return size;
+    }
+
+    final plotWidth = math.max(1.0, maxWidth - _chartYAxisReserved);
+    final baseTargetTicks = range == '7d' ? 8 : (isWind ? 8 : 12);
+    final hourSample = l10n.chartHourLabel(23);
+    int fittedTicks(String sample) {
+      final labelWidth = measureLabel(sample).width;
+      final usable = math.max(1.0, plotWidth - AppSpacing.xs);
+      final fit = (usable / (labelWidth + AppSpacing.sm)).floor();
+      return math.max(2, math.min(baseTargetTicks, fit));
+    }
+
+    var targetTicks = fittedTicks(
+      range == '7d' ? '12/31 $hourSample' : hourSample,
+    );
+    var labelStep = niceTimeLabelStepSec(spanSec, targetTicks: targetTicks);
+    if (range == '7d' && labelStep >= 24 * hourSec) {
+      // Date-only labels are shorter, so more of them fit once the step is on
+      // whole days.
+      targetTicks = fittedTicks('12/31');
+      labelStep = niceTimeLabelStepSec(spanSec, targetTicks: targetTicks);
+    }
     final gridStep = labelStep <= 4 * hourSec ? hourSec : labelStep / 2;
     // Domain = first→last sample so the curve spans the plot (no empty gutters
     // from snapping minX/maxX out past the data onto clock labels).
@@ -868,8 +912,12 @@ class _TrendChart extends StatelessWidget {
     Color speedColorAt(double x) =>
         isWind ? windSpeedColor(series.values[nearestSample(x)]!) : lineColor;
 
-    // Bottom axis: wind needs a second row for arrows above the clock labels.
-    final bottomReserved = isWind ? 40.0 : 22.0;
+    // Bottom axis height follows the measured text: a fixed 22 px band
+    // overflowed as soon as the clock labels were scaled up.
+    final labelHeight = measureLabel(hourSample).height;
+    final bottomReserved = isWind
+        ? labelHeight + 20.0
+        : labelHeight + AppSpacing.xs;
 
     FlTitlesData titles({
       required double titleMinX,
@@ -898,10 +946,7 @@ class _TrendChart extends StatelessWidget {
                 softWrap: false,
                 maxLines: 1,
                 overflow: TextOverflow.visible,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+                style: labelStyle,
               ),
             );
           },
@@ -925,10 +970,7 @@ class _TrendChart extends StatelessWidget {
               softWrap: false,
               maxLines: 1,
               overflow: TextOverflow.visible,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: colors.onSurfaceVariant,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+              style: labelStyle,
             );
             // fl_chart sizes each title to the tick slot; without
             // UnconstrainedBox, "20時" wraps to 20 / 時.

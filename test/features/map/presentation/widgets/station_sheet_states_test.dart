@@ -110,11 +110,18 @@ Widget _app(
   Widget home, {
   Locale locale = const Locale('en'),
   ThemeData? theme,
+  TextScaler? textScaler,
 }) => MaterialApp(
   locale: locale,
   theme: theme,
   localizationsDelegates: appLocalizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
+  builder: textScaler == null
+      ? null
+      : (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+          child: child!,
+        ),
   home: Scaffold(body: home),
 );
 
@@ -399,6 +406,44 @@ void main() {
     expect(find.text('大陸冷氣團門檻 14.4°C'), findsOneWidget);
     expect(find.text(l10n.chartTemperatureThresholdNote), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a narrow phone at large text fits the X-axis labels', (
+    tester,
+  ) async {
+    // iPhone SE (2nd gen) width: 375 pt. Taller than the device so the lazy
+    // ListView builds the chart below the enlarged hero text.
+    tester.view.physicalSize = const Size(750, 2668);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final source = _Source()
+      ..series = TrendSeries(
+        times: [for (var i = 0; i < 24; i++) 1700000000 + i * 3600],
+        values: [for (var i = 0; i < 24; i++) 18.0 + (i % 5)],
+      );
+    await tester.pumpWidget(
+      _app(
+        StationSheet(source: source),
+        locale: const Locale('zh', 'TW'),
+        textScaler: const TextScaler.linear(2.0),
+      ),
+    );
+    source.open('466920');
+    await tester.pump();
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    final bottom = tester
+        .widget<LineChart>(find.byType(LineChart))
+        .data
+        .titlesData
+        .bottomTitles
+        .sideTitles;
+    // The old fixed 12-tick / 22 px band used a 2 h step and overflowed at 2×
+    // text; the fitted axis widens the step and follows the text height.
+    expect(bottom.interval, greaterThanOrEqualTo(4 * 3600));
+    expect(bottom.reservedSize, greaterThan(22));
   });
 
   testWidgets('a loaded series draws, a gap is not a point, and 7d refetches', (
