@@ -43,7 +43,7 @@ abstract final class NotificationChannels {
   /// installs kept channels pointing at numbers from an older APK: crossed or
   /// silent sounds on every device that had seen the previous build. Bumping
   /// this counter is what makes [NotificationService] force-update them.
-  static const int version = 4;
+  static const int version = 5;
 
   /// Default status-bar icon (Android) — a monochrome drawable.
   static const String icon = 'resource://drawable/ic_stat_name';
@@ -102,7 +102,6 @@ abstract final class NotificationChannels {
       channelDescription: '最大震度 5 弱以上以及所在地(鄉鎮)預估震度 2 以上',
       importance: NotificationImportance.Max,
       defaultPrivacy: NotificationPrivacy.Public,
-      criticalAlerts: true,
       playSound: true,
       soundSource: 'resource://raw/eew',
       defaultRingtoneType: DefaultRingtoneType.Alarm,
@@ -148,7 +147,6 @@ abstract final class NotificationChannels {
       channelDescription: '所在地(鄉鎮)預估震度 2 以上',
       importance: NotificationImportance.Max,
       defaultPrivacy: NotificationPrivacy.Public,
-      criticalAlerts: true,
       playSound: true,
       soundSource: 'resource://raw/eew',
       defaultRingtoneType: DefaultRingtoneType.Alarm,
@@ -616,8 +614,9 @@ abstract final class NotificationChannels {
   }
 
   /// Android channels whose system settings should be reviewed for Do Not
-  /// Disturb bypass. The two general EEW channels also use `criticalAlerts`,
-  /// but are not major alerts.
+  /// Disturb bypass — the major alerts only. The general EEW channels sound at
+  /// Max importance but are not major alerts, so they carry no
+  /// `criticalAlerts` and must not appear here either.
   static const Set<String> urgentChannelKeys = {
     'eew_alert-important-v2',
     'eew-important-v2',
