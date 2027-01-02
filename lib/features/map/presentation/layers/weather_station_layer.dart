@@ -339,6 +339,13 @@ abstract class WeatherStationLayer<
   bool get chartBars => false;
 
   @override
+  List<TrendReferenceLine> referenceLines(BuildContext context, String id) =>
+      const [];
+
+  @override
+  String? referenceLineNote(BuildContext context, String id) => null;
+
+  @override
   Future<Result<TrendSeries>> trend(String id, String range) async {
     final result = await _repository.trend(id, range: range);
     return result.map(seriesOf);

@@ -2499,5 +2499,9 @@
   "accountErrorStorage": "這部手機無法安全儲存登入資料，所以沒有登入。",
   "accountErrorExpired": "登入已失效，請重新登入。",
   "mapEventNoArea": "呢則事件冇可標示嘅範圍",
-  "mapEventAreaFailed": "無法載入事件範圍"
+  "mapEventAreaFailed": "無法載入事件範圍",
+  "chartColdWaveThreshold": "寒流門檻 {value}°C",
+  "chartStrongContinentalColdAirMassThreshold": "強烈大陸冷氣團門檻 {value}°C",
+  "chartContinentalColdAirMassThreshold": "大陸冷氣團門檻 {value}°C",
+  "chartTemperatureThresholdNote": "這是逐時氣溫對照線，分級仍以臺北站日最低溫為準"
 }

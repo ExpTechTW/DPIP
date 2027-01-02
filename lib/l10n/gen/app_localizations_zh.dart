@@ -4765,6 +4765,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => '無法載入事件範圍';
+
+  @override
+  String chartColdWaveThreshold(String value) {
+    return '寒流門檻 $value°C';
+  }
+
+  @override
+  String chartStrongContinentalColdAirMassThreshold(String value) {
+    return '強烈大陸冷氣團門檻 $value°C';
+  }
+
+  @override
+  String chartContinentalColdAirMassThreshold(String value) {
+    return '大陸冷氣團門檻 $value°C';
+  }
+
+  @override
+  String get chartTemperatureThresholdNote => '這是逐時氣溫對照線，分級仍以臺北站日最低溫為準';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9524,6 +9542,24 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get mapEventAreaFailed => '无法加载事件范围';
+
+  @override
+  String chartColdWaveThreshold(String value) {
+    return '寒流门槛 $value°C';
+  }
+
+  @override
+  String chartStrongContinentalColdAirMassThreshold(String value) {
+    return '强烈大陆冷气团门槛 $value°C';
+  }
+
+  @override
+  String chartContinentalColdAirMassThreshold(String value) {
+    return '大陆冷气团门槛 $value°C';
+  }
+
+  @override
+  String get chartTemperatureThresholdNote => '这是逐时气温对照线，分级仍以台北站日最低温为准';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -14284,6 +14320,24 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get mapEventAreaFailed => '無法載入事件範圍';
+
+  @override
+  String chartColdWaveThreshold(String value) {
+    return '寒流門檻 $value°C';
+  }
+
+  @override
+  String chartStrongContinentalColdAirMassThreshold(String value) {
+    return '強烈大陸冷氣團門檻 $value°C';
+  }
+
+  @override
+  String chartContinentalColdAirMassThreshold(String value) {
+    return '大陸冷氣團門檻 $value°C';
+  }
+
+  @override
+  String get chartTemperatureThresholdNote => '這是逐時氣溫對照線，分級仍以臺北站日最低溫為準';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -19044,4 +19098,22 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get mapEventAreaFailed => '無法載入事件範圍';
+
+  @override
+  String chartColdWaveThreshold(String value) {
+    return '寒流門檻 $value°C';
+  }
+
+  @override
+  String chartStrongContinentalColdAirMassThreshold(String value) {
+    return '強烈大陸冷氣團門檻 $value°C';
+  }
+
+  @override
+  String chartContinentalColdAirMassThreshold(String value) {
+    return '大陸冷氣團門檻 $value°C';
+  }
+
+  @override
+  String get chartTemperatureThresholdNote => '這是逐時氣溫對照線，分級仍以臺北站日最低溫為準';
 }

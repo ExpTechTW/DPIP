@@ -34,6 +34,8 @@ class _Source implements StationSheetSource {
   bool bars = false;
   double? minY;
   double? maxY;
+  String? referenceNote;
+  List<TrendReferenceLine> lines = const [];
   TrendSeries series = TrendSeries(
     times: [for (var i = 0; i < 6; i++) 1700000000 + i * 3600],
     values: const [1, 3, null, 8, 12, 4],
@@ -77,6 +79,13 @@ class _Source implements StationSheetSource {
   bool get chartBars => bars;
 
   @override
+  List<TrendReferenceLine> referenceLines(BuildContext context, String id) =>
+      lines;
+
+  @override
+  String? referenceLineNote(BuildContext context, String id) => referenceNote;
+
+  @override
   Future<Result<TrendSeries>> trend(String id, String range) {
     attempts++;
     ranges.add(range);
@@ -97,8 +106,13 @@ class _Source implements StationSheetSource {
   }
 }
 
-Widget _app(Widget home) => MaterialApp(
-  locale: const Locale('en'),
+Widget _app(
+  Widget home, {
+  Locale locale = const Locale('en'),
+  ThemeData? theme,
+}) => MaterialApp(
+  locale: locale,
+  theme: theme,
   localizationsDelegates: appLocalizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(body: home),
@@ -138,6 +152,253 @@ void main() {
     await tester.pumpWidget(_app(StationSheet(source: _Source())));
     await tester.pump();
     expect(find.text(l10n.stationSheetEmpty), findsOneWidget);
+  });
+
+  testWidgets(
+    'a reference line inside the normal axis is dashed, coloured, and in the legend',
+    (tester) async {
+      const lineColor = Color(0xFF74C3B1);
+      final source = _Source()
+        ..lines = const [
+          TrendReferenceLine(
+            value: 10.4,
+            label: 'Cold wave threshold 10.4°C',
+            color: lineColor,
+          ),
+          TrendReferenceLine(
+            value: 14.4,
+            label: 'Continental cold air mass threshold 14.4°C',
+            color: Color(0xFFAAD2A3),
+          ),
+        ]
+        ..series = TrendSeries(
+          times: [for (var i = 0; i < 6; i++) 1700000000 + i * 3600],
+          values: const [10.0, 10.4, 10.8, 11.2, 11.6, 12.0],
+        );
+      await tester.pumpWidget(_app(StationSheet(source: source)));
+      source.open('466920');
+      await tester.pump();
+      await tester.pump();
+
+      final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+      // The axis is the normal auto-fit of the readings alone (10–12°C data
+      // rounds out to 9.5–12.5); the 14.4°C guide is outside it and not drawn.
+      expect(data.minY, 9.5);
+      expect(data.maxY, 12.5);
+      final line = data.extraLinesData.horizontalLines.single;
+      expect(line.y, 10.4);
+      expect(line.color, lineColor);
+      expect(line.strokeWidth, 1.8);
+      expect(line.dashArray, [4, 4]);
+      // Labels live in the legend above the plot rather than on the line.
+      expect(line.label.show, isFalse);
+      expect(find.text('Cold wave threshold 10.4°C'), findsOneWidget);
+      expect(
+        find.text('Continental cold air mass threshold 14.4°C'),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'a reference line outside the normal Y axis does not stretch it',
+    (tester) async {
+      final source = _Source()
+        ..referenceNote = 'These lines compare hourly temperatures.'
+        ..lines = const [
+          TrendReferenceLine(
+            value: 10.4,
+            label: 'Cold wave threshold 10.4°C',
+            color: Color(0xFF74C3B1),
+          ),
+        ]
+        ..series = TrendSeries(
+          times: [for (var i = 0; i < 6; i++) 1700000000 + i * 3600],
+          values: const [26, 28, 30, 31, 29, 27],
+        );
+      await tester.pumpWidget(_app(StationSheet(source: source)));
+      source.open('466920');
+      await tester.pump();
+      await tester.pump();
+
+      final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+      // Summer readings keep the chart at their normal auto-fit (25–32) and the
+      // 10.4°C guide stays off the chart instead of flattening the curve.
+      expect(data.minY, 25);
+      expect(data.maxY, 32);
+      expect(data.extraLinesData.horizontalLines, isEmpty);
+      expect(find.text('Cold wave threshold 10.4°C'), findsNothing);
+      expect(
+        find.text('These lines compare hourly temperatures.'),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets('a reference line outside a fixed Y axis is not drawn', (
+    tester,
+  ) async {
+    final source = _Source()
+      ..minY = 20
+      ..maxY = 40
+      ..lines = const [
+        TrendReferenceLine(value: 10.4, label: 'Cold wave threshold 10.4°C'),
+      ];
+    await tester.pumpWidget(_app(StationSheet(source: source)));
+    source.open('466920');
+    await tester.pump();
+    await tester.pump();
+
+    final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+    expect(data.minY, 20);
+    expect(data.maxY, 40);
+    expect(data.extraLinesData.horizontalLines, isEmpty);
+    expect(find.text('Cold wave threshold 10.4°C'), findsNothing);
+  });
+
+  testWidgets(
+    'a fixed Y axis draws inclusive bounds and falls back to the theme outline',
+    (tester) async {
+      final source = _Source()
+        ..minY = 10
+        ..maxY = 20
+        ..lines = const [
+          TrendReferenceLine(value: 10, label: 'Lower bound'),
+          TrendReferenceLine(value: 20, label: 'Upper bound'),
+        ];
+      await tester.pumpWidget(_app(StationSheet(source: source)));
+      source.open('466920');
+      await tester.pump();
+      await tester.pump();
+
+      final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+      expect(data.minY, 10);
+      expect(data.maxY, 20);
+      expect(
+        [for (final line in data.extraLinesData.horizontalLines) line.y],
+        [10, 20],
+      );
+      final outline = Theme.of(tester.element(find.byType(LineChart)))
+          .colorScheme
+          .outline;
+      for (final line in data.extraLinesData.horizontalLines) {
+        expect(line.color, outline);
+      }
+      expect(find.text('Lower bound'), findsOneWidget);
+      expect(find.text('Upper bound'), findsOneWidget);
+    },
+  );
+
+  testWidgets('three visible thresholds wrap as a legend without overflowing', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final source = _Source()
+      ..referenceNote = 'These lines compare hourly temperatures.'
+      ..lines = const [
+        TrendReferenceLine(
+          value: 14.4,
+          label: 'Continental cold air mass threshold 14.4°C',
+          color: Color(0xFFAAD2A3),
+        ),
+        TrendReferenceLine(
+          value: 12.4,
+          label: 'Strong continental cold air mass threshold 12.4°C',
+          color: Color(0xFF8FCAAA),
+        ),
+        TrendReferenceLine(
+          value: 10.4,
+          label: 'Cold wave threshold 10.4°C',
+          color: Color(0xFF74C3B1),
+        ),
+      ]
+      ..series = TrendSeries(
+        times: [for (var i = 0; i < 6; i++) 1700000000 + i * 3600],
+        values: const [8.0, 9.0, 10.0, 12.0, 14.0, 16.0],
+      );
+    await tester.pumpWidget(_app(StationSheet(source: source)));
+    source.open('466920');
+    await tester.pump();
+    await tester.pump();
+
+    final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+    expect(
+      [for (final line in data.extraLinesData.horizontalLines) line.y],
+      [14.4, 12.4, 10.4],
+    );
+    expect(find.text('Cold wave threshold 10.4°C'), findsOneWidget);
+    expect(
+      find.text('Strong continental cold air mass threshold 12.4°C'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Continental cold air mass threshold 14.4°C'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('These lines compare hourly temperatures.'),
+      findsOneWidget,
+    );
+    // Items keep their intrinsic width and sit side by side on the row; a
+    // Flexible in the Row would stretch every item to the Wrap's full width.
+    final first = find.byKey(const ValueKey('trend-reference-14.4'));
+    final second = find.byKey(const ValueKey('trend-reference-12.4'));
+    final wrapWidth = tester
+        .getSize(find.ancestor(of: first, matching: find.byType(Wrap)).first)
+        .width;
+    expect(tester.getSize(first).width, lessThan(wrapWidth * 0.6));
+    expect(tester.getSize(second).width, lessThan(wrapWidth * 0.6));
+    expect(
+      (tester.getTopLeft(first).dy - tester.getTopLeft(second).dy).abs(),
+      lessThan(1.0),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('zh-TW legend renders in dark mode', (tester) async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('zh', 'TW'));
+    final source = _Source()
+      ..referenceNote = l10n.chartTemperatureThresholdNote
+      ..lines = [
+        TrendReferenceLine(
+          value: 10.4,
+          label: l10n.chartColdWaveThreshold('10.4'),
+          color: const Color(0xFF74C3B1),
+        ),
+        TrendReferenceLine(
+          value: 12.4,
+          label: l10n.chartStrongContinentalColdAirMassThreshold('12.4'),
+          color: const Color(0xFF8FCAAA),
+        ),
+        TrendReferenceLine(
+          value: 14.4,
+          label: l10n.chartContinentalColdAirMassThreshold('14.4'),
+          color: const Color(0xFFAAD2A3),
+        ),
+      ]
+      ..series = TrendSeries(
+        times: [for (var i = 0; i < 6; i++) 1700000000 + i * 3600],
+        values: const [8.0, 9.0, 10.0, 12.0, 14.0, 16.0],
+      );
+    await tester.pumpWidget(
+      _app(
+        StationSheet(source: source),
+        locale: const Locale('zh', 'TW'),
+        theme: ThemeData.dark(),
+      ),
+    );
+    source.open('466920');
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('寒流門檻 10.4°C'), findsOneWidget);
+    expect(find.text('強烈大陸冷氣團門檻 12.4°C'), findsOneWidget);
+    expect(find.text('大陸冷氣團門檻 14.4°C'), findsOneWidget);
+    expect(find.text(l10n.chartTemperatureThresholdNote), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a loaded series draws, a gap is not a point, and 7d refetches', (

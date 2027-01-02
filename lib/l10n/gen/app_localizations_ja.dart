@@ -4809,4 +4809,23 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => 'イベントの範囲を読み込めませんでした';
+
+  @override
+  String chartColdWaveThreshold(String value) {
+    return '寒波しきい値 $value°C';
+  }
+
+  @override
+  String chartStrongContinentalColdAirMassThreshold(String value) {
+    return '強い大陸寒気しきい値 $value°C';
+  }
+
+  @override
+  String chartContinentalColdAirMassThreshold(String value) {
+    return '大陸寒気しきい値 $value°C';
+  }
+
+  @override
+  String get chartTemperatureThresholdNote =>
+      'これらの線は毎時の気温との比較用で、区分は台北観測所の日最低気温を基準とします。';
 }

@@ -41,6 +41,28 @@ class TrendSeries {
   final List<int?>? directions;
 }
 
+/// A horizontal reference guide across a trend chart — e.g. a cold-air
+/// classification threshold on the Taipei temperature chart.
+///
+/// [value] is in the layer's unit. The Y axis fits the readings alone, so a
+/// guide is drawn only when the normal chart range already includes it — it
+/// never stretches the axis. The dashed line uses [color] when given (e.g. the
+/// temperature ramp's colour at [value]) or the theme outline otherwise;
+/// [label] is shown in a legend above the plot rather than on the line, so
+/// nearby thresholds and long translations never collide with the curve.
+@immutable
+class TrendReferenceLine {
+  const TrendReferenceLine({
+    required this.value,
+    required this.label,
+    this.color,
+  });
+
+  final double value;
+  final String label;
+  final Color? color;
+}
+
 /// What [StationSheet] needs from a station-value layer; the layer implements it.
 abstract interface class StationSheetSource {
   /// The selected station code, or null when none is tapped.
@@ -83,6 +105,15 @@ abstract interface class StationSheetSource {
   /// When true, the trend plot is a bar chart (rain accumulation); otherwise a
   /// line (temperature / humidity / …).
   bool get chartBars;
+
+  /// Horizontal reference guides drawn across the trend chart for [id]
+  /// (e.g. the cold-wave threshold on Taipei's temperature chart), in [unit].
+  List<TrendReferenceLine> referenceLines(BuildContext context, String id);
+
+  /// An optional localized note shown under the reference-line legend for
+  /// [id], e.g. that threshold lines compare hourly readings while the
+  /// official classification uses the daily minimum.
+  String? referenceLineNote(BuildContext context, String id);
 
   /// The trend series for [id] over [range] (`24h` | `7d`).
   Future<Result<TrendSeries>> trend(String id, String range);
@@ -348,6 +379,11 @@ class _SheetBodyState extends State<_SheetBody> {
                       fixedMinY: widget.source.chartMinY,
                       fixedMaxY: widget.source.chartMaxY,
                       bars: widget.source.chartBars,
+                      referenceLines: widget.source.referenceLines(context, id),
+                      referenceNote: widget.source.referenceLineNote(
+                        context,
+                        id,
+                      ),
                     ),
                     err: (failure) =>
                         ErrorView(detail: failure.message, onRetry: _refetch),
@@ -663,6 +699,8 @@ class _TrendChart extends StatelessWidget {
     this.fixedMinY,
     this.fixedMaxY,
     this.bars = false,
+    this.referenceLines = const [],
+    this.referenceNote,
   });
 
   final TrendSeries series;
@@ -680,6 +718,13 @@ class _TrendChart extends StatelessWidget {
   /// Rainfall uses bars (with a cumulative line overlaid); everything else
   /// uses a line.
   final bool bars;
+
+  /// Horizontal reference guides (e.g. a cold-wave threshold), in [unit].
+  final List<TrendReferenceLine> referenceLines;
+
+  /// Optional explanation shown under the reference-line legend (e.g. the
+  /// distinction between hourly comparison and daily-minimum classification).
+  final String? referenceNote;
 
   /// The 7-day axis date. One instance: fl_chart asks `getTitlesWidget` for
   /// every tick on every layout, and each ask re-parsed this pattern into a
@@ -741,6 +786,9 @@ class _TrendChart extends StatelessWidget {
       if (s.y < dataMinY) dataMinY = s.y;
       if (s.y > dataMaxY) dataMaxY = s.y;
     }
+    // Reference guides are not part of the data: the axis fits the readings
+    // alone (a threshold shows only when the normal chart range already
+    // includes it), so the curve is never flattened to make room for a guide.
     // Round the value axis onto a "nice" step and snap the bounds to it, so the
     // ticks land on 30 / 32 / 34 rather than wherever the data happened to stop.
     final axisLo = fixedMinY ?? dataMinY;
@@ -754,6 +802,14 @@ class _TrendChart extends StatelessWidget {
         fixedMaxY ??
         ((dataMaxY + headroom) / yInterval).ceilToDouble() * yInterval;
     if (maxY <= minY) maxY = minY + yInterval;
+
+    // Inclusive on both ends: a threshold sitting exactly on an axis bound is
+    // still a readable reference and must be drawn. Out-of-range guides are
+    // skipped (and omitted from the legend, which only names drawn lines).
+    final visibleReferenceLines = [
+      for (final line in referenceLines)
+        if (line.value >= minY && line.value <= maxY) line,
+    ];
 
     String timeLabel(double x) {
       final t = AppTime.taipei(
@@ -1198,7 +1254,7 @@ class _TrendChart extends StatelessWidget {
       );
     }
 
-    return LineChart(
+    final chart = LineChart(
       LineChartData(
         minX: minX,
         maxX: maxX,
@@ -1232,6 +1288,22 @@ class _TrendChart extends StatelessWidget {
           },
         ),
         borderData: FlBorderData(show: false),
+        extraLinesData: ExtraLinesData(
+          horizontalLines: [
+            for (final line in visibleReferenceLines)
+              HorizontalLine(
+                y: line.value,
+                color: line.color ?? colors.outline,
+                // Slightly heavier than the 1 px grid so the pale ramp colours
+                // stay visible on light surfaces.
+                strokeWidth: 1.8,
+                dashArray: const [4, 4],
+                // Labels belong to the legend above the plot; pin the in-chart
+                // label off so an fl_chart default change cannot duplicate it.
+                label: HorizontalLineLabel(show: false),
+              ),
+          ],
+        ),
         titlesData: titles(
           titleMinX: minX,
           titleMaxX: maxX,
@@ -1287,6 +1359,101 @@ class _TrendChart extends StatelessWidget {
       // No tween on rebuild — a mid-drag remount used to re-animate the curve
       // and read as pull-to-refresh. Data swaps still replace spots instantly.
       duration: Duration.zero,
+    );
+
+    if (visibleReferenceLines.isEmpty) return chart;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Wrap(
+                spacing: AppSpacing.md,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final line in visibleReferenceLines)
+                    _ReferenceLegendItem(
+                      key: ValueKey('trend-reference-${line.value}'),
+                      label: line.label,
+                      color: line.color ?? colors.outline,
+                    ),
+                ],
+              ),
+              if (referenceNote case final note?) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  note,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        Expanded(child: chart),
+      ],
+    );
+  }
+}
+
+/// One entry in the reference-line legend above the plot: a short dash swatch
+/// in the guide's colour followed by its label. A [Wrap] lets long translations
+/// and larger text scales flow onto new rows instead of overlapping the curve
+/// or each other.
+class _ReferenceLegendItem extends StatelessWidget {
+  const _ReferenceLegendItem({
+    super.key,
+    required this.label,
+    required this.color,
+  });
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const swatchWidth = 18.0;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Size the item to its content so Wrap can pack several on one row;
+        // only an over-long label is capped to the available width and wraps
+        // inside its own item (a Flexible in the Row would make every item
+        // take the whole Wrap width).
+        final labelMaxWidth = constraints.hasBoundedWidth
+            ? math.max(0.0, constraints.maxWidth - swatchWidth - AppSpacing.sm)
+            : double.infinity;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: swatchWidth,
+              height: 2.5,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(1.5),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: labelMaxWidth),
+              child: Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

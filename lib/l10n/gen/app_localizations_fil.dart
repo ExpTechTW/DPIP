@@ -4980,4 +4980,23 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => 'Hindi ma-load ang lugar ng kaganapan';
+
+  @override
+  String chartColdWaveThreshold(String value) {
+    return 'Hangganan ng alon ng lamig $value°C';
+  }
+
+  @override
+  String chartStrongContinentalColdAirMassThreshold(String value) {
+    return 'Hangganan ng malakas na continental cold air mass $value°C';
+  }
+
+  @override
+  String chartContinentalColdAirMassThreshold(String value) {
+    return 'Hangganan ng continental cold air mass $value°C';
+  }
+
+  @override
+  String get chartTemperatureThresholdNote =>
+      'Ang mga linyang ito ay para ihambing ang bawat oras na temperatura; ang klasipikasyon ay batay pa rin sa arawang pinakamababang temperatura ng istasyon ng Taipei.';
 }

@@ -2499,5 +2499,9 @@
   "accountErrorStorage": "Ponsel ini tidak dapat menyimpan info masuk dengan aman, jadi Anda belum masuk.",
   "accountErrorExpired": "Info masuk tidak berlaku lagi. Silakan masuk lagi.",
   "mapEventNoArea": "Kejadian ini tidak memiliki area untuk ditandai",
-  "mapEventAreaFailed": "Tidak dapat memuat area kejadian"
+  "mapEventAreaFailed": "Tidak dapat memuat area kejadian",
+  "chartColdWaveThreshold": "Ambang gelombang dingin {value}°C",
+  "chartStrongContinentalColdAirMassThreshold": "Ambang massa udara dingin kontinental kuat {value}°C",
+  "chartContinentalColdAirMassThreshold": "Ambang massa udara dingin kontinental {value}°C",
+  "chartTemperatureThresholdNote": "Garis ini untuk membandingkan suhu per jam; klasifikasi tetap berdasarkan suhu minimum harian stasiun Taipei."
 }

@@ -2499,5 +2499,9 @@
   "accountErrorStorage": "这部手机无法安全保存登录信息，所以没有登录。",
   "accountErrorExpired": "登录已失效，请重新登录。",
   "mapEventNoArea": "这则事件没有可标示的范围",
-  "mapEventAreaFailed": "无法加载事件范围"
+  "mapEventAreaFailed": "无法加载事件范围",
+  "chartColdWaveThreshold": "寒流门槛 {value}°C",
+  "chartStrongContinentalColdAirMassThreshold": "强烈大陆冷气团门槛 {value}°C",
+  "chartContinentalColdAirMassThreshold": "大陆冷气团门槛 {value}°C",
+  "chartTemperatureThresholdNote": "这是逐时气温对照线，分级仍以台北站日最低温为准"
 }

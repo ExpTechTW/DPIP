@@ -6135,5 +6135,36 @@
   "mapEventAreaFailed": "Couldn't load this event's area",
   "@mapEventAreaFailed": {
     "description": "Map event banner subtitle when the event card's area could not be fetched"
+  },
+  "chartColdWaveThreshold": "Cold wave threshold {value}°C",
+  "@chartColdWaveThreshold": {
+    "description": "Dashed reference line label on the Taipei temperature trend chart marking the cold-wave threshold",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chartStrongContinentalColdAirMassThreshold": "Strong continental cold air mass threshold {value}°C",
+  "@chartStrongContinentalColdAirMassThreshold": {
+    "description": "Dashed reference line label on the Taipei temperature trend chart marking the strong continental cold air mass threshold",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chartContinentalColdAirMassThreshold": "Continental cold air mass threshold {value}°C",
+  "@chartContinentalColdAirMassThreshold": {
+    "description": "Dashed reference line label on the Taipei temperature trend chart marking the continental cold air mass threshold",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chartTemperatureThresholdNote": "These lines compare hourly temperatures; classification still uses Taipei's daily minimum.",
+  "@chartTemperatureThresholdNote": {
+    "description": "Caption under the temperature threshold legend: the lines compare hourly temperatures while classification uses the Taipei daily minimum"
   }
 }

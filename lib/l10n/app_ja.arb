@@ -2499,5 +2499,9 @@
   "accountErrorStorage": "このスマートフォンにログイン情報を安全に保存できないため、ログインしていません。",
   "accountErrorExpired": "ログインが無効になりました。もう一度ログインしてください。",
   "mapEventNoArea": "このイベントには表示できる範囲がありません",
-  "mapEventAreaFailed": "イベントの範囲を読み込めませんでした"
+  "mapEventAreaFailed": "イベントの範囲を読み込めませんでした",
+  "chartColdWaveThreshold": "寒波しきい値 {value}°C",
+  "chartStrongContinentalColdAirMassThreshold": "強い大陸寒気しきい値 {value}°C",
+  "chartContinentalColdAirMassThreshold": "大陸寒気しきい値 {value}°C",
+  "chartTemperatureThresholdNote": "これらの線は毎時の気温との比較用で、区分は台北観測所の日最低気温を基準とします。"
 }
