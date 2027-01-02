@@ -4942,4 +4942,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => 'Couldn\'t load this event\'s area';
+
+  @override
+  String chartColdWaveThreshold(String value) {
+    return 'Cold wave threshold $value°C';
+  }
+
+  @override
+  String chartStrongContinentalColdAirMassThreshold(String value) {
+    return 'Strong continental cold air mass threshold $value°C';
+  }
+
+  @override
+  String chartContinentalColdAirMassThreshold(String value) {
+    return 'Continental cold air mass threshold $value°C';
+  }
+
+  @override
+  String get chartTemperatureThresholdNote =>
+      'These lines compare hourly temperatures; classification still uses Taipei\'s daily minimum.';
 }

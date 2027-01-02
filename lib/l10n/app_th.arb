@@ -2499,5 +2499,9 @@
   "accountErrorStorage": "โทรศัพท์เครื่องนี้จัดเก็บข้อมูลการเข้าสู่ระบบอย่างปลอดภัยไม่ได้ จึงยังไม่ได้เข้าสู่ระบบ",
   "accountErrorExpired": "การเข้าสู่ระบบใช้ไม่ได้แล้ว โปรดเข้าสู่ระบบอีกครั้ง",
   "mapEventNoArea": "เหตุการณ์นี้ไม่มีพื้นที่ให้แสดง",
-  "mapEventAreaFailed": "โหลดพื้นที่ของเหตุการณ์ไม่ได้"
+  "mapEventAreaFailed": "โหลดพื้นที่ของเหตุการณ์ไม่ได้",
+  "chartColdWaveThreshold": "เกณฑ์คลื่นความหนาวเย็น {value}°C",
+  "chartStrongContinentalColdAirMassThreshold": "เกณฑ์มวลอากาศเย็นจากทวีปที่รุนแรง {value}°C",
+  "chartContinentalColdAirMassThreshold": "เกณฑ์มวลอากาศเย็นจากทวีป {value}°C",
+  "chartTemperatureThresholdNote": "เส้นเหล่านี้ใช้เทียบกับอุณหภูมิรายชั่วโมง การจัดประเภทยังคงใช้ค่าต่ำสุดรายวันของสถานีไทเป"
 }

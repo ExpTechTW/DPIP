@@ -4948,4 +4948,23 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => 'Không tải được khu vực của sự kiện';
+
+  @override
+  String chartColdWaveThreshold(String value) {
+    return 'Ngưỡng sóng lạnh $value°C';
+  }
+
+  @override
+  String chartStrongContinentalColdAirMassThreshold(String value) {
+    return 'Ngưỡng khối không khí lạnh lục địa mạnh $value°C';
+  }
+
+  @override
+  String chartContinentalColdAirMassThreshold(String value) {
+    return 'Ngưỡng khối không khí lạnh lục địa $value°C';
+  }
+
+  @override
+  String get chartTemperatureThresholdNote =>
+      'Các đường này dùng để đối chiếu nhiệt độ theo giờ; việc phân loại vẫn dựa trên nhiệt độ thấp nhất trong ngày tại trạm Đài Bắc.';
 }

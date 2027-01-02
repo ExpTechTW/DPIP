@@ -4817,4 +4817,23 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => '이벤트 범위를 불러오지 못했습니다';
+
+  @override
+  String chartColdWaveThreshold(String value) {
+    return '한파 기준 $value°C';
+  }
+
+  @override
+  String chartStrongContinentalColdAirMassThreshold(String value) {
+    return '강한 대륙성 한기 기준 $value°C';
+  }
+
+  @override
+  String chartContinentalColdAirMassThreshold(String value) {
+    return '대륙성 한기 기준 $value°C';
+  }
+
+  @override
+  String get chartTemperatureThresholdNote =>
+      '이 선들은 매시간 기온 비교용이며, 분류는 타이베이 관측소의 일 최저기온을 기준으로 합니다.';
 }

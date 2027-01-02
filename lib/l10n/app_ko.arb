@@ -2499,5 +2499,9 @@
   "accountErrorStorage": "이 휴대전화에 로그인 정보를 안전하게 저장할 수 없어 로그인하지 않았습니다.",
   "accountErrorExpired": "로그인이 더 이상 유효하지 않습니다. 다시 로그인하세요.",
   "mapEventNoArea": "이 이벤트에는 표시할 범위가 없습니다",
-  "mapEventAreaFailed": "이벤트 범위를 불러오지 못했습니다"
+  "mapEventAreaFailed": "이벤트 범위를 불러오지 못했습니다",
+  "chartColdWaveThreshold": "한파 기준 {value}°C",
+  "chartStrongContinentalColdAirMassThreshold": "강한 대륙성 한기 기준 {value}°C",
+  "chartContinentalColdAirMassThreshold": "대륙성 한기 기준 {value}°C",
+  "chartTemperatureThresholdNote": "이 선들은 매시간 기온 비교용이며, 분류는 타이베이 관측소의 일 최저기온을 기준으로 합니다."
 }

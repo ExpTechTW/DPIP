@@ -2499,5 +2499,9 @@
   "accountErrorStorage": "Hindi ligtas na mai-save ng teleponong ito ang sign-in, kaya hindi ka naka-sign in.",
   "accountErrorExpired": "Hindi na valid ang sign-in mo. Mag-sign in ulit.",
   "mapEventNoArea": "Walang lugar na maimarka ang kaganapang ito",
-  "mapEventAreaFailed": "Hindi ma-load ang lugar ng kaganapan"
+  "mapEventAreaFailed": "Hindi ma-load ang lugar ng kaganapan",
+  "chartColdWaveThreshold": "Hangganan ng alon ng lamig {value}°C",
+  "chartStrongContinentalColdAirMassThreshold": "Hangganan ng malakas na continental cold air mass {value}°C",
+  "chartContinentalColdAirMassThreshold": "Hangganan ng continental cold air mass {value}°C",
+  "chartTemperatureThresholdNote": "Ang mga linyang ito ay para ihambing ang bawat oras na temperatura; ang klasipikasyon ay batay pa rin sa arawang pinakamababang temperatura ng istasyon ng Taipei."
 }

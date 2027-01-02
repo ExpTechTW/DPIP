@@ -4961,4 +4961,23 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => 'Tidak dapat memuat area kejadian';
+
+  @override
+  String chartColdWaveThreshold(String value) {
+    return 'Ambang gelombang dingin $value°C';
+  }
+
+  @override
+  String chartStrongContinentalColdAirMassThreshold(String value) {
+    return 'Ambang massa udara dingin kontinental kuat $value°C';
+  }
+
+  @override
+  String chartContinentalColdAirMassThreshold(String value) {
+    return 'Ambang massa udara dingin kontinental $value°C';
+  }
+
+  @override
+  String get chartTemperatureThresholdNote =>
+      'Garis ini untuk membandingkan suhu per jam; klasifikasi tetap berdasarkan suhu minimum harian stasiun Taipei.';
 }

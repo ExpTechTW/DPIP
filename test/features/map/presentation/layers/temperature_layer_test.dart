@@ -54,6 +54,52 @@ void main() {
     );
   });
 
+  testWidgets('only Taipei 466920 carries the three cold-air threshold lines', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: Scaffold(),
+      ),
+    );
+    final context = tester.element(find.byType(Scaffold));
+    final layer = TemperatureMapLayer(FakeStationWeatherRepository());
+    final l10n = AppLocalizations.of(context);
+
+    final taipei = layer.referenceLines(context, '466920');
+    expect(taipei, hasLength(3));
+    expect([for (final line in taipei) line.value], [14.4, 12.4, 10.4]);
+    expect(
+      [for (final line in taipei) line.label],
+      [
+        l10n.chartContinentalColdAirMassThreshold('14.4'),
+        l10n.chartStrongContinentalColdAirMassThreshold('12.4'),
+        l10n.chartColdWaveThreshold('10.4'),
+      ],
+    );
+    // The guide lines take the map ramp's own colour at each threshold (the
+    // ramp is colour-vision corrected, so derive expectations from it rather
+    // than hardcoding ARGB values).
+    expect(
+      [for (final line in taipei) line.color],
+      [for (final line in taipei) rampColor(layer.colorStops, line.value)],
+    );
+    expect(
+      layer.referenceLineNote(context, '466920'),
+      l10n.chartTemperatureThresholdNote,
+    );
+
+    // The cold-air classification is keyed to the Taipei station only;
+    // another station's low reading is none of these by definition.
+    for (final id in [stationFullId, stationEmptyId, 'C0A010']) {
+      expect(layer.referenceLines(context, id), isEmpty, reason: id);
+      expect(layer.referenceLineNote(context, id), isNull, reason: id);
+    }
+  });
+
   test('valueOf reads the temperature, null without one', () {
     final layer = TemperatureMapLayer(FakeStationWeatherRepository());
     expect(layer.valueOf(fullObservation), 27.8);

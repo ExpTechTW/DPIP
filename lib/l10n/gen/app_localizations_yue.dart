@@ -4766,4 +4766,22 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => '載入唔到事件範圍';
+
+  @override
+  String chartColdWaveThreshold(String value) {
+    return '寒流門檻 $value°C';
+  }
+
+  @override
+  String chartStrongContinentalColdAirMassThreshold(String value) {
+    return '強烈大陸冷氣團門檻 $value°C';
+  }
+
+  @override
+  String chartContinentalColdAirMassThreshold(String value) {
+    return '大陸冷氣團門檻 $value°C';
+  }
+
+  @override
+  String get chartTemperatureThresholdNote => '這是逐時氣溫對照線，分級仍以臺北站日最低溫為準';
 }

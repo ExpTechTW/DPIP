@@ -9008,6 +9008,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load this event\'s area'**
   String get mapEventAreaFailed;
+
+  /// Dashed reference line label on the Taipei temperature trend chart marking the cold-wave threshold
+  ///
+  /// In en, this message translates to:
+  /// **'Cold wave threshold {value}°C'**
+  String chartColdWaveThreshold(String value);
+
+  /// Dashed reference line label on the Taipei temperature trend chart marking the strong continental cold air mass threshold
+  ///
+  /// In en, this message translates to:
+  /// **'Strong continental cold air mass threshold {value}°C'**
+  String chartStrongContinentalColdAirMassThreshold(String value);
+
+  /// Dashed reference line label on the Taipei temperature trend chart marking the continental cold air mass threshold
+  ///
+  /// In en, this message translates to:
+  /// **'Continental cold air mass threshold {value}°C'**
+  String chartContinentalColdAirMassThreshold(String value);
+
+  /// Caption under the temperature threshold legend: the lines compare hourly temperatures while classification uses the Taipei daily minimum
+  ///
+  /// In en, this message translates to:
+  /// **'These lines compare hourly temperatures; classification still uses Taipei\'s daily minimum.'**
+  String get chartTemperatureThresholdNote;
 }
 
 class _AppLocalizationsDelegate

@@ -4932,4 +4932,23 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get mapEventAreaFailed => 'โหลดพื้นที่ของเหตุการณ์ไม่ได้';
+
+  @override
+  String chartColdWaveThreshold(String value) {
+    return 'เกณฑ์คลื่นความหนาวเย็น $value°C';
+  }
+
+  @override
+  String chartStrongContinentalColdAirMassThreshold(String value) {
+    return 'เกณฑ์มวลอากาศเย็นจากทวีปที่รุนแรง $value°C';
+  }
+
+  @override
+  String chartContinentalColdAirMassThreshold(String value) {
+    return 'เกณฑ์มวลอากาศเย็นจากทวีป $value°C';
+  }
+
+  @override
+  String get chartTemperatureThresholdNote =>
+      'เส้นเหล่านี้ใช้เทียบกับอุณหภูมิรายชั่วโมง การจัดประเภทยังคงใช้ค่าต่ำสุดรายวันของสถานีไทเป';
 }
